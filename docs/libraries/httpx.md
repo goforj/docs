@@ -9,7 +9,7 @@ noAutoTitle: true
 # HTTPX Library for Go {#httpx-library-for-go}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/httpx/main/docs/images/logo.png" width="250" alt="httpx Logo">
+  <img src="https://raw.githubusercontent.com/goforj/httpx/main/docs/images/logo-client.png" width="250" alt="httpx Logo">
 </p>
 
 A generics-first HTTP client wrapper for Go, built on top of the amazing `github.com/imroc/req/v3` library.
