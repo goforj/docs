@@ -62,7 +62,7 @@ func (c *GenerateCommand) Run() error {
 		{
 			Slug:        "web",
 			Title:       "Web",
-			Description: "Server-side HTTP contracts, routing, middleware, testing, and an Echo-backed runtime.",
+			Description: "Fast HTTP routing, middleware, and WebSockets for Go.",
 			CloneURL:    "https://github.com/goforj/web.git",
 			Branch:      "main",
 			OutputPath:  filepath.Join("libraries", "web.md"),

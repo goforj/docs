@@ -1,6 +1,6 @@
 ---
 title: Web Library for Go
-description: "Server-side HTTP contracts, routing, middleware, testing, and an Echo-backed runtime."
+description: "Fast HTTP routing, middleware, and WebSockets for Go."
 repoSlug: web
 repoUrl: https://github.com/goforj/web
 noAutoTitle: true
@@ -9,11 +9,11 @@ noAutoTitle: true
 # Web Library for Go {#web-library-for-go}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/web/main/docs/assets/logo.png" width="300" alt="goforj/web logo">
+  <img src="https://raw.githubusercontent.com/goforj/web/main/docs/assets/logo-speed-rocket.png" width="300" alt="goforj/web logo">
 </p>
 
 <p align="center">
-  App-facing HTTP contracts with an Echo-backed runtime for GoForj applications.
+  Fast HTTP routing, middleware, and WebSockets for Go.
 </p>
 
 <p align="center">
@@ -25,9 +25,9 @@ noAutoTitle: true
   <a href="https://codecov.io/gh/goforj/web"><img src="https://codecov.io/gh/goforj/web/graph/badge.svg?token=Q0S6BVOM7R" alt="Coverage"></a>
 </p>
 
-`web` keeps application handlers behind focused `Context`, `Router`, and middleware contracts while Echo stays at the HTTP boundary. It includes an Echo adapter, route declarations, common middleware, WebSockets, Prometheus instrumentation, handler test helpers, and source-aware route and OpenAPI indexing.
+`web` gives you routing, middleware, WebSockets, metrics, and testing tools for Go HTTP services.
 
-The contracts deliberately expose less than Echo. Applications can stay on the smaller surface for ordinary HTTP work and use explicit Echo escape hatches when an integration needs the underlying engine or context.
+Write handlers with a small, consistent API. Use Echo directly when you need more control.
 
 ## Installation {#installation}
 
