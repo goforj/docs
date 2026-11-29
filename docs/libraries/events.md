@@ -9,7 +9,7 @@ noAutoTitle: true
 # Events Library for Go {#events-library-for-go}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/events/main/docs/images/logo.png" width="300" alt="events logo">
+  <img src="https://raw.githubusercontent.com/goforj/events/main/docs/images/logo-pulse.png" width="300" alt="events logo">
 </p>
 
 <p align="center">

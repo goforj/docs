@@ -9,7 +9,7 @@ noAutoTitle: true
 # Notification Library for Go {#notification-library-for-go}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/logo.png" width="300" alt="notification logo">
+  <img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/logo-megaphone.png" width="300" alt="notification logo">
 </p>
 
 <p align="center">One Go API for chat, email, SMS, push, and on-call alerts.</p>
