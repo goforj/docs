@@ -46,7 +46,7 @@ noAutoTitle: true
 Requires Go 1.24+. Try the complete example without credentials or an external service:
 
 ```sh
-git clone --branch v0.1.0 --depth 1 https://github.com/goforj/notification.git
+git clone --depth 1 https://github.com/goforj/notification.git
 cd notification
 go run ./examples/quickstart
 ```
@@ -70,7 +70,7 @@ fmt.Println("message captured")
 
 The log driver records a local capture without logging message content. Replace it with a provider driver to use the same `Send` call for real notifications. `Send` is synchronous and performs no retries or background work. Success means the driver handled the message, not that the recipient received it.
 
-For your own application, use the [installation commands](#installation) below. The commands use `@latest` to select the newest published release.
+For your own application, use the [installation commands](#installation) below.
 
 ## Drivers {#drivers}
 
@@ -142,7 +142,7 @@ The root module uses only the standard library. Mail, APNs, SNS and Web Push are
 Install the latest release:
 
 ```sh
-go get github.com/goforj/notification@latest
+go get github.com/goforj/notification
 ```
 
 All drivers except Mail, APNs, SNS and Web Push are packages in the root module. Import them from `github.com/goforj/notification/driver/<name>`; they need no separate installation.
@@ -151,16 +151,16 @@ Install only the optional modules you use:
 
 ```sh
 # Mail
-go get github.com/goforj/notification/driver/mail@latest
+go get github.com/goforj/notification/driver/mail
 
 # Apple APNs
-go get github.com/goforj/notification/driver/apns@latest
+go get github.com/goforj/notification/driver/apns
 
 # Amazon SNS
-go get github.com/goforj/notification/driver/sns@latest
+go get github.com/goforj/notification/driver/sns
 
 # Web Push
-go get github.com/goforj/notification/driver/webpush@latest
+go get github.com/goforj/notification/driver/webpush
 ```
 
 Mail borrows an application-owned `*mail.Mailer` and configured recipients. Mail owns sender defaults, email composition and transport. The other optional modules isolate their AWS SDK or cryptographic dependencies from the root module. See [Mail integration](https://github.com/goforj/notification/blob/main/docs/mail.md) and [provider capabilities](https://github.com/goforj/notification/blob/main/docs/provider-capabilities.md) for supported operations and limits.

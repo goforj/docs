@@ -40,7 +40,7 @@ Keep field names, values, and constraints together. Validate decoded requests, c
 Requires Go 1.24 or newer.
 
 ```sh
-go get github.com/goforj/validation@v0.2.0
+go get github.com/goforj/validation
 ```
 
 Pass field names and values into typed chains, then validate them together:

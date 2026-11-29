@@ -39,13 +39,48 @@ noAutoTitle: true
 
 <a id="installation"></a>
 
-In a Go 1.27+ module, install cache, save the example as `main.go`, and run `go run .`.
-
 ```sh
-go get github.com/goforj/cache@latest
+go get github.com/goforj/cache
 ```
 
 <!-- quick-start:embed:start -->
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"strconv"
+	"time"
+
+	"github.com/goforj/cache"
+)
+
+// main loads and caches a price in cents.
+func main() {
+	// Create an in-memory cache store.
+	c := cache.NewCache(cache.NewMemoryStore(context.Background()))
+
+	// Load the price on a cache miss and keep it for one minute.
+	price, err := c.Remember("product:42:price", time.Minute, func() (int, error) {
+		return strconv.Atoi("4900")
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Printf("Desk lamp costs %d cents\n", price)
+	// Output: Desk lamp costs 4900 cents
+}
+```
+
+<!-- quick-start:embed:end -->
+
+### Get, Set, and Delete {#get,-set,-and-delete}
+
+<!-- quick-start-operations:embed:start -->
 
 ```go
 package main
@@ -59,38 +94,46 @@ import (
 	"github.com/goforj/cache"
 )
 
-// Product is the catalog value cached in the example.
-type Product struct {
-	Name       string
-	PriceCents int
-}
-
-// main caches a product lookup in memory without requiring a backend service.
+// main shows direct cache operations for a piece of product inventory.
 func main() {
-	ctx := context.Background()
-	c := cache.NewCache(cache.NewMemoryStore(ctx))
+	// Create an in-memory cache store.
+	c := cache.NewCache(cache.NewMemoryStore(context.Background()))
+	const key = "stock:desk-lamp"
 
-	loadProduct := func() (Product, error) {
-		return Product{Name: "Desk lamp", PriceCents: 4900}, nil
-	}
-	product, err := c.Remember("product:42", time.Minute, loadProduct)
-	if err != nil {
+	// Cache the stock count for one minute.
+	if err := c.Set(key, 12, time.Minute); err != nil {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("%s costs %d cents\n", product.Name, product.PriceCents)
-	// Output: Desk lamp costs 4900 cents
+	// Read the count as an int. A cache miss sets found to false.
+	stock, found, err := c.Get[int](key)
+	if err != nil || !found {
+		log.Fatalf("read stock: found=%t, error=%v", found, err)
+	}
+	fmt.Printf("Cached stock: %d\n", stock)
+	// Output: Cached stock: 12
+
+	// Delete the entry and verify the next read misses.
+	if err := c.Delete(key); err != nil {
+		log.Fatal(err)
+	}
+	_, found, err = c.Get[int](key)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Cached after delete: %t\n", found)
+	// Output: Cached after delete: false
 }
 ```
 
-<!-- quick-start:embed:end -->
+<!-- quick-start-operations:embed:end -->
 
 ## Drivers {#drivers}
 
 Memory, file, and null are included in the root module. Install only the additional driver modules you use.
 
 | Backend | Use and limits |
-| :--- | :--- |
+| ---: | :--- |
 | <a href="#newmemorystore"><img src="https://img.shields.io/badge/memory-5c5c5c?logo=cachet&logoColor=white" alt="Memory"></a> | In-process cache. Values, locks, and counters are local to each process. |
 | <a href="#newfilestore"><img src="https://img.shields.io/badge/file-3f51b5?logo=files&logoColor=white" alt="File"></a> | Local files that survive restarts. Use a dedicated directory. Locks are process-local. |
 | <a href="#newnullstore"><img src="https://img.shields.io/badge/null-9e9e9e?logo=probot&logoColor=white" alt="Null"></a> | Disable caching. Drops writes and admits every lock. |
@@ -103,13 +146,13 @@ Memory, file, and null are included in the root module. Install only the additio
 | <a href="#driver-config-mysqlcache"><img src="https://img.shields.io/badge/mysql-4479A1?logo=mysql&logoColor=white" alt="MySQL"></a> | Shared SQL cache backed by MySQL. Requires access to a cache table. |
 
 ```sh
-go get github.com/goforj/cache/driver/rediscache@latest
-go get github.com/goforj/cache/driver/memcachedcache@latest
-go get github.com/goforj/cache/driver/natscache@latest
-go get github.com/goforj/cache/driver/dynamocache@latest
-go get github.com/goforj/cache/driver/sqlitecache@latest
-go get github.com/goforj/cache/driver/postgrescache@latest
-go get github.com/goforj/cache/driver/mysqlcache@latest
+go get github.com/goforj/cache/driver/rediscache
+go get github.com/goforj/cache/driver/memcachedcache
+go get github.com/goforj/cache/driver/natscache
+go get github.com/goforj/cache/driver/dynamocache
+go get github.com/goforj/cache/driver/sqlitecache
+go get github.com/goforj/cache/driver/postgrescache
+go get github.com/goforj/cache/driver/mysqlcache
 ```
 
 <a id="driver-constructor-quick-examples"></a>
@@ -192,21 +235,19 @@ See the [API Index](#api-index) `Driver Configs` section for per-driver defaults
 
 ## Value Shaping And Rollout {#value-shaping-and-rollout}
 
-Every root and optional driver honors the shared value-shaping fields:
+Built-in and optional drivers share the same settings for compression, encryption, and value limits.
 
-- `CompressionGzip` writes a versioned `CMP1` envelope.
-- `EncryptionKey` writes an AES-GCM `ENC1` envelope and requires a 16, 24, or 32 byte key.
-- `MaxValueBytes` bounds both writes and reads, including decompressed output; zero disables it and negative values are invalid.
-- Backend-native counters remain raw so `Increment` and `Decrement` stay atomic.
+| Capability | What it does |
+| ---: | :--- |
+| **Gzip compression** | Set `Compression` to `CompressionGzip` to write values in a versioned `CMP1` envelope. |
+| **AES-GCM encryption** | Set `EncryptionKey` to a 16-, 24-, or 32-byte key to protect values in an `ENC1` envelope. |
+| **Payload limits** | Set `MaxValueBytes` to bound writes and reads, including decompressed output. Use `0` to disable the limit. Negative values are invalid. |
+| **Atomic counters** | `Increment` and `Decrement` bypass shaping so drivers can update raw counters atomically. |
 
-When compression and encryption are both enabled, the preserved on-disk/wire format is
-`CMP1(ENC1(plaintext))`: encryption happens first and gzip is the outer envelope. Readers pass
-unmarked legacy values through unchanged, so upgraded applications can read existing raw entries.
+When both are enabled, encryption runs first and gzip wraps the result as `CMP1(ENC1(plaintext))`. Upgraded readers also accept existing raw values.
 
-Optional drivers before this quality pass accepted these fields but did not apply them. Once an
-upgraded process writes a shaped value, an older process cannot decode it. Upgrade all readers
-together (or stop writes during a rolling upgrade) before enabling shaped writes. See
-[Migration to v0.4](https://github.com/goforj/cache/blob/main/docs/migration-v0.4.md) for the full compatibility checklist.
+> [!IMPORTANT]
+> **Upgrade all cache readers before enabling shaped writes.** Optional drivers from before v0.4 cannot decode compressed or encrypted values. During a rolling upgrade, pause writes until every reader is upgraded. [Migration checklist](https://github.com/goforj/cache/blob/main/docs/migration-v0.4.md)
 
 ## Behavior Semantics {#behavior-semantics}
 
@@ -1358,49 +1399,17 @@ fmt.Println(c.SetString("user:42:name", "Ada", time.Minute) == nil) // true
 
 ## Development {#development}
 
-Use `make test` for root-module tests, `make vet` for static checks, `make generate` to refresh generated documentation, and `make test-integration` for the separate integration module. Pass a driver such as `make test-integration sqlitecache` to narrow the matrix. Integration tests may require local services. Driver, docs, examples, and integration directories are independent Go modules; test each changed module from its directory.
-
-### README updates {#readme-updates}
-
-README content is a mix of generated sections and manual sections.
-
-- API reference (`<!-- api:embed:start --> ... <!-- api:embed:end -->`) is generated.
-- Test badges are updated separately.
-- Driver notes are maintained in the README.
-
-### Update generated API docs {#update-generated-api-docs}
-
-```bash
-go run ./docs/readme/main.go
+```sh
+make test                          # Test the root module
+make vet                           # Vet the root module
+make test-integration              # Test all drivers with Docker
+make test-integration sqlitecache  # Test SQLite without Docker
+make generate                      # Regenerate the README and runnable examples
+make docs-watch                    # Refresh docs and test badges as source changes
 ```
 
-### Update test badges {#update-test-badges}
-
-Static counts (fast, watcher-friendly; counts top-level `Test*` funcs):
-
-```bash
-go run ./docs/readme/main.go
-```
-
-Executed counts (runs tests and counts real `go test -json` test/subtest starts):
-
-```bash
-CACHE_LOCAL_SIBLINGS=1 go run ./docs/readme/testcounts/main.go
-```
-
-The local-sibling mode uses `go.work` while a coordinated release is still
-untagged. Omit it to verify the published module boundary after all sibling tags
-are available.
-
-### Watch mode {#watch-mode}
-
-```bash
-make docs-watch
-```
-
-Notes:
-
-- The badge watcher runs real tests, so it is slower than API/example regeneration.
+Use `make help` to see the available targets. To refresh test badges once, run
+`CACHE_LOCAL_SIBLINGS=1 go -C docs run ./readme/testcounts`.
 
 ## Using with GoForj {#using-with-goforj}
 
