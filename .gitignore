@@ -14,8 +14,6 @@
 backend/frontend/dist/
 /bin/*
 !/bin/refresh-release.mjs
-!/bin/refresh-library-releases.mjs
-!/bin/refresh-library-releases.test.mjs
 !/bin/refresh-release.test.mjs
 !/bin/export-performance-logos.sh
 !/bin/collect-proof-stats.mjs
