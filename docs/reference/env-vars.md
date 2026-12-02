@@ -43,6 +43,7 @@ Variables for components that are not selected are not rendered and have no gene
 | `APP_KEY` | Generated `base64:` key | Application encryption key. The standalone Crypt library consumes it through `crypt.NewFromEnv`; generated subsystems do not consume it automatically. Keep it secret and stable. |
 | `APP_PREVIOUS_KEYS` | Empty | Comma-separated older `APP_KEY` values used by the Crypt library during key rotation. |
 | `APP_ENV` | `local` | Environment name, such as `local`, `staging`, or `production`. |
+| `APP_TZ` | `UTC` | Timezone for application-local dates and logs and for generated local Compose services. Use an IANA name such as `America/Chicago`. When `APP_TZ` is empty or unset, GoForj uses `TZ` if set and UTC otherwise. |
 | `APP_DEBUG` | `0` | Numeric log verbosity from `0` through `3`. |
 | `APP_URL` | `http://localhost:3000` when Web API is rendered | Public base URL used by generated browser and runtime features. |
 | `APP_MAINTENANCE_ENABLED` | `false` | Force HTTP maintenance mode from process startup while keeping operational routes available. Queue workers and scheduled tasks continue normally. Prefer the live `./bin/<app> maintenance:enable` and `maintenance:disable` commands for planned work; they connect to the App's configured HTTP port over loopback. Restart after changing this environment policy. |
@@ -437,6 +438,7 @@ See [Queues](/async/queues) for selection and dispatch, and [Queue Workers](/ope
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `CRON_TZ` | Application timezone | Optional scheduler default, such as `America/New_York`. A job can override this with a `CRON_TZ=` or `TZ=` prefix in its cron expression. |
 | `SCHEDULER_COMMAND_TIMEOUT` | `10m` | Maximum runtime for a command launched by a scheduled task. |
 | `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` | `APP_SHUTDOWN_TIMEOUT` | Grace period for scheduler-owned subprocesses. Defaults to the App timeout; explicit values are not capped to that timeout. |
 | `QUEUE_SHUTDOWN_TIMEOUT` | `10s` | Queue shutdown budget, resolved independently of the App timeout and also listed with Queue settings. |
@@ -718,7 +720,7 @@ S3-backed `STORAGE_<NAME>_*` resources can be inventoried as backup inputs, but 
 | `DB_MYSQL_PORT` | `DB_PORT`, then `3306` | Published local MySQL port without changing the App connection port. |
 | `DB_POSTGRES_PORT` | `DB_PORT`, then `5432` | Published local Postgres port without changing the App connection port. |
 | `INNODB_BUFFER_POOL_SIZE` | `512MB` | Build setting for the generated local MariaDB image. |
-| `TZ` | `UTC` | Time zone passed to generated local database services. |
+| `APP_TZ` | `UTC` | Timezone passed to generated local services through the container's `TZ` variable. Database sessions and automatic persistence use UTC. |
 
 ### Development Service Compose Settings
 
