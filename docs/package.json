@@ -27,9 +27,9 @@
     "vitepress": "^2.0.0-alpha.21"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.158",
-    "@iconify-json/simple-icons": "^1.2.103",
-    "mermaid": "^12.3.0",
+    "@iconify-json/lucide": "^1.2.161",
+    "@iconify-json/simple-icons": "^1.2.104",
+    "mermaid": "^12.4.0",
     "three": "0.187.0"
   }
 }
