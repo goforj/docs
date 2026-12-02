@@ -135,3 +135,28 @@ Landing preview frames use a single subtle border without an orange outer halo. 
 The landing code section updates its description, benefits, guide link, and copyable commands with the selected example. Scaffold examples use the relevant make command; cache, storage, and mail show configuration values, and testing shows the package test command. Model scaffolding explains that its table must already exist. Its job, subscriber, schedule, and command examples retain the current make-template contracts with photo workflow logic added. The controller receives the concrete photo service. Testing uses `webtest.NewContext` with an explicitly App-owned test fixture helper that seeds photo 42; no HTTP server is required. Ten example tabs use a minimal grid with an ember-colored active indicator. Code frames size to their content without stretching to the copy column; long snippets scroll inside a bounded code panel and reset to the top on selection.
 
 The starter kits showcase follows the landing page's thin preview borders, full section rails and square markers, restrained ember backgrounds, framework block icons, and compact command wrappers. Its hero leads with sign-in and layers a dashboard behind it, clipped at the page frame and the next section. The three first-party kits have individual cards; bringing an existing frontend remains a separate guide link. `forj new` and `forj dev` are individually copyable, with development run from the new project.
+
+## Library Directory
+
+The Libraries overview is an install-first directory. The package mark and title sit alongside the description, badges, and documented install command. Put the command below the badges, or link the module guide when installation depends on the driver. Published Go compatibility, coverage, and test evidence appear before the inline driver badges. Reuse badge values and graphics from the library summary and omit unpublished measurements. Search matches driver names and highlights their badges. Names and summaries live in `docs/libraries/index.md`, so search, page exports, and browsing without JavaScript share the same content. Library titles link directly to documentation.
+
+`library-metadata.data.js` derives install commands and driver names from the library reference pages. `library-catalog.mjs` handles Markdown and HTML driver tables and excludes explicitly planned backends without excluding supported drivers whose notes mention deferred features. Keep capability comparisons in each library's driver matrix.
+
+Release badges belong to each library repository. Its `.github/scripts/release-badges.mjs` reads its own public GitHub releases and root module tags; `.github/workflows/release-badges.yml` publishes `release.json` on that repository's `release-badges` branch after releases, root version tags, or a daily reconciliation. Drafts and tag-only versions do not count as releases. A repository with tags but no releases labels the version as a tag. The README and its authoritative template reference Shields images backed by that repository-owned feed. Generate library pages from those READMEs, then run `node bin/generate-library-badge-dimensions.mjs`. The catalog reuses the exact image URLs, including release badges. Do not maintain separate release counts, synthesize badges, or fetch a shared docs-owned release feed in the browser. The former shared feed branch remains only for older cached badge URLs; its publisher is retired.
+
+Library READMEs include a centered navigation paragraph below the branding and badges, using four short section links separated by middle dots. Curate the links for the library: use Quick Start, Drivers, Behavior, Examples, Performance, and API when those sections exist; use the actual entry points for tools such as Atlas and Wire. Link to real README headings rather than inventing sections for consistency. Keep this region between `goforj:navigation` markers, update authoritative README templates where present, regenerate, and check every target. The site imports this navigation from the repository rather than maintaining its own version.
+
+Run `node bin/generate-library-marks.mjs` with `cwebp` installed to refresh the 192-pixel WebP exports. The script reads the original artwork URLs from the generated library pages and records their source hashes in `docs/public/assets/library-marks/sources.json`. Keep the original artwork intact; the directory exports only change delivery size and encoding.
+
+
+### White site icon (December 2026)
+
+The browser favicon, touch icon, and installed app icons use the white GoForj glyph on the orange tile. The navbar uses the same rounded orange tile with the white mark in both themes (`favicon-tile.svg`). Bare navbar variants remain available as `logo-nav-dark.svg` and `logo-nav-light.svg`. The canonical drawing remains in `docs/public/logo-lab.html`; `bin/generate-site-icons.mjs` exports it with `fill: '#FFFFFF'` rather than changing the lab's other variants.
+
+With the local preview running, regenerate from the repository root:
+
+```sh
+node bin/generate-site-icons.mjs
+```
+
+Set `SITE_PREVIEW_URL` if the preview uses a different origin. The exporter generates SVG, PNG, and multi-size ICO assets, including legacy favicon fallbacks. Maskable app icons use the lab's square avatar tile with its safe zone. When changing the artwork, update `faviconVersion` in the VitePress config and the icon query versions in `site.webmanifest`. Inspect the result at 16, 32, and 48 pixels against light and dark backgrounds.

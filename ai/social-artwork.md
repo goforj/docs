@@ -87,6 +87,14 @@ Run `npm run build` from `docs/`, then inspect the built homepage and starter-ki
 
 Local capture does not publish the assets, deploy the site, or upload a banner to a social account. Carry out those actions only within the user's requested scope. Report which files were prepared and whether they are committed, deployed, or uploaded.
 
+## Logo Lab Avatar Downloads
+
+The logo lab at `/logo-lab` is maintained in `docs/public/logo-lab.html`. Its Tile and Avatar tile cards provide **GitHub dark PNG 460** and **GitHub light PNG 460** downloads. These render the current preview's vector artwork at 460 by 460 pixels, using supersampling before reduction, and preserve the selected glyph size, palette and seams. Tile retains its rounded corners; Avatar tile is full bleed for platform cropping.
+
+The preset matches the avatar dimensions observed from GitHub during the November 2026 image-quality investigation. GitHub can still process uploads and serve smaller variants; matching this size reduces the need to resize but does not guarantee unchanged pixels. Upload the complete image without zooming or recropping. The existing SVG, 1024px avatar and Alt-click PNG exports remain available.
+
+When changing these controls, use an isolated browser to download both palettes from both cards. Check the actual PNG dimensions, alpha behavior, smooth edges and slider changes. Also check an existing Alt-click export. Preserve the frozen mark geometry and generate images through the vector renderer rather than editing exported rasters.
+
 ## Library Release Posts
 
 Library posts can use a focused code comparison instead of the Foundry scene.
@@ -104,3 +112,28 @@ This launches a separate headless browser, waits for fonts and images, and expor
 `docs/public/social-posts/wire-v1.3.0.png` at 2400 by 2100. Inspect the complete
 export and a 375px-wide rendering before attaching it. Keep post copy, source
 links, schedule, and alt text in `ai/social-posts.md`.
+
+## X White Avatar
+
+The GoForj X account is `@goforjdev`: https://x.com/goforjdev. Its white avatar
+uses the Logo Lab `rAvatarTile` renderer with `seam: true`, `fill: '#FFFFFF'`,
+and the default 0.58 glyph safe zone. The orange background is a full square,
+so X supplies the circular mask without a second rounded tile edge.
+
+Regenerate from the repository root while the docs server is running:
+
+```bash
+node docs/.vitepress/scripts/export-x-avatar.mjs
+```
+
+The script exports `docs/public/x-avatar-white.svg` and the 1024 by 1024
+`docs/public/x-avatar-white.png`. Set `SITE_PREVIEW_URL` to select a different
+local docs origin. It launches an isolated browser and renders the current
+Logo Lab vector source without changing the lab or existing site icons.
+
+Uploaded the PNG to the verified GoForj account on 2026-12-01 (America/Chicago),
+with the complete image and no additional zoom. Checked circular crops at
+180px and 48px, then reloaded the live profile and confirmed the new avatar.
+The verified served image is
+https://pbs.twimg.com/profile_images/2127919594845224960/u67GrQMW_400x400.jpg.
+This update changed only the avatar. The profile banner and posts were untouched.

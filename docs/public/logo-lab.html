@@ -2774,6 +2774,7 @@ const PASSERS = VARIANTS.filter(v =>
       role: 'OS derivative', name: 'Tile', id: 'tile',
       why: 'Every operating system demands a filled square. Glyph at the 0.62 safe zone, radius 22.37%.',
       sizes: [256, 128, 64, 48, 32],
+      github: true,
       cover: 0.62, coverMin: 52,
       coverNote: '62% is the OS-safe default. Larger settings may exceed an app platform’s recommended glyph zone.',
       dark: (px, cover = 0.62) => rTile(px, P_DARK, { seam: true, cover }),
@@ -2784,6 +2785,7 @@ const PASSERS = VARIANTS.filter(v =>
       why: 'A full-bleed square with no corner radius. The 0.58 safe zone leaves GitHub, Slack, Discord, and similar croppers room to impose their own circular mask.',
       sizes: [256, 128, 64, 48, 32],
       png: 1024,
+      github: true,
       cover: AVATAR_TILE_COVER, coverMin: 48,
       coverNote: '58% is the crop-safe default. Larger settings trade away margin for more visual weight.',
       dark: (px, cover = AVATAR_TILE_COVER) => rAvatarTile(px, P_DARK, { seam: true, cover }),
@@ -2823,6 +2825,11 @@ const PASSERS = VARIANTS.filter(v =>
         <button class="btn-s" data-png="${r.id}" data-png-size="${r.png}" data-mode="light">Light PNG ${r.png}</button>` : ''}
         <button class="btn-s" data-set="${r.id}">Asset set</button>
       </div>
+      ${r.github ? `<div class="mark__act">
+        <button class="btn-s" data-github-png data-mode="dark">GitHub dark PNG 460</button>
+        <button class="btn-s" data-github-png data-mode="light">GitHub light PNG 460</button>
+      </div>
+      <p class="cap">GitHub: 460 × 460 PNG. Upload the full image without zooming or recropping.</p>` : ''}
     </div>`;
   }).join('');
 
@@ -3510,6 +3517,7 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-copy]');
   const dl = e.target.closest('[data-dl]');
   const png = e.target.closest('[data-png]');
+  const github = e.target.closest('[data-github-png]');
   const set = e.target.closest('[data-set]');
   const flash = (el, msg) => {
     const t = el.textContent; el.textContent = msg;
@@ -3529,6 +3537,16 @@ document.addEventListener('click', e => {
     const P = png.dataset.mode === 'light' ? P_LIGHT : P_DARK;
     rasteriseExport(png.dataset.png, P, Number(png.dataset.pngSize), exportOptionsFor(png));
     flash(png, 'Rendering…');
+  }
+  if (github) {
+    // The live vector preserves the selected palette, seams and glyph size.
+    const card = github.closest('[data-decided-role]');
+    const mode = github.dataset.mode;
+    const stages = card.querySelectorAll('.ldr__stage');
+    const svg = stages[mode === 'light' ? 1 : 0].querySelector('svg');
+    const name = `${card.dataset.decidedRole}-${mode}-github`;
+    rasteriseSource(serialiseSVG(svg, name), name, 460, 460);
+    toast(`Rendering GitHub PNG: ${mode}, 460 × 460`);
   }
   if (set) {
     const files = assetSet(set.dataset.set, exportOptionsFor(set));
