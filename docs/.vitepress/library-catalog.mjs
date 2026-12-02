@@ -18,7 +18,7 @@ export function libraryBenchmarkLink(source, slug, evidence) {
 
 // libraryInstallCommand returns the documented standalone command or root module install.
 export function libraryInstallCommand(source, repo) {
-  const command = source.match(/^(?:go (?:get|install) github\.com\/goforj\/[^\s]+|forj atlas:install)[ \t]*$/m)?.[0]
+  const command = source.match(/^(?:go (?:get|install) github\.com\/goforj\/[^\s]+|forj atlas:install(?:[ \t]+--agent[ \t]+[a-z][a-z0-9-]*)?)[ \t]*$/m)?.[0]
   if (command) return command.trim()
 
   // The catalog copies the root module. The reference explains how to select a driver.

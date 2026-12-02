@@ -11,8 +11,13 @@ const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`),
 test('catalog installs retain the root Storage command and standalone installs', () => {
   assert.equal(libraryInstallCommand(read('storage'), 'storage'), 'go get github.com/goforj/storage')
   assert.equal(libraryInstallCommand(read('strings'), 'str'), 'go get github.com/goforj/str/v3')
-  assert.equal(libraryInstallCommand(read('atlas'), 'atlas'), 'forj atlas:install')
+  assert.equal(libraryInstallCommand(read('atlas'), 'atlas'), 'forj atlas:install --agent codex')
   assert.equal(libraryInstallCommand('go get github.com/goforj/storage/driver/localstorage github.com/goforj/storage/driver/s3storage', 'storage'), '')
+})
+
+test('Atlas installation preserves the documented agent selection', () => {
+  assert.equal(libraryInstallCommand('forj atlas:install --agent codex\nforj atlas:doctor', 'atlas'), 'forj atlas:install --agent codex')
+  assert.equal(libraryInstallCommand('forj atlas:install\nforj atlas:update', 'atlas'), 'forj atlas:install')
 })
 
 test('published compatibility, coverage and test badges retain their original scopes', () => {
