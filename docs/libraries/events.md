@@ -21,16 +21,16 @@ noAutoTitle: true
     <a href="https://github.com/goforj/events/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/events/actions"><img src="https://github.com/goforj/events/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.24%2F1.25%2F1.26+-blue?logo=go" alt="Go version"></a>
-    <img src="https://img.shields.io/github/v/tag/goforj/events?label=version&sort=semver" alt="Latest tag">
+    <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/events?label=version&sort=semver" alt="Latest tag">
+  <a href="https://github.com/goforj/events/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fevents%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/events"><img src="https://codecov.io/gh/goforj/events/graph/badge.svg?token=07N6F71OXM" alt="Codecov"></a>
 <!-- test-count:embed:start -->
   <img src="https://img.shields.io/badge/unit_tests-37-brightgreen" alt="Unit tests (executed count)">
   <img src="https://img.shields.io/badge/integration_tests-98-blue" alt="Integration tests (executed count)">
 <!-- test-count:embed:end -->
-<!-- goforj:release-badges:start -->
-  <a href="https://github.com/goforj/events/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fevents%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/events/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fevents%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
-<!-- goforj:release-badges:end -->
+
 </p>
 
 <!-- goforj:navigation:start -->
@@ -72,21 +72,34 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/goforj/events"
 )
 
+// UserCreated carries the identifier needed by subscribers.
 type UserCreated struct {
 	ID string `json:"id"`
 }
 
+// main publishes one typed event to a local subscriber.
 func main() {
-	bus, _ := events.NewSync()
-	_, _ = bus.Subscribe(func(ctx context.Context, event UserCreated) error {
-		fmt.Println("received", event.ID, ctx != nil)
+	// A sync bus finishes the subscriber before Publish returns.
+	bus, err := events.NewSync()
+	if err != nil {
+		log.Fatal(err)
+	}
+	if _, err := bus.Subscribe(func(_ context.Context, event UserCreated) error {
+		fmt.Println("User created:", event.ID)
+		// Output: User created: 123
 		return nil
-	})
-	_ = bus.Publish(UserCreated{ID: "123"})
+	}); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := bus.Publish(UserCreated{ID: "123"}); err != nil {
+		log.Fatal(err)
+	}
 }
 ```
 

@@ -21,12 +21,12 @@ noAutoTitle: true
   <a href="https://github.com/goforj/metrics/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/goforj/metrics/actions"><img src="https://github.com/goforj/metrics/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
   <a href="https://go.dev"><img src="https://img.shields.io/badge/go-1.24%2B-blue?logo=go" alt="Go 1.24 or newer"></a>
-  <img src="https://img.shields.io/github/v/tag/goforj/metrics?label=version&sort=semver" alt="Latest tag">
-  <a href="https://codecov.io/gh/goforj/metrics"><img src="https://codecov.io/gh/goforj/metrics/graph/badge.svg" alt="Coverage"></a>
-<!-- goforj:release-badges:start -->
+  <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/metrics?label=version&sort=semver" alt="Latest tag">
   <a href="https://github.com/goforj/metrics/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fmetrics%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/metrics/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fmetrics%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
 <!-- goforj:release-badges:end -->
+  <a href="https://codecov.io/gh/goforj/metrics"><img src="https://codecov.io/gh/goforj/metrics/graph/badge.svg" alt="Coverage"></a>
+
 </p>
 
 <!-- goforj:navigation:start -->
@@ -38,9 +38,8 @@ noAutoTitle: true
 </p>
 <!-- goforj:navigation:end -->
 
-`github.com/goforj/metrics` is a small, dependency-free metrics library for GoForj and other Go applications. It provides explicit registries, counters, gauges, fixed-bucket histograms, detached snapshots, and Prometheus text exposition.
-
-The library is deliberately narrow: applications own their registry, registration happens during startup, and metric updates stay inexpensive on hot paths.
+Track request counts, queue depth, and latency. Register metrics once at startup,
+update them in handlers or workers, and expose them to Prometheus.
 
 ## Installation {#installation}
 
@@ -63,6 +62,7 @@ import (
 	"github.com/goforj/metrics"
 )
 
+// main serves the application and its metrics.
 func main() {
 	// Own the registry explicitly so tests and multiple applications do not share metric state.
 	registry := metrics.NewRegistry()
@@ -77,8 +77,10 @@ func main() {
 		Help: "HTTP request duration.",
 	}, metrics.DefaultDurationBounds())
 
-	http.Handle("/metrics", metrics.Handler(registry))
-	http.HandleFunc("/hello", func(response http.ResponseWriter, _ *http.Request) {
+	// Keep application traffic and metrics on the same HTTP server.
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", metrics.Handler(registry))
+	mux.HandleFunc("/hello", func(response http.ResponseWriter, _ *http.Request) {
 		start := time.Now()
 		// A deferred observation records latency on every return path through the handler.
 		defer latency.ObserveSince(start)
@@ -87,7 +89,7 @@ func main() {
 		_, _ = response.Write([]byte("hello"))
 	})
 
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	log.Fatal(http.ListenAndServe(":8080", mux))
 }
 ```
 

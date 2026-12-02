@@ -20,13 +20,13 @@ noAutoTitle: true
   <a href="https://github.com/goforj/validation/actions/workflows/ci.yml"><img src="https://github.com/goforj/validation/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/goforj/validation/actions/workflows/security.yml"><img src="https://github.com/goforj/validation/actions/workflows/security.yml/badge.svg" alt="Security"></a>
   <img src="https://img.shields.io/badge/go-1.24%2B-blue.svg" alt="Go 1.24 or newer">
-  <a href="https://github.com/goforj/validation/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-blue.svg" alt="Version v0.2.0"></a>
+  <!-- goforj:release-badges:start -->
+<a href="https://github.com/goforj/validation/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-blue.svg" alt="Version v0.2.0"></a>
+  <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<!-- goforj:release-badges:end -->
   <a href="https://app.codecov.io/gh/goforj/validation"><img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/coverage.svg" alt="Measured unit coverage"></a>
   <a href="https://github.com/goforj/validation/blob/main/docs/quality.json"><img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/tests.svg" alt="Executed Go tests"></a>
-<!-- goforj:release-badges:start -->
-  <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
-<!-- goforj:release-badges:end -->
+
 </p>
 
 <!-- goforj:navigation:start -->

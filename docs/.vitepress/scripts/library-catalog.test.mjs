@@ -28,7 +28,7 @@ test('published compatibility, coverage and test badges retain their original sc
   assert.equal(search.filter(item => item.kind === 'coverage').length, 1)
   assert.match(search.find(item => item.kind === 'coverage').image, /goforj\/search\/main\/docs\/assets\/badges\/coverage\.svg$/)
   assert.equal(libraryProofBadges(read('notification')).find(item => item.kind === 'go').label, 'Go 1.24+')
-  assert.deepEqual(libraryProofBadges(read('atlas')).map(badge => badge.kind), ['release_count', 'latest_release'])
+  assert.deepEqual(libraryProofBadges(read('atlas')).map(badge => badge.kind), ['version', 'release_count'])
 })
 
 test('Console retains its published test workflow and the alternate Codecov badge URL', () => {
@@ -143,15 +143,36 @@ test('release badges come from repository-owned README images, with no catalog c
 })
 
 
-test('every library publishes both release badges from its own repository', () => {
+test('every library pairs its original version badge with its repository release count', () => {
   for (const file of fs.readdirSync(path.join(docs, 'libraries')).filter(name => name.endsWith('.md') && name !== 'index.md')) {
     const source = read(file.slice(0, -3))
     const repo = source.match(/^repoSlug: ([a-z0-9-]+)$/m)[1]
-    const releases = libraryProofBadges(source).filter(badge => ['release_count', 'latest_release'].includes(badge.kind))
+    const releases = libraryProofBadges(source).filter(badge => ['version', 'release_count'].includes(badge.kind))
     assert.equal(releases.length, 2, repo)
-    for (const badge of releases) {
-      assert.equal(new URL(badge.image).searchParams.get('url'), `https://raw.githubusercontent.com/goforj/${repo}/release-badges/release.json`)
-      assert.ok(!('value' in badge), `${repo} duplicates release metadata`)
-    }
+    assert.ok(!source.includes('label=latest'), `${repo} duplicates the version badge`)
+    const proof = libraryProofBadges(source).map(badge => badge.kind)
+    assert.equal(proof.indexOf('release_count'), proof.indexOf('version') + 1, repo)
+    const [version, count] = releases
+    assert.equal(version.kind, 'version', repo)
+    assert.equal(count.kind, 'release_count', repo)
+    assert.equal(new URL(count.image).searchParams.get('url'), `https://raw.githubusercontent.com/goforj/${repo}/release-badges/release.json`)
+    assert.ok(version.image && !('value' in version), `${repo} duplicates version metadata`)
+  }
+})
+
+test('original version badge formats are reused beside release counts', () => {
+  for (const image of [
+    'https://img.shields.io/github/v/tag/goforj/mail?label=version&sort=semver&filter=%21mailses%2A',
+    'https://img.shields.io/github/v/release/goforj/mail?label=version',
+    'https://img.shields.io/badge/version-v0.2.0-blue.svg',
+    'https://raw.githubusercontent.com/goforj/search/main/docs/assets/status.svg',
+    'https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-status.svg?v=version-label'
+  ]) {
+    const feed = encodeURIComponent('https://raw.githubusercontent.com/goforj/mail/release-badges/release.json')
+    const counter = `https://img.shields.io/badge/dynamic/json?url=${feed}&query=%24.count&label=releases&color=blue`
+    const source = `<img src="${image.replaceAll('&', '&amp;')}" alt="Version"><img src="${counter}" alt="Releases">`
+    const badges = libraryProofBadges(source)
+    assert.deepEqual(badges.map(badge => badge.kind), ['version', 'release_count'])
+    assert.equal(badges[0].image, image)
   }
 })

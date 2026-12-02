@@ -7,7 +7,7 @@ const imageFailed = ref(false)
 const icon = computed(() => {
   if (props.badge.kind === 'go') return simpleIconBodies.go
   if (props.badge.kind === 'release_count') return lucideIconBodies['rows-3']
-  if (props.badge.kind === 'latest_release') return lucideIconBodies['package-2']
+  if (props.badge.kind === 'version') return lucideIconBodies['package-2']
   if (props.badge.kind === 'coverage') return lucideIconBodies['shield-check']
   if (props.badge.kind.endsWith('integration_tests')) return lucideIconBodies['git-branch']
   return lucideIconBodies.activity

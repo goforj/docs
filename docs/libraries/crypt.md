@@ -21,12 +21,12 @@ noAutoTitle: true
     <a href="https://github.com/goforj/crypt/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/crypt/actions"><img src="https://github.com/goforj/crypt/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.24+-blue?logo=go" alt="Go version"></a>
-    <img src="https://img.shields.io/github/v/tag/goforj/crypt?label=version&sort=semver" alt="Latest tag">
-    <a href="https://codecov.io/gh/goforj/crypt" ><img src="https://codecov.io/github/goforj/crypt/graph/badge.svg?token=Z8NM86Q50C"/></a>
-<!-- goforj:release-badges:start -->
+    <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/crypt?label=version&sort=semver" alt="Latest tag">
   <a href="https://github.com/goforj/crypt/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcrypt%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/crypt/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcrypt%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
 <!-- goforj:release-badges:end -->
+    <a href="https://codecov.io/gh/goforj/crypt" ><img src="https://codecov.io/github/goforj/crypt/graph/badge.svg?token=Z8NM86Q50C"/></a>
+
 </p>
 
 <!-- goforj:navigation:start -->
@@ -74,33 +74,39 @@ package main
 
 import (
 	"fmt"
+	"log"
 
 	"github.com/goforj/crypt"
 )
 
+// main encrypts and decrypts a value with its own cipher.
 func main() {
-	appKey := "base64:..." // 16-byte (AES-128) or 32-byte (AES-256) key after decoding.
+	// Generate a key for this run. Applications keep their key to decrypt later.
+	appKey, err := crypt.GenerateAppKey()
+	if err != nil {
+		log.Fatal(err)
+	}
 	key, err := crypt.ReadAppKey(appKey)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
 	c, err := crypt.New(key)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	ciphertext, err := c.Encrypt("secret")
+	// Keep the ciphertext wherever the original value would otherwise be stored.
+	ciphertext, err := c.Encrypt("delivery note")
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-
 	plaintext, err := c.Decrypt(ciphertext)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-
-	fmt.Println(plaintext) // "secret"
+	fmt.Println(plaintext)
+	// Output: delivery note
 }
 ```
 
@@ -113,18 +119,35 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"os"
 
 	"github.com/goforj/crypt"
 )
 
+// main uses the application key through the package helpers.
 func main() {
-	_ = os.Setenv("APP_KEY", "base64:...")
+	// Generate a key for this run. Applications keep their key to decrypt later.
+	appKey, err := crypt.GenerateAppKey()
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	ciphertext, _ := crypt.Encrypt("secret")
-	plaintext, _ := crypt.Decrypt(ciphertext)
+	// Set the key before the first call to a package-level helper.
+	if err := os.Setenv("APP_KEY", appKey); err != nil {
+		log.Fatal(err)
+	}
 
-	fmt.Println(plaintext) // "secret"
+	ciphertext, err := crypt.Encrypt("delivery note")
+	if err != nil {
+		log.Fatal(err)
+	}
+	plaintext, err := crypt.Decrypt(ciphertext)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(plaintext)
+	// Output: delivery note
 }
 ```
 

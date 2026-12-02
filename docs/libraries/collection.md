@@ -21,15 +21,15 @@ noAutoTitle: true
     <a href="https://github.com/goforj/collection/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/collection/actions"><img src="https://github.com/goforj/collection/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.27+-blue?logo=go" alt="Go version"></a>
-    <img src="https://img.shields.io/github/v/tag/goforj/collection?label=version&sort=semver" alt="Latest tag">
+    <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/collection?label=version&sort=semver" alt="Latest tag">
+  <a href="https://github.com/goforj/collection/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcollection%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/collection" ><img src="https://codecov.io/github/goforj/collection/graph/badge.svg?token=3KFTK96U8C"/></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-296-brightgreen" alt="Tests">
+    <img src="https://img.shields.io/badge/tests-297-brightgreen" alt="Tests">
 <!-- test-count:embed:end -->
-<!-- goforj:release-badges:start -->
-  <a href="https://github.com/goforj/collection/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcollection%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/collection/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcollection%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
-<!-- goforj:release-badges:end -->
+
 </p>
 
 <!-- goforj:navigation:start -->
@@ -57,14 +57,47 @@ noAutoTitle: true
 - **Developer-friendly debug helpers** (`Dump()`, `Dd()`, `DumpStr()`)
 - **Works with any Go type**, including structs, pointers, and deeply nested composites
 
+## Quick start {#quick-start}
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/goforj/collection/v4"
+)
+
+// Product holds the inventory fields used by the filter.
+type Product struct {
+	Name    string
+	InStock bool
+}
+
+// main finds the names of in-stock products.
+func main() {
+	products := []Product{
+		{Name: "Desk lamp", InStock: true},
+		{Name: "Wall clock", InStock: false},
+		{Name: "Floor lamp", InStock: true},
+	}
+
+	// Narrow the inventory before mapping products to the names we display.
+	names := collection.New(products).
+		Filter(func(product Product) bool { return product.InStock }).
+		Map(func(product Product) string { return product.Name })
+	fmt.Println(names)
+	// Output: [Desk lamp Floor lamp]
+}
+```
+
 ## Fluent Chaining {#fluent-chaining}
 
 Many methods return a `Slice`, allowing fluent method chaining without a wrapper object.
 
 Some methods may be limited due to Go's generic constraints.
 
-> **Fluent example:**  
-> [`examples/chaining/main.go`](https://github.com/goforj/collection/blob/main/examples/chaining/main.go)
+[Run the device-event pipeline from the chaining example](https://github.com/goforj/collection/blob/main/examples/chaining/main.go)
 
 ```go
 events := []DeviceEvent{

@@ -79,9 +79,13 @@ export function libraryProofBadges(source) {
       const feed = url.searchParams.get('url') || ''
       const field = url.searchParams.get('query')
       if (/^https:\/\/raw\.githubusercontent\.com\/goforj\/[\w-]+\/release-badges\/release\.json$/.test(feed)) {
-        const kind = field === '$.count' ? 'release_count' : field === '$.display' ? 'latest_release' : null
-        if (kind) badges.set(kind, { kind, label: alt || (kind === 'release_count' ? 'Published releases' : 'Latest release or tag'), image: src.replaceAll('&amp;', '&') })
+        const kind = field === '$.count' ? 'release_count' : field === '$.display' ? 'version' : null
+        if (kind) badges.set(kind, { kind, label: alt || (kind === 'release_count' ? 'Published releases' : 'Version'), image: src.replaceAll('&amp;', '&') })
       }
+      continue
+    }
+    if (url.hostname === 'img.shields.io' && (/^\/github\/v\/(?:tag|release)\/goforj\/[\w-]+(?:\.svg)?$/.test(url.pathname) || /^\/badge\/version[-/]/.test(url.pathname))) {
+      badges.set('version', { kind: 'version', label: alt || 'Version', image: url.href })
       continue
     }
     const badge = url.hostname === 'img.shields.io'
@@ -107,7 +111,9 @@ export function libraryProofBadges(source) {
     if (url.hostname !== 'raw.githubusercontent.com' || !/^\/goforj\/[\w-]+\/main\/docs\/assets\//.test(url.pathname)) continue
 
     const file = url.pathname.split('/').at(-1)
-    if (/^(?:summary-)?go\.svg$/.test(file)) {
+    if (/^(?:summary-)?status\.svg$/.test(file)) {
+      badges.set('version', { kind: 'version', label: alt || 'Version', image: url.href })
+    } else if (/^(?:summary-)?go\.svg$/.test(file)) {
       const version = alt.match(/\bGo:? (\d+(?:\.\d+)+)(?:\+| or newer)/)?.[1]
       if (version) badges.set('go', { kind: 'go', label: `Go ${version}+`, image: src })
     } else if (/^(?:summary-)?coverage\.svg$/.test(file)) {
@@ -118,5 +124,5 @@ export function libraryProofBadges(source) {
       badges.set(kind, { kind, label: alt, image: src })
     }
   }
-  return ['go', 'test_status', 'coverage', 'tests', 'unit_tests', 'integration_tests', 'local_integration_tests', 'release_count', 'latest_release'].flatMap(kind => badges.has(kind) ? [badges.get(kind)] : [])
+  return ['go', 'test_status', 'version', 'release_count', 'coverage', 'tests', 'unit_tests', 'integration_tests', 'local_integration_tests'].flatMap(kind => badges.has(kind) ? [badges.get(kind)] : [])
 }

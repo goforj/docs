@@ -17,16 +17,16 @@ noAutoTitle: true
 <p align="center">
   <a href="https://github.com/goforj/notification/actions/workflows/ci.yml"><img src="https://github.com/goforj/notification/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/goforj/notification/actions/workflows/security.yml"><img src="https://github.com/goforj/notification/actions/workflows/security.yml/badge.svg" alt="Security"></a>
-  <a href="https://github.com/goforj/notification/releases/tag/v0.1.0"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/status.svg" alt="v0.1.0"></a>
+  <!-- goforj:release-badges:start -->
+<a href="https://github.com/goforj/notification/releases/tag/v0.1.0"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/status.svg" alt="v0.1.0"></a>
+  <a href="https://github.com/goforj/notification/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fnotification%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<!-- goforj:release-badges:end -->
   <img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/go.svg" alt="Go 1.24 or newer">
   <a href="https://github.com/goforj/notification/blob/main/LICENSE"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/license.svg" alt="MIT license"></a>
   <a href="https://github.com/goforj/notification/blob/main/docs/unit-results.json"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/coverage.svg" alt="Unit statement coverage"></a>
   <a href="https://github.com/goforj/notification/blob/main/docs/unit-results.json"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/tests.svg" alt="Executed unit tests"></a>
   <a href="https://github.com/goforj/notification/blob/main/docs/integration-results.json"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/integration-tests.svg" alt="Executed native integration tests"></a>
-<!-- goforj:release-badges:start -->
-  <a href="https://github.com/goforj/notification/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fnotification%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/notification/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fnotification%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
-<!-- goforj:release-badges:end -->
+
 </p>
 
 <!-- goforj:navigation:start -->

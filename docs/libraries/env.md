@@ -21,12 +21,12 @@ noAutoTitle: true
     <a href="https://github.com/goforj/env/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/env/actions"><img src="https://github.com/goforj/env/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://go.dev"><img src="https://img.shields.io/badge/go-1.24.4+-blue?logo=go" alt="Go version"></a>
-    <img src="https://img.shields.io/github/v/tag/goforj/env?label=version&sort=semver" alt="Latest tag">
-    <a href="https://codecov.io/gh/goforj/env" ><img src="https://codecov.io/github/goforj/env/graph/badge.svg?token=M7EFUVV1XW"/></a>
-<!-- goforj:release-badges:start -->
+    <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/env?label=version&sort=semver" alt="Latest tag">
   <a href="https://github.com/goforj/env/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fenv%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/env/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fenv%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
 <!-- goforj:release-badges:end -->
+    <a href="https://codecov.io/gh/goforj/env" ><img src="https://codecov.io/github/goforj/env/graph/badge.svg?token=M7EFUVV1XW"/></a>
+
 </p>
 
 <!-- goforj:navigation:start -->
@@ -70,35 +70,23 @@ go get github.com/goforj/env/v2
 
 ## Quickstart {#quickstart}
 
+Read a duration from the environment. The output below assumes `APP_HTTP_TIMEOUT` is unset. For projects that use a `.env` file, call [Load](#load) at startup.
+
 ```go
 package main
 
 import (
-	"log"
-	"time"
+	"fmt"
 
 	"github.com/goforj/env/v2"
 )
 
-func init() {
-	if err := env.Load(); err != nil {
-		log.Fatalf("load env: %v", err)
-	}
-}
-
+// main reads a typed timeout from the environment.
 func main() {
-	addr := env.Get("ADDR", "127.0.0.1:8080")
-	debug := env.GetBool("DEBUG", "false")
-	timeout := env.GetDuration("HTTP_TIMEOUT", "5s")
-
-	env.Dump(addr, debug, timeout)
-	// #string "127.0.0.1:8080"
-	// #bool false
-	// #time.Duration 5s
-
-	env.Dump("container?", env.IsContainer())
-	// #string "container?"
-	// #bool false
+	// Use five seconds when APP_HTTP_TIMEOUT is unset.
+	timeout := env.GetDuration("APP_HTTP_TIMEOUT", "5s")
+	fmt.Println("HTTP timeout:", timeout)
+	// Output: HTTP timeout: 5s
 }
 ```
 

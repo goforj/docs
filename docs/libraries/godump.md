@@ -17,16 +17,16 @@ noAutoTitle: true
     <a href="https://github.com/goforj/godump/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/godump/actions"><img src="https://github.com/goforj/godump/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.18+-blue?logo=go" alt="Go version"></a>
-    <img src="https://img.shields.io/github/v/tag/goforj/godump?label=version&sort=semver" alt="Latest tag">
+    <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/godump?label=version&sort=semver" alt="Latest tag">
+  <a href="https://github.com/goforj/godump/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fgodump%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/godump" ><img src="https://codecov.io/gh/goforj/godump/graph/badge.svg?token=ULUTXL03XC"/></a>
 <!-- test-count:embed:start -->
     <img src="https://img.shields.io/badge/tests-194-brightgreen" alt="Tests">
 <!-- test-count:embed:end -->
     <a href="https://github.com/avelino/awesome-go?tab=readme-ov-file#parsersencodersdecoders"><img src="https://awesome.re/mentioned-badge-flat.svg" alt="Mentioned in Awesome Go"></a>
-<!-- goforj:release-badges:start -->
-  <a href="https://github.com/goforj/godump/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fgodump%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/godump/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fgodump%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
-<!-- goforj:release-badges:end -->
+
 </p>
 
 <p align="center">
@@ -34,30 +34,71 @@ noAutoTitle: true
     Inspired by Symfony's VarDumper which is used in Laravel's tools like <code>dump()</code> and <code>dd()</code>.
 </p>
 
-<p align="center">
-<strong>Terminal Output Example (Kitchen Sink)</strong><br>
-  <img src="https://raw.githubusercontent.com/goforj/godump/main/docs/demo-terminal-2.png" alt="Terminal output example kitchen sink">
-</p>
-
-<p align="center">
-<strong>HTML Output Example</strong><br>
-  <img src="https://raw.githubusercontent.com/goforj/godump/main/docs/demo-html.png" alt="HTML output example">
-</p>
-
-
-<p align="center">
-<strong>godump.Diff(a,b) Output Example</strong><br>
-  <img src="https://raw.githubusercontent.com/goforj/godump/main/docs/demo-diff.png" alt="Diff output example">
-</p>
-
 <!-- goforj:navigation:start -->
 <p align="center">
-  <a href="#basic-usage">Usage</a> ·
+  <a href="#quick-start">Quick Start</a> ·
   <a href="#diff-usage">Diff</a> ·
   <a href="#runnable-examples-directory">Examples</a> ·
   <a href="#api-index">API</a>
 </p>
 <!-- goforj:navigation:end -->
+
+## Quick Start {#quick-start}
+
+<a id="installation"></a>
+
+```bash
+go get github.com/goforj/godump
+```
+
+<a id="basic-usage"></a>
+
+```go
+type Profile struct {
+	Age   int
+	Email string
+}
+
+type User struct {
+	Name    string
+	Profile Profile
+}
+
+godump.Dump(User{
+	Name: "Alice",
+	Profile: Profile{
+		Age:   30,
+		Email: "alice@example.com",
+	},
+})
+// Output:
+// #main.User {
+//   +Name    => "Alice" #string
+//   +Profile => #main.Profile {
+//     +Age   => 30 #int
+//     +Email => "alice@example.com" #string
+//   }
+// }
+```
+
+[View the runnable example](https://github.com/goforj/godump/blob/main/examples/basic/main.go)
+
+## Screenshots {#screenshots}
+
+<p align="center">
+<strong>Terminal output</strong><br>
+  <img src="https://raw.githubusercontent.com/goforj/godump/main/docs/demo-terminal-2.png" alt="Terminal output example kitchen sink">
+</p>
+
+<p align="center">
+<strong>HTML output</strong><br>
+  <img src="https://raw.githubusercontent.com/goforj/godump/main/docs/demo-html.png" alt="HTML output example">
+</p>
+
+<p align="center">
+<strong>Diff output</strong><br>
+  <img src="https://raw.githubusercontent.com/goforj/godump/main/docs/demo-diff.png" alt="Diff output example">
+</p>
 
 ## Feature Comparison: `godump` vs `go-spew` vs `pp` {#feature-comparison:-`godump`-vs-`go-spew`-vs-`pp`}
 
@@ -86,24 +127,6 @@ noAutoTitle: true
 | **HTML / Web UI debugging support**                                     | ✓          | -           | -      |
 
 If you'd like to suggest improvements or additional comparisons, feel free to open an issue or PR.
-
-## Installation {#installation}
-
-```bash
-go get github.com/goforj/godump
-````
-
-## Basic Usage {#basic-usage}
-
-<p> <a href="https://github.com/goforj/godump/blob/main/examples/basic/main.go"><strong>View Full Runnable Example →</strong></a> </p>
-
-```go
-type User struct { Name string }
-godump.Dump(User{Name: "Alice"})
-// #main.User {
-//    +Name => "Alice" #string
-// }	
-```
 
 ## Extended Usage (Snippets) {#extended-usage-(snippets)}
 

@@ -21,15 +21,15 @@ noAutoTitle: true
     <a href="https://github.com/goforj/execx/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/execx/actions"><img src="https://github.com/goforj/execx/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://go.dev"><img src="https://img.shields.io/badge/go-1.27+-blue?logo=go" alt="Go version"></a>
-    <img src="https://img.shields.io/github/v/tag/goforj/execx?label=version&sort=semver" alt="Latest tag"> 
+    <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/execx?label=version&sort=semver" alt="Latest tag">
+  <a href="https://github.com/goforj/execx/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fexecx%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/execx" ><img src="https://codecov.io/github/goforj/execx/graph/badge.svg?token=RBB8T6WQ0U"/></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-128-brightgreen" alt="Tests">
+    <img src="https://img.shields.io/badge/tests-130-brightgreen" alt="Tests">
 <!-- test-count:embed:end -->
-<!-- goforj:release-badges:start -->
-  <a href="https://github.com/goforj/execx/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fexecx%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/execx/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fexecx%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
-<!-- goforj:release-badges:end -->
+
 </p>
 
 <!-- goforj:navigation:start -->
@@ -66,9 +66,25 @@ go get github.com/goforj/execx
 ## Quick Start {#quick-start}
 
 ```go
-out, _ := execx.Command("echo", "hello").OutputTrimmed()
-fmt.Println(out)
-// #string hello
+package main
+
+import (
+	"fmt"
+	"log"
+
+	"github.com/goforj/execx"
+)
+
+// main runs a command and prints its trimmed stdout.
+func main() {
+	// Strip the final newline so the output can be embedded in a message.
+	out, err := execx.Command("echo", "hello").OutputTrimmed()
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(out)
+	// Output: hello
+}
 ```
 
 On Windows, use `cmd /c echo hello` or `powershell -Command "echo hello"` for shell built-ins.
@@ -91,9 +107,12 @@ Arguments are appended deterministically and never shell-expanded.
 Use `Output` variants when you only need stdout:
 
 ```go
-out, _ := execx.Command("echo", "hello").OutputTrimmed()
+out, err := execx.Command("echo", "hello").OutputTrimmed()
+if err != nil {
+    log.Fatal(err)
+}
 fmt.Println(out)
-// #string hello
+// hello
 ```
 
 `Output`, `OutputBytes`, `OutputTrimmed`, and `CombinedOutput` differ only in how they return data.
@@ -683,7 +702,7 @@ OutputBytes executes the command and returns stdout bytes and any error.
 ```go
 out, _ := execx.Command("printf", "hello").OutputBytes()
 fmt.Println(string(out))
-// #string hello
+// hello
 ```
 
 ### OutputTrimmed {#outputtrimmed}
@@ -691,9 +710,12 @@ fmt.Println(string(out))
 OutputTrimmed executes the command and returns trimmed stdout and any error.
 
 ```go
-out, _ := execx.Command("printf", "hello\n").OutputTrimmed()
+out, err := execx.Command("printf", "hello\n").OutputTrimmed()
+if err != nil {
+	panic(err)
+}
 fmt.Println(out)
-// #string hello
+// hello
 ```
 
 ### Run {#run}

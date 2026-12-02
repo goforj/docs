@@ -22,10 +22,9 @@ noAutoTitle: true
   <a href="https://github.com/goforj/storage/actions/workflows/ci.yml"><img src="https://github.com/goforj/storage/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.24%2F1.25%2F1.26+-blue?logo=go" alt="Go version"></a>
   <a href="https://codecov.io/gh/goforj/storage"><img src="https://codecov.io/gh/goforj/storage/graph/badge.svg?token=BPR5IIC5F9"/></a>
-  <img src="https://img.shields.io/github/v/tag/goforj/storage?label=version&sort=semver&filter=%21driver%2A" alt="Latest tag">
-<!-- goforj:release-badges:start -->
+  <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/storage?label=version&sort=semver&filter=%21driver%2A" alt="Latest tag">
   <a href="https://github.com/goforj/storage/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fstorage%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/storage/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fstorage%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
 <!-- goforj:release-badges:end -->
 </p>
 
@@ -130,7 +129,12 @@ minimum Go version.
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/sftpstorage"><img src="https://img.shields.io/badge/sftp-1F6FEB?logo=gnu-bash&logoColor=white" alt="sftp"></a> | File transfers over SSH |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/s3storage"><img src="https://img.shields.io/badge/s3-569A31?logo=files&logoColor=white" alt="s3"></a> | Amazon S3 and compatible stores such as RustFS |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/gcsstorage"><img src="https://img.shields.io/badge/gcs-4285F4?logo=googlecloud&logoColor=white" alt="gcs"></a> | Google Cloud Storage buckets |
+| <a href="https://pkg.go.dev/github.com/goforj/storage/driver/azureblobstorage"><img src="https://img.shields.io/badge/azureblob-0078D4?logo=files&logoColor=white" alt="azureblob"></a> | Azure Blob Storage containers |
+| <a href="https://pkg.go.dev/github.com/goforj/storage/driver/smbstorage"><img src="https://img.shields.io/badge/smb-2563EB?logo=files&logoColor=white" alt="smb"></a> | Direct connections to Windows and NAS file shares |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/dropboxstorage"><img src="https://img.shields.io/badge/dropbox-0061FF?logo=dropbox&logoColor=white" alt="dropbox"></a> | Dropbox files and temporary access links |
+| <a href="https://pkg.go.dev/github.com/goforj/storage/driver/googledrivestorage"><img src="https://img.shields.io/badge/googledrive-4285F4?logo=googledrive&logoColor=white" alt="googledrive"></a> | Google Drive folders and Shared Drives |
+| <a href="https://pkg.go.dev/github.com/goforj/storage/driver/onedrivestorage"><img src="https://img.shields.io/badge/onedrive-0078D4?logo=files&logoColor=white" alt="onedrive"></a> | OneDrive and SharePoint document libraries |
+| <a href="https://pkg.go.dev/github.com/goforj/storage/driver/webdavstorage"><img src="https://img.shields.io/badge/webdav-64748B?logo=files&logoColor=white" alt="webdav"></a> | WebDAV collections such as Nextcloud |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/rclonestorage"><img src="https://img.shields.io/badge/rclone-5A45FF?logo=rclone&logoColor=white" alt="rclone"></a> | Any [Rclone remote](https://rclone.org/overview/), subject to its capabilities |
 
 ## Capability Matrix {#capability-matrix}
@@ -146,7 +150,12 @@ minimum Go version.
 | <img src="https://img.shields.io/badge/sftp-1F6FEB?logo=gnu-bash&logoColor=white" alt="sftp"> | Byte slices | Streamed, atomic replace | POSIX rename |
 | <img src="https://img.shields.io/badge/s3-569A31?logo=files&logoColor=white" alt="s3"> | Byte slices or `storage.Objects` streams | Server-side, preserves metadata | Copy, then ETag-checked delete |
 | <img src="https://img.shields.io/badge/gcs-4285F4?logo=googlecloud&logoColor=white" alt="gcs"> | Byte slices | Server-side, preserves metadata | Copy, then generation-checked delete |
+| <img src="https://img.shields.io/badge/azureblob-0078D4?logo=files&logoColor=white" alt="azureblob"> | Byte slices or `storage.Objects` streams | Streamed, preserves portable metadata | Copy, then ETag-checked delete |
+| <img src="https://img.shields.io/badge/smb-2563EB?logo=files&logoColor=white" alt="smb"> | Byte slices | Streamed, staged replacement | Server rename |
 | <img src="https://img.shields.io/badge/dropbox-0061FF?logo=dropbox&logoColor=white" alt="dropbox"> | Byte slices | Buffered download and upload | Provider move |
+| <img src="https://img.shields.io/badge/googledrive-4285F4?logo=googledrive&logoColor=white" alt="googledrive"> | Byte slices | Provider copy, unused destination | Rename or reparent by ID |
+| <img src="https://img.shields.io/badge/onedrive-0078D4?logo=files&logoColor=white" alt="onedrive"> | Byte slices | Buffered download and upload | Rename or reparent by ID |
+| <img src="https://img.shields.io/badge/webdav-64748B?logo=files&logoColor=white" alt="webdav"> | Byte slices | Server COPY, unused destination | Server MOVE |
 | <img src="https://img.shields.io/badge/rclone-5A45FF?logo=rclone&logoColor=white" alt="rclone"> | Byte slices | Provider-native or streamed | Copy, then delete |
 
 <a id="directories-and-access"></a>
@@ -163,7 +172,12 @@ minimum Go version.
 | <img src="https://img.shields.io/badge/sftp-1F6FEB?logo=gnu-bash&logoColor=white" alt="sftp"> | Server directories | Empty only | POSIX rename | Unsupported | SFTP container with host-key verification |
 | <img src="https://img.shields.io/badge/s3-569A31?logo=files&logoColor=white" alt="s3"> | Prefixes and markers | Empty marker only | Copy, then ETag-checked delete | Signed GET, 15 min | RustFS and SDK fixtures |
 | <img src="https://img.shields.io/badge/gcs-4285F4?logo=googlecloud&logoColor=white" alt="gcs"> | Prefixes and markers | Empty marker only | Copy, then generation-checked delete | Signed GET, 15 min on GCS | GCS emulator |
+| <img src="https://img.shields.io/badge/azureblob-0078D4?logo=files&logoColor=white" alt="azureblob"> | Prefixes and markers | Empty marker only | Copy, then ETag-checked delete | Read SAS, 15 min with account key | Azurite |
+| <img src="https://img.shields.io/badge/smb-2563EB?logo=files&logoColor=white" alt="smb"> | Share directories | Empty only | Server rename | Unsupported | Samba |
 | <img src="https://img.shields.io/badge/dropbox-0061FF?logo=dropbox&logoColor=white" alt="dropbox"> | Provider folders | Unsupported | Provider move | Temporary file link | SDK fakes |
+| <img src="https://img.shields.io/badge/googledrive-4285F4?logo=googledrive&logoColor=white" alt="googledrive"> | Drive folders | Unsupported | Rename or reparent by ID | Unsupported | Drive HTTP fixture |
+| <img src="https://img.shields.io/badge/onedrive-0078D4?logo=files&logoColor=white" alt="onedrive"> | Graph folders | Unsupported | Rename or reparent by ID | Unsupported | Microsoft Graph HTTP fixture |
+| <img src="https://img.shields.io/badge/webdav-64748B?logo=files&logoColor=white" alt="webdav"> | WebDAV collections | Unsupported | Server MOVE | Unsupported | Filesystem-backed WebDAV server |
 | <img src="https://img.shields.io/badge/rclone-5A45FF?logo=rclone&logoColor=white" alt="rclone"> | Remote-dependent | Empty only, remote-dependent | Copy, then content-checked delete | Remote-dependent | Local contract and fake S3 tests |
 
 All drivers provide `Stat`, `Exists`, `List`, `ListPage`, and `Walk` for logical paths.
@@ -210,8 +224,8 @@ go get github.com/goforj/storage github.com/goforj/storage/driver/s3storage
 
 | Modules | Minimum Go version |
 | --- | --- |
-| Root, storagecore, FTP, memory, and S3 | 1.24.4 |
-| Local storage | 1.25.0 |
+| Root, storagecore, FTP, Google Drive, memory, OneDrive, S3, and WebDAV | 1.24.4 |
+| Azure Blob, local storage, and SMB | 1.25.0 |
 | Dropbox, GCS, Rclone, Redis, SFTP, storagetest, examples, integration, and benchmarks | 1.26.0 |
 
 ## Usage {#usage}
@@ -244,7 +258,7 @@ it later, so a crash can lose a write that already returned successfully.
 
 ### Streaming objects {#streaming-objects}
 
-Get the S3 streaming API with [`storage.Objects(disk)`](#objects). Pass a context
+Get the S3 or Azure Blob streaming API with [`storage.Objects(disk)`](#objects). Pass a context
 to each call.
 
 - **Download** with `OpenObjectContext`. Close the returned reader.
@@ -262,6 +276,38 @@ to each call.
 - **Driver support** is listed in the [capability matrix](#capability-matrix). Unsupported drivers return `storage.ErrUnsupported`. For a direct driver handle, call `storagecore.Objects(disk)`.
 
 </details>
+
+### Azure Blob and SMB {#azure-blob-and-smb}
+
+- **Azure Blob** uses an existing container. Set `AccountURL` to use the
+  Azure Identity credential chain or `ConnectionString` for account-key
+  authentication and Azurite. `URL` requires a connection string with an
+  account key. Streaming uploads support up to 3.05 TiB per blob with bounded
+  buffers. See [Azure Blob configuration](#azureblobstorage-config).
+- **SMB** connects to a share over SMB 2 or 3 using NTLM credentials and
+  requires signing. Close the disk at shutdown. Restrict access with the
+  server's share and filesystem permissions. Configure the server to enforce
+  encryption if your network requires it. See [SMB configuration](#smbstorage-config).
+
+### Google Drive, OneDrive, and WebDAV {#google-drive,-onedrive,-and-webdav}
+
+- [**Google Drive**](#googledrivestorage-config) accepts a token source and a
+  folder or Shared Drive ID. Duplicate sibling names return `ErrConflict`.
+  Share one disk handle across concurrent writers so it can coordinate
+  changes to the same path. Coordinate writes across separate handles or
+  processes if they share a folder. Workspace documents and shortcuts
+  require provider-specific handling.
+- [**OneDrive**](#onedrivestorage-config) uses a Microsoft Graph token source
+  and a drive ID. Use the drive ID of a SharePoint document library for
+  SharePoint files. Uploads and copies through this driver are limited to
+  250 MB.
+- [**WebDAV**](#webdavstorage-config) takes the full collection URL and
+  optional credentials. Copy and move require an unused destination.
+  File deletion relies on the server honoring `If-Match` with a strong ETag.
+  Server support determines which other WebDAV methods are available.
+
+These drivers expose file deletion. Folder deletion through their provider
+APIs can remove descendants, so the drivers return `ErrUnsupported` for it.
 
 ### Rclone {#rclone}
 
@@ -344,8 +390,8 @@ The API section below is autogenerated; do not edit between the markers.
 | **Construction** | [Build](#build) · [DriverConfig](#driverconfig) · [DriverFactory](#driverfactory) · [ResolvedConfig](#resolvedconfig) · [s3storage.PrepareBucketContext](#s3storage-preparebucketcontext) |
 | **Context** | [BuildContext](#buildcontext) · [CountFilesContext](#countfilescontext) |
 | **Core** | [CountFiles](#countfiles) · [DiskName](#diskname) · [Entry](#entry) · [ListPageResult](#listpageresult) · [PagedStorage](#pagedstorage) · [PagedStorage.ListPage](#pagedstorage-listpage) · [PaginateEntries](#paginateentries) · [Storage](#storage) · [Storage.Copy](#storage-copy) · [Storage.Delete](#storage-delete) · [Storage.Exists](#storage-exists) · [Storage.Get](#storage-get) · [Storage.List](#storage-list) · [Storage.MakeDir](#storage-makedir) · [Storage.Move](#storage-move) · [Storage.Put](#storage-put) · [Storage.Stat](#storage-stat) · [Storage.URL](#storage-url) · [Storage.Walk](#storage-walk) · [Storage.WithContext](#storage-withcontext) |
-| **Driver Config** | [Config.DriverName](#config-drivername) · [Config.ResolvedConfig](#config-resolvedconfig) · [dropboxstorage.Config](#dropboxstorage-config) · [ftpstorage.Config](#ftpstorage-config) · [gcsstorage.Config](#gcsstorage-config) · [localstorage.Config](#localstorage-config) · [memorystorage.Config](#memorystorage-config) · [rclonestorage.Config](#rclonestorage-config) · [redisstorage.Config](#redisstorage-config) · [s3storage.Config](#s3storage-config) · [sftpstorage.Config](#sftpstorage-config) |
-| **Driver Constructors** | [dropboxstorage.New](#dropboxstorage-new) · [ftpstorage.New](#ftpstorage-new) · [gcsstorage.New](#gcsstorage-new) · [localstorage.New](#localstorage-new) · [memorystorage.New](#memorystorage-new) · [rclonestorage.New](#rclonestorage-new) · [redisstorage.New](#redisstorage-new) · [s3storage.New](#s3storage-new) · [sftpstorage.New](#sftpstorage-new) |
+| **Driver Config** | [Config.DriverName](#config-drivername) · [Config.ResolvedConfig](#config-resolvedconfig) · [azureblobstorage.Config](#azureblobstorage-config) · [dropboxstorage.Config](#dropboxstorage-config) · [ftpstorage.Config](#ftpstorage-config) · [gcsstorage.Config](#gcsstorage-config) · [googledrivestorage.Config](#googledrivestorage-config) · [localstorage.Config](#localstorage-config) · [memorystorage.Config](#memorystorage-config) · [onedrivestorage.Config](#onedrivestorage-config) · [rclonestorage.Config](#rclonestorage-config) · [redisstorage.Config](#redisstorage-config) · [s3storage.Config](#s3storage-config) · [sftpstorage.Config](#sftpstorage-config) · [smbstorage.Config](#smbstorage-config) · [webdavstorage.Config](#webdavstorage-config) |
+| **Driver Constructors** | [azureblobstorage.New](#azureblobstorage-new) · [dropboxstorage.New](#dropboxstorage-new) · [ftpstorage.New](#ftpstorage-new) · [gcsstorage.New](#gcsstorage-new) · [googledrivestorage.New](#googledrivestorage-new) · [localstorage.New](#localstorage-new) · [memorystorage.New](#memorystorage-new) · [onedrivestorage.New](#onedrivestorage-new) · [rclonestorage.New](#rclonestorage-new) · [redisstorage.New](#redisstorage-new) · [s3storage.New](#s3storage-new) · [sftpstorage.New](#sftpstorage-new) · [smbstorage.New](#smbstorage-new) · [webdavstorage.New](#webdavstorage-new) |
 | **Manager** | [Config](#config) · [Manager](#manager) · [Manager.Close](#manager-close) · [Manager.Default](#manager-default) · [Manager.Disk](#manager-disk) · [New](#new) · [RegisterDriver](#registerdriver) |
 | **Paths** | [JoinPrefix](#joinprefix) · [NormalizePath](#normalizepath) |
 | **Streaming** | [Objects](#objects) |
@@ -942,7 +988,44 @@ fmt.Println(string(data))
 
 ### Config.DriverName {#config-drivername}
 
-DriverName returns the registry name for local storage.
+DriverName identifies Azure Blob Storage in the registry.
+
+_Example: identify the registered driver_
+
+```go
+fmt.Println((webdavstorage.Config{}).DriverName())
+// Output: webdav
+```
+
+_Example: identify the registered driver_
+
+```go
+fmt.Println((onedrivestorage.Config{}).DriverName())
+// Output: onedrive
+```
+
+_Example: identify the registered driver_
+
+```go
+fmt.Println((googledrivestorage.Config{}).DriverName())
+// Output: googledrive
+```
+
+_Example: identify the driver_
+
+```go
+fmt.Println((azureblobstorage.Config{}).DriverName())
+// Output: azureblob
+```
+
+_Example: identify the driver_
+
+```go
+fmt.Println((smbstorage.Config{}).DriverName())
+// Output: smb
+```
+
+_Example: identify a local driver config_
 
 ```go
 cfg := localstorage.Config{Root: "./data"}
@@ -952,13 +1035,65 @@ fmt.Println(cfg.DriverName())
 
 ### Config.ResolvedConfig {#config-resolvedconfig}
 
-ResolvedConfig translates Config into the shared driver boundary.
+ResolvedConfig carries Azure Blob settings to registry-based construction.
+
+_Example: inspect the resolved driver name_
+
+```go
+fmt.Println((webdavstorage.Config{}).ResolvedConfig().Driver)
+// Output: webdav
+```
+
+_Example: inspect the resolved driver name_
+
+```go
+fmt.Println((onedrivestorage.Config{}).ResolvedConfig().Driver)
+// Output: onedrive
+```
+
+_Example: inspect the resolved driver name_
+
+```go
+fmt.Println((googledrivestorage.Config{}).ResolvedConfig().Driver)
+// Output: googledrive
+```
+
+_Example: inspect the disk prefix_
+
+```go
+cfg := azureblobstorage.Config{Prefix: "backups"}
+fmt.Println(cfg.ResolvedConfig().Prefix)
+// Output: backups
+```
+
+_Example: inspect the disk prefix_
+
+```go
+cfg := smbstorage.Config{Prefix: "backups"}
+fmt.Println(cfg.ResolvedConfig().Prefix)
+// Output: backups
+```
+
+_Example: inspect the resolved fields of a local config_
 
 ```go
 cfg := localstorage.Config{Root: "./data", Prefix: "uploads"}
 resolved := cfg.ResolvedConfig()
 fmt.Println(resolved.Driver, resolved.Remote, resolved.Prefix)
 // Output: local ./data uploads
+```
+
+### azureblobstorage.Config {#azureblobstorage-config}
+
+Config selects a container and either an Entra-authenticated account URL or
+a connection string. The container must already exist.
+
+```go
+cfg := azureblobstorage.Config{
+	AccountURL: "https://example.blob.core.windows.net",
+	Container:  "backups",
+	Prefix:     "nightly",
+}
 ```
 
 ### dropboxstorage.Config {#dropboxstorage-config}
@@ -1034,6 +1169,19 @@ cfg := gcsstorage.Config{
 }
 ```
 
+### googledrivestorage.Config {#googledrivestorage-config}
+
+Config scopes the disk to a Google Drive folder or Shared Drive.
+
+```go
+cfg := googledrivestorage.Config{
+		FolderID: "backup-folder-id",
+		TokenSource: func(context.Context) (string, error) {
+			return os.Getenv("GOOGLE_DRIVE_ACCESS_TOKEN"), nil
+		},
+	}
+```
+
 ### localstorage.Config {#localstorage-config}
 
 Config defines local storage rooted at a filesystem path.
@@ -1073,6 +1221,20 @@ _Example: define memory storage config with all fields_
 cfg := memorystorage.Config{
 	Prefix: "sandbox", // default: ""
 }
+```
+
+### onedrivestorage.Config {#onedrivestorage-config}
+
+Config scopes Graph operations to one drive and optionally an existing folder.
+An empty DriveID selects the signed-in user's OneDrive.
+
+```go
+cfg := onedrivestorage.Config{
+		DriveID: "document-library-id",
+		TokenSource: func(context.Context) (string, error) {
+			return os.Getenv("ONEDRIVE_ACCESS_TOKEN"), nil
+		},
+	}
 ```
 
 ### rclonestorage.Config {#rclonestorage-config}
@@ -1180,7 +1342,45 @@ cfg := sftpstorage.Config{
 }
 ```
 
+### smbstorage.Config {#smbstorage-config}
+
+Config defines an authenticated SMB disk rooted at a share.
+
+```go
+cfg := smbstorage.Config{
+	Address:  "fileserver.example.com",
+	Share:    "backups",
+	User:     "storage",
+	Password: os.Getenv("SMB_PASSWORD"),
+	Domain:   "EXAMPLE",
+	Prefix:   "nightly",
+}
+```
+
+### webdavstorage.Config {#webdavstorage-config}
+
+Config selects a WebDAV collection and optional basic authentication credentials.
+Use the full collection endpoint, such as a Nextcloud user's files URL.
+
+```go
+cfg := webdavstorage.Config{Endpoint: "https://files.example.com/remote.php/dav/files/backups/", User: "backups", Password: os.Getenv("WEBDAV_PASSWORD")}
+```
+
 ## Driver Constructors {#driver-constructors}
+
+### azureblobstorage.New {#azureblobstorage-new}
+
+New prepares a client without contacting Azure or creating a container.
+
+```go
+disk, err := azureblobstorage.New(azureblobstorage.Config{
+	Container:       "backups",
+	ConnectionString: os.Getenv("AZURE_STORAGE_CONNECTION_STRING"),
+})
+if err != nil {
+	log.Fatal(err)
+}
+```
 
 ### dropboxstorage.New {#dropboxstorage-new}
 
@@ -1214,6 +1414,23 @@ fs, _ := gcsstorage.New(gcsstorage.Config{
 })
 ```
 
+### googledrivestorage.New {#googledrivestorage-new}
+
+New builds a disk that obtains a fresh bearer token for each request.
+
+```go
+cfg := googledrivestorage.Config{
+		FolderID: "backup-folder-id",
+		TokenSource: func(context.Context) (string, error) {
+			return os.Getenv("GOOGLE_DRIVE_ACCESS_TOKEN"), nil
+		},
+	}
+disk, err := googledrivestorage.New(cfg)
+if err != nil {
+	log.Fatal(err)
+}
+```
+
 ### localstorage.New {#localstorage-new}
 
 New constructs local storage rooted at cfg.Root with an optional prefix.
@@ -1233,6 +1450,23 @@ New constructs in-memory storage.
 fs, _ := memorystorage.New(memorystorage.Config{
 	Prefix: "sandbox",
 })
+```
+
+### onedrivestorage.New {#onedrivestorage-new}
+
+New prepares a disk using a caller-managed Graph credential.
+
+```go
+cfg := onedrivestorage.Config{
+		DriveID: "document-library-id",
+		TokenSource: func(context.Context) (string, error) {
+			return os.Getenv("ONEDRIVE_ACCESS_TOKEN"), nil
+		},
+	}
+disk, err := onedrivestorage.New(cfg)
+if err != nil {
+	log.Fatal(err)
+}
 ```
 
 ### rclonestorage.New {#rclonestorage-new}
@@ -1294,6 +1528,35 @@ fs, _ := sftpstorage.New(sftpstorage.Config{
 	User:     "demo",
 	Password: "secret",
 })
+```
+
+### smbstorage.New {#smbstorage-new}
+
+New opens a signed SMB session. Close the returned disk when it is no longer needed.
+
+```go
+disk, err := smbstorage.New(smbstorage.Config{
+	Address:  "fileserver.example.com",
+	Share:    "backups",
+	User:     "storage",
+	Password: os.Getenv("SMB_PASSWORD"),
+})
+if err != nil {
+	log.Fatal(err)
+}
+defer disk.(io.Closer).Close()
+```
+
+### webdavstorage.New {#webdavstorage-new}
+
+New prepares a WebDAV disk at an existing collection URL.
+
+```go
+cfg := webdavstorage.Config{Endpoint: "https://files.example.com/remote.php/dav/files/backups/", User: "backups", Password: os.Getenv("WEBDAV_PASSWORD")}
+disk, err := webdavstorage.New(cfg)
+if err != nil {
+	log.Fatal(err)
+}
 ```
 
 ## Manager {#manager-2}

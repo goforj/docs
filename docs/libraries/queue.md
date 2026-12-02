@@ -21,16 +21,16 @@ noAutoTitle: true
     <a href="https://github.com/goforj/queue/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/queue/actions"><img src="https://github.com/goforj/queue/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.27+-blue?logo=go" alt="Go version"></a>
-    <img src="https://img.shields.io/github/v/tag/goforj/queue?label=version&sort=semver" alt="Latest tag">
+    <!-- goforj:release-badges:start -->
+<img src="https://img.shields.io/github/v/tag/goforj/queue?label=version&sort=semver" alt="Latest tag">
+  <a href="https://github.com/goforj/queue/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fqueue%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/queue"><img src="https://codecov.io/gh/goforj/queue/graph/badge.svg?token=40Z5UQATME"/></a>
 <!-- test-count:embed:start -->
     <img src="https://img.shields.io/badge/unit_tests-1071-brightgreen" alt="Unit tests (executed count)">
     <img src="https://img.shields.io/badge/integration_tests-719-blue" alt="Integration tests (executed count)">
 <!-- test-count:embed:end -->
-<!-- goforj:release-badges:start -->
-  <a href="https://github.com/goforj/queue/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fqueue%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
-  <a href="https://github.com/goforj/queue/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fqueue%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
-<!-- goforj:release-badges:end -->
+
 </p>
 
 <!-- goforj:navigation:start -->
@@ -57,35 +57,108 @@ Queue and its driver modules require Go 1.27 or newer. Projects on older Go rele
 ## Quick Start {#quick-start}
 
 ```go
+package main
+
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/goforj/queue"
 )
 
+// Receipt holds the address the job needs.
+type Receipt struct {
+	Email string `json:"email"`
+}
+
+// main runs one receipt job in the dispatching process.
 func main() {
-	q, _ := queue.NewWorkerpool(
-		queue.WithWorkers(2), // optional; default: runtime.NumCPU() (min 1)
-	)
-	type EmailPayload struct {
-		To string `json:"to"`
+	// The sync queue runs the handler before Dispatch returns.
+	q, err := queue.NewSync()
+	if err != nil {
+		log.Fatal(err)
 	}
 
-	q.Register("emails:send", func(ctx context.Context, m queue.Message) error {
-		var payload EmailPayload
-		_ = m.Bind(&payload)
-		fmt.Println("send to", payload.To)
+	q.Register("receipt:send", func(_ context.Context, message queue.Message) error {
+		var payload Receipt
+		if err := message.Bind(&payload); err != nil {
+			return err
+		}
+		fmt.Println("Send receipt to", payload.Email)
+		// Output: Send receipt to alice@example.com
 		return nil
 	})
 
-	_ = q.StartWorkers(context.Background())
-	defer q.Shutdown(context.Background())
+	// Activate registered handlers before dispatching, even on the sync backend.
+	ctx := context.Background()
+	if err := q.StartWorkers(ctx); err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := q.Shutdown(ctx); err != nil {
+			log.Print(err)
+		}
+	}()
 
-	_, _ = q.Dispatch(
-		queue.NewJob("emails:send").
-			Payload(EmailPayload{To: "user@example.com"}),
-	)
+	// Dispatch carries the same payload when you switch to a worker backend.
+	job := queue.NewJob("receipt:send").Payload(Receipt{Email: "alice@example.com"})
+
+	if _, err := q.Dispatch(job); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+### Run jobs in background workers {#run-jobs-in-background-workers}
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/goforj/queue"
+)
+
+// Receipt holds the address the job needs.
+type Receipt struct {
+	Email string `json:"email"`
+}
+
+// main runs the same job in a background worker.
+func main() {
+	ctx := context.Background()
+	q, err := queue.NewWorkerpool(queue.WithWorkers(2))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	q.Register("receipt:send", func(_ context.Context, message queue.Message) error {
+		var payload Receipt
+		if err := message.Bind(&payload); err != nil {
+			return err
+		}
+		fmt.Println("Send receipt to", payload.Email)
+		// Output: Send receipt to alice@example.com
+		return nil
+	})
+
+	// Start workers before dispatching jobs to the pool.
+	if err := q.StartWorkers(ctx); err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := q.Shutdown(ctx); err != nil {
+			log.Print(err)
+		}
+	}()
+	job := queue.NewJob("receipt:send").Payload(Receipt{Email: "alice@example.com"})
+	if _, err := q.Dispatch(job); err != nil {
+		log.Fatal(err)
+	}
 }
 ```
 
