@@ -25,7 +25,20 @@ It keeps req's power and escape hatches, while making the 90% use case feel effo
 <!-- test-count:embed:start -->
     <img src="https://img.shields.io/badge/tests-268-brightgreen" alt="Tests">
 <!-- test-count:embed:end -->
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/httpx/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fhttpx%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/httpx/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fhttpx%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
+
+<!-- goforj:navigation:start -->
+<p align="center">
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#debugging-and-tracing">Debugging</a> ·
+  <a href="#api-index">API</a>
+</p>
+<!-- goforj:navigation:end -->
 
 ## What is httpx? {#what-is-httpx}
 

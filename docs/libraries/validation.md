@@ -23,7 +23,20 @@ noAutoTitle: true
   <a href="https://github.com/goforj/validation/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-blue.svg" alt="Version v0.2.0"></a>
   <a href="https://app.codecov.io/gh/goforj/validation"><img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/coverage.svg" alt="Measured unit coverage"></a>
   <a href="https://github.com/goforj/validation/blob/main/docs/quality.json"><img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/tests.svg" alt="Executed Go tests"></a>
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
+
+<!-- goforj:navigation:start -->
+<p align="center">
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#runnable-examples">Examples</a> ·
+  <a href="#api-index">API</a>
+</p>
+<!-- goforj:navigation:end -->
 
 Keep field names, values, and constraints together. Validate decoded requests, configuration, and domain values using ordinary Go code, with no runtime dependencies.
 

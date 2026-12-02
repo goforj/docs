@@ -2,6 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import evidence from '../../data/performance-stats.json'
 import PerformanceChart from './PerformanceChart.vue'
+import { performanceSourceLink } from '../../library-benchmark-preview.mjs'
 import cacheLogo from '../../../assets/performance/cache-logo.webp'
 import queueLogo from '../../../assets/performance/queue-logo.webp'
 import eventsLogo from '../../../assets/performance/events-logo.webp'
@@ -87,11 +88,7 @@ const httpCharts = computed(() => Object.entries(workloads).map(([id, title]) =>
   note: 'The same in-process router workload, without a socket, network, or application business logic.',
   environment: environmentFor('web'),
 })))
-const source = (id, reproduce = false) => {
-  const s = evidence.sources.find((s) => s.repo === id)
-  const instructions = id === 'database' ? 'benchmarks/README.md' : ['mail', 'web'].includes(id) ? 'docs/bench/README.md' : 'README.md#benchmarks'
-  return `https://github.com/${s.repository || `goforj/${id}`}/blob/${s.revision}/${reproduce ? instructions : s.path}`
-}
+const source = (id, reproduce = false) => performanceSourceLink(evidence, id, reproduce)
 const activeBenchmark = ref('')
 let scrollFrame = 0
 let benchmarkSections = []

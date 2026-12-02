@@ -23,6 +23,10 @@ noAutoTitle: true
     <img src="https://img.shields.io/badge/tests-194-brightgreen" alt="Tests">
 <!-- test-count:embed:end -->
     <a href="https://github.com/avelino/awesome-go?tab=readme-ov-file#parsersencodersdecoders"><img src="https://awesome.re/mentioned-badge-flat.svg" alt="Mentioned in Awesome Go"></a>
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/godump/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fgodump%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/godump/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fgodump%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
 
 <p align="center">
@@ -45,6 +49,15 @@ noAutoTitle: true
 <strong>godump.Diff(a,b) Output Example</strong><br>
   <img src="https://raw.githubusercontent.com/goforj/godump/main/docs/demo-diff.png" alt="Diff output example">
 </p>
+
+<!-- goforj:navigation:start -->
+<p align="center">
+  <a href="#basic-usage">Usage</a> ·
+  <a href="#diff-usage">Diff</a> ·
+  <a href="#runnable-examples-directory">Examples</a> ·
+  <a href="#api-index">API</a>
+</p>
+<!-- goforj:navigation:end -->
 
 ## Feature Comparison: `godump` vs `go-spew` vs `pp` {#feature-comparison:-`godump`-vs-`go-spew`-vs-`pp`}
 

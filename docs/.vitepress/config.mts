@@ -4,6 +4,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import release from './data/release.json'
 import { pageMarkdown, markdownPath } from './page-markdown.mjs'
+import { reserveLibraryLogoSpace } from './library-logo-layout.mjs'
+import libraryArtwork from '../public/assets/library-marks/sources.json'
 
 const lucideIconKeys = [
   'cpu',
@@ -13,16 +15,21 @@ const lucideIconKeys = [
   'app-window',
   'blocks',
   'brain-circuit',
+  'chevron-left',
+  'chevron-right',
   'clock',
   'database',
   'database-zap',
   'file',
   'git-branch',
   'globe',
+  'gauge',
   'hard-drive',
   'key-round',
   'mail',
   'package-2',
+  'pause',
+  'play',
   'radar',
   'radio',
   'rows-3',
@@ -35,6 +42,7 @@ const lucideIconKeys = [
 
 const simpleIconKeys = [
   'go',
+  'github',
   'gin',
   'mysql',
   'amazons3',
@@ -68,7 +76,36 @@ const simpleIconKeys = [
   'rclone',
   'filezilla',
   'gnubash',
-  'ollama'
+  'ollama',
+  'temporal',
+  'meilisearch',
+  'opensearch',
+  'elasticsearch',
+  'vault',
+  'apple',
+  'firebase',
+  'discord',
+  'slack',
+  'telegram',
+  'expo',
+  'googlechat',
+  'matrix',
+  'mattermost',
+  'homeassistant',
+  'ifttt',
+  'jira',
+  'line',
+  'nextcloud',
+  'opsgenie',
+  'pagerduty',
+  'rocketdotchat',
+  'signal',
+  'twilio',
+  'vonage',
+  'wechat',
+  'whatsapp',
+  'zulip',
+  'ntfy'
 ]
 
 type IconCollection = {
@@ -219,7 +256,7 @@ const isProd = process.env.NODE_ENV === 'production'
 const siteUrl = (process.env.SITE_URL || 'https://goforj.dev').replace(/\/+$/, '')
 const siteDescription = 'The composable stack for building with Go. Build Go applications with one cohesive application model, explicit wiring, local-first drivers, and production-ready primitives.'
 const docsVersion = 'Public beta'
-const faviconVersion = '20261008-2'
+const faviconVersion = '20261201-white'
 const socialImage = process.env.SOCIAL_IMAGE_URL || `${siteUrl}/assets/goforj-og-20261016.png`
 const socialIcon = process.env.SOCIAL_ICON_URL || `${siteUrl}/apple-touch-icon.png?v=${faviconVersion}`
 const faviconHref = (path: string) => `${path}?v=${faviconVersion}`
@@ -367,6 +404,7 @@ const libraryRewrites: Record<string, string> = {
   'libraries/mail.md': 'mail.md',
   'libraries/notification.md': 'notification.md',
   'libraries/search.md': 'search.md',
+  'libraries/feature.md': 'feature.md',
   'libraries/secret.md': 'secret.md',
   'libraries/validation.md': 'validation.md',
   'libraries/metrics.md': 'metrics.md',
@@ -416,7 +454,9 @@ const firstLibraryPreloadImage = (source: string, page: string) => {
   candidates.sort((left, right) => left.index - right.index)
   for (const candidate of candidates) {
     const src = resolvePreloadImageUrl(candidate.src, page)
-    if (src && !badgeImagePattern.test(src.replace(/[?#].*$/, ''))) return src
+    if (src && !badgeImagePattern.test(src.replace(/[?#].*$/, ''))) {
+      return Object.values(libraryArtwork).find(artwork => artwork.source === src)?.header || src
+    }
   }
   return ''
 }
@@ -932,7 +972,7 @@ const emberTheme = {
   ]
 }
 
-const sectionSidebar = (text: string, items: { text: string; link: string }[]) => [{
+const sectionSidebar = (text: string, items: { text: string; link?: string }[]) => [{
   text,
   items
 }]
@@ -1070,7 +1110,7 @@ const developerToolsSidebar = sectionSidebar('Developer Tools', [
   { text: 'forj dev', link: '/developer-tools/forj-dev' }
 ])
 
-const librariesSidebar = sectionSidebar('Libraries', [
+const flatLibrarySidebarItems = [
   { text: 'Overview', link: '/libraries/' },
   { text: 'Driver Catalog', link: '/drivers' },
   { text: 'Web', link: '/web' },
@@ -1081,6 +1121,7 @@ const librariesSidebar = sectionSidebar('Libraries', [
   { text: 'Mail', link: '/mail' },
   { text: 'Notification', link: '/notification' },
   { text: 'Search', link: '/search' },
+  { text: 'Feature', link: '/feature' },
   { text: 'Scheduler', link: '/scheduler' },
   { text: 'Metrics', link: '/metrics' },
   { text: 'Wire', link: '/wire' },
@@ -1095,7 +1136,25 @@ const librariesSidebar = sectionSidebar('Libraries', [
   { text: 'Collection', link: '/collection' },
   { text: 'Strings', link: '/strings' },
   { text: 'GoDump', link: '/godump' }
-])
+]
+
+// Set this to false to restore the original flat library list.
+const groupLibrarySidebar = true
+const librarySidebarGroups = [
+  { label: 'Infrastructure', routes: ['/web', '/cache', '/storage', '/queue', '/events', '/mail', '/notification', '/search', '/feature', '/scheduler', '/metrics'] },
+  { label: 'Foundation', routes: ['/env', '/crypt', '/secret', '/validation', '/wire'] },
+  { label: 'Go utilities', routes: ['/httpx', '/execx', '/console', '/collection', '/strings', '/godump'] },
+  { label: 'Developer tooling', routes: ['/atlas'] }
+]
+const librariesSidebar = sectionSidebar('Libraries', groupLibrarySidebar
+  ? [
+      ...flatLibrarySidebarItems.slice(0, 2),
+      ...librarySidebarGroups.flatMap(group => [
+        { text: `<span class="gf-library-sidebar-label" role="heading" aria-level="3">${group.label}</span>` },
+        ...group.routes.map(route => flatLibrarySidebarItems.find(item => item.link === route)!)
+      ])
+    ]
+  : flatLibrarySidebarItems)
 
 const referenceSidebar = sectionSidebar('Reference', [
   { text: 'Overview', link: '/reference/' },
@@ -1165,6 +1224,7 @@ const libraryRoutes = [
   '/queue',
   '/scheduler',
   '/search',
+  '/feature',
   '/secret',
   '/storage',
   '/strings',
@@ -1234,7 +1294,7 @@ export default defineConfig({
     theme: { light: emberLightTheme, dark: emberTheme },
     config(md) {
       md.core.ruler.before('normalize', 'goforj-release-metadata', (state) => {
-        state.src = expandReleaseTokens(state.src)
+        state.src = reserveLibraryLogoSpace(expandReleaseTokens(state.src), libraryArtwork)
       })
 
       const defaultFence = md.renderer.rules.fence
@@ -1278,6 +1338,18 @@ export default defineConfig({
           ? defaultTableClose(tokens, idx, options, env, self)
           : self.renderToken(tokens, idx, options)
         return `${table}</div>\n`
+      }
+
+      const defaultHtmlBlock = md.renderer.rules.html_block
+      md.renderer.rules.html_block = (tokens, idx, options, env, self) => {
+        const html = defaultHtmlBlock
+          ? defaultHtmlBlock(tokens, idx, options, env, self)
+          : tokens[idx].content
+        // Imported README tables need the same width and scrolling as Markdown tables.
+        return html.replace(
+          /^(\s*)(<table(?:\s[^>]*)?>[\s\S]*?<\/table>)/i,
+          '$1<div class="gf-table-scroll" tabindex="0">\n$2\n</div>'
+        )
       }
     }
   },
@@ -1435,8 +1507,8 @@ export default defineConfig({
       }
     },
     logo: {
-      dark: '/favicon-seam-dark.svg',
-      light: '/favicon-seam-light.svg',
+      dark: '/favicon-tile.svg',
+      light: '/favicon-tile.svg',
       alt: 'GoForj'
     },
 

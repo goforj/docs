@@ -1,0 +1,163 @@
+{
+  "atlas.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/atlas/main/docs/assets/banner.png",
+    "sourceSha256": "26cf7405ffb5e5df7de5e3432a2c66e3951be11ff8f679bd18f4e6a7f40a54b9",
+    "width": 2400,
+    "height": 912,
+    "header": "/assets/library-marks/atlas.header.webp"
+  },
+  "cache.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/cache/main/docs/images/logo.png",
+    "sourceSha256": "cddb73420b3ee88a1876ac1ce4eb9b53ed47f5a368fd1cfbfba22481461f9929",
+    "width": 1100,
+    "height": 1100,
+    "header": "/assets/library-marks/cache.header.webp"
+  },
+  "collection.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/collection/main/docs/assets/logo.png",
+    "sourceSha256": "c591d9081649bdbf6197aa7e342ac0ddf9965167e466cd8d26e83ad35440b236",
+    "width": 1000,
+    "height": 1000,
+    "header": "/assets/library-marks/collection.header.webp"
+  },
+  "console.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/console/main/docs/assets/logo.png",
+    "sourceSha256": "745789250e1d0a80f616d5b2246457a7fd27b35909f303accbd1a34ec7cf60b1",
+    "width": 1000,
+    "height": 1000,
+    "header": "/assets/library-marks/console.header.webp"
+  },
+  "crypt.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/crypt/main/docs/images/logo.png",
+    "sourceSha256": "bc163a132c3a97cd8e759e8c3abe1b0d5bd77d993cd17c5f9d653ea0fbd5dd49",
+    "width": 1000,
+    "height": 1000,
+    "header": "/assets/library-marks/crypt.header.webp"
+  },
+  "env.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/env/main/docs/images/logo-environments.png",
+    "sourceSha256": "9763c56d477b60667449641b6b9e151cef513492b834dc317150d370047bdc88",
+    "width": 1254,
+    "height": 1254,
+    "header": "/assets/library-marks/env.header.webp"
+  },
+  "events.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/events/main/docs/images/logo-pulse.png",
+    "sourceSha256": "e7df79b1b7754467682aee61247c61f35b84af7dfed6c6bb5a1671719e5452d8",
+    "width": 1254,
+    "height": 1254,
+    "header": "/assets/library-marks/events.header.webp"
+  },
+  "execx.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/execx/main/docs/images/logo.png",
+    "sourceSha256": "030a0235b72abb0deca4739cd96102795ba3a044f91ecc681d0ddff4c50dde4d",
+    "width": 1000,
+    "height": 900,
+    "header": "/assets/library-marks/execx.header.webp"
+  },
+  "feature.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/feature/main/docs/assets/logo.png",
+    "sourceSha256": "13819f216abd08f688d4f18668301b20ebabf57bf8310600cb4159806f21a1fd",
+    "width": 1330,
+    "height": 1182,
+    "header": "/assets/library-marks/feature.header.webp"
+  },
+  "godump.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/godump/main/docs/godump.png",
+    "sourceSha256": "50dc9a58012a2f628281a6428abe4bb0303e734ca847153979d83d7ba2337d37",
+    "width": 1000,
+    "height": 800,
+    "header": "/assets/library-marks/godump.header.webp"
+  },
+  "httpx.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/httpx/main/docs/images/logo-client.png",
+    "sourceSha256": "6b3635a41b11a04d39133d2c87530893eda28e48bf428abfcd8b888c491a5aac",
+    "width": 1254,
+    "height": 1254,
+    "header": "/assets/library-marks/httpx.header.webp"
+  },
+  "mail.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/mail/main/docs/assets/logo-envelope.png",
+    "sourceSha256": "620fd81df76e07a578783ddc60af0d41f8573dc6d6b755aaa070837a2a3e3b3b",
+    "width": 1312,
+    "height": 1199,
+    "header": "/assets/library-marks/mail.header.webp"
+  },
+  "metrics.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/metrics/main/docs/assets/logo.png",
+    "sourceSha256": "c496bd09ec68d3a103cc01184defa34038bff3d33eaf29bbdbf92bb3a30f7cf0",
+    "width": 1000,
+    "height": 800,
+    "header": "/assets/library-marks/metrics.header.webp"
+  },
+  "notification.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/notification/main/docs/assets/logo-megaphone.png",
+    "sourceSha256": "42a9e47916c56ed1124e2a2e031bcc6a9057414c04b94b36dffded4755852219",
+    "width": 1536,
+    "height": 1024,
+    "header": "/assets/library-marks/notification.header.webp"
+  },
+  "queue.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/queue/main/docs/images/logo.png",
+    "sourceSha256": "960ba78404b1d52b6f201cc68f9cd64352338958b762e85fb03ec68066be6600",
+    "width": 1000,
+    "height": 1000,
+    "header": "/assets/library-marks/queue.header.webp"
+  },
+  "scheduler.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/scheduler/main/docs/images/logo.png",
+    "sourceSha256": "7dfe3f007cf0f4241a53eecdd061ab75bb32b75b25524be19d1e684cb5a2a125",
+    "width": 1100,
+    "height": 1100,
+    "header": "/assets/library-marks/scheduler.header.webp"
+  },
+  "search.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/search/main/docs/assets/logo.png",
+    "sourceSha256": "5babd1a6682a3c995ad9932b22287e970a02a37e01e034c132487b7529d5f56e",
+    "width": 1330,
+    "height": 1182,
+    "header": "/assets/library-marks/search.header.webp"
+  },
+  "secret.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/secret/main/docs/assets/logo.png",
+    "sourceSha256": "975b269a790bb5a67308533b76e83fba8250070e38576e75121cc3c938b86aea",
+    "width": 1312,
+    "height": 1199,
+    "header": "/assets/library-marks/secret.header.webp"
+  },
+  "storage.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/storage/main/docs/images/logo.png",
+    "sourceSha256": "ae2bce2b52734d5d3b79e48149a1d1b2aec6c0a88ce55810bd2a68dc01d639a5",
+    "width": 1100,
+    "height": 1100,
+    "header": "/assets/library-marks/storage.header.webp"
+  },
+  "strings.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/str/main/docs/images/logo.png",
+    "sourceSha256": "90b7f945c262da795767b84b5499a54dca0ffad2f2de9a820bfe218da9900813",
+    "width": 1000,
+    "height": 1000,
+    "header": "/assets/library-marks/strings.header.webp"
+  },
+  "validation.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/validation/main/docs/assets/logo.png",
+    "sourceSha256": "c0a39d66a142518e7947b441dc7c27315f96591a257915337a6b329aa49c7896",
+    "width": 1312,
+    "height": 1199,
+    "header": "/assets/library-marks/validation.header.webp"
+  },
+  "web.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/web/main/docs/assets/logo-speed-rocket.png",
+    "sourceSha256": "f6fdf26f678749f2fe902d56cd55cfa3b6e19fdee42afa8e34851eb548dd832a",
+    "width": 1254,
+    "height": 1254,
+    "header": "/assets/library-marks/web.header.webp"
+  },
+  "wire.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/wire/main/docs/assets/logo-v2.png",
+    "sourceSha256": "bd46d84e94ddc0827a72e6eb0bb29795e855452764e7b30939d1edc4ccb80b29",
+    "width": 1000,
+    "height": 1000,
+    "header": "/assets/library-marks/wire.header.webp"
+  }
+}

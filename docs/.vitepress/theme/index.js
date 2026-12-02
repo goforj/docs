@@ -1,4 +1,5 @@
 import DefaultTheme from 'vitepress/theme'
+import { createLibraryPagePreparer, createLibraryNavigationGuard } from '../library-navigation.mjs'
 import { useData, useRoute } from 'vitepress'
 import { h, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import LibraryRepoHeader from './components/LibraryRepoHeader.vue'
@@ -11,6 +12,7 @@ import SitePreview from './components/SitePreview.vue'
 import CodeFile from './components/CodeFile.vue'
 import MakeCommandTabs from './components/MakeCommandTabs.vue'
 import './custom.css'
+import './library-sidebar.css'
 import './home.css'
 import './starter-kits.css'
 
@@ -38,6 +40,8 @@ const MERMAID_KEY = '__goforjMermaidState'
 const PAGE_IMAGE_PRELOAD_INTENT_MS = 80
 const attemptedPageImagePreloads = new Set()
 const retainedPageImagePreloads = new Map()
+let prepareLibraryPage = () => Promise.resolve()
+let cancelLibraryNavigation = () => {}
 
 // Consume a tab-local snapshot only on reload, never on a fresh page navigation.
 function initRefreshScrollRestoration() {
@@ -101,10 +105,10 @@ function preloadPageImage(src) {
   image.src = src
 }
 
-function sidebarLinkFromEvent(event) {
+function pageLinkFromEvent(event) {
   const target = event.target
   if (!(target instanceof Element)) return null
-  const link = target.closest('#VPSidebarNav a[href]')
+  const link = target.closest('#VPSidebarNav a[href], .gf-library-page a[href]')
   return link instanceof HTMLAnchorElement ? link : null
 }
 
@@ -524,7 +528,10 @@ function getHashTarget(hash) {
 }
 
 function desiredHashTop(target, extraPadding = 0) {
-  return Math.max(0, window.scrollY + target.getBoundingClientRect().top - stickyOffset(extraPadding))
+  const catalogOffset = target.closest('.gf-library-directory')
+    ? parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0
+    : 0
+  return Math.max(0, window.scrollY + target.getBoundingClientRect().top - Math.max(stickyOffset(extraPadding), catalogOffset))
 }
 
 function scrollToHashWithOffset(hash, behavior = 'auto', extraPadding = 0) {
@@ -718,6 +725,15 @@ export default {
   enhanceApp(ctx) {
     DefaultTheme.enhanceApp?.(ctx)
     initRefreshScrollRestoration()
+    if (import.meta.env.DEV && typeof window !== 'undefined') {
+      prepareLibraryPage = createLibraryPagePreparer(
+        import.meta.glob('../../libraries/*.md'), window.location.origin, import.meta.env.BASE_URL
+      )
+      // Compile before VitePress pushes the URL, so dev HMR cannot repaint the old page with new metadata.
+      const guard = createLibraryNavigationGuard(prepareLibraryPage, ctx.router.onBeforeRouteChange)
+      ctx.router.onBeforeRouteChange = guard
+      cancelLibraryNavigation = guard.cancel
+    }
     ctx.app.component('StarterKitImage', StarterKitImage)
     ctx.app.component('StarterKitHeroScreens', StarterKitHeroScreens)
     ctx.app.component('StarterKitOptions', StarterKitOptions)
@@ -774,6 +790,7 @@ export default {
     let onSidebarPointerOut = null
     let onSidebarPointerDown = null
     let onSidebarFocusIn = null
+    let libraryPageObserver = null
 
     const clearSidebarImageIntent = () => {
       if (sidebarImageIntentTimer) {
@@ -785,6 +802,7 @@ export default {
 
     const preloadForSidebarLink = (link) => {
       preloadSidebarLinkImages(link, theme.value.pageImagePreloads)
+      if (allowsPageImagePreloads()) void prepareLibraryPage(link.href).catch(() => {})
     }
 
     const scheduleSidebarImagePreload = (link) => {
@@ -798,8 +816,23 @@ export default {
       }, PAGE_IMAGE_PRELOAD_INTENT_MS)
     }
 
+    // refreshLibraryPagePreloads brings dev navigation closer to production's visible-link prefetching.
+    const refreshLibraryPagePreloads = () => {
+      libraryPageObserver?.disconnect()
+      if (!import.meta.env.DEV || !allowsPageImagePreloads()) return
+      libraryPageObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          libraryPageObserver.unobserve(entry.target)
+          void prepareLibraryPage(entry.target.href).catch(() => {})
+        }
+      }, { rootMargin: '160px' })
+      document.querySelectorAll('.gf-library-entry h3 a[href]').forEach(link => libraryPageObserver.observe(link))
+    }
+
     const refreshSoon = async () => {
       await nextTick()
+      refreshLibraryPagePreloads()
       refreshZoomableImages()
       refreshMermaidDiagrams()
       refreshOutlineAutoScroll()
@@ -829,6 +862,7 @@ export default {
 
     onMounted(() => {
       document.addEventListener('keydown', onThemeKeydown)
+      if (import.meta.env.DEV) window.addEventListener('popstate', cancelLibraryNavigation)
       revealNavbarSearch()
       initLightbox()
       updateBannerOffsetVar()
@@ -855,23 +889,23 @@ export default {
 
       onSidebarPointerOver = (event) => {
         if (event.pointerType === 'touch') return
-        const link = sidebarLinkFromEvent(event)
+        const link = pageLinkFromEvent(event)
         if (!link || (event.relatedTarget instanceof Node && link.contains(event.relatedTarget))) return
         scheduleSidebarImagePreload(link)
       }
       onSidebarPointerOut = (event) => {
-        const link = sidebarLinkFromEvent(event)
+        const link = pageLinkFromEvent(event)
         if (!link || (event.relatedTarget instanceof Node && link.contains(event.relatedTarget))) return
         if (sidebarImageIntentLink === link) clearSidebarImageIntent()
       }
       onSidebarPointerDown = (event) => {
-        const link = sidebarLinkFromEvent(event)
+        const link = pageLinkFromEvent(event)
         if (!link) return
         clearSidebarImageIntent()
         preloadForSidebarLink(link)
       }
       onSidebarFocusIn = (event) => {
-        const link = sidebarLinkFromEvent(event)
+        const link = pageLinkFromEvent(event)
         if (!link) return
         clearSidebarImageIntent()
         preloadForSidebarLink(link)
@@ -886,13 +920,15 @@ export default {
     watch(() => route.path, () => {
       resetOutlineScrollerPosition()
       refreshSoon()
-      nextTick().then(replayDocEnter)
+      document.documentElement.classList.remove('gf-doc-enter')
       scheduleCrossPageHashCorrection()
       window.setTimeout(flashHashTarget, 600)
     })
 
     onBeforeUnmount(() => {
       document.removeEventListener('keydown', onThemeKeydown)
+      if (import.meta.env.DEV) window.removeEventListener('popstate', cancelLibraryNavigation)
+      libraryPageObserver?.disconnect()
       clearSidebarImageIntent()
       routeHashTimers.forEach((id) => window.clearTimeout(id))
       routeHashTimers = []

@@ -113,6 +113,14 @@ func (c *GenerateCommand) Run() error {
 			OutputPath:  filepath.Join("libraries", "notification.md"),
 		},
 		{
+			Slug:        "feature",
+			Title:       "Feature",
+			Description: "Typed feature flags with targeted rollouts, live refresh, and request snapshots.",
+			CloneURL:    "https://github.com/goforj/feature.git",
+			Branch:      "main",
+			OutputPath:  filepath.Join("libraries", "feature.md"),
+		},
+		{
 			Slug:        "search",
 			Title:       "Search",
 			Description: "Portable lexical search with typed filters, facets, highlights, and interchangeable drivers.",

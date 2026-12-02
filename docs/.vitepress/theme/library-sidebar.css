@@ -1,0 +1,13 @@
+/* Category labels separate the library list without adding a navigation level. */
+.VPSidebarItem > .item:has(.gf-library-sidebar-label) {
+  margin-top: 9px;
+  padding: 3px 16px 2px;
+  cursor: default;
+}
+.VPSidebarItem > .item:has(.gf-library-sidebar-label) > .text {
+  padding: 0;
+  color: var(--gf-ink);
+  font: 700 10px/1.5 var(--gf-font-body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}

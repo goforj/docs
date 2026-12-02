@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import test from 'node:test'
+import { reserveLibraryLogoSpace } from '../library-logo-layout.mjs'
+
+const source = 'https://raw.githubusercontent.com/goforj/mail/main/docs/assets/logo-envelope.png'
+const artwork = { 'mail.webp': { source, width: 1280, height: 1200 } }
+
+test('library logos reserve their displayed aspect ratio before decoding', () => {
+  const markdown = `<img src="${source}" width="300" alt="Mail">`
+  assert.equal(reserveLibraryLogoSpace(markdown, artwork), `<img src="${source}" width="300" alt="Mail" height="281.25">`)
+})
+
+test('existing dimensions, unrelated images and content images are preserved', () => {
+  for (const markdown of [
+    `<img src="${source}" width="300" height="280">`,
+    '<img src="https://example.com/photo.png" width="300">',
+    `<img src="${source}">`,
+    `## Examples\n<img src="${source}" width="300">`
+  ]) assert.equal(reserveLibraryLogoSpace(markdown, artwork), markdown)
+  const unknownSize = { 'mail.webp': { source } }
+  assert.equal(reserveLibraryLogoSpace(`<img src="${source}" width="300">`, unknownSize), `<img src="${source}" width="300">`)
+})
+
+test('every original catalog artwork records its intrinsic dimensions', () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL('../../public/assets/library-marks/sources.json', import.meta.url), 'utf8'))
+  for (const [name, image] of Object.entries(manifest)) {
+    assert.ok(image.width > 0 && image.height > 0, `${name} has no dimensions`)
+    assert.ok(fs.existsSync(new URL(`../../public${image.header}`, import.meta.url)), `${name} has no local header artwork`)
+  }
+})
+
+
+test('local header artwork preserves the original source and reserves its dimensions', () => {
+  const images = { 'mail.webp': { ...artwork['mail.webp'], header: '/assets/library-marks/mail.header.webp' } }
+  const markdown = `<img src="${source}" width="300">`
+  assert.equal(reserveLibraryLogoSpace(markdown, images), `<picture><source srcset="/assets/library-marks/mail.header.webp" type="image/webp"><img src="${source}" width="300" height="281.25" style="aspect-ratio: 1280 / 1200"></picture>`)
+  const sized = `<img src="${source}" width="300" height="280">`
+  assert.ok(reserveLibraryLogoSpace(sized, images).includes('height="280"'))
+  const styled = `<img src="${source}" width="300" style="opacity: 1">`
+  assert.ok(reserveLibraryLogoSpace(styled, images).includes('style="opacity: 1; aspect-ratio: 1280 / 1200"'))
+})

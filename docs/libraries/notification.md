@@ -23,9 +23,20 @@ noAutoTitle: true
   <a href="https://github.com/goforj/notification/blob/main/docs/unit-results.json"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/coverage.svg" alt="Unit statement coverage"></a>
   <a href="https://github.com/goforj/notification/blob/main/docs/unit-results.json"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/tests.svg" alt="Executed unit tests"></a>
   <a href="https://github.com/goforj/notification/blob/main/docs/integration-results.json"><img src="https://raw.githubusercontent.com/goforj/notification/main/docs/assets/badges/integration-tests.svg" alt="Executed native integration tests"></a>
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/notification/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fnotification%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/notification/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fnotification%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
 
-<p align="center"><a href="#features">Features</a> · <a href="#quick-start">Quick Start</a> · <a href="#drivers">Drivers</a> · <a href="#installation">Installation</a> · <a href="#runnable-examples">Examples</a> · <a href="#api-index">API</a></p>
+<!-- goforj:navigation:start -->
+<p align="center">
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#drivers">Drivers</a> ·
+  <a href="#runnable-examples">Examples</a> ·
+  <a href="#api-index">API</a>
+</p>
+<!-- goforj:navigation:end -->
 
 ## Features {#features}
 

@@ -23,12 +23,25 @@ noAutoTitle: true
     <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.25+-blue?logo=go" alt="Go version"></a>
     <img src="https://img.shields.io/github/v/tag/goforj/wire?label=version&sort=semver" alt="Latest tag">
     <a href="https://codecov.io/gh/goforj/wire" ><img src="https://codecov.io/github/goforj/wire/graph/badge.svg?token=T7REZRC0G0"/></a>
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/wire/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fwire%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/wire/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fwire%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
 
 <p align="center">
   <code>wire</code> generates plain Go code to wire your application together.
   No runtime container, no reflection, no hidden magic - just fast, explicit initialization.
 </p>
+
+<!-- goforj:navigation:start -->
+<p align="center">
+  <a href="#installing">Installation</a> ·
+  <a href="#moving-from-google-wire">Migration</a> ·
+  <a href="#running-generation-manually">Generation</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
+<!-- goforj:navigation:end -->
 
 **GoForj Wire is a maintained fork of [Google Wire](https://github.com/google/wire).**
 Google Wire is archived. This fork adds caching for faster repeat runs, watch

@@ -20,11 +20,20 @@ noAutoTitle: true
   <img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-status.svg" alt="Status: v0.1.0 candidate">
   <a href="https://app.codecov.io/gh/goforj/secret"><img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-coverage.svg" alt="Library unit coverage: 100%"></a>
   <img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-tests.svg" alt="Executed library unit tests">
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/secret/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fsecret%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/secret/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fsecret%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
 
+<!-- goforj:navigation:start -->
 <p align="center">
-  <a href="#features">Features</a> · <a href="#quick-start">Quick Start</a> · <a href="#drivers">Drivers</a> · <a href="#installation">Installation</a> · <a href="#how-it-works">How it works</a> · <a href="#runnable-examples">Examples</a> · <a href="#api-index">API</a>
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#drivers">Drivers</a> ·
+  <a href="#runnable-examples">Examples</a> ·
+  <a href="#api-index">API</a>
 </p>
+<!-- goforj:navigation:end -->
 
 Bind names such as `DATABASE_PASSWORD` to encrypted local files, AWS Secrets Manager, Google Secret Manager, Azure Key Vault, or Vault KV v2. Application code reads by name through `secret.Reader`; provider SDKs and resource locations stay in setup code.
 

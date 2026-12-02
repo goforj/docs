@@ -5,6 +5,12 @@ export function metricValue(row, metric) {
   return row[metric]
 }
 
+// formatBenchmarkTime keeps time units consistent across the chart and library preview.
+export function formatBenchmarkTime(value) {
+  const number = n => Number(n.toFixed(2)).toLocaleString('en-US')
+  return value < 1000 ? `${number(value)} ns` : value < 1e6 ? `${number(value / 1000)} µs` : `${number(value / 1e6)} ms`
+}
+
 // measurementAxis uses full decades for log scales and a zero origin for linear scales.
 export function measurementAxis(values, logarithmic) {
   let ticks

@@ -26,7 +26,20 @@ noAutoTitle: true
 <!-- test-count:embed:start -->
     <img src="https://img.shields.io/badge/tests-425-brightgreen" alt="Tests">
 <!-- test-count:embed:end -->
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/str/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fstr%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/str/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fstr%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
+
+<!-- goforj:navigation:start -->
+<p align="center">
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#api-principles">Behavior</a> ·
+  <a href="#performance">Performance</a> ·
+  <a href="#api-index">API</a>
+</p>
+<!-- goforj:navigation:end -->
 
 `str` wraps a Go string so cleanup and transformation steps can be chained from left to right. Standard-named operations follow Go's `strings` contracts, including byte indexes, empty searches, and iterators. Application helpers such as `Slice`, `Take`, and padding remain rune-based.
 

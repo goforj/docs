@@ -29,11 +29,20 @@ noAutoTitle: true
   <img src="https://raw.githubusercontent.com/goforj/search/main/docs/assets/badges/integration-tests.svg" alt="Executed integration tests, including subtests">
   <a href="https://github.com/goforj/search/blob/main/docs/coverage.json"><img src="https://raw.githubusercontent.com/goforj/search/main/docs/assets/badges/coverage.svg" alt="Merged statement coverage"></a>
 <!-- test-count:embed:end -->
+<!-- goforj:release-badges:start -->
+  <a href="https://github.com/goforj/search/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fsearch%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/search/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fsearch%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=latest&amp;color=blue" alt="Latest published release or module tag"></a>
+<!-- goforj:release-badges:end -->
 </p>
 
+<!-- goforj:navigation:start -->
 <p align="center">
-  <a href="#features">Features</a> · <a href="#quick-start">Quick Start</a> · <a href="#drivers">Drivers</a> · <a href="#installation">Installation</a> · <a href="#performance">Performance</a> · <a href="#runnable-examples">Examples</a> · <a href="#api-index">API</a>
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#drivers">Drivers</a> ·
+  <a href="#performance">Performance</a> ·
+  <a href="#api-index">API</a>
 </p>
+<!-- goforj:navigation:end -->
 
 ## Features {#features}
 
