@@ -112,7 +112,7 @@
     "height": 20
   },
   "https://github.com/goforj/notification/actions/workflows/ci.yml/badge.svg": {
-    "width": 90,
+    "width": 83,
     "height": 20
   },
   "https://github.com/goforj/queue/actions/workflows/test.yml/badge.svg": {
@@ -128,7 +128,7 @@
     "height": 20
   },
   "https://github.com/goforj/storage/actions/workflows/ci.yml/badge.svg": {
-    "width": 90,
+    "width": 83,
     "height": 20
   },
   "https://github.com/goforj/str/actions/workflows/test.yml/badge.svg": {
