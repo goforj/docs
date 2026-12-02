@@ -9,7 +9,7 @@ noAutoTitle: true
 # Secret Library for Go {#secret-library-for-go}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/logo.png" width="300" alt="secret">
+  <img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/logo-vault.png" width="300" alt="secret">
 </p>
 
 <p align="center">Read, replace, and delete bound secrets through a small Go API.</p>

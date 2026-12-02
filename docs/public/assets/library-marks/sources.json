@@ -119,10 +119,10 @@
     "header": "/assets/library-marks/search.header.webp"
   },
   "secret.webp": {
-    "source": "https://raw.githubusercontent.com/goforj/secret/main/docs/assets/logo.png",
-    "sourceSha256": "975b269a790bb5a67308533b76e83fba8250070e38576e75121cc3c938b86aea",
-    "width": 1312,
-    "height": 1199,
+    "source": "https://raw.githubusercontent.com/goforj/secret/main/docs/assets/logo-vault.png",
+    "sourceSha256": "f7030c28db1d96eb445ecaf84c3ee5f926bc87252ecfdda43a7ac971e65cbb60",
+    "width": 1254,
+    "height": 1254,
     "header": "/assets/library-marks/secret.header.webp"
   },
   "storage.webp": {
