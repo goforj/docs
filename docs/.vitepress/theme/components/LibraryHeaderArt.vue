@@ -69,7 +69,7 @@ onBeforeUnmount(() => {
       <Transition :name="slide" :css="!reducedMotion" @before-leave="hideOutgoingMarks">
         <div :key="group" class="gf-library-header-art__marks">
           <a v-for="item in featured" :key="item.slug" :href="withBase('/' + item.slug)" :aria-label="item.name + ' documentation'">
-            <img :src="withBase('/assets/library-marks/' + item.slug + '.webp')" alt="" width="192" height="192" />
+            <img :src="withBase(item.mark)" alt="" width="192" height="192" />
           </a>
         </div>
       </Transition>

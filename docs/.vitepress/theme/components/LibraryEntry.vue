@@ -40,7 +40,7 @@ async function copyInstall() {
 <template>
   <article class="gf-library-entry" :data-library="name">
     <div class="gf-library-entry__row">
-      <a v-if="!library.banner" class="gf-library-entry__art-link" :href="withBase(`/${name}`)" tabindex="-1" aria-hidden="true"><img class="gf-library-entry__art" :src="withBase(`/assets/library-marks/${name}.webp`)" alt="" width="56" height="56" loading="lazy" decoding="async" /></a>
+      <a v-if="!library.banner" class="gf-library-entry__art-link" :href="withBase(`/${name}`)" tabindex="-1" aria-hidden="true"><img class="gf-library-entry__art" :src="withBase(library.mark)" alt="" width="56" height="56" loading="lazy" decoding="async" /></a>
       <div class="gf-library-entry__copy">
         <slot />
         <div class="gf-library-entry__badges">

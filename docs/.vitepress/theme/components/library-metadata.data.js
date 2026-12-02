@@ -3,6 +3,8 @@ import { libraryBenchmarkLink, libraryDrivers, libraryInstallCommand, libraryPro
 import { libraryBenchmarkPreview } from '../../library-benchmark-preview.mjs'
 import performance from '../../data/performance-stats.json'
 import badgeDimensions from '../../data/library-badge-dimensions.json'
+import artwork from '../../../public/assets/library-marks/sources.json'
+import { libraryArtworkURL } from '../../library-logo-layout.mjs'
 
 export default createContentLoader('libraries/*.md', {
   includeSrc: true,
@@ -14,6 +16,7 @@ export default createContentLoader('libraries/*.md', {
       return [slug, {
         name: page.frontmatter.title.replace(/ Library(?: for Go)?$/i, ''),
         repo: page.frontmatter.repoSlug,
+        mark: libraryArtworkURL(`/assets/library-marks/${slug}.webp`, artwork[`${slug}.webp`].sourceSha256),
         repoUrl: page.frontmatter.repoUrl,
         benchmarks: libraryBenchmarkLink(page.src, slug, performance),
         benchmarkPreview: libraryBenchmarkPreview(slug, performance),

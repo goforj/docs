@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import release from './data/release.json'
 import { pageMarkdown, markdownPath } from './page-markdown.mjs'
-import { reserveLibraryLogoSpace } from './library-logo-layout.mjs'
+import { libraryArtworkURL, reserveLibraryLogoSpace } from './library-logo-layout.mjs'
 import libraryArtwork from '../public/assets/library-marks/sources.json'
 
 const lucideIconKeys = [
@@ -455,7 +455,8 @@ const firstLibraryPreloadImage = (source: string, page: string) => {
   for (const candidate of candidates) {
     const src = resolvePreloadImageUrl(candidate.src, page)
     if (src && !badgeImagePattern.test(src.replace(/[?#].*$/, ''))) {
-      return Object.values(libraryArtwork).find(artwork => artwork.source === src)?.header || src
+      const artwork = Object.values(libraryArtwork).find(artwork => artwork.source === src)
+      return artwork?.header ? libraryArtworkURL(artwork.header, artwork.sourceSha256) : src
     }
   }
   return ''

@@ -1,3 +1,8 @@
+// libraryArtworkURL gives each artwork revision its own browser and CDN cache key.
+export function libraryArtworkURL(path, sourceHash) {
+  return sourceHash ? `${path}?v=${sourceHash.slice(0, 12)}` : path
+}
+
 // reserveLibraryLogoSpace keeps the imported header stable before its original artwork decodes.
 export function reserveLibraryLogoSpace(markdown, artworks) {
   const sources = new Map(Object.values(artworks).map(artwork => [artwork.source, artwork]))
@@ -19,7 +24,7 @@ export function reserveLibraryLogoSpace(markdown, artworks) {
     const reserved = /\bstyle="([^"]*)"/.test(image)
       ? image.replace(/\bstyle="([^"]*)"/, (_, style) => `style="${style}; ${ratio}"`)
       : image.replace(/>$/, ` style="${ratio}">`)
-    return `<picture><source srcset="${artwork.header}" type="image/webp">${reserved}</picture>`
+    return `<picture><source srcset="${libraryArtworkURL(artwork.header, artwork.sourceSha256)}" type="image/webp">${reserved}</picture>`
   })
   return header + markdown.slice(end)
 }

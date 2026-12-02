@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
-import { reserveLibraryLogoSpace } from '../library-logo-layout.mjs'
+import { libraryArtworkURL, reserveLibraryLogoSpace } from '../library-logo-layout.mjs'
 
 const source = 'https://raw.githubusercontent.com/goforj/mail/main/docs/assets/logo-envelope.png'
 const artwork = { 'mail.webp': { source, width: 1280, height: 1200 } }
@@ -39,4 +39,17 @@ test('local header artwork preserves the original source and reserves its dimens
   assert.ok(reserveLibraryLogoSpace(sized, images).includes('height="280"'))
   const styled = `<img src="${source}" width="300" style="opacity: 1">`
   assert.ok(reserveLibraryLogoSpace(styled, images).includes('style="opacity: 1; aspect-ratio: 1280 / 1200"'))
+})
+
+
+test('artwork revisions refresh header and catalog cache keys together', () => {
+  const first = 'a'.repeat(64)
+  const next = 'b'.repeat(64)
+  const path = '/assets/library-marks/mail.webp'
+  assert.equal(libraryArtworkURL(path, first), `${path}?v=aaaaaaaaaaaa`)
+  assert.equal(libraryArtworkURL(path, next), `${path}?v=bbbbbbbbbbbb`)
+  assert.equal(libraryArtworkURL(path), path)
+  const images = { 'mail.webp': { ...artwork['mail.webp'], sourceSha256: next, header: '/assets/library-marks/mail.header.webp' } }
+  const html = reserveLibraryLogoSpace(`<img src="${source}" width="300">`, images)
+  assert.ok(html.includes('srcset="/assets/library-marks/mail.header.webp?v=bbbbbbbbbbbb"'))
 })
