@@ -267,10 +267,6 @@
     "width": 95,
     "height": 20
   },
-  "https://img.shields.io/badge/go-1.25%2B-blue?logo=go": {
-    "width": 83,
-    "height": 20
-  },
   "https://img.shields.io/badge/go-1.25+-blue?logo=go": {
     "width": 83,
     "height": 20

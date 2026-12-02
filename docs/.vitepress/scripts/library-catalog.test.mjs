@@ -8,8 +8,9 @@ import { libraryDrivers, libraryInstallCommand, libraryProofBadges, matchingLibr
 const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`), 'utf8')
 
-test('catalog installs retain the root Storage command and standalone installs', () => {
+test('catalog installs retain root module commands and standalone installs', () => {
   assert.equal(libraryInstallCommand(read('storage'), 'storage'), 'go get github.com/goforj/storage')
+  assert.equal(libraryInstallCommand(read('secret'), 'secret'), 'go get github.com/goforj/secret')
   assert.equal(libraryInstallCommand(read('strings'), 'str'), 'go get github.com/goforj/str/v3')
   assert.equal(libraryInstallCommand(read('atlas'), 'atlas'), 'forj atlas:install --agent codex')
   assert.equal(libraryInstallCommand('go get github.com/goforj/storage/driver/localstorage github.com/goforj/storage/driver/s3storage', 'storage'), '')
