@@ -37,6 +37,16 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.39.2
+
+Published December 1, 2026. This maintenance release refreshes framework and generated frontend dependencies while retaining Go 1.26 support.
+
+- Updates terminal UI, database, compression, local service testing, and AWS dependencies, including generated projects and renderwarm pins.
+- Fixes frontend dependency advisories and rebuilds Lighthouse, demo, Gopher Eats, and starter assets.
+- Updates pinned GitHub Actions. No configuration or persisted-data migration is required.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.39.2) · [Changes since v0.39.1](https://github.com/goforj/goforj/compare/v0.39.1...v0.39.2)
+
 ## v0.39.1
 
 Released November 27, 2026.
