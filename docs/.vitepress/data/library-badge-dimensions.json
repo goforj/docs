@@ -68,7 +68,7 @@
     "height": 20
   },
   "https://github.com/goforj/collection/actions/workflows/test.yml/badge.svg": {
-    "width": 94,
+    "width": 101,
     "height": 20
   },
   "https://github.com/goforj/console/actions/workflows/test.yml/badge.svg": {
@@ -88,7 +88,7 @@
     "height": 20
   },
   "https://github.com/goforj/execx/actions/workflows/test.yml/badge.svg": {
-    "width": 109,
+    "width": 116,
     "height": 20
   },
   "https://github.com/goforj/feature/actions/workflows/ci.yml/badge.svg?branch=main": {
@@ -295,7 +295,7 @@
     "width": 160,
     "height": 20
   },
-  "https://img.shields.io/badge/tests-130-brightgreen": {
+  "https://img.shields.io/badge/tests-137-brightgreen": {
     "width": 68,
     "height": 20
   },
@@ -311,7 +311,7 @@
     "width": 68,
     "height": 20
   },
-  "https://img.shields.io/badge/tests-297-brightgreen": {
+  "https://img.shields.io/badge/tests-296-brightgreen": {
     "width": 68,
     "height": 20
   },
@@ -463,8 +463,8 @@
     "width": 74,
     "height": 20
   },
-  "https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-status.svg?v=version-label": {
-    "width": 158,
+  "https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-status.svg?v=v0.1.0": {
+    "width": 98,
     "height": 20
   },
   "https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-tests.svg": {

@@ -65,10 +65,12 @@ import (
 	"github.com/goforj/web/webmiddleware"
 )
 
+// main serves the application over HTTP.
 func main() {
 	adapter := echoweb.New()
 	router := adapter.Router()
 
+	// Apply recovery and request IDs to all routes.
 	router.Use(
 		webmiddleware.Recover(),
 		webmiddleware.RequestID(),
@@ -78,6 +80,7 @@ func main() {
 		return c.Text(http.StatusOK, "ok")
 	})
 
+	// Read the user ID from the route parameter.
 	router.GET("/users/:id", func(c web.Context) error {
 		id := c.Param("id")
 		return c.JSON(http.StatusOK, map[string]any{

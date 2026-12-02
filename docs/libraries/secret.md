@@ -18,7 +18,7 @@ noAutoTitle: true
   <a href="https://github.com/goforj/secret/blob/main/LICENSE"><img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-license.svg" alt="License: MIT"></a>
   <a href="https://go.dev"><img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-go.svg" alt="Go: 1.24.4+"></a>
   <!-- goforj:release-badges:start -->
-<img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-status.svg?v=version-label" alt="Version: v0.1.0 candidate">
+<img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-status.svg?v=v0.1.0" alt="Version: v0.1.0">
   <a href="https://github.com/goforj/secret/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fsecret%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
 <!-- goforj:release-badges:end -->
   <a href="https://app.codecov.io/gh/goforj/secret"><img src="https://raw.githubusercontent.com/goforj/secret/main/docs/assets/badges/summary-coverage.svg" alt="Library unit coverage: 100%"></a>
