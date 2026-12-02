@@ -36,7 +36,9 @@ COPY benchmarks/ /app/benchmarks/
 ARG RELEASE_METADATA_REFRESH=manual
 RUN --mount=type=cache,id=goforj-go-mod,target=/go/pkg/mod \
   --mount=type=cache,id=goforj-go-build,target=/root/.cache/go-build \
-  test -n "${RELEASE_METADATA_REFRESH}" && node ../bin/refresh-release.mjs && NODE_ENV=production npm run build
+  test -n "${RELEASE_METADATA_REFRESH}" && node ../bin/refresh-release.mjs \
+  && node ../bin/generate-library-badge-dimensions.mjs \
+  && NODE_ENV=production npm run build
 
 FROM golang:1.23-bookworm AS backend-build
 WORKDIR /app
