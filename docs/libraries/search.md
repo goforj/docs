@@ -69,13 +69,7 @@ noAutoTitle: true
 <!-- quickstart:embed:start -->
 ## Quick Start {#quick-start}
 
-Go 1.25+, with no external service required.
-
-```sh
-git clone https://github.com/goforj/search.git
-cd search
-go run ./examples/quickstart
-```
+Index and search typed documents with an embedded Bleve index:
 
 ```go
 // Command quickstart demonstrates embedded indexing and search.

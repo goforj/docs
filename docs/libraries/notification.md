@@ -54,14 +54,6 @@ noAutoTitle: true
 
 ## Quick Start {#quick-start}
 
-Requires Go 1.24+. Try the complete example without credentials or an external service:
-
-```sh
-git clone --depth 1 https://github.com/goforj/notification.git
-cd notification
-go run ./examples/quickstart
-```
-
 Configure a driver once, then send a title and body. The [complete program](https://github.com/goforj/notification/blob/main/examples/quickstart/main.go) includes the imports:
 
 ```go

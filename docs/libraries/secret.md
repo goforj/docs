@@ -119,14 +119,7 @@ Cloud verification uses the listed emulators and real provider SDKs. Hosted AWS,
 
 ## Installation {#installation}
 
-The first `v0.1.0` release candidate is being verified; version tags have not been published. Run examples against this checkout's local modules. The examples module requires Go 1.26; use Go 1.26.5+ in that branch or stable Go 1.27+ for file examples:
-
-```sh
-git clone https://github.com/goforj/secret.git
-cd secret
-go -C examples run ./encrypted
-go -C examples run ./reader
-```
+Version tags have not been published yet. The [runnable examples](#runnable-examples) use this checkout's local modules and require Go 1.26. Use Go 1.26.5+ or stable Go 1.27+ for file examples.
 
 The core has no external dependencies and requires Go 1.24.4. Optional modules isolate provider SDKs and their Go requirements:
 

@@ -143,13 +143,7 @@ go get github.com/goforj/feature/driver/launchdarklyfeature
 go get github.com/goforj/feature/driver/openfeaturefeature
 ```
 
-Clone and run the complete example:
-
-```sh
-git clone https://github.com/goforj/feature.git
-cd feature
-go -C examples run ./quickstart
-```
+The [complete program](https://github.com/goforj/feature/blob/main/examples/quickstart/main.go) includes the imports and setup.
 
 ## Available sources {#available-sources}
 
