@@ -233,11 +233,11 @@ The [portable example](https://github.com/goforj/feature/blob/main/examples/port
 
 <a id="api-new"></a>
 
-<a id="api-features.for"></a>
+<a id="api-features-for"></a>
 
-<a id="api-features.enabled"></a>
+<a id="api-features-enabled"></a>
 
-<a id="api-scope.evaluate"></a>
+<a id="api-scope-evaluate"></a>
 
 ### New · Features.For · Features.Enabled · Scope.Evaluate {#new-features.for-features.enabled-scope.evaluate}
 
@@ -269,13 +269,13 @@ fmt.Println("Explicit fallback:", decision.Value, decision.Reason)
 
 ## Typed evaluation {#typed-evaluation}
 
-<a id="api-features.string"></a>
+<a id="api-features-string"></a>
 
-<a id="api-features.int"></a>
+<a id="api-features-int"></a>
 
-<a id="api-features.float"></a>
+<a id="api-features-float"></a>
 
-<a id="api-features.object"></a>
+<a id="api-features-object"></a>
 
 ### Features.String · Features.Int · Features.Float · Features.Object {#features.string-features.int-features.float-features.object}
 
@@ -401,11 +401,11 @@ fmt.Println("Captured request launch:", request.Enabled(ctx, "launch"))
 
 <a id="api-withobserver"></a>
 
-<a id="api-features.supportstracking"></a>
+<a id="api-features-supportstracking"></a>
 
-<a id="api-features.track"></a>
+<a id="api-features-track"></a>
 
-<a id="api-scope.track"></a>
+<a id="api-scope-track"></a>
 
 ### WithEventSink · WithObserver · Features.SupportsTracking · Features.Track · Scope.Track {#witheventsink-withobserver-features.supportstracking-features.track-scope.track}
 
@@ -532,7 +532,7 @@ fmt.Println("Accepted events:", accepted.Load())
 
 ## LaunchDarkly {#launchdarkly}
 
-<a id="api-launchdarklyfeature.new"></a>
+<a id="api-launchdarklyfeature-new"></a>
 
 ### launchdarklyfeature.New {#launchdarklyfeature.new}
 
@@ -546,7 +546,7 @@ fmt.Println("Borrowed checkout:", flags.Enabled(ctx, "checkout-v2"))
 // Borrowed checkout: true
 ```
 
-<a id="api-launchdarklyfeature.open"></a>
+<a id="api-launchdarklyfeature-open"></a>
 
 ### launchdarklyfeature.Open {#launchdarklyfeature.open}
 
@@ -567,7 +567,7 @@ fmt.Println("Owned checkout:", checkout.Enabled(ctx, "checkout-v2"))
 
 ## OpenFeature {#openfeature}
 
-<a id="api-openfeaturefeature.open"></a>
+<a id="api-openfeaturefeature-open"></a>
 
 ### openfeaturefeature.Open {#openfeaturefeature.open}
 
@@ -586,7 +586,7 @@ fmt.Println("Owned checkout:", checkout.Enabled(ctx, "checkout-v2"))
 // Owned checkout: true
 ```
 
-<a id="api-openfeaturefeature.new"></a>
+<a id="api-openfeaturefeature-new"></a>
 
 ### openfeaturefeature.New {#openfeaturefeature.new}
 
@@ -600,7 +600,7 @@ fmt.Println("Borrowed checkout:", flags.Enabled(ctx, "checkout-v2"))
 // Borrowed checkout: true
 ```
 
-<a id="api-openfeaturefeature.newprovider"></a>
+<a id="api-openfeaturefeature-newprovider"></a>
 
 ### openfeaturefeature.NewProvider {#openfeaturefeature.newprovider}
 
@@ -689,7 +689,7 @@ fmt.Println("Unknown feature:", decision.Value, decision.Reason)
 
 ## Consistency {#consistency}
 
-<a id="api-features.snapshot"></a>
+<a id="api-features-snapshot"></a>
 
 ### Features.Snapshot {#features.snapshot}
 

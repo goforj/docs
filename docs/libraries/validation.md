@@ -275,7 +275,7 @@ fmt.Println(err)
 
 <a id="when"></a>
 
-### When {#when}
+### When {#when-2}
 
 When evaluates the callback lazily only when condition is true.
 
@@ -943,7 +943,7 @@ See the [complete currency selector list](#currency-selectors).
 
 <a id="currency-selectors"></a>
 
-## Currency selectors {#currency-selectors}
+## Currency selectors {#currency-selectors-2}
 
 Each method adds an accepted currency to the same allowlist.
 

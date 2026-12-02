@@ -323,3 +323,66 @@ func TestLibraryHeadingLongFences(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// TestTransformReadmeNormalizesStandaloneAPIAnchors keeps imported API aliases aligned with rewritten links.
+func TestTransformReadmeNormalizesStandaloneAPIAnchors(t *testing.T) {
+	repo := RepoConfig{Slug: "feature", Title: "Feature", CloneURL: "https://github.com/goforj/feature.git", Branch: "main"}
+	input := strings.Join([]string{
+		"[Features.Enabled](#api-features.enabled) · [Scope.Track](#api-scope.track)",
+		"## API Features Enabled",
+		`<a id="api-features.enabled"></a>`,
+		`<a id='api-scope.track'></a>`,
+		"### Features.Enabled and Scope.Track",
+	}, "\n")
+	got := transformReadme(input, repo, "https://raw.githubusercontent.com/goforj/feature/main/")
+	for _, want := range []string{
+		"[Features.Enabled](#api-features-enabled) · [Scope.Track](#api-scope-track)",
+		"## API Features Enabled {#api-features-enabled-2}",
+		`<a id="api-features-enabled"></a>`,
+		`<a id='api-scope-track'></a>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("transformReadme() missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+// TestRewriteHeadingAnchorsKeepsFencedStandaloneExamples preserves example bytes and ignores their IDs when reserving anchors.
+func TestRewriteHeadingAnchorsKeepsFencedStandaloneExamples(t *testing.T) {
+	input := "```html\n<a id=\"api-scope.track\"></a>\n```\n## API Scope Track\n<a id=\"other.alias\"></a>\n<a id=\"other.alias\"></a>"
+	got := rewriteHeadingAnchors(input)
+	for _, want := range []string{
+		"```html\n<a id=\"api-scope.track\"></a>\n```",
+		"## API Scope Track {#api-scope-track}",
+		`<a id="other-alias"></a>`,
+		`<a id="other-alias-2"></a>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("rewriteHeadingAnchors() missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+// TestRewriteHeadingAnchorsPreservesIndentedCode distinguishes HTML indentation from literal Markdown examples.
+func TestRewriteHeadingAnchorsPreservesIndentedCode(t *testing.T) {
+	for _, tc := range []struct {
+		name, indent string
+		code         bool
+	}{
+		{name: "html", indent: "   "},
+		{name: "spaces", indent: "    ", code: true},
+		{name: "tab", indent: "\t", code: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input := tc.indent + `<a id="api.foo"></a>` + "\n\n## API Foo"
+			got := rewriteHeadingAnchors(input)
+			want := tc.indent + `<a id="api-foo"></a>` + "\n\n## API Foo {#api-foo-2}"
+			if tc.code {
+				want = tc.indent + `<a id="api.foo"></a>` + "\n\n## API Foo {#api-foo}"
+			}
+			if got != want {
+				t.Fatalf("rewriteHeadingAnchors() = %q, want %q", got, want)
+			}
+		})
+	}
+}
