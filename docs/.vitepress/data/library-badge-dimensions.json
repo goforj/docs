@@ -11,7 +11,7 @@
     "width": 122,
     "height": 20
   },
-  "https://codecov.io/gh/goforj/httpx/graph/badge.svg": {
+  "https://codecov.io/gh/goforj/httpclient/graph/badge.svg": {
     "width": 122,
     "height": 20
   },
@@ -95,8 +95,8 @@
     "width": 120,
     "height": 20
   },
-  "https://github.com/goforj/httpx/actions/workflows/test.yml/badge.svg": {
-    "width": 120,
+  "https://github.com/goforj/httpclient/actions/workflows/test.yml/badge.svg": {
+    "width": 113,
     "height": 20
   },
   "https://github.com/goforj/mail/actions/workflows/ci.yml/badge.svg": {
@@ -187,8 +187,12 @@
     "width": 78,
     "height": 20
   },
-  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fhttpx%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fhttpclient%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
     "width": 72,
+    "height": 20
+  },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fhttpclient%2Frelease-badges%2Frelease.json&query=%24.display&label=version&color=blue": {
+    "width": 96,
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fmail%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
@@ -307,7 +311,7 @@
     "width": 68,
     "height": 20
   },
-  "https://img.shields.io/badge/tests-268-brightgreen": {
+  "https://img.shields.io/badge/tests-272-brightgreen": {
     "width": 68,
     "height": 20
   },
@@ -365,10 +369,6 @@
   },
   "https://img.shields.io/github/v/tag/goforj/godump?label=version&sort=semver": {
     "width": 104,
-    "height": 20
-  },
-  "https://img.shields.io/github/v/tag/goforj/httpx?label=version&sort=semver": {
-    "width": 96,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/mail?label=version&sort=semver&filter=%21mailses%2A": {

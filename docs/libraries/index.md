@@ -185,11 +185,11 @@ Useful tools for the Go code you write every day.
 
 </div>
 <div class="gf-library-list">
-<LibraryEntry name="httpx">
+<LibraryEntry name="httpclient">
 
-### [HTTPX](/httpx)
+### [HTTPClient](/httpclient)
 
-Build outbound HTTP clients with lower-level request and response helpers.
+Send HTTP requests, decode responses into Go types, and configure retries and authentication.
 
 </LibraryEntry>
 <LibraryEntry name="process">

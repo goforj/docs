@@ -32,7 +32,7 @@ const outFile = path.join(docsRoot, 'docs', '.vitepress', 'data', 'proof-stats.j
 
 const LIBS = [
   'atlas', 'cache', 'collection', 'console', 'crypt', 'env', 'events', 'godump',
-  'httpx', 'mail', 'metrics', 'process', 'queue', 'scheduler', 'storage', 'str',
+  'httpclient', 'mail', 'metrics', 'process', 'queue', 'scheduler', 'storage', 'str',
   'web', 'wire'
 ]
 

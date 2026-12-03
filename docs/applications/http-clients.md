@@ -9,8 +9,8 @@ Outbound HTTP clients call services outside your App.
 
 Use `httpx` when application code needs typed request helpers, retries, request options, or diagnostic dumps around outbound HTTP calls.
 
-::: info HTTPX package reference
-This page shows how to construct and inject outbound clients in a GoForj App. The [HTTPX library page](/httpx) provides standalone usage and the complete client API reference.
+::: info HTTP client versions
+The default Project depends on [Httpx v1](https://pkg.go.dev/github.com/goforj/httpx@v1.1.0). The [HTTPClient library page](/httpclient) covers the current standalone module.
 :::
 
 ## Where Clients Live
@@ -312,4 +312,4 @@ Do not enable broad dump output in production unless output is controlled, retai
 
 - [Application Services](/applications/services) explains where outbound calls belong in workflows.
 - [Configuration](/getting-started/configuration) explains runtime environment configuration.
-- [HTTPX](/httpx) covers standalone package APIs.
+- [HTTPClient](/httpclient) covers the current standalone client.

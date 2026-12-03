@@ -9,6 +9,7 @@ const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`), 'utf8')
 
 test('catalog installs retain root module commands and standalone installs', () => {
+  assert.equal(libraryInstallCommand(read('httpclient'), 'httpclient'), 'go get github.com/goforj/httpclient')
   assert.equal(libraryInstallCommand(read('storage'), 'storage'), 'go get github.com/goforj/storage')
   assert.equal(libraryInstallCommand(read('secret'), 'secret'), 'go get github.com/goforj/secret')
   assert.equal(libraryInstallCommand(read('strings'), 'str'), 'go get github.com/goforj/str/v3')
@@ -140,7 +141,7 @@ test('test counts display the repository badge image without creating catalog co
 
 
 test('release badges come from repository-owned README images, with no catalog counts', () => {
-  const feed = 'https://raw.githubusercontent.com/goforj/httpx/release-badges/release.json'
+  const feed = 'https://raw.githubusercontent.com/goforj/httpclient/release-badges/release.json'
   const image = `https://img.shields.io/badge/dynamic/json?url=${encodeURIComponent(feed)}&query=%24.count&label=releases&color=blue`
   const badges = libraryProofBadges(`<img src="${image.replaceAll('&', '&amp;')}" alt="Published GitHub release count">`)
   assert.deepEqual(badges, [{ kind: 'release_count', label: 'Published GitHub release count', image }])
