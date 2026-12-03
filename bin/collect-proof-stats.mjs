@@ -31,8 +31,8 @@ const root = path.resolve(rootArg || path.join(docsRoot, '..'))
 const outFile = path.join(docsRoot, 'docs', '.vitepress', 'data', 'proof-stats.json')
 
 const LIBS = [
-  'atlas', 'cache', 'collection', 'console', 'crypt', 'env', 'events', 'execx', 'godump',
-  'httpx', 'mail', 'metrics', 'queue', 'scheduler', 'storage', 'str',
+  'atlas', 'cache', 'collection', 'console', 'crypt', 'env', 'events', 'godump',
+  'httpx', 'mail', 'metrics', 'process', 'queue', 'scheduler', 'storage', 'str',
   'web', 'wire'
 ]
 

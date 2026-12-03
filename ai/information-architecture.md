@@ -71,7 +71,7 @@ Pages:
 - Collection
 - Strings
 - HTTPX
-- ExecX
+- Process
 - Console
 - GoDump
 - Atlas

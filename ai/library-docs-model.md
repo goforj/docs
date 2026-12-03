@@ -43,7 +43,7 @@ Examples:
 - `collection`
 - `str`
 - `httpx`
-- `execx`
+- `process`
 - `console`
 - `godump`
 - `wire`
@@ -145,7 +145,7 @@ Recommended groups:
 
 - Application primitives: `web`, `queue`, `events`, `scheduler`, `cache`, `storage`, `metrics`, `mail`, `notification`, `search`
 - Foundation utilities: `env`, `crypt`, `secret`, `validation`, `wire`
-- Go utility libraries: `collection`, `str`, `httpx`, `execx`, `console`, `godump`
+- Go utility libraries: `collection`, `str`, `httpx`, `process`, `console`, `godump`
 - Developer tooling: `atlas`
 
 The current slurped README pages should remain available under Libraries and should be linked from framework pages as needed.

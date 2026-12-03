@@ -1,33 +1,33 @@
 ---
-title: ExecX Library for Go
+title: Process Library for Go
 description: "Command execution helpers with streaming, decoding, and TTY support."
-repoSlug: execx
-repoUrl: https://github.com/goforj/execx
+repoSlug: process
+repoUrl: https://github.com/goforj/process
 noAutoTitle: true
 ---
 
-# ExecX Library for Go {#execx-library-for-go}
+# Process Library for Go {#process-library-for-go}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/execx/main/docs/images/logo.png" width="300" alt="execx logo">
+  <img src="https://raw.githubusercontent.com/goforj/process/main/docs/images/logo-process.png" width="300" alt="process logo">
 </p>
 
 <p align="center">
-    execx is an ergonomic, fluent wrapper around Go’s `os/exec` package.
+    Run commands, stream output, and manage subprocesses in Go.
 </p>
 
 <p align="center">
-    <a href="https://pkg.go.dev/github.com/goforj/execx"><img src="https://pkg.go.dev/badge/github.com/goforj/execx.svg" alt="Go Reference"></a>
-    <a href="https://github.com/goforj/execx/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-    <a href="https://github.com/goforj/execx/actions"><img src="https://github.com/goforj/execx/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
+    <a href="https://pkg.go.dev/github.com/goforj/process"><img src="https://pkg.go.dev/badge/github.com/goforj/process.svg" alt="Go Reference"></a>
+    <a href="https://github.com/goforj/process/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+    <a href="https://github.com/goforj/process/actions"><img src="https://github.com/goforj/process/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://go.dev"><img src="https://img.shields.io/badge/go-1.27+-blue?logo=go" alt="Go version"></a>
     <!-- goforj:release-badges:start -->
-<img src="https://img.shields.io/github/v/tag/goforj/execx?label=version&sort=semver" alt="Latest tag">
-  <a href="https://github.com/goforj/execx/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fexecx%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+<img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fprocess%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=version&amp;color=blue" alt="Version">
+  <a href="https://github.com/goforj/process/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fprocess%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
 <!-- goforj:release-badges:end -->
-    <a href="https://codecov.io/gh/goforj/execx" ><img src="https://codecov.io/github/goforj/execx/graph/badge.svg?token=RBB8T6WQ0U"/></a>
+    <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-137-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-155-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -41,9 +41,9 @@ noAutoTitle: true
 </p>
 <!-- goforj:navigation:end -->
 
-## What execx is {#what-execx-is}
+## What process is {#what-process-is}
 
-execx is a small, explicit wrapper around `os/exec`. It keeps the `exec.Cmd` model but adds fluent construction and consistent result handling.
+process is a small, explicit wrapper around `os/exec`. It keeps the `exec.Cmd` model but adds fluent construction and consistent result handling.
 
 There is no shell interpolation. Arguments, environment, and I/O are set directly, and nothing runs until you call `Run`, `Output`, or `Start`.
 
@@ -57,11 +57,15 @@ The core contract is deliberately narrow:
 
 ## Installation {#installation}
 
-execx requires Go 1.27 or newer. Projects on older Go releases can pin the v1.1 release line.
+Process requires Go 1.27 or newer.
 
 ```bash
-go get github.com/goforj/execx
+go get github.com/goforj/process
 ```
+
+Process names its responsibility directly: running commands and managing subprocesses.
+
+For an existing application, follow the [migration guide](https://github.com/goforj/process/blob/main/docs/migration/from-execx.md).
 
 ## Quick Start {#quick-start}
 
@@ -72,13 +76,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main runs a command and prints its trimmed stdout.
 func main() {
 	// Strip the final newline so the output can be embedded in a message.
-	out, err := execx.Command("echo", "hello").OutputTrimmed()
+	out, err := process.Command("echo", "hello").OutputTrimmed()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -94,7 +98,7 @@ On Windows, use `cmd /c echo hello` or `powershell -Command "echo hello"` for sh
 Build a command and run it:
 
 ```go
-cmd := execx.Command("echo").Arg("hello")
+cmd := process.Command("echo").Arg("hello")
 res, _ := cmd.Run()
 fmt.Print(res.Stdout)
 // hello
@@ -107,7 +111,7 @@ Arguments are appended deterministically and never shell-expanded.
 Use `Output` variants when you only need stdout:
 
 ```go
-out, err := execx.Command("echo", "hello").OutputTrimmed()
+out, err := process.Command("echo", "hello").OutputTrimmed()
 if err != nil {
     log.Fatal(err)
 }
@@ -122,7 +126,7 @@ fmt.Println(out)
 Pipelines run on all platforms; command availability is OS-specific.
 
 ```go
-out, _ := execx.Command("printf", "go").
+out, _ := process.Command("printf", "go").
 	Pipe("tr", "a-z", "A-Z").
 	OutputTrimmed()
 fmt.Println(out)
@@ -136,7 +140,7 @@ Every stage is started concurrently. `PipeStrict` (default) selects the first st
 Configuration is stage-local. Configure a stage before calling `Pipe`, then configure the returned stage separately:
 
 ```go
-first := execx.Command("producer").Env("ROLE=producer")
+first := process.Command("producer").Env("ROLE=producer")
 second := first.Pipe("consumer").Env("ROLE=consumer")
 res, err := second.Run()
 ```
@@ -148,7 +152,7 @@ res, err := second.Run()
 ```go
 ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 defer cancel()
-res, _ := execx.Command("go", "env", "GOOS").WithContext(ctx).Run()
+res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 fmt.Println(res.ExitCode == 0)
 // #bool true
 ```
@@ -160,7 +164,7 @@ Contexts are stage-local in pipelines. Replacing `WithTimeout` or `WithDeadline`
 Environment is explicit and deterministic:
 
 ```go
-cmd := execx.Command("echo", "hello").Env("MODE=prod")
+cmd := process.Command("echo", "hello").Env("MODE=prod")
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
 // #bool true
 ```
@@ -168,7 +172,7 @@ fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
 Standard input is opt-in:
 
 ```go
-out, _ := execx.Command("cat").
+out, _ := process.Command("cat").
 	StdinString("hi").
 	OutputTrimmed()
 fmt.Println(out)
@@ -182,7 +186,7 @@ fmt.Println(out)
 For process control, use `Start` with the `Process` helpers:
 
 ```go
-proc := execx.Command("go", "env", "GOOS").Start()
+proc := process.Command("go", "env", "GOOS").Start()
 res, _ := proc.Wait()
 fmt.Println(res.ExitCode == 0)
 // #bool true
@@ -200,7 +204,7 @@ ShadowPrint is available for emitting the command line before and after executio
 ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 defer cancel()
 
-res, err := execx.
+res, err := process.
     Command("printf", "hello\nworld\n").
     Pipe("tr", "a-z", "A-Z").
     Env("MODE=demo").
@@ -233,7 +237,7 @@ res, err := execx.
 
 ## Error handling model {#error-handling-model}
 
-execx returns two error surfaces:
+process returns two error surfaces:
 
 1) `err` (from `Run`, `Output`, `CombinedOutput`, `Wait`, etc) only reports execution failures:
    - start failures (binary not found, not executable, OS start error)
@@ -297,8 +301,9 @@ All public APIs are covered by runnable examples under `./examples`, and the tes
 | **Execution** | [CombinedOutput](#combinedoutput) · [OnExecCmd](#onexeccmd) · [Output](#output) · [OutputBytes](#outputbytes) · [OutputTrimmed](#outputtrimmed) · [Run](#run) · [Start](#start) |
 | **Input** | [StdinBytes](#stdinbytes) · [StdinFile](#stdinfile) · [StdinReader](#stdinreader) · [StdinString](#stdinstring) |
 | **OS Controls** | [CreationFlags](#creationflags) · [HideWindow](#hidewindow) · [Pdeathsig](#pdeathsig) · [Setpgid](#setpgid) · [Setsid](#setsid) |
+| **Output** | [DisableBuffering](#disablebuffering) |
 | **Pipelining** | [Pipe](#pipe) · [PipeBestEffort](#pipebesteffort) · [PipeStrict](#pipestrict) · [PipelineResults](#pipelineresults) |
-| **Process** | [GracefulShutdown](#gracefulshutdown) · [Interrupt](#interrupt) · [KillAfter](#killafter) · [Send](#send) · [Terminate](#terminate) · [Wait](#wait) |
+| **Process** | [Done](#done) · [GracefulShutdown](#gracefulshutdown) · [Interrupt](#interrupt) · [KillAfter](#killafter) · [PID](#pid) · [PIDs](#pids) · [Running](#running) · [Send](#send) · [Terminate](#terminate) · [Wait](#wait) |
 | **Results** | [IsExitCode](#isexitcode) · [IsSignal](#issignal) · [OK](#ok) |
 | **Shadow Print** | [ShadowOff](#shadowoff) · [ShadowOn](#shadowon) · [ShadowPrint](#shadowprint) · [WithFormatter](#withformatter) · [WithMask](#withmask) · [WithPrefix](#withprefix) |
 | **Streaming** | [OnStderr](#onstderr) · [OnStdout](#onstdout) · [StderrWriter](#stderrwriter) · [StdoutWriter](#stdoutwriter) · [WithPTY](#withpty) |
@@ -312,7 +317,7 @@ All public APIs are covered by runnable examples under `./examples`, and the tes
 Arg appends arguments to the command.
 
 ```go
-cmd := execx.Command("printf").Arg("hello")
+cmd := process.Command("printf").Arg("hello")
 out, _ := cmd.Output()
 fmt.Print(out)
 // hello
@@ -325,7 +330,7 @@ fmt.Print(out)
 Command constructs a new command without executing it.
 
 ```go
-cmd := execx.Command("printf", "hello")
+cmd := process.Command("printf", "hello")
 out, _ := cmd.Output()
 fmt.Print(out)
 // hello
@@ -341,7 +346,7 @@ context.Background when execution begins.
 ```go
 ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 defer cancel()
-res, _ := execx.Command("go", "env", "GOOS").WithContext(ctx).Run()
+res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 fmt.Println(res.ExitCode == 0)
 // #bool true
 ```
@@ -352,7 +357,7 @@ WithDeadline binds the command to a deadline. Replacing a deadline retains the
 context previously supplied through WithContext as its parent.
 
 ```go
-res, _ := execx.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
+res, _ := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
 fmt.Println(res.ExitCode == 0)
 // #bool true
 ```
@@ -363,7 +368,7 @@ WithTimeout binds the command to a timeout. Replacing a timeout retains the
 context previously supplied through WithContext as its parent.
 
 ```go
-res, _ := execx.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
+res, _ := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 fmt.Println(res.ExitCode == 0)
 // #bool true
 ```
@@ -375,7 +380,7 @@ fmt.Println(res.ExitCode == 0)
 Args returns the argv slice used for execution.
 
 ```go
-cmd := execx.Command("go", "env", "GOOS")
+cmd := process.Command("go", "env", "GOOS")
 fmt.Println(strings.Join(cmd.Args(), " "))
 // #string go env GOOS
 ```
@@ -385,7 +390,7 @@ fmt.Println(strings.Join(cmd.Args(), " "))
 ShellEscaped returns a shell-escaped string for logging only.
 
 ```go
-cmd := execx.Command("echo", "hello world", "it's")
+cmd := process.Command("echo", "hello world", "it's")
 fmt.Println(cmd.ShellEscaped())
 // #string echo 'hello world' "it's"
 ```
@@ -395,7 +400,7 @@ fmt.Println(cmd.ShellEscaped())
 String returns a human-readable representation of the command.
 
 ```go
-cmd := execx.Command("echo", "hello world", "it's")
+cmd := process.Command("echo", "hello world", "it's")
 fmt.Println(cmd.String())
 // #string echo "hello world" it's
 ```
@@ -410,7 +415,7 @@ As executes the command and decodes its selected output into T.
 type payload struct {
 	Name string `json:"name"`
 }
-out, err := execx.Command("printf", `{"name":"gopher"}`).
+out, err := process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	As[payload]()
 fmt.Println(err == nil, out.Name)
@@ -426,7 +431,7 @@ Decoding reads from stdout by default; use FromStdout, FromStderr, or FromCombin
 type payload struct {
 	Name string
 }
-decoder := execx.DecoderFunc(func(data []byte, dst any) error {
+decoder := process.DecoderFunc(func(data []byte, dst any) error {
 	out, ok := dst.(*payload)
 	if !ok {
 		return fmt.Errorf("expected *payload")
@@ -439,7 +444,7 @@ decoder := execx.DecoderFunc(func(data []byte, dst any) error {
 	return nil
 })
 var out payload
-_ = execx.Command("printf", "name=gopher").
+_ = process.Command("printf", "name=gopher").
 	Decode(decoder).
 	Into(&out)
 fmt.Println(out.Name)
@@ -456,7 +461,7 @@ type payload struct {
 	Name string `json:"name"`
 }
 var out payload
-_ = execx.Command("printf", `{"name":"gopher"}`).
+_ = process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	Into(&out)
 fmt.Println(out.Name)
@@ -472,8 +477,8 @@ type payload struct {
 	Name string `json:"name"`
 }
 var out payload
-_ = execx.Command("printf", `{"name":"gopher"}`).
-	DecodeWith(&out, execx.DecoderFunc(json.Unmarshal))
+_ = process.Command("printf", `{"name":"gopher"}`).
+	DecodeWith(&out, process.DecoderFunc(json.Unmarshal))
 fmt.Println(out.Name)
 // #string gopher
 ```
@@ -488,7 +493,7 @@ type payload struct {
 	Name string `yaml:"name"`
 }
 var out payload
-_ = execx.Command("printf", "name: gopher").
+_ = process.Command("printf", "name: gopher").
 	DecodeYAML().
 	Into(&out)
 fmt.Println(out.Name)
@@ -504,7 +509,7 @@ type payload struct {
 	Name string `json:"name"`
 }
 var out payload
-_ = execx.Command("sh", "-c", `printf '{"name":"gopher"}'`).
+_ = process.Command("sh", "-c", `printf '{"name":"gopher"}'`).
 	DecodeJSON().
 	FromCombined().
 	Into(&out)
@@ -521,7 +526,7 @@ type payload struct {
 	Name string `json:"name"`
 }
 var out payload
-_ = execx.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
+_ = process.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
 	DecodeJSON().
 	FromStderr().
 	Into(&out)
@@ -538,7 +543,7 @@ type payload struct {
 	Name string `json:"name"`
 }
 var out payload
-_ = execx.Command("printf", `{"name":"gopher"}`).
+_ = process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	FromStdout().
 	Into(&out)
@@ -555,7 +560,7 @@ type payload struct {
 	Name string `json:"name"`
 }
 var out payload
-_ = execx.Command("printf", `{"name":"gopher"}`).
+_ = process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	Into(&out)
 fmt.Println(out.Name)
@@ -571,7 +576,7 @@ type payload struct {
 	Name string `json:"name"`
 }
 var out payload
-_ = execx.Command("printf", "  {\"name\":\"gopher\"}  ").
+_ = process.Command("printf", "  {\"name\":\"gopher\"}  ").
 	DecodeJSON().
 	Trim().
 	Into(&out)
@@ -586,7 +591,7 @@ fmt.Println(out.Name)
 Env adds environment variables to the command.
 
 ```go
-cmd := execx.Command("go", "env", "GOOS").Env("MODE=prod")
+cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
 // #bool true
 ```
@@ -596,7 +601,7 @@ fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
 EnvAppend merges variables into the inherited environment.
 
 ```go
-cmd := execx.Command("go", "env", "GOOS").EnvAppend(map[string]string{"A": "1"})
+cmd := process.Command("go", "env", "GOOS").EnvAppend(map[string]string{"A": "1"})
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "A=1"))
 // #bool true
 ```
@@ -606,7 +611,7 @@ fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "A=1"))
 EnvInherit restores default environment inheritance.
 
 ```go
-cmd := execx.Command("go", "env", "GOOS").EnvInherit()
+cmd := process.Command("go", "env", "GOOS").EnvInherit()
 fmt.Println(len(cmd.EnvList()) > 0)
 // #bool true
 ```
@@ -616,7 +621,7 @@ fmt.Println(len(cmd.EnvList()) > 0)
 EnvList returns the environment list for execution.
 
 ```go
-cmd := execx.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
+cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 fmt.Println(strings.Join(cmd.EnvList(), ","))
 // #string A=1
 ```
@@ -626,7 +631,7 @@ fmt.Println(strings.Join(cmd.EnvList(), ","))
 EnvOnly ignores the parent environment.
 
 ```go
-cmd := execx.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
+cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 fmt.Println(strings.Join(cmd.EnvList(), ","))
 // #string A=1
 ```
@@ -638,7 +643,7 @@ fmt.Println(strings.Join(cmd.EnvList(), ","))
 Error returns the wrapped error message when available.
 
 ```go
-err := execx.ErrExec{Err: fmt.Errorf("boom")}
+err := process.ErrExec{Err: fmt.Errorf("boom")}
 fmt.Println(err.Error())
 // #string boom
 ```
@@ -648,7 +653,7 @@ fmt.Println(err.Error())
 Unwrap exposes the underlying error.
 
 ```go
-err := execx.ErrExec{Err: fmt.Errorf("boom")}
+err := process.ErrExec{Err: fmt.Errorf("boom")}
 fmt.Println(err.Unwrap() != nil)
 // #bool true
 ```
@@ -662,7 +667,7 @@ chunk order plus any execution error. Exact byte interleaving between the two
 operating-system streams is inherently scheduler-dependent.
 
 ```go
-out, err := execx.Command("go", "env", "-badflag").CombinedOutput()
+out, err := process.Command("go", "env", "-badflag").CombinedOutput()
 fmt.Print(out)
 fmt.Println(err == nil)
 // flag provided but not defined: -badflag
@@ -673,12 +678,12 @@ fmt.Println(err == nil)
 
 ### OnExecCmd {#onexeccmd}
 
-OnExecCmd registers a callback to mutate the underlying exec.Cmd before execx
+OnExecCmd registers a callback to mutate the underlying exec.Cmd before process
 attaches its stdin, output capture, and pipeline wiring. Use it for fields such
-as SysProcAttr; execx owns Stdin, Stdout, and Stderr during execution.
+as SysProcAttr; process owns Stdin, Stdout, and Stderr during execution.
 
 ```go
-_, _ = execx.Command("printf", "hi").
+_, _ = process.Command("printf", "hi").
 	OnExecCmd(func(cmd *exec.Cmd) {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}).
@@ -690,7 +695,7 @@ _, _ = execx.Command("printf", "hi").
 Output executes the command and returns stdout and any error.
 
 ```go
-out, _ := execx.Command("printf", "hello").Output()
+out, _ := process.Command("printf", "hello").Output()
 fmt.Print(out)
 // hello
 ```
@@ -700,7 +705,7 @@ fmt.Print(out)
 OutputBytes executes the command and returns stdout bytes and any error.
 
 ```go
-out, _ := execx.Command("printf", "hello").OutputBytes()
+out, _ := process.Command("printf", "hello").OutputBytes()
 fmt.Println(string(out))
 // hello
 ```
@@ -710,7 +715,7 @@ fmt.Println(string(out))
 OutputTrimmed executes the command and returns trimmed stdout and any error.
 
 ```go
-out, err := execx.Command("printf", "hello\n").OutputTrimmed()
+out, err := process.Command("printf", "hello\n").OutputTrimmed()
 if err != nil {
 	panic(err)
 }
@@ -724,7 +729,7 @@ Run executes the command and returns the result and any execution error. A
 non-zero exit code is represented in Result and does not itself produce an error.
 
 ```go
-res, _ := execx.Command("go", "env", "GOOS").Run()
+res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.ExitCode == 0)
 // #bool true
 ```
@@ -735,7 +740,7 @@ Start executes the command asynchronously. Startup still completes synchronously
 so a returned Process represents either a fully started pipeline or a completed error.
 
 ```go
-proc := execx.Command("go", "env", "GOOS").Start()
+proc := process.Command("go", "env", "GOOS").Start()
 res, _ := proc.Wait()
 fmt.Println(res.ExitCode == 0)
 // #bool true
@@ -749,7 +754,7 @@ StdinBytes sets stdin from a copy of bytes so later caller mutation cannot
 change the command input.
 
 ```go
-out, _ := execx.Command("cat").
+out, _ := process.Command("cat").
 	StdinBytes([]byte("hi")).
 	Output()
 fmt.Println(out)
@@ -761,10 +766,10 @@ fmt.Println(out)
 StdinFile sets stdin from a file.
 
 ```go
-file, _ := os.CreateTemp("", "execx-stdin")
+file, _ := os.CreateTemp("", "process-stdin")
 _, _ = file.WriteString("hi")
 _, _ = file.Seek(0, 0)
-out, _ := execx.Command("cat").
+out, _ := process.Command("cat").
 	StdinFile(file).
 	Output()
 fmt.Println(out)
@@ -776,7 +781,7 @@ fmt.Println(out)
 StdinReader sets stdin from an io.Reader.
 
 ```go
-out, _ := execx.Command("cat").
+out, _ := process.Command("cat").
 	StdinReader(strings.NewReader("hi")).
 	Output()
 fmt.Println(out)
@@ -788,7 +793,7 @@ fmt.Println(out)
 StdinString sets stdin from a string.
 
 ```go
-out, _ := execx.Command("cat").
+out, _ := process.Command("cat").
 	StdinString("hi").
 	Output()
 fmt.Println(out)
@@ -802,7 +807,7 @@ fmt.Println(out)
 CreationFlags is a no-op on non-Windows platforms; on Windows it sets process creation flags.
 
 ```go
-out, _ := execx.Command("printf", "ok").CreationFlags(execx.CreateNewProcessGroup).Output()
+out, _ := process.Command("printf", "ok").CreationFlags(process.CreateNewProcessGroup).Output()
 fmt.Print(out)
 // ok
 ```
@@ -812,7 +817,7 @@ fmt.Print(out)
 HideWindow is a no-op on non-Windows platforms; on Windows it hides console windows.
 
 ```go
-out, _ := execx.Command("printf", "ok").HideWindow(true).Output()
+out, _ := process.Command("printf", "ok").HideWindow(true).Output()
 fmt.Print(out)
 // ok
 ```
@@ -822,7 +827,7 @@ fmt.Print(out)
 Pdeathsig is a no-op on non-Linux platforms; on Linux it signals the child when the parent exits.
 
 ```go
-out, _ := execx.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
+out, _ := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
 fmt.Print(out)
 // ok
 ```
@@ -832,7 +837,7 @@ fmt.Print(out)
 Setpgid places the child in a new process group for group signals.
 
 ```go
-out, _ := execx.Command("printf", "ok").Setpgid(true).Output()
+out, _ := process.Command("printf", "ok").Setpgid(true).Output()
 fmt.Print(out)
 // ok
 ```
@@ -842,9 +847,31 @@ fmt.Print(out)
 Setsid starts the child in a new session, detaching it from the terminal.
 
 ```go
-out, _ := execx.Command("printf", "ok").Setsid(true).Output()
+out, _ := process.Command("printf", "ok").Setsid(true).Output()
 fmt.Print(out)
 // ok
+```
+
+## Output {#output-2}
+
+### DisableBuffering {#disablebuffering}
+
+DisableBuffering stops retaining this stage's stdout and stderr in results.
+Custom writers, callbacks, and pipeline connections still receive output.
+CombinedOutput also returns no captured bytes for this stage. Line callbacks
+retain an unfinished line until its newline or the end of the stream.
+
+```go
+var output strings.Builder
+result, err := process.Command("go", "env", "GOOS").
+	StdoutWriter(&output).
+	DisableBuffering().
+	Run()
+if err != nil {
+	panic(err)
+}
+fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
+// streamed: true captured bytes: 0
 ```
 
 ## Pipelining {#pipelining-2}
@@ -856,7 +883,7 @@ Configuration called on the returned Cmd applies to the new stage; configure
 the current stage before Pipe when it needs different environment, context, or I/O.
 
 ```go
-out, _ := execx.Command("printf", "go").
+out, _ := process.Command("printf", "go").
 	Pipe("tr", "a-z", "A-Z").
 	OutputTrimmed()
 fmt.Println(out)
@@ -869,7 +896,7 @@ PipeBestEffort selects the last stage as the primary result while surfacing the
 first execution error. Every stage is started concurrently.
 
 ```go
-res, _ := execx.Command("false").
+res, _ := process.Command("false").
 	Pipe("printf", "ok").
 	PipeBestEffort().
 	Run()
@@ -883,7 +910,7 @@ PipeStrict selects the first stage with an execution error or non-zero exit as
 the primary result. Every stage is still started concurrently.
 
 ```go
-res, _ := execx.Command("false").
+res, _ := process.Command("false").
 	Pipe("printf", "ok").
 	PipeStrict().
 	Run()
@@ -897,7 +924,7 @@ PipelineResults executes the command and returns per-stage results and the first
 execution error. Non-zero exit codes remain data in their corresponding Result.
 
 ```go
-results, _ := execx.Command("printf", "go").
+results, _ := process.Command("printf", "go").
 	Pipe("tr", "a-z", "A-Z").
 	PipelineResults()
 fmt.Printf("%+v", results)
@@ -909,12 +936,28 @@ fmt.Printf("%+v", results)
 
 ## Process {#process}
 
+### Done {#done}
+
+Done returns a channel that closes after all pipeline stages exit and their
+output is collected. Wait can then retrieve the immutable result without blocking.
+
+```go
+proc := process.Command("go", "env", "GOOS").Start()
+<-proc.Done()
+result, err := proc.Wait()
+if err != nil {
+	panic(err)
+}
+fmt.Println(result.OK())
+// true
+```
+
 ### GracefulShutdown {#gracefulshutdown}
 
 GracefulShutdown sends a signal and escalates to kill after the timeout.
 
 ```go
-proc := execx.Command("sleep", "2").Start()
+proc := process.Command("sleep", "2").Start()
 _ = proc.GracefulShutdown(os.Interrupt, 100*time.Millisecond)
 res, _ := proc.Wait()
 fmt.Println(res.IsSignal(os.Interrupt))
@@ -926,7 +969,7 @@ fmt.Println(res.IsSignal(os.Interrupt))
 Interrupt sends an interrupt signal to the process.
 
 ```go
-proc := execx.Command("sleep", "2").Start()
+proc := process.Command("sleep", "2").Start()
 _ = proc.Interrupt()
 res, _ := proc.Wait()
 fmt.Printf("%+v", res)
@@ -938,11 +981,47 @@ fmt.Printf("%+v", res)
 KillAfter terminates the process after the given duration.
 
 ```go
-proc := execx.Command("sleep", "2").Start()
+proc := process.Command("sleep", "2").Start()
 proc.KillAfter(100 * time.Millisecond)
 res, _ := proc.Wait()
 fmt.Printf("%+v", res)
 // {Stdout: Stderr: ExitCode:-1 Err:<nil> Duration:100.456ms signal:killed}
+```
+
+### PID {#pid}
+
+PID returns the first pipeline stage's assigned process ID, or zero if no
+stage started. The ID remains available after completion and can be reused by the OS.
+
+```go
+proc := process.Command("go", "env", "GOOS").Start()
+_, _ = proc.Wait()
+fmt.Println(proc.PID() > 0)
+// true
+```
+
+### PIDs {#pids}
+
+PIDs returns an independent slice of assigned process IDs in pipeline order.
+IDs describe started stages, including stages that have already exited.
+
+```go
+proc := process.Command("go", "env", "GOOS").Start()
+_, _ = proc.Wait()
+fmt.Println(len(proc.PIDs()))
+// 1
+```
+
+### Running {#running}
+
+Running reports whether a started pipeline is still collecting its result.
+It returns false for an unstarted handle and after Done closes.
+
+```go
+proc := process.Command("go", "env", "GOOS").Start()
+_, _ = proc.Wait()
+fmt.Println(proc.Running())
+// false
 ```
 
 ### Send {#send}
@@ -950,7 +1029,7 @@ fmt.Printf("%+v", res)
 Send sends a signal to the process.
 
 ```go
-proc := execx.Command("sleep", "2").Start()
+proc := process.Command("sleep", "2").Start()
 _ = proc.Send(os.Interrupt)
 res, _ := proc.Wait()
 fmt.Printf("%+v", res)
@@ -962,7 +1041,7 @@ fmt.Printf("%+v", res)
 Terminate kills the process immediately.
 
 ```go
-proc := execx.Command("sleep", "2").Start()
+proc := process.Command("sleep", "2").Start()
 _ = proc.Terminate()
 res, _ := proc.Wait()
 fmt.Printf("%+v", res)
@@ -974,7 +1053,7 @@ fmt.Printf("%+v", res)
 Wait waits for the command to complete and returns the result and any error.
 
 ```go
-proc := execx.Command("go", "env", "GOOS").Start()
+proc := process.Command("go", "env", "GOOS").Start()
 res, _ := proc.Wait()
 fmt.Printf("%+v", res)
 // {Stdout:darwin
@@ -988,7 +1067,7 @@ fmt.Printf("%+v", res)
 IsExitCode reports whether the exit code matches.
 
 ```go
-res, _ := execx.Command("go", "env", "GOOS").Run()
+res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.IsExitCode(0))
 // #bool true
 ```
@@ -998,7 +1077,7 @@ fmt.Println(res.IsExitCode(0))
 IsSignal reports whether the command terminated due to a signal.
 
 ```go
-res, _ := execx.Command("go", "env", "GOOS").Run()
+res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.IsSignal(os.Interrupt))
 // false
 ```
@@ -1008,7 +1087,7 @@ fmt.Println(res.IsSignal(os.Interrupt))
 OK reports whether the command exited cleanly without errors.
 
 ```go
-res, _ := execx.Command("go", "env", "GOOS").Run()
+res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.OK())
 // #bool true
 ```
@@ -1020,7 +1099,7 @@ fmt.Println(res.OK())
 ShadowOff disables shadow printing for this command chain, preserving configuration.
 
 ```go
-_, _ = execx.Command("printf", "hi").ShadowPrint().ShadowOff().Run()
+_, _ = process.Command("printf", "hi").ShadowPrint().ShadowOff().Run()
 ```
 
 ### ShadowOn {#shadowon}
@@ -1028,8 +1107,8 @@ _, _ = execx.Command("printf", "hi").ShadowPrint().ShadowOff().Run()
 ShadowOn enables shadow printing using the previously configured options.
 
 ```go
-cmd := execx.Command("printf", "hi").
-	ShadowPrint(execx.WithPrefix("run"))
+cmd := process.Command("printf", "hi").
+	ShadowPrint(process.WithPrefix("run"))
 cmd.ShadowOff()
 _, _ = cmd.ShadowOn().Run()
 // run > printf hi
@@ -1043,15 +1122,15 @@ ShadowPrint configures shadow printing for this command chain.
 _Example: shadow print_
 
 ```go
-_, _ = execx.Command("bash", "-c", `echo "hello world"`).
+_, _ = process.Command("bash", "-c", `echo "hello world"`).
 	ShadowPrint().
 	OnStdout(func(line string) { fmt.Println(line) }).
 	Run()
-// execx > bash -c 'echo "hello world"'
+// process > bash -c 'echo "hello world"'
 //
 // hello world
 //
-// execx > bash -c 'echo "hello world"' (1ms)
+// process > bash -c 'echo "hello world"' (1ms)
 ```
 
 _Example: shadow print options_
@@ -1060,14 +1139,14 @@ _Example: shadow print options_
 mask := func(cmd string) string {
 	return strings.ReplaceAll(cmd, "token", "***")
 }
-formatter := func(ev execx.ShadowEvent) string {
+formatter := func(ev process.ShadowEvent) string {
 	return fmt.Sprintf("shadow: %s %s", ev.Phase, ev.Command)
 }
-_, _ = execx.Command("bash", "-c", `echo "hello world"`).
+_, _ = process.Command("bash", "-c", `echo "hello world"`).
 	ShadowPrint(
-		execx.WithPrefix("execx"),
-		execx.WithMask(mask),
-		execx.WithFormatter(formatter),
+		process.WithPrefix("process"),
+		process.WithMask(mask),
+		process.WithFormatter(formatter),
 	).
 	OnStdout(func(line string) { fmt.Println(line) }).
 	Run()
@@ -1081,10 +1160,10 @@ _, _ = execx.Command("bash", "-c", `echo "hello world"`).
 WithFormatter sets a formatter for ShadowPrint output.
 
 ```go
-formatter := func(ev execx.ShadowEvent) string {
+formatter := func(ev process.ShadowEvent) string {
 	return fmt.Sprintf("shadow: %s %s", ev.Phase, ev.Command)
 }
-_, _ = execx.Command("printf", "hi").ShadowPrint(execx.WithFormatter(formatter)).Run()
+_, _ = process.Command("printf", "hi").ShadowPrint(process.WithFormatter(formatter)).Run()
 // shadow: before printf hi
 // shadow: after printf hi
 ```
@@ -1097,9 +1176,9 @@ WithMask applies a masker to the shadow-printed command string.
 mask := func(cmd string) string {
 	return strings.ReplaceAll(cmd, "secret", "***")
 }
-_, _ = execx.Command("printf", "secret").ShadowPrint(execx.WithMask(mask)).Run()
-// execx > printf ***
-// execx > printf *** (1ms)
+_, _ = process.Command("printf", "secret").ShadowPrint(process.WithMask(mask)).Run()
+// process > printf ***
+// process > printf *** (1ms)
 ```
 
 ### WithPrefix {#withprefix}
@@ -1107,7 +1186,7 @@ _, _ = execx.Command("printf", "secret").ShadowPrint(execx.WithMask(mask)).Run()
 WithPrefix sets the shadow print prefix.
 
 ```go
-_, _ = execx.Command("printf", "hi").ShadowPrint(execx.WithPrefix("run")).Run()
+_, _ = process.Command("printf", "hi").ShadowPrint(process.WithPrefix("run")).Run()
 // run > printf hi
 // run > printf hi (1ms)
 ```
@@ -1121,7 +1200,7 @@ delivered after the process exits. Output callbacks and writers are serialized
 across one pipeline.
 
 ```go
-_, err := execx.Command("go", "env", "-badflag").
+_, err := process.Command("go", "env", "-badflag").
 	OnStderr(func(line string) {
 		fmt.Println(line)
 	}).
@@ -1140,7 +1219,7 @@ delivered after the process exits. Output callbacks and writers are serialized
 across one pipeline.
 
 ```go
-_, _ = execx.Command("printf", "hi\n").
+_, _ = process.Command("printf", "hi\n").
 	OnStdout(func(line string) { fmt.Println(line) }).
 	Run()
 // hi
@@ -1151,12 +1230,12 @@ _, _ = execx.Command("printf", "hi\n").
 StderrWriter sets a raw writer for stderr.
 
 When the writer is a terminal and no line callbacks or combined output are enabled,
-execx passes stderr through directly and does not buffer it for results.
+process passes stderr through directly and does not buffer it for results.
 Writer failures are returned as ErrExec after already received bytes are captured.
 
 ```go
 var out strings.Builder
-_, err := execx.Command("go", "env", "-badflag").
+_, err := process.Command("go", "env", "-badflag").
 	StderrWriter(&out).
 	Run()
 fmt.Print(out.String())
@@ -1172,12 +1251,12 @@ fmt.Println(err == nil)
 StdoutWriter sets a raw writer for stdout.
 
 When the writer is a terminal and no line callbacks or combined output are enabled,
-execx passes stdout through directly and does not buffer it for results.
+process passes stdout through directly and does not buffer it for results.
 Writer failures are returned as ErrExec after already received bytes are captured.
 
 ```go
 var out strings.Builder
-_, _ = execx.Command("printf", "hello").
+_, _ = process.Command("printf", "hello").
 	StdoutWriter(&out).
 	Run()
 fmt.Print(out.String())
@@ -1193,7 +1272,7 @@ OnStderr both receive the same lines, and Result.Stderr remains empty.
 Platforms without PTY support return an error when the command runs.
 
 ```go
-_, _ = execx.Command("printf", "hi").
+_, _ = process.Command("printf", "hi").
 	WithPTY().
 	OnStdout(func(line string) { fmt.Println(line) }).
 	Run()
@@ -1208,7 +1287,7 @@ Dir sets the working directory.
 
 ```go
 dir := os.TempDir()
-out, _ := execx.Command("pwd").
+out, _ := process.Command("pwd").
 	Dir(dir).
 	OutputTrimmed()
 fmt.Println(out == dir)
@@ -1222,4 +1301,4 @@ fmt.Println(out == dir)
 
 Use `make test`, `make test-race`, `make vet`, and `make generate`. The test and vet targets cover all three modules; generation rebuilds the examples and README.
 
-Licensed under the [MIT License](https://github.com/goforj/execx/blob/main/LICENSE).
+Licensed under the [MIT License](https://github.com/goforj/process/blob/main/LICENSE).

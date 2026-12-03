@@ -5,7 +5,7 @@ import { lucideIconBodies } from 'virtual:goforj-icons'
 import { data as libraries } from './library-metadata.data.js'
 
 const logoLibraries = Object.keys(libraries).filter(slug => !libraries[slug].banner)
-const opening = ['web', 'queue', 'execx'].filter(slug => logoLibraries.includes(slug))
+const opening = ['web', 'queue', 'process'].filter(slug => logoLibraries.includes(slug))
 const packages = [...opening, ...logoLibraries.sort().filter(slug => !opening.includes(slug))]
 const groupSize = 3
 const groupCount = Math.ceil(packages.length / groupSize)

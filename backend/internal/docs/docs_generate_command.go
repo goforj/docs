@@ -73,12 +73,12 @@ func (c *GenerateCommand) Run() error {
 			},
 		},
 		{
-			Slug:        "execx",
-			Title:       "ExecX",
+			Slug:        "process",
+			Title:       "Process",
 			Description: "Command execution helpers with streaming, decoding, and TTY support.",
-			CloneURL:    "https://github.com/goforj/execx.git",
+			CloneURL:    "https://github.com/goforj/process.git",
 			Branch:      "main",
-			OutputPath:  filepath.Join("libraries", "execx.md"),
+			OutputPath:  filepath.Join("libraries", "process.md"),
 		},
 		{
 			Slug:        "console",

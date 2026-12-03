@@ -51,7 +51,7 @@
     "width": 112,
     "height": 20
   },
-  "https://codecov.io/github/goforj/execx/graph/badge.svg": {
+  "https://codecov.io/github/goforj/process/graph/badge.svg": {
     "width": 122,
     "height": 20
   },
@@ -87,10 +87,6 @@
     "width": 98,
     "height": 20
   },
-  "https://github.com/goforj/execx/actions/workflows/test.yml/badge.svg": {
-    "width": 116,
-    "height": 20
-  },
   "https://github.com/goforj/feature/actions/workflows/ci.yml/badge.svg?branch=main": {
     "width": 90,
     "height": 20
@@ -113,6 +109,10 @@
   },
   "https://github.com/goforj/notification/actions/workflows/ci.yml/badge.svg": {
     "width": 90,
+    "height": 20
+  },
+  "https://github.com/goforj/process/actions/workflows/test.yml/badge.svg": {
+    "width": 116,
     "height": 20
   },
   "https://github.com/goforj/queue/actions/workflows/test.yml/badge.svg": {
@@ -168,7 +168,7 @@
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcrypt%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
-    "width": 72,
+    "width": 130,
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fenv%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
@@ -176,10 +176,6 @@
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fevents%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
-    "width": 72,
-    "height": 20
-  },
-  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fexecx%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
     "width": 72,
     "height": 20
   },
@@ -205,6 +201,14 @@
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fnotification%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
     "width": 72,
+    "height": 20
+  },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fprocess%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
+    "width": 78,
+    "height": 20
+  },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fprocess%2Frelease-badges%2Frelease.json&query=%24.display&label=version&color=blue": {
+    "width": 96,
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fqueue%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
@@ -291,7 +295,7 @@
     "width": 160,
     "height": 20
   },
-  "https://img.shields.io/badge/tests-137-brightgreen": {
+  "https://img.shields.io/badge/tests-155-brightgreen": {
     "width": 68,
     "height": 20
   },
@@ -356,10 +360,6 @@
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/events?label=version&sort=semver": {
-    "width": 96,
-    "height": 20
-  },
-  "https://img.shields.io/github/v/tag/goforj/execx?label=version&sort=semver": {
     "width": 96,
     "height": 20
   },

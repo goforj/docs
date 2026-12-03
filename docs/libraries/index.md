@@ -192,9 +192,9 @@ Useful tools for the Go code you write every day.
 Build outbound HTTP clients with lower-level request and response helpers.
 
 </LibraryEntry>
-<LibraryEntry name="execx">
+<LibraryEntry name="process">
 
-### [ExecX](/execx)
+### [Process](/process)
 
 Run external commands and work with process execution from Go.
 
