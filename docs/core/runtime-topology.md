@@ -1,84 +1,42 @@
 ---
 title: Runtime Topology
-description: Understand when an app runs HTTP, workers, and schedules together or in separate processes.
+description: Understand when an App runs HTTP, workers, and schedules together or in separate processes.
 ---
 
 # Runtime Topology
 
-Runtime topology describes whether an app hosts its long-running work in one process or divides that work across independently supervised processes.
-
-Apps and runtimes are different:
-
-- an App is the runnable boundary, such as `app` or `admin`
-- a Runtime is a process role inside an App, such as HTTP, jobs, or scheduler
+An [App](/core/) can run HTTP, queue workers, and schedules in one process or give each role its own process. Each process starts an instance of the same App and constructs its own dependencies.
 
 ## Start with One Process
 
-The default local path keeps HTTP, workers, and the scheduler together:
+In [Run a Photo Job](/async/photo-job#verify-the-worker), a request submits work to the local queue. The worker can take that job because it shares the queue with HTTP in the same process.
 
-```bash
-forj app
-```
+For everyday development, use [`forj dev`](/developer-tools/forj-dev). To start the enabled roles directly, stop the watcher, then run `forj app` for the default App or `forj admin app` for the `admin` App.
 
-This starts enabled runtimes together for the default app.
+## When to Split Processes {#split-only-the-process-boundary}
 
-Select an additional app by name:
+Give HTTP and workers separate processes when they need independent scaling, restarts, or resource limits. A separate scheduler process lets you control how many scheduler instances run. For each role, start the same binary with its [runtime command](/operations/runtime-processes#common-processes).
 
-```bash
-forj admin app
-```
+<span id="choose-shared-infrastructure-deliberately"></span>
 
-This is one app with several runtime roles. It is usually the simplest topology for local development and deployments that do not need independent scaling.
-
-## Split Only the Process Boundary
-
-Splitting the app gives HTTP, workers, and the scheduler separate process boundaries. The services, jobs, routes, and schedules do not change. Only the commands started by the process supervisor change.
-
-Use split processes when:
-
-- HTTP and workers scale independently
-- the scheduler must run as a singleton
-- workers need separate resource limits
-- restart or supervision policy differs by runtime
-
-[Runtime Processes](/operations/runtime-processes) shows the production commands, shutdown budgets, and supervision concerns for each process.
+Before splitting the photo App, configure a [shared queue backend](/async/queues#driver-configuration) so the worker can receive jobs from the HTTP process. Choose shared backends for cache, events, and files when multiple processes use the same data. Use a scheduler singleton or distributed locking when several instances can attempt the same schedule.
 
 ## Runtime Defaults
 
-Generated `internal/runtime/apps.go` gives each app deterministic local defaults.
+Default local ports follow App order. The default App comes first, followed by additional Apps in alphabetical order. Enabled components determine which ports are available. For the endpoints each role opens, see [Metrics](/operations/metrics#endpoints).
 
 | App | HTTP | Metrics | Scheduler metrics | Worker metrics |
 | --- | ---: | ---: | ---: | ---: |
 | `app` | `3000` | `10000` | `10001` | `10002` |
-| first additional app | `3001` | `10010` | `10011` | `10012` |
-| second additional app | `3002` | `10020` | `10021` | `10022` |
+| First additional App | `3001` | `10010` | `10011` | `10012` |
+| Second additional App | `3002` | `10020` | `10021` | `10022` |
 
-Additional apps do not consume default-app globals such as `PORT=3000`. Override one app with its uppercase app prefix:
-
-```text
-ADMIN_PORT=3100
-ADMIN_METRICS_PORT=10110
-```
+Prefix a port override for an additional App with its name. For `admin`, set `ADMIN_API_HTTP_PORT=3100` and `ADMIN_METRICS_PORT=10110`. See [HTTP settings](/reference/env-vars#http-and-openapi) and [metrics ports](/reference/env-vars#metrics-and-runtime-ports) for all overrides.
 
 ## Observability Identity
 
-Operational data should preserve:
+Keep one App identity across its processes and identify each role and replica separately. Metrics include the `app` and `source` labels. The local observability stack adds `process`, `service`, and `environment` when it scrapes the endpoints. See [Metrics Labels](/operations/metrics#labels) and [`APP_INSTANCE_ID`](/reference/env-vars#app-and-runtime).
 
-- project identity
-- app identity
-- runtime or process role
-- instance identity when there are replicas
+<span id="next-steps"></span>
 
-Metrics scrape labels currently include `app`, `process`, `service`, and `environment`.
-
-## Choose Shared Infrastructure Deliberately
-
-Process topology does not change a process-local driver into shared infrastructure. When API and worker processes must share queues, cache values, events, or files, select a backend that crosses the process boundary.
-
-An additional app is a separate runnable application boundary, not a mechanism for splitting one app's HTTP and worker processes. Keep business behavior independent of topology, and run multiple scheduler replicas only when locking or singleton control makes that safe.
-
-## Next Steps
-
-- [Apps](/core/apps) explains the default app and additional apps.
-- [App Lifecycle](/core/app-lifecycle) explains startup and shutdown ordering.
-- [Runtime Processes](/operations/runtime-processes) explains production process deployment.
+[Runtime Processes](/operations/runtime-processes) covers supervision and shutdown. [Local, Shared, and Durable Resources](/core/named-resources#local-shared-and-durable-resources) explains when a shared backend is useful while you develop.

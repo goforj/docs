@@ -27,6 +27,8 @@ Structure:
 
 Feature pages should teach the app workflow before package reference or driver details. Place consequential warnings beside the step, command, or configuration they affect.
 
+In Digging Deeper, list one sidebar entry per capability in alphabetical order. Use the feature page title as its label. Link tutorials, supporting concepts, tests, and runbooks at the point readers need them.
+
 ### Concept Page
 
 Use a concept page to explain a mental model.
@@ -42,6 +44,8 @@ Structure:
 7. next steps
 
 Concept pages should be short enough to read in one sitting. Place consequential warnings beside the relevant decision.
+
+When a section has a natural first page, use it as the entry point. Give an overview its own page when it helps readers make a choice the sidebar cannot answer.
 
 ### Task Page
 
@@ -164,6 +168,14 @@ Keep paragraphs short.
 
 Default to one to three sentences. Split longer explanations into a list or another section.
 
+## Open With the Reader's Task
+
+For feature and task guides, open with a situation the reader can recognize. Name one concrete task and explain what the feature lets the reader do. Follow with the normal GoForj path and name the file, command, or API where the reader starts. Introduce terms when they help explain the task. Reference pages can open with the symbol or behavior readers came to look up.
+
+For each common operation, tell the reader when to use it and show the smallest example that demonstrates the result. If a command or method merits its own instruction, show the call or link directly to a verified example. Give readers enough context to place and run the code. State what success looks like where they check it.
+
+Put a condition beside the action it changes. Explain what happens when the reader chooses another driver, runs a separate worker, or retries a job. Move implementation details and uncommon variants to the point where they change a decision. End with the next task the reader is likely to do.
+
 ## Code Example Rules
 
 Examples must:
@@ -207,7 +219,7 @@ Use a subtle outer border with the theme's standard corner radius for tabbed car
 
 Use fenced `bash` blocks.
 
-Show commands from the project root unless stated otherwise.
+Show commands from the project root unless stated otherwise. Use `forj route:list` by itself to verify route registration. The command builds the selected App from source.
 
 Choose the command surface from the reader's intent:
 
@@ -224,7 +236,7 @@ forj worker
 forj admin worker
 ```
 
-Operations and deployment pages should use built binaries:
+Use the `forj` shorthand for source-based checks in operations guides too. Show built binary commands when the reader needs to inspect, deploy, or supervise a compiled artifact:
 
 ```bash
 ./bin/app
@@ -374,6 +386,7 @@ Hide or defer implementation details when they are:
 Use:
 
 - sentence-case paragraphs
+- one source line per Markdown prose paragraph
 - Title Case headings and navigation labels with lowercase connector words
 - backticks for code identifiers, commands, file paths, env vars, and package names
 - fenced code blocks with language identifiers

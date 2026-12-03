@@ -1,216 +1,48 @@
 ---
 title: Events versus Queues
-description: Choose events for fan-out and queues/jobs for durable background work.
+description: Choose an event, queued job, or schedule for work that follows a GoForj request.
 ---
 
 # Events versus Queues
 
-Events and queues solve different problems.
-
-Use events to publish typed facts that other code may react to. Use queues and jobs for named background work that needs worker lifecycle, retries, timeouts, and operational control.
+Start with what needs to happen. Saving a photo is a fact other features can observe. Checking a saved photo is a unit of work a worker can perform. Checking the saved photo count every day is a schedule.
 
 ## Default Recommendation
 
-Use this rule:
-
-| Need | Use |
-| --- | --- |
-| Something happened and subscribers may react | Event |
-| Work must run outside the request path | Job on a queue |
-| Work needs retries, timeout, queue selection, or workers | Job on a queue |
-| Multiple independent handlers should react to one fact | Event |
-| A recurring task should run on a schedule | Scheduler |
-
-Use this process rule:
-
-| Runtime Shape | Good Default |
-| --- | --- |
-| One local process | in-process events, `workerpool` queue |
-| Split local API and worker | in-process events only for same-process reactions, SQLite queue for durable work |
-| Multiple production hosts | transport-backed events when fan-out must cross processes, durable queue backend for jobs |
-| Recurring work | scheduler dispatches a job when the work needs durability or retries |
-
-Events announce facts. Jobs do work. Schedules decide when recurring work starts.
+| Need | Use | Photo example |
+| --- | --- | --- |
+| Announce a fact to subscribers | [Event](/async/events) | Publish `photos.saved` after the record is written |
+| Execute work with a worker, timeout, or retry | [Job](/async/jobs) | Queue `photos:check` with a saved photo ID |
+| Start work at recurring times | [Schedule](/async/scheduler) | Run `photos:audit` at a set interval |
 
 ## Events
 
-An Event is a typed fact that something happened.
-
-Examples:
-
-- `users.created`
-- `reports.generated`
-- `uploads.received`
-- `billing.invoice_paid`
-
-Generated event code lives in:
-
-```text
-internal/events
-```
-
-Create an event type from your App:
-
-```bash
-forj make:event UserRegistered
-```
-
-Event backends are configured with:
-
-```text
-EVENTS_SUPPORTED_DRIVERS=inproc
-EVENTS_DRIVER=inproc
-```
-
-`inproc` is the local-first default. It is process-local, non-durable, and needs no transport settings.
+A typed event belongs to the feature that publishes it. It can have several subscribers, each reacting independently. Use [Event Subscribers](/async/event-subscribers) to add a reaction through the App's registration.
 
 ## Queues and Jobs
 
-A Queue is an asynchronous work transport and execution system.
-
-A Job is a named unit of queued work with a payload and registered handler.
-
-Examples:
-
-- `emails:send`
-- `reports:generate`
-- `notifications:deliver`
-- `billing:reconcile`
-
-Generated queue and job code lives in:
-
-```text
-internal/queues
-internal/jobs
-```
-
-Start workers:
-
-```bash
-forj worker
-```
-
-Queue drivers are configured with:
-
-```text
-QUEUE_SUPPORTED_DRIVERS=workerpool,redis
-QUEUE_DRIVER=workerpool
-QUEUE_NAME=default
-QUEUE_WORKERS=30
-QUEUE_SHUTDOWN_TIMEOUT=10s
-```
-
-Use `workerpool` or `sync` for local or simple execution. Use Redis, NATS, SQS, RabbitMQ, SQLite, Postgres, or MySQL when the work needs a shared backend.
+A job carries work for a registered handler. Keep the payload small, such as the photo ID in [Run a Photo Job](/async/photo-job), so the worker can load the current record. The generated queue manager selects the requested backend and `make:job` registers the handler with the App.
 
 ## How They Work Together
 
-Events and jobs can be composed.
+After a successful database write, publish a fact if other features need to hear about it. A subscriber can turn one reaction into its own queued job. For example, a photo subscriber can pass the saved ID to a worker that checks the record. The event identifies the fact and the job carries the work.
 
-A common pattern:
-
-1. HTTP request creates a user.
-2. App publishes `users.created`.
-3. A subscriber dispatches `emails:send`.
-4. `worker` processes the email job.
-
-The event announces the fact. The job performs the durable background work.
-
-```mermaid
-flowchart LR
-  request["HTTP request"] --> service["UserService"]
-  service --> event["publish users.created"]
-  event --> subscriber["subscriber"]
-  subscriber --> job["dispatch emails:send or reports:generate"]
-  job --> worker["worker processes job"]
-```
+When a database commit and follow-up delivery must succeed as one durable workflow, use the [outbox design](/data/transactions#side-effects) to record pending deliveries in the same transaction.
 
 ## Scheduler
 
-The Scheduler defines recurring work.
-
-Schedules live in:
-
-```text
-app/schedules.go
-```
-
-Start the scheduler:
-
-```bash
-forj scheduler
-```
-
-For an additional app, prefix the command with the app name:
-
-```bash
-forj admin scheduler
-```
-
-Schedules should have stable names and point to domain-owned methods or command work.
-
-Good schedule names:
-
-- `reports:daily`
-- `monitor:poll`
-- `cleanup:stale-sessions`
+A schedule starts work at a time or interval. It can call a service for a short read or enqueue a job for work that needs worker capacity or retries. Give the schedule its own name so operators can see when it ran.
 
 ## Driver Support
 
-Events and queues follow the same driver support model as other GoForj primitives.
-
-Compile-time support:
-
-```text
-EVENTS_SUPPORTED_DRIVERS=inproc,redis
-QUEUE_SUPPORTED_DRIVERS=workerpool,redis
-```
-
-Runtime selection:
-
-```text
-EVENTS_DRIVER=inproc
-QUEUE_DRIVER=workerpool
-QUEUE_CRITICAL_DRIVER=redis
-```
-
-After changing supported drivers or named resources, use the normal build path:
-
-```bash
-forj build
-```
-
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Generation Commands](/reference/generation-commands) covers focused maintainer workflows.
+Use `inproc` events and the `workerpool` queue in a combined local App. If HTTP and workers run in separate processes, choose a shared queue backend. Choose a transport-backed event bus when the subscribers must run in other processes. See [Driver Selection](/data/driver-selection) for build support and configuration.
 
 ## Operational Differences
 
-Events:
-
-- model facts
-- support fan-out
-- may be local or backed by transport drivers
-- should not be the default retry mechanism
-- should keep handlers explicit and observable
-
-Queues and jobs:
-
-- model work
-- have worker lifecycle
-- support queue selection
-- are the right place for retries and timeouts
-- need shutdown behavior and production worker process planning
-
-Scheduler:
-
-- models recurring work
-- should use stable names
-- should avoid anonymous callbacks for important production work
-- should not become a business-logic bucket
+The backend determines persistence, delivery, and retry behavior. A job must use a durable backend to survive a process restart. A subscriber should handle repeated messages when its transport can redeliver them. A scheduler needs singleton operation or shared locking when runs across replicas can overlap.
 
 ## Next Steps
 
-- [Events](/async/events) covers typed events.
-- [Event Subscribers](/async/event-subscribers) covers fan-out handlers.
-- [Jobs](/async/jobs) covers job definitions.
-- [Queues](/async/queues) and [Workers](/async/workers) cover queue execution.
-- [Scheduler](/async/scheduler) covers recurring work.
-- [Events](/events), [Queue](/queue), and [Scheduler](/scheduler) cover standalone package behavior.
+- [Events](/async/events) publishes `photos.saved` from the existing photo feature.
+- [Run a Photo Job](/async/photo-job) shows dispatch and retry with a local worker.
+- [Task Scheduling](/async/scheduler) adds a recurring task to the same App.

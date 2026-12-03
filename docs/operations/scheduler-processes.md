@@ -23,7 +23,7 @@ app/<app>/schedules.go
 | Default App combined Runtime | `./bin/app` |
 | Admin operations combined Runtime | `./bin/admin` |
 
-Use the explicit scheduler command in split deployments so process ownership and singleton policy stay visible. For source-aware development commands, see [Scheduler](/async/scheduler#start-scheduler).
+Use the explicit scheduler command in split deployments so process ownership and singleton policy stay visible. For source-aware development commands, see [Task Scheduling](/async/scheduler#start-scheduler).
 
 In this example, the `admin` scheduler owns recurring staff operations such as audit exports or operational cleanup. Keep those schedules with the App that owns the underlying workflow.
 
@@ -114,6 +114,6 @@ If metrics or Lighthouse are disabled, use the startup line plus a safe due run 
 
 ## Next Steps
 
-- [Scheduler](/async/scheduler)
+- [Task Scheduling](/async/scheduler)
 - [Runtime Processes](/operations/runtime-processes)
 - [Lighthouse](/operations/lighthouse)

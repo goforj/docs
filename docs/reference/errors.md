@@ -21,7 +21,7 @@ Likely causes:
 
 Start with:
 
-- [Code Generation](/core/code-generation)
+- [Build the App](/core/#build-the-app)
 - [Generation Commands](/reference/generation-commands)
 - [Configuration Reference](/reference/configuration)
 

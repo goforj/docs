@@ -1,17 +1,17 @@
 ---
 title: HTTP Services
-description: Orient an HTTP service around its runtime, route composition, controllers, configuration, and operations.
+description: Run, configure, and inspect the generated GoForj HTTP server.
 ---
 
 # HTTP Services
 
-An HTTP service in GoForj combines an App-owned route registry and controllers with the framework-managed HTTP runtime. Application code owns endpoint behavior; the Framework owns server composition, startup, shutdown, health, readiness, and supported observability.
+<span id="build-one-endpoint"></span>
 
-This page is the map through that system. Follow [JSON API Route](/scenarios/json-api-route) for the canonical runnable implementation.
+Use this guide to run, configure, and inspect the generated HTTP server. To add an endpoint, start with [Your First Route](/getting-started/first-route).
+
+The app owns its routes and handlers. GoForj manages server startup, shutdown, health, readiness, and observability.
 
 ## Ownership
-
-The generated HTTP capability normally divides responsibility this way:
 
 | Concern | Owner |
 | --- | --- |
@@ -23,53 +23,19 @@ The generated HTTP capability normally divides responsibility this way:
 
 The exact app and provider files depend on selected components. Use the generated files and local READMEs as the ownership map for the Project in front of you.
 
-Keep controllers thin: bind and validate request input, call application services, and shape the HTTP response. Do not move business workflows into route registration, middleware, or server bootstrap.
-
-## Build One Endpoint
-
-Use [JSON API Route](/scenarios/json-api-route) for the complete controller, service, test, build, route-list, startup, and request workflow.
-
-The supporting guides each own one contract:
-
-- [Controllers](/applications/controllers) owns handler structure, constructor injection, request context, and controller generation.
-- [Routes](/applications/routes) owns route composition, groups, protection, naming, and route discovery.
-- [Requests and Validation](/applications/requests-validation) owns request input boundaries.
-- [Responses and Errors](/applications/responses-errors) owns response and error behavior.
-- [Middleware](/applications/middleware) owns request policy around handlers and route groups.
-
-These pages link back to the runnable scenario instead of maintaining another end-to-end copy.
-
 ## Run the HTTP Runtime
 
-During development from current source, run only HTTP:
+For everyday development, use the [development loop](/developer-tools/forj-dev). To run HTTP by itself, stop the development loop if it owns the same port, then run this from the Project root.
 
 ```bash
 forj api
 ```
 
-Run all enabled local runtimes together:
-
-```bash
-forj app
-```
-
-For an additional app:
-
-```bash
-forj admin api
-```
-
-Deployment and process supervision run the built artifact:
-
-```bash
-./bin/app api
-```
-
-The HTTP runtime starts the generated server, registers framework and application routes, and participates in the app's graceful-shutdown lifecycle. See [HTTP Server](/operations/http-server) for production startup, shutdown, timeouts, and failure modes.
+Use `forj admin api` for the `admin` app or `forj app` to run all enabled local runtimes together. In production, supervise `./bin/app api`. See [HTTP Server](/operations/http-server) for startup, graceful shutdown, timeouts, and failure modes.
 
 ## Configure the Server
 
-The common local settings are:
+Set the bind address, port, and access logging in the app environment.
 
 ```dotenv
 API_HTTP_HOST=0.0.0.0
@@ -83,47 +49,22 @@ The [Environment Reference](/reference/env-vars#http-and-openapi) owns the compl
 
 ## Compose and Inspect Routes
 
-Controllers return `web.Route` values. The owning app combines them into route groups, normally under `/api/v1`, and applies shared middleware at the group boundary.
-
-List the complete registered table:
-
-```bash
-forj route:list
-```
-
-For an additional app:
-
-```bash
-forj admin route:list
-```
-
-Use this output as the source of truth for route registration. Startup logs may summarize HTTP behavior, but they are not the complete route reference.
-
-The generated server also owns operational endpoints such as health, readiness, API reference, metrics, and Lighthouse routes when their components are enabled. Application route registration should not replace or repurpose them.
+See [Routing](/applications/routes#route-groups) for the default `/api/v1` prefix and group middleware. Use [`forj route:list`](/applications/routes#listing-routes) to check which application and [framework routes](/applications/routes#framework-routes) the server registered.
 
 ## Verify Runtime Health
 
-Check process liveness:
+Check process liveness, then dependency readiness.
 
 ```bash
 curl http://localhost:3000/-/health
-```
-
-Check dependency readiness:
-
-```bash
 curl http://localhost:3000/-/ready
 ```
 
-Unauthenticated readiness avoids exposing raw infrastructure errors. A request authorized with the configured diagnostic token can receive structured dependency checks:
-
-```text
-Authorization: Bearer $APP_DIAG_TOKEN
-```
+Use [authorized readiness](/operations/health-readiness#authorized-readiness) to see dependency checks with the diagnostic token. Unauthenticated requests receive a summary.
 
 ## Observe HTTP Behavior
 
-When the corresponding components and settings are enabled, the HTTP runtime can emit:
+The HTTP runtime can report the following when the corresponding components are enabled.
 
 - access logs
 - request metrics
@@ -137,9 +78,5 @@ See [Logging](/operations/logging), [Metrics](/operations/metrics), [Inspects](/
 
 ## Related Pages
 
-- [JSON API Route](/scenarios/json-api-route) is the canonical runnable HTTP workflow.
-- [Routes](/applications/routes) explains route composition.
-- [Controllers](/applications/controllers) explains HTTP adapters around services.
 - [HTTP Tests](/testing/http-tests) verifies endpoint behavior.
-- [HTTP Server](/operations/http-server) covers production operation.
 - [Web](/web) is the standalone `web` package reference.

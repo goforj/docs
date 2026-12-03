@@ -18,7 +18,7 @@ flowchart LR
     ready --> traffic["Receive traffic"]
 ```
 
-This page owns that path. The linked operations pages cover process topology, probes, metrics, backups, and security policy in more depth.
+Use this path for the photo App from [Save and List Photos](/data/save-photos), with the optional worker from [Run a Photo Job](/async/photo-job), or for your own App. The photo example starts as one process with SQLite and an in-memory worker queue. Decide how to preserve its data and pending work before deploying it.
 
 ## Before You Start
 
@@ -39,13 +39,7 @@ Expected result: `bin/app` exists and is executable. The build refreshes generat
 
 ### Apps with Web UI
 
-Use the same release command for an App with frontend source:
-
-```bash
-forj build
-```
-
-GoForj checks all SPAs configured under `dev.apps` and runs only stale SPA builds before compiling Go. It also installs dependencies for npm-based builds. A successful `forj dev` frontend build is reused by this check. Expected result: every configured `dist` directory contains current frontend output and `bin/app` embeds the default App's output. The deployed release does not need a separate frontend server unless the application was deliberately designed around one.
+The same `forj build` command includes configured frontend source. GoForj checks all SPAs configured under `dev.apps` and runs only stale SPA builds before compiling Go. It also installs dependencies for npm-based builds. A successful `forj dev` frontend build is reused by this check. Expected result: every configured `dist` directory contains current frontend output and `bin/app` embeds the default App's output. The deployed release does not need a separate frontend server unless the application was deliberately designed around one.
 
 ### Additional Apps
 
@@ -73,62 +67,18 @@ APP_URL=https://api.example.com
 API_HTTP_HOST=0.0.0.0
 API_HTTP_PORT=3000
 APP_SHUTDOWN_TIMEOUT=30s
-QUEUE_SHUTDOWN_TIMEOUT=30s
 APP_DIAG_TOKEN=<value-from-your-secret-store>
 ```
 
-The rendered App determines the rest. Configure its selected database, queue, cache, storage, event, mail, and observability drivers with production values. Do not allow a missing production dependency to silently fall back to a process-local driver.
+Configure the selected database, queue, cache, storage, event, mail, and observability drivers with production values. Check the active drivers rather than relying on local defaults.
+
+For the photo App, preserve the SQLite database across releases. Its `workerpool` queue keeps pending work in memory and requires the HTTP producer and worker to share a process. Use a [shared queue backend](/async/queues#driver-configuration) when pending checks must survive a restart or workers run separately. Changing drivers does not transfer pending jobs.
 
 Bind to `127.0.0.1` when a reverse proxy on the same host owns public traffic. Bind to `0.0.0.0` only when a container network, firewall, or host network policy controls access.
 
 If the App intentionally uses SQLite, local storage, uploads, or another writable filesystem path, place that data outside the versioned release directory and configure an absolute path. Replacing an immutable release must not replace or orphan durable application data.
 
 See [Environment Reference](/reference/env-vars) for the complete generated configuration surface and [Production Hardening](/security/production-hardening) for security-sensitive settings.
-
-## Use Maintenance Mode
-
-Use the built App when application work must pause during a deployment or planned operation:
-
-```bash
-./bin/app maintenance:enable
-```
-
-The command calls the running App over `127.0.0.1` at its configured HTTP port using `APP_DIAG_TOKEN`, without booting the dependency graph. Run it on the same host or with an execution facility such as `docker exec` or `kubectl exec` inside the HTTP runtime's network namespace. The control route returns the same empty `404 Not Found` as an absent route to non-loopback callers, even when they present the diagnostic token. The HTTP process changes its configured maintenance backend:
-
-If a reverse proxy or sidecar connects to the App over loopback, explicitly deny `/-/maintenance/*` at that proxy. The App can only identify its immediate socket peer, so public traffic relayed by a loopback peer is indistinguishable from the local CLI.
-
-| Runtime | While maintenance is active |
-| --- | --- |
-| HTTP | Application routes return HTTP 503. Browser navigation receives a self-contained page; `/api` routes and explicit JSON clients receive a stable JSON error. |
-
-Queue workers and scheduled tasks continue normally. Use their own operational controls when they need to be paused independently.
-
-No binary or frontend rebuild is required.
-
-Health, readiness, metrics, and Lighthouse routes stay available during maintenance. This keeps the process observable and prevents planned application downtime from looking like a crashed instance:
-
-```bash
-curl --fail http://127.0.0.1:3000/-/health
-curl --fail http://127.0.0.1:3000/-/ready
-curl --fail http://127.0.0.1:3000/metrics
-curl --fail-with-body http://127.0.0.1:3000/
-```
-
-Expected result: the operational routes remain available and the application request returns HTTP 503. Restore normal work when the operation is complete:
-
-```bash
-./bin/app maintenance:disable
-```
-
-Additional Apps own separate state through their binaries, such as `./bin/admin maintenance:enable`. Their App-scoped environment selects the appropriate HTTP port and diagnostic token.
-
-`APP_MAINTENANCE_DRIVER=memory` is the dependency-free local default. It changes only the process reached by the command and loses its state when that process exits. Do not use memory mode as production maintenance state. Production deployments should use `APP_MAINTENANCE_DRIVER=cache`. Maintenance reuses the cache manager already owned by the App runtime, and `APP_MAINTENANCE_STORE` selects one of its generated resources, defaulting to `default`. That keeps maintenance active across process replacement and makes every replica observe the same App-scoped state. For example, `APP_MAINTENANCE_STORE=operations` uses the existing `CACHE_OPERATIONS_*` configuration; maintenance does not duplicate its manager, driver, connections, or credentials.
-
-Cache-backed maintenance keys include a one-way namespace derived from `APP_KEY`, `APP_ENV`, and the selected App name. Separate projects, environments, and Apps therefore remain isolated when they intentionally share cache infrastructure, without placing `APP_KEY` itself in backend metadata.
-
-Rotating `APP_KEY` or changing `APP_ENV` changes that namespace. If cache-backed maintenance is active during either change, run `maintenance:enable` again after the rollout reaches the new namespace.
-
-Set `APP_MAINTENANCE_ENABLED=true` when deployment policy must force maintenance from process startup. That environment value is authoritative: `./bin/app maintenance:disable` cannot override it, and clearing it requires restarting the affected processes.
 
 ## Choose the Processes to Run
 
@@ -140,14 +90,7 @@ Most initial deployments can supervise the combined runtime:
 
 A runtime-capable binary selects `run` when launched without a command. It starts the enabled HTTP, worker, and scheduler runtimes together.
 
-Split the runtimes only when they need different scaling, resource limits, restart behavior, or ownership:
-
-| Process | Command |
-| --- | --- |
-| Combined runtime | `./bin/app` |
-| HTTP | `./bin/app api` |
-| Queue workers | `./bin/app worker` |
-| Scheduler | `./bin/app scheduler` |
+Split the runtimes only when they need different scaling, resource limits, restart behavior, or ownership. [Runtime Processes](/operations/runtime-processes#common-processes) lists the commands to supervise.
 
 Changing the command does not change application behavior or make in-memory drivers shared between processes. Split processes that exchange work or state need cross-process queue, cache, event, storage, or database drivers.
 
@@ -168,7 +111,7 @@ The deployment platform should:
 
 This contract applies equally to systemd, a container runtime, Kubernetes, Nomad, or another supervisor. The exact service unit or workload manifest belongs to that platform.
 
-Set the supervisor's stop grace period above the longest effective App shutdown path, with additional margin for the supervisor itself. In combined mode, runtime shutdown happens concurrently before the outer App lifecycle finishes. Test shutdown with real in-flight jobs instead of relying only on arithmetic.
+Set and test the supervisor's stop grace period using the [effective shutdown budgets](/operations/runtime-processes#shutdown). Allow margin for the complete shutdown path and test with real in-flight jobs.
 
 The long-running command must be the deployed binary:
 
@@ -233,7 +176,7 @@ Then check the running process:
 ```bash
 curl --fail http://127.0.0.1:3000/-/health &&
   curl --fail http://127.0.0.1:3000/-/ready &&
-  ./bin/app health http://127.0.0.1:3000 \
+  ./bin/app health --url http://127.0.0.1:3000 \
     --probe ready \
     --timeout-ms 10000 \
     --fail
@@ -255,7 +198,15 @@ curl --fail http://127.0.0.1:3000/metrics
 
 Expected result: the response uses Prometheus text format. Split runtimes may expose dedicated metrics listeners; use [Metrics](/operations/metrics) to select the endpoint that matches the process topology.
 
-Finally, request one application route that proves the release can perform its intended work. Framework probes do not prove that authentication, routing, and application behavior are correct together.
+For the photo App, read the saved metadata from the new process:
+
+```bash
+curl --fail http://127.0.0.1:3000/api/v1/photos
+```
+
+Expected result: the JSON array contains the records saved before the release. An empty array when records previously existed can mean the process opened a different SQLite file.
+
+If you added the photo worker, repeat [Verify the Worker](/async/photo-job#verify-the-worker) with a saved ID. Expect HTTP 202 and `photo checked id=<id>` in the worker log. This checks dispatch and execution as well as HTTP. For another App, choose an equivalent workflow that exercises its required dependencies.
 
 ## Roll Back Safely
 
@@ -273,6 +224,44 @@ A binary rollback does not reverse a database migration. Plan schema rollback se
 
 Queue payloads are another compatibility boundary. A previous worker binary must still understand queued work if it may be restored during rollback.
 
+## Use Maintenance Mode
+
+Use the built App when application work must pause during a deployment or planned operation:
+
+```bash
+./bin/app maintenance:enable
+```
+
+The command calls the running App over `127.0.0.1` at its configured HTTP port using `APP_DIAG_TOKEN`, without booting the dependency graph. Run it on the same host or with an execution facility such as `docker exec` or `kubectl exec` inside the HTTP runtime's network namespace. The control route returns the same empty `404 Not Found` as an absent route to non-loopback callers, even when they present the diagnostic token. The HTTP process changes its configured maintenance backend.
+
+If a reverse proxy or sidecar connects to the App over loopback, explicitly deny `/-/maintenance/*` at that proxy. The App can only identify its immediate socket peer, so public traffic relayed by a loopback peer is indistinguishable from the local CLI.
+
+| Runtime | While maintenance is active |
+| --- | --- |
+| HTTP | Application routes return HTTP 503. Browser navigation receives a self-contained page; `/api` routes and explicit JSON clients receive a stable JSON error. |
+
+Queue workers and scheduled tasks continue normally. Use their own operational controls when they need to be paused independently.
+
+No binary or frontend rebuild is required.
+
+Health, readiness, metrics, and Lighthouse routes stay available during maintenance when enabled. Readiness still reflects dependency checks, so it can pass while application routes return HTTP 503. Use maintenance-aware traffic policy when that distinction matters.
+
+Verify an application request returns HTTP 503, then restore normal work when the operation is complete:
+
+```bash
+./bin/app maintenance:disable
+```
+
+Additional Apps own separate state through their binaries, such as `./bin/admin maintenance:enable`. Their App-scoped environment selects the appropriate HTTP port and diagnostic token.
+
+`APP_MAINTENANCE_DRIVER=memory` is the dependency-free local default. It changes only the process reached by the command and loses its state when that process exits. Do not use memory mode as production maintenance state. Production deployments should use `APP_MAINTENANCE_DRIVER=cache`. Maintenance reuses the cache manager already owned by the App runtime, and `APP_MAINTENANCE_STORE` selects one of its generated resources, defaulting to `default`. Use a shared, persistent cache backend to keep maintenance active across process replacement and make replicas observe the same App-scoped state. For example, `APP_MAINTENANCE_STORE=operations` uses the existing `CACHE_OPERATIONS_*` configuration; maintenance does not duplicate its manager, driver, connections, or credentials.
+
+Cache-backed maintenance keys include a one-way namespace derived from `APP_KEY`, `APP_ENV`, and the selected App name. Separate projects, environments, and Apps therefore remain isolated when they intentionally share cache infrastructure, without placing `APP_KEY` itself in backend metadata.
+
+Rotating `APP_KEY` or changing `APP_ENV` changes that namespace. If cache-backed maintenance is active during either change, run `maintenance:enable` again after the rollout reaches the new namespace.
+
+Set `APP_MAINTENANCE_ENABLED=true` when deployment policy must force maintenance from process startup. That environment value is authoritative: `./bin/app maintenance:disable` cannot override it, and clearing it requires restarting the affected processes.
+
 ## Failure Modes
 
 | Symptom | Likely cause | What to check |
@@ -286,19 +275,14 @@ Queue payloads are another compatibility boundary. A previous worker binary must
 
 ## Production Checklist
 
-- Build every App for the deployment target.
-- Confirm every deployable SPA is configured under `dev.apps`; `forj build` then keeps its assets current.
-- Store production configuration and secrets outside the artifact.
-- Use production drivers for state shared across processes or hosts.
-- Keep writable data and backup sets outside immutable release directories.
-- Run the staged release's migrations once before it receives traffic.
-- Supervise each required process with the deployed binary.
-- Keep the scheduler singleton unless locking makes overlap safe.
-- Set and test graceful shutdown budgets.
-- Verify liveness, readiness, metrics, and one application workflow.
-- Use maintenance mode when planned work requires application traffic to return HTTP 503 while operational routes remain available.
-- Keep the previous artifact available for binary rollback.
-- Treat database migrations and queued payloads as separate rollback contracts.
+Before activating a release, confirm these outcomes:
+
+- The tested artifact contains every App and configured frontend you intend to deploy.
+- Configuration selects the intended drivers, and durable data survives release replacement.
+- Backups are verified, and the staged binary has applied compatible migrations once.
+- The supervisor owns each required process, scheduler ownership, and tested shutdown grace periods.
+- The instance passes probes and an application smoke check before it receives traffic.
+- The previous artifact remains available, with a plan for schema and queued-payload compatibility.
 
 ## Next Steps
 

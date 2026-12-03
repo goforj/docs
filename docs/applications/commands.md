@@ -1,9 +1,9 @@
 ---
-title: Commands
+title: Console Commands
 description: How application commands run, receive dependencies, and delegate to services in GoForj Apps.
 ---
 
-# Commands
+# Console Commands {#commands}
 
 Commands are app entry points for developer, operator, and application workflows.
 

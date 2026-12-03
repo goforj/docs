@@ -55,7 +55,6 @@ Select an additional app by prefixing the command with its app name:
 
 ```bash
 forj admin route:list
-forj admin build
 forj admin worker
 ```
 
@@ -116,19 +115,7 @@ forj admin route:list
 forj admin worker
 ```
 
-Built-artifact examples:
-
-```bash
-./bin/app
-./bin/app run
-./bin/app api
-./bin/app worker
-./bin/app scheduler
-./bin/app db
-./bin/app cache
-./bin/admin route:list
-./bin/admin worker
-```
+See the [Quickstart](/getting-started/quickstart#list-the-routes) for how the `forj` shorthand maps to built App commands.
 
 For runtime-capable Apps, bare `./bin/app` selects `run`; CLI-only binaries print root help when no command is supplied. Passing `--help` or an explicit command retains normal CLI behavior.
 
@@ -217,7 +204,7 @@ forj admin make:job reports:export --queue reports
 forj admin make:model audit-log
 ```
 
-See [Apps](/core/apps#when-to-add-another-app) for the multi-app model. See the [Make Command Reference](/reference/make-commands#command-reference) for generated files, wiring changes, output overrides, opening files, and removal.
+See [Apps](/core/#when-to-add-another-app) for the multi-app model. See the [Make Command Reference](/reference/make-commands#command-reference) for generated files, wiring changes, output overrides, opening files, and removal.
 
 ## Maintainer Commands
 

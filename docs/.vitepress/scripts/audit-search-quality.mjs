@@ -22,8 +22,15 @@ const searchOptions = {
   prefix: true,
   fuzzy: 0.2
 }
-const index = MiniSearch.loadJSON(serialized, options)
+const searchData = JSON.parse(serialized)
+if (Object.values(searchData.documentIds).some((id) => /^\/scenarios(?:\/|#|$)/.test(id))) {
+  throw new Error('The search index contains an unpublished scenario route')
+}
+const index = MiniSearch.loadJS(searchData, options)
 const expectations = [
+  ['install goforj', ['/getting-started/quickstart']],
+  ['create project', ['/getting-started/quickstart']],
+  ['first app', ['/getting-started/quickstart']],
   ['add route', ['/applications/routes']],
   ['run worker', ['/async/workers', '/operations/queue-workers']],
   ['choose storage driver', ['/data/driver-selection']],

@@ -1,9 +1,9 @@
 ---
-title: HTTP Clients
+title: HTTP Client
 description: Build outbound HTTP clients in GoForj Apps with explicit construction, diagnostics, and safe dump behavior.
 ---
 
-# HTTP Clients
+# HTTP Client {#http-clients}
 
 Outbound HTTP clients call services outside your App.
 

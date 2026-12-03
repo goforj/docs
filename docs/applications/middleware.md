@@ -5,9 +5,7 @@ description: How middleware is applied around HTTP handlers in GoForj Apps.
 
 # Middleware
 
-Middleware is execution policy applied around handlers.
-
-In HTTP Apps, middleware belongs near route or router composition. It should be explicit, named when operationally useful, and kept separate from business workflows.
+Middleware runs around a handler. For example, the [create-user endpoint](/applications/requests-validation#register-the-post-route) limits the request body before its controller decodes JSON.
 
 ## Where Middleware Applies
 
@@ -17,18 +15,18 @@ Middleware can be applied:
 - to route groups
 - to individual routes
 
-The generated HTTP runtime owns framework middleware such as recovery, request IDs, access logging, metrics, inspects, and local error response capture.
+The generated HTTP runtime provides request IDs, access logging, metrics, Inspects, and local error response capture. See [Error Handling](/applications/error-handling#panics) for adding panic recovery to an app route or group.
 
 Application route groups own application policy such as authentication.
 
 ## Route Group Middleware
 
-Protected routes can be grouped with middleware:
+In an [Auth-enabled App](/security/auth#enable-and-verify-auth), attach `authService.RequireAuth` to a group in `app/routes.go`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
 groups = append(groups,
-	web.NewRouteGroup("/api/v1", protectedRoutes, authService.RequireAuth()).
+	web.NewRouteGroup("/api/v1", protectedRoutes, authService.RequireAuth).
 		WithMiddlewareNames("auth.RequireAuth"),
 )
 ```
@@ -37,14 +35,15 @@ Names make middleware visible in route reports and operational views.
 
 ## Route Middleware
 
-Individual routes may receive route-specific middleware:
+Pass a limit to the POST route so the lookup route can keep its own policy. Import `github.com/goforj/web/webmiddleware` in `internal/users/controller.go`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-web.NewRoute(http.MethodPost, "/reports", c.Store, RequireToken(c.reportsToken))
+web.NewRoute(http.MethodPost, "/users", c.Store, webmiddleware.BodyLimit("16KB")).
+	WithMiddlewareNames("webmiddleware.BodyLimit")
 ```
 
-Use route-specific middleware for route-specific policy. Use group middleware when the policy applies to the entire group.
+Use group middleware when the same policy applies to several routes. The [HTTP route test](/testing/http-tests#route-tests) registers the actual users routes and checks that the POST limit returns `413`.
 
 ## Implement Application Middleware
 
@@ -101,12 +100,10 @@ The Web library provides reusable middleware; App route setup decides where each
 - [CORS](/web#webmiddleware-cors) for explicit browser origins
 - [body limits](/web#webmiddleware-bodylimit) before binding large request payloads
 - [timeouts](/web#webmiddleware-timeout) around bounded request work
-- [trusted proxy and real-IP handling](/web#webmiddleware-proxy) before using client IP for security policy
-- [secure response headers](/web#webmiddleware-secure) and [CSRF protection](/web#webmiddleware-csrf) for browser-facing routes
+- [client IP behind a proxy](/applications/rate-limiting#choose-the-client-key-and-store) when a policy depends on it
+- [secure response headers](/web#webmiddleware-secure) and [CSRF protection](/applications/csrf-protection) for browser-facing routes
 - [compression](/web#compression-middleware) for suitable response bodies
-- [rate limiting](/web#rate-limiting-middleware) for request-level admission control
-
-The built-in rate-limiter memory store is process-local. It is appropriate for one process or deliberately per-instance limits, but replicas do not share its counters. A deployment that requires one limit across replicas needs a shared backend and an application-owned adapter, such as a generated cache store using its [rate-limit operation](/cache#rate-limiting). Configure trusted proxies before keying limits by `Context.RealIP`, and keep the limiter store alive for the lifetime of the App rather than constructing it per request.
+- [Rate Limiting](/applications/rate-limiting) to cap requests to a route and verify the `429` response
 
 ## Testing Middleware
 

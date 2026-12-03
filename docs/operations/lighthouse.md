@@ -124,4 +124,4 @@ This order keeps Lighthouse a useful operator view without turning it into the o
 - [Inspects](/operations/inspects)
 - [Metrics](/operations/metrics)
 - [Environment Reference](/reference/env-vars#lighthouse-and-inspects)
-- [Generated Extension Points](/core/code-generation#choose-a-safe-extension-point)
+- [Generated Extension Points](/core/#app-owned-composition)

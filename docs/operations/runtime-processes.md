@@ -5,7 +5,7 @@ description: How HTTP, workers, scheduler, and combined runtime processes start 
 
 # Runtime Processes
 
-Runtime processes are the long-running commands supervised in production.
+Start with one supervised `./bin/app` process for the photo App from [Run a Photo Job](/async/photo-job). Its HTTP producer and `workerpool` worker share one process. Split them only after configuring a shared queue backend.
 
 This page owns the deployable command shapes, process separation, and shutdown behavior. For the conceptual difference between an app and its runtime roles, read [Runtime Topology](/core/runtime-topology).
 
@@ -18,16 +18,9 @@ This page owns the deployable command shapes, process separation, and shutdown b
 | Queue workers | `./bin/app worker` |
 | Scheduler | `./bin/app scheduler` |
 
-The bare runtime-capable binary selects `run`; `./bin/app run` is the explicit equivalent. This operations page uses direct binaries because a supervisor should execute the artifact being deployed. For source-aware development commands, see [Local-First Development](/core/local-first-development).
+The bare runtime-capable binary selects `run`; `./bin/app run` is the explicit equivalent. This operations page uses direct binaries because a supervisor should execute the artifact being deployed. See [Local Development](/developer-tools/forj-dev) for the source-aware development loop.
 
-For a staff operations App named `admin`, use its binary:
-
-| Process | Supervised command |
-| --- | --- |
-| Combined runtime | `./bin/admin` |
-| HTTP | `./bin/admin api` |
-| Queue workers | `./bin/admin worker` |
-| Scheduler | `./bin/admin scheduler` |
+For an additional App named `admin`, replace `./bin/app` with `./bin/admin`. Each binary exposes commands for its enabled components.
 
 ## Choose the Processes to Supervise
 
@@ -74,9 +67,11 @@ SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT=30s
 
 `APP_SHUTDOWN_TIMEOUT` controls HTTP and scheduler graceful shutdown and the outer App lifecycle. `QUEUE_SHUTDOWN_TIMEOUT` controls worker drain separately. `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` defaults to the App timeout when unset and controls the grace period for scheduler-owned subprocesses.
 
-Queue and scheduler subprocess settings are not automatically capped to the App timeout. Keep them consistent with the supervisor's stop grace period and test shutdown with in-flight work. The supervisor must allow enough time for the complete shutdown path, including cleanup after runtimes stop.
+Queue and scheduler subprocess shutdown budgets are capped at `APP_SHUTDOWN_TIMEOUT`. A non-positive child budget inherits the App budget. `./bin/app about` shows the effective values and identifies capped settings.
 
-Constructors should build dependencies, not start long-running work. Keep business behavior independent of process topology, allow workers time to finish in-flight jobs, and use locking or singleton control before running multiple schedulers. Splitting processes does not provide shared state or job correctness by itself.
+The supervisor must allow enough time for the complete shutdown path, including cleanup after runtimes stop. In combined mode, runtimes stop concurrently before outer lifecycle cleanup. Test the supervisor's grace period with in-flight requests and jobs. Increasing a worker budget beyond the App budget does not extend its drain time.
+
+For app-owned startup and cleanup hooks, use [App Lifecycle](/core/app-lifecycle). See [Queue Workers](/operations/queue-workers) for draining work and [Scheduler Processes](/operations/scheduler-processes) for singleton ownership and locks.
 
 ## Next Steps
 

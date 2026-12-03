@@ -20,6 +20,8 @@ Use the built binary under a supervisor in deployment. For source-aware developm
 | Admin staff operations | `./bin/admin worker` |
 | Combined Runtime | `./bin/app` |
 
+Separate producer and worker processes must use the same shared queue backend. The process-local `workerpool` driver works within the combined runtime, `./bin/app`; it cannot carry a job from `./bin/app api` to `./bin/app worker`.
+
 Repeat `--queue` when one process should work a subset. Names remain logical from the selected App's point of view:
 
 ```bash
@@ -40,7 +42,7 @@ QUEUE_NAME=default
 QUEUE_SHUTDOWN_TIMEOUT=10s
 ```
 
-Use local drivers for local work. Use durable or broker-backed drivers when production requires them.
+This `workerpool` configuration is for the combined runtime. For separate worker processes, compile in and configure a shared driver on both producers and workers, including its connection settings. Check the selected driver's durability when jobs must survive restarts.
 
 Named queues use `QUEUE_<NAME>_*` variables and inherit the root queue driver unless overridden:
 
@@ -115,6 +117,7 @@ Design operational workflows around the backend you deploy, and expose unsupport
 ## Production Checklist
 
 - The artifact includes every active queue driver in `QUEUE_SUPPORTED_DRIVERS`.
+- Separate producer and worker processes share a backend that crosses process boundaries.
 - `./bin/app about` reports the intended logical and backend queue names.
 - Each worker process owns an explicit queue set and concurrency budget.
 - Retry, backoff, timeout, and idempotency behavior is tested for critical jobs.

@@ -25,7 +25,11 @@ GoForj uses two reusable naming patterns:
 
 The default resource omits `<NAME>`. Unless a section says otherwise, each default variable below also accepts a named form by inserting `<NAME>` after its family prefix.
 
-Driver-backed resources separate build and runtime decisions:
+Variables for components that are not selected are not rendered and have no generated owner. Compatibility aliases are identified explicitly. Internal process handoff variables, test-only controls, and accepted settings with no runtime behavior are not configuration options and are not listed as public variables.
+
+## Driver Options
+
+The resource tables list the driver values GoForj Apps accept.
 
 | Pattern | Meaning |
 | --- | --- |
@@ -33,7 +37,13 @@ Driver-backed resources separate build and runtime decisions:
 | `<FAMILY>_DRIVER` | Active driver for the default resource. |
 | `<FAMILY>_<NAME>_DRIVER` | Active driver for one named resource. |
 
-Variables for components that are not selected are not rendered and have no generated owner. Compatibility aliases are identified explicitly. Internal process handoff variables, test-only controls, and accepted settings with no runtime behavior are not configuration options and are not listed as public variables.
+To add driver support, update `SUPPORTED_DRIVERS` and run `forj build`. To switch between compiled drivers, update the active driver and restart the App. Unsupported selections fail during generation or App construction.
+
+- [Database](#database), [Cache](#cache), and [File Storage](#file-storage)
+- [Search](#search) and [Feature Flags](#feature-flags)
+- [Events](#events), [Queue](#queue), [Mail](#mail), and [Notifications](#notifications)
+
+See [Driver Selection](/data/driver-selection) to compare local and shared backends.
 
 ## App and Runtime
 
@@ -43,6 +53,7 @@ Variables for components that are not selected are not rendered and have no gene
 | `APP_KEY` | Generated `base64:` key | Application encryption key. The standalone Crypt library consumes it through `crypt.NewFromEnv`; generated subsystems do not consume it automatically. Keep it secret and stable. |
 | `APP_PREVIOUS_KEYS` | Empty | Comma-separated older `APP_KEY` values used by the Crypt library during key rotation. |
 | `APP_ENV` | `local` | Environment name, such as `local`, `staging`, or `production`. |
+| `APP_TZ` | `UTC` | [App timezone](#app-timezone) for local dates, log timestamps, and schedules. |
 | `APP_DEBUG` | `0` | Numeric log verbosity from `0` through `3`. |
 | `APP_URL` | `http://localhost:3000` when Web API is rendered | Public base URL used by generated browser and runtime features. |
 | `APP_MAINTENANCE_ENABLED` | `false` | Force HTTP maintenance mode from process startup while keeping operational routes available. Queue workers and scheduled tasks continue normally. Prefer the live `./bin/<app> maintenance:enable` and `maintenance:disable` commands for planned work; they connect to the App's configured HTTP port over loopback. Restart after changing this environment policy. |
@@ -56,6 +67,16 @@ Variables for components that are not selected are not rendered and have no gene
 | `APP_INSTANCE_KIND` | Empty | Optional deployment-specific instance classification reported to Lighthouse. |
 | `APP_MODE` | Empty | Optional runtime mode used in generated log labels. Runtime commands normally set their own context. |
 | `APP_LOG_PREFIX` | Empty | Optional log-label prefix. Generated runtime commands set this when they need a source label. |
+
+### App Timezone
+
+Set `APP_TZ` in `.env` or in the deployment environment using an IANA timezone name. The App reads the setting at startup.
+
+```dotenv
+APP_TZ=America/Chicago
+```
+
+`APP_TZ` sets the default timezone for Go's `time.Local`, log timestamps, and cron and calendar schedules. Generated Compose services inherit the same setting. Database sessions and automatic persistence use UTC.
 
 ## HTTP and OpenAPI
 
@@ -159,13 +180,11 @@ Endpoint overrides are primarily for provider-compatible gateways, controlled te
 
 ## Database
 
-Available drivers: `sqlite`, `mysql`, `postgres`.
-
 The default connection uses `DB_<SUFFIX>`. Named connections use `DB_<NAME>_<SUFFIX>`, such as `DB_ANALYTICS_DRIVER`. `DB_SUPPORTED_DRIVERS` is project-wide.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DB_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated database drivers compiled into the App. Root key only. |
+| `DB_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated drivers compiled into the App. Choices are `sqlite`, `mysql`, `postgres`. Root key only. |
 | `DB_DEFAULT` | `default` | Named connection returned by the default accessor. Root key only. |
 | `DB_DRIVER` | `sqlite`; renderer writes the selected driver | Active connection driver. |
 | `DB_DSN` | Empty | Complete connection DSN. When set, it takes precedence over individual connection fields. |
@@ -185,7 +204,7 @@ The default connection uses `DB_<SUFFIX>`. Named connections use `DB_<NAME>_<SUF
 | `MYSQL_MAX_OPEN_CONNECTIONS` | Driver default | Compatibility fallback for `DB_MAX_OPEN_CONNECTIONS`. Prefer the `DB_` key. |
 | `DB_CONNECTIONS`, `DB_SUPPORTED_CONNECTIONS` | Empty | Legacy comma-separated connection-name discovery used by backup commands. New Apps discover `DB_<NAME>_*` directly. |
 
-The renderer supplies usable local MySQL or Postgres connection values when those services are selected. Active driver values also accept the compatibility aliases `sqlite3`, `mariadb`, and `postgresql`; supported-driver lists and new configuration should use the canonical names above. See [Database Connections](/data/database-strategy) and [Database Shell](/data/database-strategy#shell-options).
+`forj new` selects `mysql` by default. The runtime fallback when `DB_DRIVER` is unset is SQLite. The renderer supplies usable local MySQL or Postgres connection values when those services are selected. Active driver values also accept the compatibility aliases `sqlite3`, `mariadb`, and `postgresql`; supported-driver lists and new configuration should use the canonical names above. See [Database Connections](/data/database-strategy) and [Database Shell](/data/database-strategy#shell-options).
 
 ## Shared Redis and NATS
 
@@ -201,8 +220,6 @@ Redis-backed Cache, Storage, Events, and Queue resources share the host, port, a
 
 ## Cache
 
-Available drivers: `memory`, `file`, `null`, `redis`, `memcached`, `dynamodb`, `sqlite`, `postgres`, `mysql`, `nats`.
-
 Use `CACHE_<SUFFIX>` for the default cache and `CACHE_<NAME>_<SUFFIX>` for named caches such as `CACHE_SESSIONS_DRIVER`.
 
 Auth projects render `CACHE_SESSIONS_DRIVER`. The demo App also renders `CACHE_SETTINGS_DRIVER`. Both are ordinary named caches and accept the same named suffixes below.
@@ -211,7 +228,7 @@ Common settings:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `CACHE_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated drivers compiled into the App. Root key only. |
+| `CACHE_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated drivers compiled into the App. Choices are `memory`, `file`, `null`, `redis`, `memcached`, `dynamodb`, `sqlite`, `postgres`, `mysql`, `nats`. Root key only. |
 | `CACHE_DRIVER` | `memory` | Active driver. |
 | `CACHE_DEFAULT_TTL_SECONDS` | `300` | Default entry lifetime in seconds. |
 | `CACHE_PREFIX` | `app` | Backend key prefix. |
@@ -252,11 +269,9 @@ Driver settings:
 | `CACHE_INSECURE_SKIP_VERIFY` | `redis` | `false`; use only in controlled development. |
 | None | `null` | No driver-specific settings. |
 
-Compression and encryption change the persisted value envelope. See [Cache Patterns](/data/cache-patterns) before changing them in a mixed-version deployment.
+Compression and encryption change the persisted value envelope. See [Cache](/data/cache-patterns) before changing them in a mixed-version deployment. The [Cache library](/cache#drivers) compares individual driver capabilities.
 
 ## File Storage
-
-Available drivers: `local`, `memory`, `redis`, `ftp`, `sftp`, `s3`, `gcs`, `dropbox`, `rclone`.
 
 Use `STORAGE_<SUFFIX>` for the default disk and `STORAGE_<NAME>_<SUFFIX>` for named disks such as `STORAGE_PUBLIC_ROOT`.
 
@@ -266,7 +281,7 @@ Common settings:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `STORAGE_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated drivers compiled into the App. Root key only. |
+| `STORAGE_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated drivers compiled into the App. Choices are `local`, `memory`, `redis`, `ftp`, `sftp`, `s3`, `gcs`, `dropbox`, `rclone`. Root key only. |
 | `STORAGE_DRIVER` | `local` | Active driver. |
 | `STORAGE_PREFIX` | Empty | Backend object-key prefix. |
 
@@ -306,16 +321,16 @@ Driver settings:
 | `STORAGE_RCLONE_CONFIG_PATH` | `rclone` | Empty config-file path. |
 | `STORAGE_RCLONE_CONFIG_DATA` | `rclone` | Empty inline config data. |
 
-See [Storage Patterns](/data/storage-patterns) for path and durability guidance.
+See [File Storage](/data/storage-patterns) for path and durability guidance and the [Storage library](/storage#driver-matrix) for driver capabilities.
 
 ## Search
 
-Search is optional. Enable the `search` component in the owning App. The framework supports `bleve` for a local, single-process index and `meilisearch` for an externally managed service. Bleve is always compiled as the local baseline.
+Enable `search` in the owning App. Use `bleve` for a local, single-process index and `meilisearch` for an externally managed service. Bleve is always compiled. The [Search guide](/applications/search) shows how to provision and query an index.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SEARCH_DRIVER` | `bleve` | Active backend for indexes without a named driver override. |
-| `SEARCH_SUPPORTED_DRIVERS` | `bleve` when rendered; active drivers plus `bleve` when unset | Root build manifest. Add `meilisearch` before generating and building an App that uses it. |
+| `SEARCH_SUPPORTED_DRIVERS` | `bleve` when rendered; active drivers plus `bleve` when unset | Root build manifest. Choices are `bleve`, `meilisearch`. Add `meilisearch` before generating and building an App that uses it. |
 | `SEARCH_PATH` | `storage/search`; additional Apps render `storage/search/<app>` | Root directory for Bleve indexes. Each index defaults to a child directory named after its exact logical name. |
 | `SEARCH_URL` | Empty | Required Meilisearch endpoint when that driver is active. The framework does not provision the service. |
 | `SEARCH_API_KEY` | Empty | Meilisearch API key. Supply deployment credentials outside committed files. |
@@ -338,12 +353,12 @@ Run `forj generate --search` after changing the build manifest or named index co
 
 ## Feature Flags
 
-Feature flags are optional. Enable the `feature` component in the owning App. The framework supports native `memory` and `file` sources; both are always compiled. A resource names an evaluator configuration, not an individual flag.
+Enable `feature` in the owning App. The `memory` and `file` sources are both compiled. Each named resource configures an evaluator that can read multiple flags. Follow [Feature Flags](/applications/feature-flags) to load a definition file and check a flag.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `FEATURE_DRIVER` | `memory` | Active source: `memory` or `file`. Vendor SDK adapters are not part of this integration. |
-| `FEATURE_SUPPORTED_DRIVERS` | `memory,file` | Root build manifest for the two native sources. |
+| `FEATURE_SUPPORTED_DRIVERS` | `memory,file` | Root build manifest. Choices are `memory`, `file`. |
 | `FEATURE_DOCUMENT` | `{"schema":1,"flags":{}}` | Startup JSON document for a memory source. Optional for tests and small fixtures; an empty source needs no override. |
 | `FEATURE_PATH` | Empty | Required definition-file path for a file source. Relative paths resolve from the process working directory. |
 | `FEATURE_INITIALIZATION_TIMEOUT` | `5s` | Positive Go duration bounding initial source loading. Invalid or unavailable initial configuration fails startup. |
@@ -360,17 +375,15 @@ Run `forj generate --feature` and `forj build`; the named evaluator is then avai
 
 App overlays use the same names with an App prefix, such as `BILLING_FEATURE_CHECKOUT_PATH`. Root-declared evaluators are inherited by participating Apps; an evaluator declared only for one App is not initialized by another App.
 
-Flag keys, values, targeting, and rollout rules belong in the definition document. Memory sources start empty by default, and undefined boolean checks return false. File sources refresh through filesystem notifications, with polling when notifications are unavailable. Invalid updates retain the last valid decisions; shutdown stops the file workers. Keep authorization policy separate from flag-controlled presentation or rollout decisions.
+Flag keys, values, targeting, and rollout rules belong in the definition document. Memory sources start empty by default, and undefined boolean checks return false. File sources refresh through filesystem notifications, with polling when notifications are unavailable. Invalid updates retain the last valid decisions; shutdown stops the file workers. Keep authorization policy separate from flag-controlled presentation or rollout decisions. The [Feature library](/feature#sdk-drivers) covers standalone SDK drivers.
 
 ## Events
-
-Available drivers: `inproc`, `null`, `redis`, `nats`, `natsjetstream`, `kafka`, `gcppubsub`, `sns`.
 
 Use `EVENTS_<SUFFIX>` for the default bus and `EVENTS_<NAME>_<SUFFIX>` for named buses.
 
 | Variable | Driver | Default or Format |
 | --- | --- | --- |
-| `EVENTS_SUPPORTED_DRIVERS` | All | Active drivers when unset. Root key only. |
+| `EVENTS_SUPPORTED_DRIVERS` | All | Active drivers when unset. Choices are `inproc`, `null`, `redis`, `nats`, `natsjetstream`, `kafka`, `gcppubsub`, `sns`. Root key only. |
 | `EVENTS_DRIVER` | All | `inproc`. |
 | None | `inproc`, `null` | No driver-specific runtime settings. |
 | `EVENTS_ADDR` | `redis` | `REDIS_HOST:REDIS_PORT`; authentication uses shared `REDIS_PASSWORD` and `REDIS_DB`. |
@@ -391,11 +404,9 @@ Use `EVENTS_<SUFFIX>` for the default bus and `EVENTS_<NAME>_<SUFFIX>` for named
 | `EVENTS_WAIT_TIME_SECONDS` | `sns` | `1`. |
 | `EVENTS_VISIBILITY_TIMEOUT_SECONDS` | `sns` | `30`. |
 
-See [Events](/async/events) for delivery and durability differences.
+See [Events](/async/events) for delivery and durability differences. The standalone [Events library](/events#drivers) calls the local driver `sync`; the framework uses `inproc` and names its JetStream driver `natsjetstream`.
 
 ## Queue
-
-Available drivers: `null`, `sync`, `workerpool`, `redis`, `nats`, `sqs`, `rabbitmq`, `sqlite`, `postgres`, `mysql`.
 
 Use `QUEUE_<SUFFIX>` for the default queue and `QUEUE_<NAME>_<SUFFIX>` for named queues.
 
@@ -403,7 +414,7 @@ Common settings:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `QUEUE_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated drivers compiled into the App. Root key only. |
+| `QUEUE_SUPPORTED_DRIVERS` | Active drivers when unset | Comma-separated drivers compiled into the App. Choices are `null`, `sync`, `workerpool`, `redis`, `nats`, `sqs`, `rabbitmq`, `sqlite`, `postgres`, `mysql`. Root key only. |
 | `QUEUE_DRIVER` | `workerpool` | Active driver. |
 | `QUEUE_WORKERS` | `30` | Worker count. Named queues inherit the root value when unset. |
 | `QUEUE_NAME` | `default`; named resources use their resource name | Physical backend queue name before App namespacing. |
@@ -431,9 +442,11 @@ Driver settings:
 | `QUEUE_PROCESSING_RECOVERY_GRACE_SECONDS` | `sqlite`, `postgres`, `mysql` | `2`. |
 | `QUEUE_PROCESSING_LEASE_NO_TIMEOUT_SECONDS` | `sqlite`, `postgres`, `mysql` | `300`. |
 
-See [Queues](/async/queues) for selection and dispatch, and [Queue Workers](/operations/queue-workers) for lifecycle and scaling.
+See [Queues](/async/queues) for selection and dispatch, [Queue Workers](/operations/queue-workers) for lifecycle and scaling, and the [Queue library](/queue#drivers) for individual driver capabilities.
 
 ## Scheduler and Process Shutdown
+
+Configure the scheduler's default timezone through the [App timezone](#app-timezone).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -443,13 +456,11 @@ See [Queues](/async/queues) for selection and dispatch, and [Queue Workers](/ope
 
 ## Mail
 
-Available drivers: `log`, `smtp`, `resend`, `postmark`, `mailgun`, `sendgrid`, `ses`.
-
 Use `MAIL_<SUFFIX>` for the default mailer and `MAIL_<NAME>_<SUFFIX>` for named mailers.
 
 | Variable | Driver | Default or Format |
 | --- | --- | --- |
-| `MAIL_SUPPORTED_DRIVERS` | All | Active drivers when unset. Root key only. |
+| `MAIL_SUPPORTED_DRIVERS` | All | Active drivers when unset. Choices are `log`, `smtp`, `resend`, `postmark`, `mailgun`, `sendgrid`, `ses`. Root key only. |
 | `MAIL_DRIVER` | All | `log`; rendered Docker projects use `smtp`. |
 | `MAIL_FROM_ADDRESS` | All | `no-reply@example.com`. |
 | `MAIL_FROM_NAME` | All | `APP_NAME`; the renderer writes the project name. |
@@ -472,16 +483,16 @@ Use `MAIL_<SUFFIX>` for the default mailer and `MAIL_<NAME>_<SUFFIX>` for named 
 | `MAIL_SES_ENDPOINT` | `ses` | AWS SDK default. |
 | `MAIL_SES_CONFIGURATION_SET` | `ses` | Empty. |
 
-See [Mail](/applications/mail) for local delivery, named mailers, and production guidance.
+See [Mail](/applications/mail) for local delivery and named mailers. The standalone [Mail library](/mail#driver-capabilities) compares providers and includes an [in-memory driver for tests](/mail#try-it-with-the-in-memory-driver).
 
 ## Notifications
 
-Notifications are optional. Enable the `notification` component in the owning App. The framework manager supports synchronous `log` capture and `webhook` delivery. It does not add background workers, retries, fallback, or fanout automatically.
+Enable `notification` in the owning App. The manager supports synchronous `log` capture and `webhook` delivery. Follow [Notifications](/applications/notifications) to send an alert and configure delivery or retries.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `NOTIFICATION_DRIVER` | `log` | Active sender: `log` for redacted local capture or `webhook` for a configured destination. |
-| `NOTIFICATION_SUPPORTED_DRIVERS` | `log` when rendered; active drivers plus `log` when unset | Root build manifest. Include `webhook` before generating and building an App that uses it. The local `log` driver remains available. |
+| `NOTIFICATION_SUPPORTED_DRIVERS` | `log` when rendered; active drivers plus `log` when unset | Root build manifest. Choices are `log`, `webhook`. Include `webhook` before generating and building an App that uses it. The local `log` driver remains available. |
 | `NOTIFICATION_WEBHOOK_URL` | Empty | Required destination URL when `webhook` is active. Use a trusted deployment-controlled endpoint. |
 | `NOTIFICATION_WEBHOOK_FORMAT` | `generic` | Payload format: `generic` or `slack`. |
 | `NOTIFICATION_WEBHOOK_TIMEOUT` | `5s` | Positive Go duration for the webhook request timeout. |
@@ -501,7 +512,7 @@ Run `forj generate --notification` and `forj build`; the named sender is then av
 
 App overlays include forms such as `REPORTS_NOTIFICATION_DRIVER` and `REPORTS_NOTIFICATION_ALERTS_WEBHOOK_URL`. Root-declared named senders are inherited by participating Apps; a sender declared only for one App is not initialized by another App. Changing an active driver already in the build manifest requires configuration and restart; adding a driver requires regeneration and a rebuild.
 
-Successful send completion means local capture or provider acceptance, not confirmed recipient receipt. Construction makes no network requests, and shutdown closes owned transport resources. Use queues for durable deferred work and [Mail](/applications/mail) for email composition. The standalone [Notification library](https://github.com/goforj/notification) supports additional drivers that are not exposed by this framework manager.
+Successful send completion means local capture or provider acceptance, not confirmed recipient receipt. Construction makes no network requests, and shutdown closes owned transport resources. Use queues for durable deferred work and [Mail](/applications/mail) for email composition. The standalone [Notification library](/notification#drivers) supports additional drivers.
 
 ## Logging
 
@@ -718,7 +729,8 @@ S3-backed `STORAGE_<NAME>_*` resources can be inventoried as backup inputs, but 
 | `DB_MYSQL_PORT` | `DB_PORT`, then `3306` | Published local MySQL port without changing the App connection port. |
 | `DB_POSTGRES_PORT` | `DB_PORT`, then `5432` | Published local Postgres port without changing the App connection port. |
 | `INNODB_BUFFER_POOL_SIZE` | `512MB` | Build setting for the generated local MariaDB image. |
-| `TZ` | `UTC` | Time zone passed to generated local database services. |
+
+Generated local services use the [App timezone](#app-timezone).
 
 ### Development Service Compose Settings
 
@@ -829,6 +841,6 @@ These controls exist only when the demo monitoring and Lighthouse benchmark surf
 
 - [Configuration](/getting-started/configuration)
 - [Driver Selection](/data/driver-selection)
-- [Code Generation](/core/code-generation)
+- [Build the App](/core/#build-the-app)
 - [Named Resources](/core/named-resources)
 - [Production Hardening](/security/production-hardening)

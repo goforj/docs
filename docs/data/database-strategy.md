@@ -7,7 +7,7 @@ description: How GoForj Apps model database connections, driver support, and dur
 
 Database connections are the source-of-truth path for durable relational data in a GoForj App.
 
-GoForj keeps database configuration explicit. The Framework-managed `internal/database` connection registry opens and caches connections on first access.
+The `internal/database` connection registry opens and caches connections on first access. Follow [Enable SQLite](/data/#enable-sqlite) to add database support to the Quickstart App.
 
 ## Open the Default Connection
 
@@ -24,6 +24,8 @@ Use `--print` to verify the masked command without opening a shell:
 ```bash
 forj db --print
 ```
+
+Use `forj db --method local --print` to preview the local command before installing the client.
 
 Application code reaches the same default connection through the generated registry:
 
@@ -52,10 +54,10 @@ The database package owns:
 
 ## Default Connection
 
-The default connection uses `DB_*` variables:
+Start with these `DB_*` settings for a local SQLite connection.
 
 ```text
-DB_SUPPORTED_DRIVERS=sqlite,postgres
+DB_SUPPORTED_DRIVERS=sqlite
 DB_DRIVER=sqlite
 DB_DATABASE=./_data/sqlite/app.db
 ```
@@ -102,23 +104,11 @@ Use health and readiness checks to make required database availability visible f
 
 ## Shell Options
 
-Use the canonical command when you want the full name:
+Open a database shell with `forj db`. For an additional App, prefix the command with the app name.
 
 ```bash
-forj db:shell
-```
-
-Additional apps use the app-name prefix during source-aware development:
-
-```bash
+forj db
 forj admin db
-```
-
-When validating a built artifact directly, use its binary:
-
-```bash
-./bin/app db
-./bin/admin db
 ```
 
 Named connections use the App-facing connection name:

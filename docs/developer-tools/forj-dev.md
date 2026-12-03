@@ -1,170 +1,61 @@
 ---
-title: Local Development with forj dev
-description: "Run the complete GoForj development loop with one command: dependencies, migrations, frontend builds, App rebuilds, and safe runtime replacement."
+title: Local Development
+searchTitle: Run Locally with forj dev
+description: Run a GoForj App locally, rebuild it when files change, and configure which Apps and watchers run together.
 ---
 
-# Local Development with `forj dev`
+# Local Development {#local-development-with-forj-dev}
 
-Start the Project's complete development loop with one command:
+<span id="start-the-development-loop"></span>Start the App from the Project root. New Projects include the development configuration in `.goforj.yml`.
 
 ```bash
 forj dev
+# Dev ready
 ```
 
-The loop repeats after every change. Only a successful build replaces the running App.
+GoForj runs the dependency setup, builds, and runtimes configured for your App. When you see `Dev ready`, [try your first route](/getting-started/first-route) in a second terminal. Press Ctrl+C to stop the session.
 
-```mermaid
-flowchart LR
-  dev["forj dev"] --> start["Prepare and start Project"]
-  start --> watch["Watch for changes"]
-  watch --> build["Build affected work"]
-  build -->|success| replace["Replace Runtime"]
-  build -.->|failure| keep["Keep current Runtime"]
-```
-
-In a GoForj Project, this can bring up local dependencies, prepare the database, build the frontend, compile the App, start its Runtime, and watch the files that feed each step. You do not need to keep separate build, frontend, and server commands synchronized in different terminals.
-
-When a file changes, `forj dev` reruns only the affected work. It replaces the running App after a successful build. If the build fails, the last working Runtime stays up while the error remains visible in the transcript. Fix the error, save again, and the loop continues.
-
-## Start the Development Loop
-
-Run `forj dev` from the Project root. New Projects already include a working `dev` configuration in `.goforj.yml`.
-
-After startup reconciliation, `forj dev` prints the ready summary and remains attached to the development transcript.
-
-From that one session you can:
-
-- follow setup, build, and Runtime output in order
-- rebuild Go code and replace the running binary
-- rebuild an App-owned SPA before rebuilding its App
-- manage several Apps without mixing their lifecycle output
-- restart work or run a Project command from the interactive controls
-- stop configured local dependencies when the session exits
-
-Press `?` during an interactive session to see the available controls.
-
-Use `forj run <command>` when you need to execute one App command once. Use `forj dev` when GoForj should keep the Project running and own the feedback loop.
+Use `forj run <command>` to run one App command outside the development loop.
 
 ## What Happens When You Save
 
-An App lifecycle is more than a file watcher. It understands which build produced the running binary and does not replace that binary until its successor is ready.
-
-| Change | Work before Runtime replacement |
+| Change | What GoForj does |
 | --- | --- |
-| Go source or environment | Build the App. |
-| SPA source | Build the SPA, then build the App that serves it. |
-| Failed build | Show the error and keep the current Runtime. |
+| Go source or environment | Rebuild the App and restart it after a successful build. |
+| Frontend source | Build the frontend, then rebuild and restart the App that serves it. |
+| Build failure | Keep the last working runtime and show the error in the transcript. |
 
-Failed work stops at the failing step. A broken frontend build does not trigger an App build, and a broken App build does not take down the healthy Runtime you were already using.
-
-The transcript keeps the failed command beside its output, so the development session remains useful even when several Apps and watchers are active.
+Fix a failed build and save again. The watcher picks up the edit. A failed frontend build leaves the App build alone until the frontend succeeds.
 
 ## What `forj dev` Owns
 
-The `dev` configuration has two related surfaces:
-
-| Key | Ownership |
+| Setting | Use it for |
 | --- | --- |
-| `dev.apps` | App-aware build, run, and SPA lifecycle graphs. |
-| `dev.watches` | Independent custom commands that do not belong to an App lifecycle. |
+| `dev.apps` | Building and running Apps and their frontends. |
+| `dev.watches` | Independent commands such as regenerating a client when its schema changes. |
 
-Use `dev.apps` for work that produces or runs an App. GoForj can then preserve ordering, publish successful builds, and replace Runtimes safely. Use `dev.watches` for independent commands such as regenerating a client from a schema.
-
-A larger Project can run several App lifecycles and custom watches in the same development session:
-
-```mermaid
-flowchart TB
-  dev["forj dev"]
-
-  subgraph apps["App lifecycles"]
-    direction LR
-
-    subgraph main["app"]
-      direction TB
-      site["Public SPA"] --> appBuild["Build app"]
-      appBuild --> appRuntime["app Runtime"]
-    end
-
-    subgraph admin["admin"]
-      direction TB
-      operations["Staff operations SPA"] --> adminBuild["Build admin"]
-      adminBuild --> adminRuntime["admin Runtime"]
-    end
-
-    subgraph statuspage["statuspage"]
-      direction TB
-      availability["Public availability SPA"] --> statusBuild["Build statuspage"]
-      statusBuild --> statusRuntime["statuspage Runtime"]
-    end
-  end
-
-  subgraph watches["Independent custom watches"]
-    direction TB
-    client["Generate API client"]
-    docs["Rebuild documentation assets"]
-  end
-
-  dev --> main
-  dev --> admin
-  dev --> statuspage
-  dev --> watches
-```
-
-Each SPA feeds only its owning App build. Each App publishes and replaces its own Runtime. Custom watches share the session and transcript, but they do not rebuild or restart an App unless that work is explicitly part of the App lifecycle.
-
-Runtime behavior still belongs to your App commands. A conventional App lifecycle runs the bare binary, which defaults to its `run` command:
-
-```bash
-./bin/app
-./bin/app run
-```
-
-Explicit commands such as `./bin/app worker` still take precedence.
+An App lifecycle builds only its own frontends. Custom watches share the development transcript. To make custom work a prerequisite for an App rebuild, include it in that App's build configuration.
 
 ## Default App Lifecycle
 
-Your Project's default lifecycle is ready to run as-is. A typical Web UI Project starts with two coordinated watchers:
+In a Web UI Project, changes to Go or environment files go straight to the App build. Frontend changes go through the SPA build first.
 
 ```mermaid
-flowchart LR
-  go["Go files"] --> appWatch["App build watcher"]
-  env[".env and .env.*"] --> appWatch
-  frontend["Frontend source"] --> spaWatch["SPA build watcher"]
-  spaWatch -->|build succeeds| appWatch
-  appWatch -->|build succeeds| runtime["Running App"]
+flowchart TD
+  accTitle: Build and restart order for local development
+  go["Go or environment files"] --> app["Build App"]
+  frontend["Frontend files"] --> spa["Build SPA"]
+  spa -->|success| app
+  app -->|success| runtime["Restart runtime"]
 ```
 
-The App watcher rebuilds Go and reacts to environment changes. The SPA watcher owns frontend compilation and requests an App rebuild only after its output is ready. Independent custom watches are opt-in and do not appear in this default graph.
+The conventional runtime launches the App binary without arguments, which selects `run`. An explicit command such as `./bin/app worker` selects that runtime instead.
 
-An npm-backed Web UI App expands to a lifecycle like this in `.goforj.yml`:
-
-```yaml
-dev:
-  apps:
-    app:
-      build:
-        exec: forj build -o ./bin/app
-        watch: [.go, .env, .env.*]
-        ignore: [forj, _data, wire_gen.go, .git, .hg, .svn, .idea, .vscode, .settings, node_modules]
-        root: .
-        postpone: true
-      run:
-        exec: ./bin/app
-      spas:
-        frontend:
-          path: ./cmd/app/frontend
-          build: npm run build -s -- --logLevel error
-          watch: [.ts, .tsx, .js, .jsx, .vue, .css, .html, package.json, package-lock.json]
-          ignore: [_data, node_modules, dist]
-```
-
-The generated dependency-install task and SPA command suppress routine output while retaining diagnostics when either command fails. A successful structured SPA build records the current source and output metadata for `forj build`, so leaving the development loop and building the Project does not repeat unchanged frontend work. The compact matcher lists use standard YAML flow-sequence syntax. Block lists decode to the same string lists and remain valid if a team prefers them.
-
-For a templ + htmx App, the build matchers also include `.templ` and ignore generated files with `re:.*_templ\.go$`.
+The [App Development Lifecycles reference](/reference/configuration#app-development-lifecycles) shows the full npm example, including watcher paths and defaults. Generated npm tasks keep routine output quiet and retain error output. A successful SPA build can also be reused by `forj build` while its inputs and output are current. For templ and htmx, the App watcher includes `.templ` and ignores generated `*_templ.go` files.
 
 ## Choose Which Apps Participate
 
-When `dev.apps` is present, its keys form the local development allowlist.
+List the Apps you want to manage in `.goforj.yml`.
 
 ```yaml
 dev:
@@ -173,34 +64,23 @@ dev:
     admin: true
 ```
 
-`true` uses the conventional lifecycle. Omit an App to leave it unmanaged by `forj dev`; do not set an App entry to `false`. An explicit `dev.apps: {}` means no Apps are managed, while sibling custom watches can still run.
-
-CLI-only Apps are omitted by default because they do not expose a long-running runtime. Add one explicitly only when the development loop should build it or invoke a specific command.
-
-The absence of the entire `dev.apps` key retains compatibility with older discovery and watcher configuration. New Projects write `dev.apps` explicitly.
+`true` uses the conventional lifecycle. Omit an App to leave it unmanaged. Use `dev.apps: {}` to run only custom watches. CLI-only Apps are omitted by default. You can list one to build it, or set its `run` command to invoke it. Projects without a `dev.apps` key use [legacy discovery](/reference/configuration#legacy-watch-compatibility).
 
 ## Customize an App Lifecycle
 
-App lifecycle entries support concise and expanded forms:
-
-| Configuration | Behavior |
+| Setting | Effect |
 | --- | --- |
-| `app: true` | Use the conventional build and, when runtime-capable, the conventional runtime. |
-| `build: false` | Do not build this App in the dev graph. |
-| `run: false` | Build the App but do not start its runtime. |
+| `build: false` | Skip the App build. |
+| `run: false` | Build the App without starting its runtime. |
 | `run: worker --queue reports` | Run `./bin/<app> worker --queue reports`. |
-| `run.exec: ./tools/server` | Use the complete command exactly as written. |
-| `spas.frontend: ./cmd/app/frontend` | Use the conventional SPA build lifecycle at that path. |
+| `run.exec: ./tools/server` | Run the full command as written. |
+| `spas.frontend: ./cmd/app/frontend` | Build the SPA at this path with the conventional lifecycle. |
 
-Expanded `build` and `run` mappings can set `exec`, `watch`, `ignore`, `root`, `workdir`, `env`, `debounce`, `poll`, and `postpone`.
-
-App build ignores are additive to GoForj's conventional safety exclusions for generated Wire output, version-control metadata, editor metadata, and `node_modules`. Removing a rendered conventional ignore does not re-include it; `ignore` only adds exclusions. SPA ignore lists replace SPA defaults when a non-empty list is provided.
-
-See the [Configuration Reference](/reference/configuration#app-development-lifecycles) for the complete field reference.
+Use the [build and run command reference](/reference/configuration#build-and-run-commands) for environment overrides, file matchers, polling, and other fields. App build ignores extend the conventional exclusions. A nonempty SPA ignore list replaces the SPA defaults.
 
 ## Add a Custom Watch
 
-Use the sibling `dev.watches` list for work that does not belong to an App:
+Add a command under `dev.watches` when it can run independently of an App build. This one generates a client after a GraphQL schema changes.
 
 ```yaml
 dev:
@@ -213,104 +93,45 @@ dev:
       postpone: true
 ```
 
-This watcher does not automatically build or restart an App. If that ordering is required, place the work in the owning App's build command or SPA lifecycle.
-
-A list-shaped `watch` uses native suffix, basename, exact-path, or explicit `re:` matchers. Excludes take precedence over includes. `root` selects the watched directory; `workdir` independently selects the command's working directory. Custom watches do not inherit implicit exclusions for version-control metadata, hidden directories, or `node_modules`.
-
-Scalar values such as `watch: "-file .go -postpone"` remain supported through GoForj's legacy wgo-style subset. Use list-shaped matchers for new custom watches.
-
-See [Native Matcher Syntax](/reference/configuration#native-matcher-syntax) for the complete matcher contract.
+`root` identifies the watched directory. Set `workdir` separately when the command should run elsewhere. Custom watches use their own exclusions. See [Native Matcher Syntax](/reference/configuration#native-matcher-syntax) for lists and [Legacy Watch Compatibility](/reference/configuration#legacy-watch-compatibility) for scalar strings.
 
 ## Startup and Shutdown
 
-Project setup and teardown remain separate from watcher configuration:
+Startup builds any App commands needed by `dev.pre`, runs the pre-tasks, then runs configured database setup and migrations. Tasks that need the schema can run after migration. GoForj then builds frontends and their Apps and starts the persistent watchers and runtimes. See [Development Tasks](/reference/configuration#development-tasks) to configure setup and teardown.
 
-```yaml
-dev:
-  pre:
-    - name: Run Docker Compose
-      cmd: docker-compose up -d
-  down:
-    - name: Docker Compose Down
-      cmd: docker-compose down
-  auto_migrate: true
-  down_on_exit: true
-```
-
-Startup first runs configured App bootstrap builds so pre-tasks can call built App commands. It then runs `dev.pre`, performs configured database setup and auto-migration, and runs any generated tasks deliberately ordered after migration. Finally, it builds App-owned SPAs, rebuilds their Apps, and starts persistent watcher and runtime processes.
-
-For npm-backed starter kits, new Projects generate this dependency setup task:
-
-```yaml
-dev:
-  pre:
-    - name: Install Frontend Dependencies
-      cmd: cd cmd/app/frontend && npm install --no-audit --no-fund --loglevel=error
-```
-
-The flags keep routine funding, audit, and warning noise out of a successful startup. Command output still streams when npm reports an error, and `forj dev` repeats the final output lines with the task failure.
-
-On interrupt, GoForj stops watcher processes and runs down tasks when `dev.down_on_exit` is enabled.
-
-Run the same configured teardown tasks without starting a watcher session:
+On Ctrl+C, GoForj stops the watchers and runs `dev.down` when `dev.down_on_exit` is enabled. If local dependencies are still running after an interrupted session, run the teardown from the Project root.
 
 ```bash
 forj down
 ```
 
-This is useful after an interrupted session or when `dev.down_on_exit` is disabled. `forj down` runs the `dev.down` tasks in order and stops if one fails.
+The command runs the configured down tasks in order and stops if a task fails.
 
 ## Multi-App Projects
 
-For a single-app Project, `forj dev` normally manages the default app listed under `dev.apps`.
-
-For a multi-app Project, unqualified `forj dev` manages every listed App together. Use an App prefix to focus the App graph:
+Run `forj dev` to manage all the Apps listed in `dev.apps`. To focus on the App named `admin`, run:
 
 ```bash
 forj admin dev
 ```
 
-Project-level `dev.watches` remain active when an App prefix is used.
-
-Apps get deterministic per-app runtime ports from App metadata maintained by GoForj and app-scoped `.env` defaults:
-
-```text
-app          HTTP 3000
-admin        HTTP 3001
-statuspage   HTTP 3002
-```
-
-If you override app-specific ports in `.env`, keep them unique. Additional apps do not consume globals for the default app, such as `PORT` or `API_HTTP_PORT`.
+Project-level custom watches still run. App metadata assigns default HTTP ports such as `3000` for `app`, `3001` for `admin`, and `3002` for a third App. Use unique App-specific values for overrides. Additional Apps read their own port settings.
 
 ## Environment Changes
 
-Root `.env` and `.env.*` changes are supervisor-owned triggers. GoForj reloads the environment and coordinates participating-App rebuilds even if those matchers are removed from an App's `build.watch` list.
-
-When environment changes require generated code or a runtime restart, `forj dev` coordinates the build and replacement instead of making App code discover watcher state.
+GoForj watches the root `.env` and `.env.*` files even when a build watch list omits them. It reloads those files and coordinates rebuilds of participating Apps.
 
 ## Transcript and Controls
 
-The output remains transcript-first. Watcher events, command output, rebuilds, restarts, and errors stay visible as a development record.
-
-When Lighthouse devwatch support is enabled, the transcript can also stream into Lighthouse as a devwatch source.
-
-Interactive controls can restart watchers, render the Project, run an ad hoc shell command, search or clear the transcript, and open local Project links. Press `?` in an interactive session for the current controls.
+The transcript records build output, restarts, and errors. Press `?` in the interactive session to see controls for restarting watchers, rendering the Project, running commands, and opening local links. You can also follow the transcript in [Lighthouse](/operations/lighthouse) when devwatch support is enabled.
 
 ## Common Mistakes
 
-::: warning Common mistakes
-- Do not add `false` App entries. Remove an App from `dev.apps` to leave it unmanaged.
-- Do not expect a standalone custom watch to trigger an App build or runtime replacement.
-- Do not treat `forj dev` as the production process manager.
-- Do not assume closing a terminal ran teardown tasks; use `forj down` when development resources remain active.
-- Do not hide App runtime policy in `dev.watches`; use the owning `dev.apps` entry.
-- Do not use `~` in `render.module_replaces`; use a stable relative or absolute path.
-:::
+Remove an App entry to leave it unmanaged. Set `run: false` when you still want its build. Use [the built binary under a supervisor](/operations/runtime-processes) for production. Use an absolute path or a path relative to the Project for [local module replacements](/reference/configuration#module-replaces).
 
 ## Next Steps
 
-- [Configuration Reference](/reference/configuration)
-- [Apps](/core/apps)
-- [Quickstart](/getting-started/quickstart)
-- [Code Generation](/core/code-generation)
-- [Rendered App Smoke Tests](/testing/rendered-app-smoke-tests)
+- [Configuration Reference](/reference/configuration) covers every development setting.
+- [Apps](/core/) explains when to add another App.
+- [Build the App](/core/#build-the-app) explains when a change needs a rebuild.
+- [Rendered App Smoke Tests](/testing/rendered-app-smoke-tests) covers checks for template and generator changes.

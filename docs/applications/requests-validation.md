@@ -1,95 +1,66 @@
 ---
-title: Requests and Validation
-description: How controllers bind, normalize, validate, and pass request input into services.
+title: Validation
+description: Add a POST endpoint that binds JSON, validates input, and calls an application service.
 ---
 
-# Requests and Validation
+# Validation {#requests-and-validation}
 
-Request handling should make invalid input visible at the HTTP boundary before application services perform business behavior. Controllers own HTTP translation; services own application behavior.
+Add `POST /api/v1/users` to the App you built in [Your First Route](/getting-started/first-route). The new endpoint accepts a display name, email, and password. It returns a sample user so you can work through the request and response without a database.
 
 ## Map Binding and Validation Separately
 
-`web.Context.Bind` asks the active Web adapter to decode the request into the target value. A bind error means the payload could not be decoded. It is different from a decoded payload that fails application input rules.
+`ctx.Bind` [decodes the request](/applications/requests#read-a-json-body) into a Go value. The controller then checks the decoded fields before calling the service.
 
-Keep those failures distinct in the public response:
+| What happened | Response |
+| --- | --- |
+| The request exceeded the route's body limit | `413 Content Too Large` |
+| The body could not be decoded | `400 Bad Request` with `invalid_payload` |
+| At least one decoded field failed validation | `422 Unprocessable Entity` with `validation_failed` and field codes |
+| The service returned a user | `201 Created` with the user as JSON |
 
-| Failure | Status | Stable error code | Field errors |
-| --- | ---: | --- | --- |
-| `ctx.Bind` cannot decode the payload | `400 Bad Request` | `invalid_payload` | none |
-| Decoded input fails request validation | `422 Unprocessable Entity` | `validation_failed` | stable field name-to-code map |
-| The service fails | application error policy | service-owned | service-owned |
-
-Do not return `err.Error()` from `Bind`. Its text belongs to the active binder, can expose parsing details, and is not a stable API contract.
+Keep binder errors private. A stable error code lets clients handle bad input without relying on the adapter's error text.
 
 ## Define the Service Input
 
-Keep the service input independent from JSON field names. In `internal/users/service.go`:
+Add `internal/users/create_user.go`. The service takes ordinary Go fields and returns the `User` type from the lookup route.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Package users owns user application behavior and its HTTP adapter.
 package users
 
 import "context"
 
-// CreateUserInput is the normalized input accepted by the user service.
+// CreateUserInput carries the normalized request into the service.
 type CreateUserInput struct {
 	DisplayName string
 	Email       string
 	Password    string
 }
 
-// User is the public result of creating a user.
-type User struct {
-	ID          string `json:"id"`
-	DisplayName string `json:"display_name"`
-	Email       string `json:"email"`
-}
-
-// Service owns user application behavior.
-type Service struct{}
-
-// NewService constructs the user service.
-func NewService() *Service {
-	return &Service{}
-}
-
-// Create creates a user from normalized input.
+// Create returns a sample user without storing credentials or writing to a database.
 func (*Service) Create(_ context.Context, input CreateUserInput) (User, error) {
-	return User{
-		ID:          "user_123",
-		DisplayName: input.DisplayName,
-		Email:       input.Email,
-	}, nil
+	return User{ID: "user_123", Name: input.DisplayName, Email: input.Email}, nil
 }
 ```
 
-The fixed result keeps this example focused on the request boundary. A real service can enforce business rules and call its injected repository without changing the controller contract.
+A real service can apply business rules and write through a repository. Use the [Auth guide](/security/auth) when you need account storage and authentication.
 
 ## Bind, Normalize, and Validate
 
-Use a request-only type for JSON binding and a stable response type for validation failures. In `internal/users/controller.go`:
+Add `internal/users/store.go`. The request type defines the JSON field names. `Store` maps errors to responses and passes the request context to the service.
 
 <!-- go-example: illustrative-fragment -->
 ```go
 package users
 
 import (
-	"context"
+	"errors"
 	"net/http"
 	"net/mail"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/goforj/web"
-)
-
-const (
-	errorInvalidPayload   = "invalid_payload"
-	errorValidationFailed = "validation_failed"
-	fieldInvalidFormat    = "invalid_format"
-	fieldRequired         = "required"
-	fieldTooShort         = "too_short"
 )
 
 type createUserRequest struct {
@@ -103,40 +74,21 @@ type errorResponse struct {
 	Fields map[string]string `json:"fields,omitempty"`
 }
 
-type userCreator interface {
-	Create(context.Context, CreateUserInput) (User, error)
-}
-
-// Controller translates user HTTP requests into service calls.
-type Controller struct {
-	service userCreator
-}
-
-// NewController constructs the user HTTP adapter.
-func NewController(service *Service) *Controller {
-	return &Controller{service: service}
-}
-
-// Routes declares the user endpoints owned by this controller.
-func (c *Controller) Routes() []web.Route {
-	return []web.Route{
-		web.NewRoute(http.MethodPost, "/users", c.Store),
-	}
-}
-
-// Store validates a create-user request before calling the service.
+// Store creates a user only after the request has passed validation.
 func (c *Controller) Store(ctx web.Context) error {
 	var request createUserRequest
 	if err := ctx.Bind(&request); err != nil {
-		return ctx.JSON(http.StatusBadRequest, errorResponse{
-			Error: errorInvalidPayload,
-		})
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			return ctx.Text(http.StatusRequestEntityTooLarge, http.StatusText(http.StatusRequestEntityTooLarge))
+		}
+		return ctx.JSON(http.StatusBadRequest, errorResponse{Error: "invalid_payload"})
 	}
 
 	input, fields := request.input()
 	if len(fields) != 0 {
 		return ctx.JSON(http.StatusUnprocessableEntity, errorResponse{
-			Error:  errorValidationFailed,
+			Error:  "validation_failed",
 			Fields: fields,
 		})
 	}
@@ -145,184 +97,90 @@ func (c *Controller) Store(ctx web.Context) error {
 	if err != nil {
 		return err
 	}
-
 	return ctx.JSON(http.StatusCreated, user)
 }
 
-// input normalizes user-facing identifiers and reports stable validation codes.
+// input normalizes identifiers and leaves credential bytes intact.
 func (r createUserRequest) input() (CreateUserInput, map[string]string) {
-	displayName := strings.TrimSpace(r.DisplayName)
-	email := strings.ToLower(strings.TrimSpace(r.Email))
-	fields := make(map[string]string)
-
-	if displayName == "" {
-		fields["display_name"] = fieldRequired
-	}
-	if email == "" {
-		fields["email"] = fieldRequired
-	} else if !validEmail(email) {
-		fields["email"] = fieldInvalidFormat
-	}
-	if r.Password == "" {
-		fields["password"] = fieldRequired
-	} else if utf8.RuneCountInString(r.Password) < 12 {
-		fields["password"] = fieldTooShort
-	}
-
-	return CreateUserInput{
-		DisplayName: displayName,
-		Email:       email,
+	input := CreateUserInput{
+		DisplayName: strings.TrimSpace(r.DisplayName),
+		Email:       strings.ToLower(strings.TrimSpace(r.Email)),
 		Password:    r.Password,
-	}, fields
-}
-
-// validEmail accepts a plain mailbox while rejecting display-name forms.
-func validEmail(value string) bool {
-	address, err := mail.ParseAddress(value)
-	return err == nil && address.Address == value
+	}
+	fields := make(map[string]string)
+	if input.DisplayName == "" {
+		fields["display_name"] = "required"
+	}
+	if input.Email == "" {
+		fields["email"] = "required"
+	} else if address, err := mail.ParseAddress(input.Email); err != nil || address.Address != input.Email {
+		fields["email"] = "invalid_format"
+	}
+	if input.Password == "" {
+		fields["password"] = "required"
+	} else if utf8.RuneCountInString(input.Password) < 12 {
+		fields["password"] = "too_short"
+	}
+	return input, fields
 }
 ```
 
-Display names and email addresses are normalized because surrounding whitespace is not meaningful for those fields. The password is intentionally not trimmed: whitespace can be part of a credential, and silently changing it can make the password a user supplied differ from the password the service stores. This example counts every password rune, including whitespace, toward the minimum. If an application rejects all-whitespace passwords or applies another password policy, make that a separate explicit rule while still passing the original value onward.
+The example treats email addresses as case-insensitive identifiers and checks for a bare address. Pass passwords through byte for byte so callers can use meaningful whitespace. The example counts whitespace toward the length minimum. Apply stricter credential rules explicitly if your application needs them.
 
-The field keys match the JSON request fields, and the values are machine-readable codes rather than prose. Clients can translate those codes without coupling themselves to server wording. Each field receives one deterministic code because the checks prioritize `required` before format or length rules.
+Field errors use the request's JSON keys and one code per field. Check `required` first so clients can distinguish missing input from a format or length problem.
 
-## Test Invalid and Valid Requests
+## Register the POST Route
 
-Controller tests should prove malformed JSON, stable field errors, normalization, and password preservation. Create `internal/users/controller_test.go`:
+In `internal/users/controller.go`, add `"github.com/goforj/web/webmiddleware"` to the imports. Update `Routes` to register the lookup and creation endpoints.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package users
-
-import (
-	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
-	"reflect"
-	"strings"
-	"testing"
-
-	"github.com/goforj/web/webtest"
-)
-
-type recordingCreator struct {
-	input CreateUserInput
-}
-
-// Create records the service input received from the controller.
-func (c *recordingCreator) Create(_ context.Context, input CreateUserInput) (User, error) {
-	c.input = input
-	return User{
-		ID:          "user_123",
-		DisplayName: input.DisplayName,
-		Email:       input.Email,
-	}, nil
-}
-
-// TestControllerStoreRejectsMalformedPayload verifies bind failures use the public payload error.
-func TestControllerStoreRejectsMalformedPayload(t *testing.T) {
-	controller := &Controller{service: &recordingCreator{}}
-	req := httptest.NewRequest(http.MethodPost, "/users", strings.NewReader(`{"email":`))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	ctx := webtest.NewContext(req, rec, "/users", nil)
-
-	if err := controller.Store(ctx); err != nil {
-		t.Fatalf("store user: %v", err)
-	}
-
-	var response errorResponse
-	if err := json.NewDecoder(rec.Body).Decode(&response); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
-	}
-	if response.Error != errorInvalidPayload || len(response.Fields) != 0 {
-		t.Fatalf("response = %#v", response)
-	}
-}
-
-// TestControllerStoreReportsStableFieldErrors verifies decoded invalid input maps to field codes.
-func TestControllerStoreReportsStableFieldErrors(t *testing.T) {
-	controller := &Controller{service: &recordingCreator{}}
-	body := `{"display_name":"  ","email":"not-an-email","password":"short"}`
-	req := httptest.NewRequest(http.MethodPost, "/users", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	ctx := webtest.NewContext(req, rec, "/users", nil)
-
-	if err := controller.Store(ctx); err != nil {
-		t.Fatalf("store user: %v", err)
-	}
-
-	var response errorResponse
-	if err := json.NewDecoder(rec.Body).Decode(&response); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	wantFields := map[string]string{
-		"display_name": fieldRequired,
-		"email":        fieldInvalidFormat,
-		"password":     fieldTooShort,
-	}
-	if rec.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnprocessableEntity)
-	}
-	if response.Error != errorValidationFailed || !reflect.DeepEqual(response.Fields, wantFields) {
-		t.Fatalf("response = %#v, want fields %#v", response, wantFields)
-	}
-}
-
-// TestControllerStoreNormalizesInputWithoutChangingPassword verifies the successful boundary.
-func TestControllerStoreNormalizesInputWithoutChangingPassword(t *testing.T) {
-	creator := &recordingCreator{}
-	controller := &Controller{service: creator}
-	password := "  correct horse battery staple  "
-	body := `{"display_name":"  Ada Lovelace  ","email":"  ADA@EXAMPLE.TEST  ","password":"` + password + `"}`
-	req := httptest.NewRequest(http.MethodPost, "/users", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	ctx := webtest.NewContext(req, rec, "/users", nil)
-
-	if err := controller.Store(ctx); err != nil {
-		t.Fatalf("store user: %v", err)
-	}
-
-	wantInput := CreateUserInput{
-		DisplayName: "Ada Lovelace",
-		Email:       "ada@example.test",
-		Password:    password,
-	}
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusCreated)
-	}
-	if !reflect.DeepEqual(creator.input, wantInput) {
-		t.Fatalf("service input = %#v, want %#v", creator.input, wantInput)
+// Routes exposes the users lookup and creation handlers.
+func (c *Controller) Routes() []web.Route {
+	return []web.Route{
+		web.NewRoute(http.MethodGet, "/users/:id", c.Show),
+		web.NewRoute(http.MethodPost, "/users", c.Store, webmiddleware.BodyLimit("16KB")).
+			WithMiddlewareNames("webmiddleware.BodyLimit"),
 	}
 }
 ```
 
-Run the App test suite from its root:
+The [body limit middleware](/applications/middleware#route-middleware) rejects a declared size over 16 KiB before `Store` runs. It also caps reads when the size is unknown. In that case `Store` maps a size error during binding to `413`.
+
+## Test Invalid and Valid Requests
+
+Wait for `forj dev` to finish rebuilding. In a second terminal, use the same port as in [Your First Route](/getting-started/first-route#try-the-route). Send an invalid request and check the `422` status and field codes.
 
 ```bash
-go test ./...
+curl -i http://localhost:3000/api/v1/users \
+  -H 'Content-Type: application/json' \
+  --data '{"display_name":" ","email":"x","password":"short"}'
 ```
 
-Expected result: all three controller paths pass, and the service receives normalized display and email fields with the password unchanged.
+```json
+{"error":"validation_failed","fields":{"display_name":"required","email":"invalid_format","password":"too_short"}}
+```
+
+Send valid fields and check the `201` status and normalized response.
+
+```bash
+curl -i http://localhost:3000/api/v1/users \
+  -H 'Content-Type: application/json' \
+  --data '{"display_name":"  Ada Lovelace  ","email":" ADA@EXAMPLE.TEST ","password":"  example passphrase  "}'
+```
+
+```json
+{"id":"user_123","name":"Ada Lovelace","email":"ada@example.test"}
+```
+
+Add [HTTP tests for both routes](/testing/http-tests#route-tests) to cover the body limit, malformed JSON, field errors, and the successful response.
 
 ## Validation Boundary
 
-Validate transport-level requirements such as required fields, basic shapes, allowed values, and path or query parameter presence before calling the service. Leave rules that require persistence, permissions, workflows, or domain decisions to the service.
-
-Limit payload size before binding by following the [body-limit middleware guidance](/applications/middleware#common-middleware-needs). Keeping admission control with route setup avoids duplicating body-reading policy in controllers.
-
-Always pass `ctx.Context()` into the service so request cancellation and deadlines continue through repositories, queues, caches, storage, and events.
+Check required fields, field formats, and path or query parameters at the HTTP boundary. Keep rules that depend on persisted data, permissions, or workflows in [application services](/applications/services). Pass `ctx.Context()` so cancellation and deadlines reach those services and their dependencies.
 
 ## Next Steps
 
-- [JSON API Route](/scenarios/json-api-route) provides a complete generate, build, test, and request workflow.
-- [Controllers](/applications/controllers) explains request handler structure.
-- [Responses and Errors](/applications/responses-errors) explains application error policy.
-- [Application Services](/applications/services) explains service inputs.
+Next, [enable SQLite](/data/#enable-sqlite) in the same Project. You'll create a `photos` table and add endpoints that save and list records.
+
+See [Responses](/applications/responses-errors) and [Error Handling](/applications/error-handling) for how `Store` and `Show` turn service results into HTTP responses.

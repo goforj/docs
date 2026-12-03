@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitepress'
+import { defineConfig, type DefaultTheme } from 'vitepress'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -204,8 +204,13 @@ const splitIntoSections = (path: string, html: string) => {
     const level = parseInt(result[i], 10) - 1
     const heading = result[i + 1]
     const headingResult = headingContentRegex.exec(heading)
-    const title = clearHtmlTags(headingResult?.[1] ?? '').trim()
+    let title = clearHtmlTags(headingResult?.[1] ?? '').trim()
     const anchor = decodeHtmlEntities(headingResult?.[2] ?? '')
+    // Onboarding searches use task names while the page keeps its sequential headings.
+    if (normalizedPath.endsWith('/getting-started/quickstart.md')) {
+      if (anchor === 'generate-the-project') title = 'Create a Project'
+      if (anchor === 'start-the-app') title = 'Run Your First App'
+    }
     const content = result[i + 2]
     if (!title || !content) continue
 
@@ -422,6 +427,36 @@ const libraryRewrites: Record<string, string> = {
   'libraries/atlas.md': 'atlas.md'
 }
 
+const pageRewrites = libraryRewrites
+
+// VitePress excludes archived sources from the build but can still render them by URL in development.
+const archivedScenariosPlugin = {
+  name: 'goforj-hide-archived-scenarios',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const pathname = new URL(req.originalUrl || req.url || '/', 'http://localhost').pathname
+      if (!/^\/(?:markdown\/)?scenarios(?:\/|$)/.test(pathname)) return next()
+      res.statusCode = 404
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      res.end('Page not found')
+    })
+  }
+}
+
+// Preview servers bound to different addresses must not replace each other's optimized modules.
+const devDependencyCachePlugin = {
+  name: 'goforj-dev-dependency-cache',
+  apply: 'serve' as const,
+  config(config) {
+    const host = String(config.server?.host ?? 'default').replace(/[^a-z0-9.-]/gi, '_')
+    const port = config.server?.port ?? 'default'
+    return {
+      cacheDir: path.join(config.cacheDir, `${host}-${port}`),
+      optimizeDeps: { include: ['mermaid'] }
+    }
+  }
+}
+
 const resolvePreloadImageUrl = (value: string, page: string) => {
   const src = decodeHtmlEntities(value.trim())
   if (!src || src.startsWith('data:')) return ''
@@ -480,7 +515,6 @@ const llmsSectionOrder = [
   'versions/',
   'getting-started/',
   'cookbook.md',
-  'drivers.md',
   'core/',
   'applications/',
   'data/',
@@ -490,7 +524,6 @@ const llmsSectionOrder = [
   'starter-kits.md',
   'performance.md',
   'testing/',
-  'scenarios/',
   'operations/',
   'developer-tools/',
   'libraries/',
@@ -503,17 +536,15 @@ const llmsSectionTitles: Record<string, string> = {
   'versions/': 'Versions',
   'getting-started/': 'Getting Started',
   'cookbook.md': 'Cookbook',
-  'drivers.md': 'Drivers',
   'core/': 'Core Concepts',
-  'applications/': 'Building Applications',
-  'data/': 'Data and Persistence',
-  'async/': 'Async and Workflows',
+  'applications/': 'The Basics',
+  'data/': 'Database',
+  'async/': 'Background Work',
   'security/': 'Security',
   'frontend/': 'Frontend',
   'starter-kits.md': 'Starter Kits',
   'performance.md': 'Performance',
   'testing/': 'Testing',
-  'scenarios/': 'Verified Scenarios',
   'operations/': 'Operations',
   'developer-tools/': 'Developer Tools',
   'libraries/': 'Libraries',
@@ -534,7 +565,7 @@ const collectMarkdownFiles = (dir: string, base = ''): string[] => {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) {
       files.push(...collectMarkdownFiles(full, rel))
-    } else if (entry.name.endsWith('.md')) {
+    } else if (entry.name.endsWith('.md') && !rel.startsWith('scenarios/')) {
       files.push(rel)
     }
   }
@@ -562,7 +593,7 @@ const llmsStripContent = (raw: string): string => {
 }
 
 const llmsPageUrl = (rel: string): string => {
-  const rewritten = libraryRewrites[rel] || rel
+  const rewritten = pageRewrites[rel] || rel
   return pageUrl(rewritten)
 }
 
@@ -575,7 +606,7 @@ const pageMarkdownPlugin = {
       const pathname = new URL(req.url || '/', 'http://localhost').pathname
       if (!pathname.startsWith('/markdown/')) return next()
       const files = collectMarkdownFiles(docsRoot)
-      const source = files.find((rel) => `/${markdownPath(libraryRewrites[rel] || rel)}` === pathname)
+      const source = files.find((rel) => `/${markdownPath(pageRewrites[rel] || rel)}` === pathname)
       if (!source) return next()
       res.setHeader('Content-Type', 'text/plain; charset=utf-8')
       res.end(pageMarkdown(expandReleaseTokens(fs.readFileSync(path.join(docsRoot, source), 'utf8'))))
@@ -586,7 +617,7 @@ const pageMarkdownPlugin = {
 // generatePageMarkdown publishes individual pages without coupling clipboard use to rendered HTML.
 function generatePageMarkdown(siteConfig: { srcDir: string; outDir: string }) {
   for (const rel of collectMarkdownFiles(siteConfig.srcDir)) {
-    const output = path.join(siteConfig.outDir, markdownPath(libraryRewrites[rel] || rel))
+    const output = path.join(siteConfig.outDir, markdownPath(pageRewrites[rel] || rel))
     fs.mkdirSync(path.dirname(output), { recursive: true })
     fs.writeFileSync(output, pageMarkdown(expandReleaseTokens(fs.readFileSync(path.join(siteConfig.srcDir, rel), 'utf8'))))
   }
@@ -785,6 +816,20 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
       'tlsfingerprintsafari': 'tlsfingerprintsafari',
     }
   },
+  drivers: {
+    to: '/reference/env-vars',
+    fragments: {
+      '': 'driver-options',
+      drivers: 'driver-options',
+      queue: 'queue',
+      events: 'events',
+      cache: 'cache',
+      storage: 'file-storage',
+      mail: 'mail',
+      database: 'database',
+      'how-selection-works': 'driver-options'
+    }
+  },
   execx: {
     to: '/process',
     fragments: {
@@ -903,7 +948,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/app': {
-    to: '/core/apps',
+    to: '/core/',
     fragments: {
       'default-app': 'the-default-app',
       'named-apps': 'add-another-app',
@@ -914,33 +959,107 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
       'next-steps': 'next-steps'
     }
   },
-  'core/generated-components': {
-    to: '/core/code-generation',
+  'core/apps': {
+    to: '/core/',
+    fragments: Object.fromEntries([
+      'apps', 'apps-and-runtimes', 'why-apps-exist', 'the-default-app',
+      'what-belongs-where', 'app-owned-composition', 'add-a-named-app',
+      'add-another-app', 'when-to-add-another-app', 'app-identity-and-command-selection',
+      'discovery-and-stable-ordering', 'common-mistakes', 'runtime-and-resource-boundaries',
+      'next-steps', 'related-concepts'
+    ].map(fragment => [fragment, fragment]))
+  },
+  'core/code-generation': {
+    to: '/core/',
     fragments: {
-      'why-they-exist': 'choose-the-project-shape',
-      'project-rendering': 'choose-the-project-shape',
-      'build-time-generation': 'build-and-refresh-generated-code',
-      'focused-generation': 'build-and-refresh-generated-code',
-      'generated-managers': 'use-generated-resources',
-      'named-resources': 'use-generated-resources',
-      'driver-support': 'compile-driver-support',
-      'render-once-files': 'choose-a-safe-extension-point',
-      'when-to-regenerate': 'inputs-that-require-a-rebuild',
-      'common-mistakes': 'common-mistakes',
+      '': 'build-the-app',
+      'code-generation': 'build-the-app',
+      'why-goforj-generates-code': 'build-the-app',
+      'build-and-refresh-generated-code': 'build-the-app',
+      'the-normal-path': 'build-the-app',
+      'choose-the-project-shape': 'build-the-app',
+      'inputs-and-outputs': 'build-the-app',
+      'inputs-that-require-a-rebuild': 'build-the-app',
+      'rebuild-boundaries': 'build-the-app',
+      'one-resource-from-input-to-app-api': 'build-the-app',
+      'use-generated-resources': 'build-the-app',
+      'app-apis': 'build-the-app',
+      'compile-driver-support': 'build-the-app',
+      'driver-support-and-selection': 'build-the-app',
+      'app-code-versus-framework-code': 'build-the-app',
+      'decide-whether-to-change-the-app-or-framework': 'build-the-app',
+      'choose-a-safe-extension-point': 'app-owned-composition',
+      'ownership-models': 'app-owned-composition',
+      'common-mistakes': 'build-the-app',
+      'related-concepts': 'related-concepts',
+      'next-steps': 'next-steps'
+    }
+  },
+  'core/generated-components': {
+    to: '/core/',
+    fragments: {
+      '': 'build-the-app',
+      'why-they-exist': 'build-the-app',
+      'project-rendering': 'build-the-app',
+      'build-time-generation': 'build-the-app',
+      'focused-generation': 'build-the-app',
+      'generated-managers': 'build-the-app',
+      'named-resources': 'build-the-app',
+      'driver-support': 'build-the-app',
+      'render-once-files': 'app-owned-composition',
+      'when-to-regenerate': 'build-the-app',
+      'common-mistakes': 'build-the-app',
       'next-steps': 'next-steps'
     }
   },
   'core/generated-extension-points': {
-    to: '/core/code-generation',
+    to: '/core/',
     fragments: {
-      'ownership-model': 'choose-a-safe-extension-point',
-      'lifecycle-hooks': 'choose-a-safe-extension-point',
-      routes: 'choose-a-safe-extension-point',
-      commands: 'choose-a-safe-extension-point',
-      schedules: 'choose-a-safe-extension-point',
-      'jobs-and-events': 'choose-a-safe-extension-point',
-      'lighthouse-and-operator-glue': 'choose-a-safe-extension-point',
-      'when-to-change-the-framework': 'decide-whether-to-change-the-app-or-framework',
+      '': 'app-owned-composition',
+      'ownership-model': 'app-owned-composition',
+      'lifecycle-hooks': 'app-owned-composition',
+      routes: 'app-owned-composition',
+      commands: 'app-owned-composition',
+      schedules: 'app-owned-composition',
+      'jobs-and-events': 'app-owned-composition',
+      'lighthouse-and-operator-glue': 'app-owned-composition',
+      'when-to-change-the-framework': 'build-the-app',
+      'common-mistakes': 'build-the-app',
+      'next-steps': 'next-steps'
+    }
+  },
+  'core/drivers-and-adapters': {
+    to: '/core/named-resources',
+    fragments: {
+      '': 'drivers-and-http-adapters',
+      'drivers-and-adapters': 'drivers-and-http-adapters',
+      driver: 'drivers-and-http-adapters',
+      adapter: 'drivers-and-http-adapters',
+      'where-selection-happens': 'know-which-change-needs-a-build',
+      'application-boundary': 'drivers-and-http-adapters',
+      'next-steps': 'local-shared-and-durable-resources'
+    }
+  },
+  'core/local-first-development': {
+    to: '/core/named-resources',
+    fragments: Object.fromEntries([
+      '', 'local-first-development', 'default-path', 'run-one-app-directly',
+      'local-drivers', 'upgrade-path', 'development-workflow', 'production-shape',
+      'what-local-first-avoids', 'next-steps'
+    ].map(fragment => [fragment, 'local-shared-and-durable-resources']))
+  },
+  'core/provider-patterns': {
+    to: '/developer-tools/wiring-recipes',
+    fragments: {
+      '': 'provide-the-usable-value',
+      'provider-patterns': 'provide-the-usable-value',
+      'provide-the-usable-value': 'provide-the-usable-value',
+      'optional-implementations': 'optional-implementations',
+      'shared-configuration': 'shared-configuration',
+      'multiple-integrations': 'multiple-integrations',
+      'when-a-dedicated-provider-helps': 'when-a-dedicated-provider-helps',
+      'organize-your-own-injector-sets': 'organize-your-own-injector-sets',
+      'share-a-service-between-apps': 'share-a-service-between-apps',
       'common-mistakes': 'common-mistakes',
       'next-steps': 'next-steps'
     }
@@ -1037,32 +1156,47 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
   }
 }
 
+function consolidatedRedirectPage({ to, fragments }: ConsolidatedPageRedirect) {
+  const canonicalURL = `${siteUrl}${to.replace(/\/$/, '')}`
+  const fallback = escapeHtml(fragments[''] ? `${to}#${fragments['']}` : to)
+  return [
+    '<!doctype html>',
+    '<html lang="en-US">',
+    '<head>',
+    '<meta charset="utf-8">',
+    `<meta http-equiv="refresh" content="0; url=${fallback}">`,
+    `<link rel="canonical" href="${canonicalURL}">`,
+    '<meta name="robots" content="noindex">',
+    '<title>Redirecting… | GoForj</title>',
+    '</head>',
+    '<body>',
+    `<script>const fragments=${JSON.stringify(fragments)};const old=location.hash.slice(1);const fragment=Object.hasOwn(fragments,old)?fragments[old]:fragments[""];location.replace(${JSON.stringify(to)}+location.search+(fragment?"#"+fragment:""))</script>`,
+    `<p>This guide moved to <a href="${fallback}">${fallback}</a>.</p>`,
+    '</body>',
+    '</html>',
+    ''
+  ].join('\n')
+}
+
+const consolidatedRedirectPlugin = {
+  name: 'goforj-consolidated-page-redirects',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const pathname = new URL(req.originalUrl || req.url || '/', 'http://localhost').pathname
+      const from = pathname.replace(/^\//, '').replace(/(?:\.html|\/)$/, '')
+      if (!Object.hasOwn(consolidatedPageRedirects, from)) return next()
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.end(consolidatedRedirectPage(consolidatedPageRedirects[from]))
+    })
+  }
+}
+
 // generateConsolidatedPageRedirects preserves published URLs after overlapping guides move to one canonical page.
 function generateConsolidatedPageRedirects(outDir: string) {
   for (const [from, redirect] of Object.entries(consolidatedPageRedirects)) {
-    const { to, fragments } = redirect
     const outputPath = path.join(outDir, `${from}.html`)
-    const canonicalURL = `${siteUrl}${to}`
-    const target = JSON.stringify(to)
-    const fragmentLookup = JSON.stringify(fragments)
     fs.mkdirSync(path.dirname(outputPath), { recursive: true })
-    fs.writeFileSync(outputPath, [
-      '<!doctype html>',
-      '<html lang="en-US">',
-      '<head>',
-      '<meta charset="utf-8">',
-      `<meta http-equiv="refresh" content="0; url=${to}">`,
-      `<link rel="canonical" href="${canonicalURL}">`,
-      '<meta name="robots" content="noindex">',
-      '<title>Redirecting… | GoForj</title>',
-      '</head>',
-      '<body>',
-      `<script>const fragments=${fragmentLookup};const old=location.hash.slice(1);const hash=fragments[old]?"#"+fragments[old]:"";location.replace(${target}+location.search+hash)</script>`,
-      `<p>This guide moved to <a href="${to}">${to}</a>.</p>`,
-      '</body>',
-      '</html>',
-      ''
-    ].join('\n'))
+    fs.writeFileSync(outputPath, consolidatedRedirectPage(redirect))
   }
 }
 
@@ -1202,61 +1336,72 @@ const emberTheme = {
   ]
 }
 
-const sectionSidebar = (text: string, items: { text: string; link?: string }[]) => [{
+const sectionSidebar = (text: string, items: DefaultTheme.SidebarItem[]) => [{
   text,
   items
 }]
 
 const gettingStartedSidebar = sectionSidebar('Getting Started', [
-  { text: 'Overview', link: '/getting-started/' },
   { text: 'Quickstart', link: '/getting-started/quickstart' },
+  { text: 'Your First Route', link: '/getting-started/first-route' },
+  { text: 'Local Development', link: '/developer-tools/forj-dev' },
   { text: 'Project Structure', link: '/getting-started/project-structure' },
   { text: 'Configuration', link: '/getting-started/configuration' },
   { text: 'Choose a Starter Kit', link: '/getting-started/starter-kits' },
-  { text: 'Cookbook', link: '/cookbook' }
+  { text: 'Overview', link: '/getting-started/' }
 ])
 
 const coreSidebar = sectionSidebar('Core Concepts', [
-  { text: 'Overview', link: '/core/' },
-  { text: 'Apps', link: '/core/apps' },
-  { text: 'App Lifecycle', link: '/core/app-lifecycle' },
-  { text: 'Runtime Topology', link: '/core/runtime-topology' },
-  { text: 'Code Generation', link: '/core/code-generation' },
+  { text: 'Apps', link: '/core/' },
   { text: 'Dependency Injection', link: '/core/dependency-injection' },
-  { text: 'Provider Patterns', link: '/core/provider-patterns' },
-  { text: 'Drivers and Adapters', link: '/core/drivers-and-adapters' },
-  { text: 'Named Resources', link: '/core/named-resources' },
-  { text: 'Local-First Development', link: '/core/local-first-development' }
+  { text: 'App Lifecycle', link: '/core/app-lifecycle' },
+  { text: 'Resources', link: '/core/named-resources' }
 ])
 
-const applicationsSidebar = sectionSidebar('Applications', [
-  { text: 'Overview', link: '/applications/' },
-  { text: 'HTTP Services', link: '/applications/http-services' },
-  { text: 'Routes', link: '/applications/routes' },
-  { text: 'Controllers', link: '/applications/controllers' },
+const applicationsSidebar = sectionSidebar('The Basics', [
+  { text: 'Routing', link: '/applications/routes' },
+  { text: 'Handlers', link: '/applications/controllers' },
   { text: 'Middleware', link: '/applications/middleware' },
-  { text: 'Requests and Validation', link: '/applications/requests-validation' },
-  { text: 'Responses and Errors', link: '/applications/responses-errors' },
-  { text: 'Application Services', link: '/applications/services' },
-  { text: 'HTTP Clients', link: '/applications/http-clients' },
+  { text: 'Requests', link: '/applications/requests' },
+  { text: 'Validation', link: '/applications/requests-validation' },
+  { text: 'Responses', link: '/applications/responses-errors' },
+  { text: 'URL Generation', link: '/applications/url-generation' },
+  { text: 'Session', link: '/security/sessions-cookies' },
+  { text: 'Cookies', link: '/applications/cookies' },
+  { text: 'CSRF Protection', link: '/applications/csrf-protection' },
+  { text: 'Error Handling', link: '/applications/error-handling' },
+  { text: 'Logging', link: '/operations/logging' },
+  { text: 'Tracing', link: '/applications/tracing' }
+])
+
+const diggingDeeperSidebar = sectionSidebar('Digging Deeper', [
+  { text: 'Cache', link: '/data/cache-patterns' },
+  { text: 'Console Commands', link: '/applications/commands' },
+  { text: 'Events', link: '/async/events' },
+  { text: 'Feature Flags', link: '/applications/feature-flags' },
+  { text: 'File Storage', link: '/data/storage-patterns' },
+  { text: 'HTTP Client', link: '/applications/http-clients' },
   { text: 'Mail', link: '/applications/mail' },
-  { text: 'Commands', link: '/applications/commands' },
-  { text: 'API Index and OpenAPI', link: '/applications/api-index' }
+  { text: 'Notifications', link: '/applications/notifications' },
+  { text: 'Queues', link: '/async/queues' },
+  { text: 'Rate Limiting', link: '/applications/rate-limiting' },
+  { text: 'Search', link: '/applications/search' },
+  { text: 'Task Scheduling', link: '/async/scheduler' },
+  { text: 'WebSockets', link: '/applications/websockets' }
 ])
 
 const securitySidebar = sectionSidebar('Security', [
   { text: 'Overview', link: '/security/' },
+  { text: 'Auth', link: '/security/auth' },
+  { text: 'OAuth', link: '/security/oauth' },
+  { text: 'Production Hardening', link: '/security/production-hardening' },
   { text: 'Security Assurance', link: '/security/assurance' },
   { text: 'Security Controls', link: '/security/controls' },
   { text: 'Threat Model', link: '/security/threat-model' },
   { text: 'Repository Coverage', link: '/security/repository-coverage' },
   { text: 'Vulnerability Management', link: '/security/vulnerability-management' },
   { text: 'Source and Build Integrity', link: '/security/source-build-integrity' },
-  { text: 'Enterprise Assessment', link: '/security/enterprise-assessment' },
-  { text: 'Auth', link: '/security/auth' },
-  { text: 'Sessions and Cookies', link: '/security/sessions-cookies' },
-  { text: 'OAuth', link: '/security/oauth' },
-  { text: 'Production Hardening', link: '/security/production-hardening' }
+  { text: 'Enterprise Assessment', link: '/security/enterprise-assessment' }
 ])
 
 const frontendSidebar = sectionSidebar('Frontend', [
@@ -1266,27 +1411,14 @@ const frontendSidebar = sectionSidebar('Frontend', [
   { text: 'templ + htmx Starter Kit', link: '/frontend/templ-htmx-starter-kit' }
 ])
 
-const dataSidebar = sectionSidebar('Data and Persistence', [
+const dataSidebar = sectionSidebar('Database', [
   { text: 'Overview', link: '/data/' },
   { text: 'Database Connections', link: '/data/database-strategy' },
   { text: 'Migrations', link: '/data/migrations' },
   { text: 'Repositories', link: '/data/repositories' },
+  { text: 'Save and List Photos', link: '/data/save-photos' },
   { text: 'Transactions', link: '/data/transactions' },
-  { text: 'Cache Patterns', link: '/data/cache-patterns' },
-  { text: 'Storage Patterns', link: '/data/storage-patterns' },
   { text: 'Driver Selection', link: '/data/driver-selection' }
-])
-
-const asyncSidebar = sectionSidebar('Async and Workflows', [
-  { text: 'Overview', link: '/async/' },
-  { text: 'Events versus Queues', link: '/async/events-vs-queues' },
-  { text: 'Queues', link: '/async/queues' },
-  { text: 'Jobs', link: '/async/jobs' },
-  { text: 'Workers', link: '/async/workers' },
-  { text: 'Events', link: '/async/events' },
-  { text: 'Event Subscribers', link: '/async/event-subscribers' },
-  { text: 'Scheduler', link: '/async/scheduler' },
-  { text: 'Retries and Idempotency', link: '/async/retries-idempotency' }
 ])
 
 const testingSidebar = sectionSidebar('Testing', [
@@ -1301,27 +1433,15 @@ const testingSidebar = sectionSidebar('Testing', [
   { text: 'Rendered App Smoke Tests', link: '/testing/rendered-app-smoke-tests' }
 ])
 
-const scenariosSidebar = sectionSidebar('Runnable Scenarios', [
-  { text: 'Overview', link: '/scenarios/' },
-  { text: 'JSON API Route', link: '/scenarios/json-api-route' },
-  { text: 'Add a Database-Backed Resource', link: '/scenarios/create-photo-data-resource' },
-  { text: 'Cached User Profile', link: '/scenarios/cached-user-profile' },
-  { text: 'File Upload To Storage', link: '/scenarios/file-upload-storage' },
-  { text: 'Users Created Event', link: '/scenarios/users-created-event' },
-  { text: 'Reports Generate Job', link: '/scenarios/reports-generate-job' },
-  { text: 'Reports Daily Schedule', link: '/scenarios/reports-daily-schedule' },
-  { text: 'Runtime Observability', link: '/scenarios/runtime-observability' }
-])
-
 const operationsSidebar = sectionSidebar('Operations', [
   { text: 'Overview', link: '/operations/' },
   { text: 'Deploy an App', link: '/operations/deployment-basics' },
+  { text: 'Runtime Topology', link: '/core/runtime-topology' },
   { text: 'Runtime Processes', link: '/operations/runtime-processes' },
   { text: 'HTTP Server', link: '/operations/http-server' },
   { text: 'Queue Workers', link: '/operations/queue-workers' },
   { text: 'Scheduler Processes', link: '/operations/scheduler-processes' },
   { text: 'Health and Readiness', link: '/operations/health-readiness' },
-  { text: 'Logging', link: '/operations/logging' },
   { text: 'Metrics', link: '/operations/metrics' },
   { text: 'Inspects', link: '/operations/inspects' },
   { text: 'Lighthouse', link: '/operations/lighthouse' },
@@ -1334,15 +1454,14 @@ const developerToolsSidebar = sectionSidebar('Developer Tools', [
   { text: 'Overview', link: '/developer-tools/' },
   { text: 'Wiring Recipes', link: '/developer-tools/wiring-recipes' },
   { text: 'Reading Wire Errors', link: '/developer-tools/reading-wire-errors' },
+  { text: 'Cookbook', link: '/cookbook' },
   { text: 'Atlas', link: '/developer-tools/atlas' },
   { text: 'Atlas Evaluation Program', link: '/developer-tools/atlas-evaluations' },
-  { text: 'Atlas Debug Recipes', link: '/developer-tools/atlas-debug-recipes' },
-  { text: 'forj dev', link: '/developer-tools/forj-dev' }
+  { text: 'Atlas Debug Recipes', link: '/developer-tools/atlas-debug-recipes' }
 ])
 
 const flatLibrarySidebarItems = [
-  { text: 'Overview', link: '/libraries/' },
-  { text: 'Driver Catalog', link: '/drivers' },
+  { text: 'Library Catalog', link: '/libraries/' },
   { text: 'Web', link: '/web' },
   { text: 'Cache', link: '/cache' },
   { text: 'Storage', link: '/storage' },
@@ -1378,7 +1497,7 @@ const librarySidebarGroups = [
 ]
 const librariesSidebar = sectionSidebar('Libraries', groupLibrarySidebar
   ? [
-      ...flatLibrarySidebarItems.slice(0, 2),
+      flatLibrarySidebarItems[0],
       ...librarySidebarGroups.flatMap(group => [
         { text: `<span class="gf-library-sidebar-label" role="heading" aria-level="3">${group.label}</span>` },
         ...group.routes.map(route => flatLibrarySidebarItems.find(item => item.link === route)!)
@@ -1395,6 +1514,7 @@ const referenceSidebar = sectionSidebar('Reference', [
   { text: 'Generation Commands', link: '/reference/generation-commands' },
   { text: 'Make Commands', link: '/reference/make-commands' },
   { text: 'Naming Conventions', link: '/reference/naming-conventions' },
+  { text: 'API Index and OpenAPI', link: '/applications/api-index' },
   { text: 'Errors', link: '/reference/errors' }
 ])
 
@@ -1417,12 +1537,11 @@ const documentationSidebars = [
   gettingStartedSidebar,
   coreSidebar,
   applicationsSidebar,
-  securitySidebar,
   frontendSidebar,
+  diggingDeeperSidebar,
   dataSidebar,
-  asyncSidebar,
+  securitySidebar,
   testingSidebar,
-  scenariosSidebar,
   operationsSidebar,
   developerToolsSidebar,
   librariesSidebar,
@@ -1464,20 +1583,28 @@ const libraryRoutes = [
 ]
 
 const pathScopedSidebar = {
+  // VitePress tries same-depth prefixes in order, so page overrides come first.
+  '/developer-tools/forj-dev': hybridSidebar(gettingStartedSidebar),
+  '/core/runtime-topology': hybridSidebar(operationsSidebar),
+  '/applications/http-services': hybridSidebar(operationsSidebar),
+  '/applications/api-index': hybridSidebar(referenceSidebar),
+  '/security/sessions-cookies': hybridSidebar(applicationsSidebar),
+  '/operations/logging': hybridSidebar(applicationsSidebar),
+  ...Object.fromEntries(diggingDeeperSidebar[0].items.flatMap(({ link }) =>
+    link ? [[link, hybridSidebar(diggingDeeperSidebar)]] : []
+  )),
   '/getting-started/': hybridSidebar(gettingStartedSidebar),
-  '/cookbook': hybridSidebar(gettingStartedSidebar),
+  '/cookbook': hybridSidebar(developerToolsSidebar),
   '/core/': hybridSidebar(coreSidebar),
   '/applications/': hybridSidebar(applicationsSidebar),
   '/security/': hybridSidebar(securitySidebar),
   '/frontend/': hybridSidebar(frontendSidebar),
+  '/async/': hybridSidebar(diggingDeeperSidebar),
   '/data/': hybridSidebar(dataSidebar),
-  '/async/': hybridSidebar(asyncSidebar),
   '/testing/': hybridSidebar(testingSidebar),
-  '/scenarios/': hybridSidebar(scenariosSidebar),
   '/operations/': hybridSidebar(operationsSidebar),
   '/developer-tools/': hybridSidebar(developerToolsSidebar),
   '/libraries/': hybridSidebar(librariesSidebar),
-  '/drivers': hybridSidebar(librariesSidebar),
   '/reference/': hybridSidebar(referenceSidebar),
   '/versions/': versionsSidebar,
   '/about': aboutSidebar,
@@ -1490,16 +1617,17 @@ export default defineConfig({
   titleTemplate: "GoForj - The composable stack for building with Go",
   description: siteDescription,
   cleanUrls: true,
+  srcExclude: ['scenarios/**/*.md'],
   // 'dark' — dark is the default and what a first visit gets, but the reader
   // can switch. 'force-dark' pinned .dark on <html> permanently, which meant
   // the entire html:not(.dark) token layer was dead code.
   appearance: 'dark',
   transformPageData(pageData) {
+    const relativePath = pageRewrites[pageData.filePath] || pageData.filePath
     const robots = pageData.frontmatter.head?.filter((entry: any[]) => entry[0] === 'meta' && entry[1]?.name?.toLowerCase() === 'robots') || []
     if (robots.some((entry: any[]) => /\bnoindex\b/i.test(entry[1]?.content || ''))) {
-      noindexPages.add(new URL(pageUrl(libraryRewrites[pageData.filePath] || pageData.filePath)).pathname)
+      noindexPages.add(new URL(pageUrl(relativePath)).pathname)
     }
-    const relativePath = libraryRewrites[pageData.filePath] || pageData.filePath
     return { markdownUrl: `/${markdownPath(relativePath)}`, canonicalUrl: pageUrl(relativePath) }
   },
   vite: {
@@ -1508,7 +1636,7 @@ export default defineConfig({
       // Built Markdown exports must not enter the development search watcher.
       watch: { ignored: ['**/.vitepress/dist/**'] }
     },
-    plugins: [iconSubsetPlugin, pageMarkdownPlugin],
+    plugins: [iconSubsetPlugin, devDependencyCachePlugin, archivedScenariosPlugin, consolidatedRedirectPlugin, pageMarkdownPlugin],
     build: {
       // The generated local-search index is intentionally the largest chunk; this budget still flags growth beyond the current corpus.
       chunkSizeWarningLimit: 1600
@@ -1533,7 +1661,7 @@ export default defineConfig({
         const token = tokens[idx]
         const info = token.info.trim().split(/\s+/)[0]
         if (info === 'mermaid') {
-          return `<pre class="gf-mermaid mermaid">${escapeHtml(token.content)}</pre>`
+          return `<div class="gf-mermaid" data-diagram="${escapeHtml(token.content)}"></div>`
         }
         return defaultFence ? defaultFence(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options)
       }
@@ -1584,7 +1712,7 @@ export default defineConfig({
       }
     }
   },
-  rewrites: libraryRewrites,
+  rewrites: pageRewrites,
 
   sitemap: {
     hostname: siteUrl,
@@ -1760,24 +1888,11 @@ export default defineConfig({
       //     grouped, so the labels people actually search for — Security,
       //     Testing, Async — are visible at the top level instead of two
       //     clicks down behind an abstraction.
-      //   Core Concepts -> Getting Started. It helps readers understand their
-      //     application model before following a task-specific guide.
       //   Starter Kits -> top level until a broader Products showcase can
       //     become the product-discovery destination.
-      //   What is GoForj? -> promoted to first. It is what someone reads
-      //     BEFORE the quickstart; it was sitting last.
       //   Version menu -> Reference. The release badge already communicates
       //     status, while policy and changelog are lookup destinations.
-      {
-        text: 'Getting Started',
-        items: [
-          { text: 'What is GoForj?', link: '/about' },
-          { text: 'Overview', link: '/getting-started/' },
-          { text: 'Quickstart', link: '/getting-started/quickstart' },
-          { text: 'Core Concepts', link: '/core/' },
-          { text: 'Cookbook', link: '/cookbook' }
-        ]
-      },
+      { text: 'Getting Started', link: '/getting-started/quickstart', activeMatch: '^/getting-started/' },
       { text: 'Starter Kits', link: '/starter-kits' },
       { text: 'Performance', link: '/performance' },
       {
@@ -1786,12 +1901,12 @@ export default defineConfig({
           {
             text: 'Build',
             items: [
-              { text: 'Applications', link: '/applications/' },
-              { text: 'Runnable Scenarios', link: '/scenarios/' },
-              { text: 'Data and Persistence', link: '/data/' },
-              { text: 'Async and Workflows', link: '/async/' },
-              { text: 'Security', link: '/security/' },
+              { text: 'Core Concepts', link: '/core/' },
+              { text: 'The Basics', link: '/applications/' },
               { text: 'Frontend', link: '/frontend/' },
+              { text: 'Background Work', link: '/async/' },
+              { text: 'Database', link: '/data/' },
+              { text: 'Security', link: '/security/' },
               { text: 'Testing', link: '/testing/' }
             ]
           },
@@ -1804,13 +1919,7 @@ export default defineConfig({
           }
         ]
       },
-      {
-        text: 'Libraries',
-        items: [
-          { text: 'All libraries', link: '/libraries/' },
-          { text: 'Drivers', link: '/drivers' }
-        ]
-      },
+      { text: 'Libraries', link: '/libraries/' },
       {
         text: 'Reference',
         items: [
@@ -1821,7 +1930,7 @@ export default defineConfig({
       }
     ],
 
-    outline: [1, 3],
+    outline: [2, 3],
 
     sidebar: pathScopedSidebar,
 

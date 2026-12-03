@@ -80,7 +80,6 @@ for (const relativePath of sourceCheckedExamplePages) {
 }
 
 auditForbiddenPatterns()
-auditDriverTableParity()
 
 for (const trackedPath of trackedFiles()) {
   if (
@@ -232,6 +231,7 @@ function auditPageClassification() {
     const required = qualityManifest.pageTypes.contracts[pageType] ?? []
     const source = readDoc(relativePath)
     const body = stripFrontmatter(source)
+    const hasRunnableExample = /\]\(\/(?:scenarios\/[^)]*|getting-started\/first-route(?:#[^)]*)?)\)/.test(body)
     if (required.includes('concrete-description') && !readFrontmatter(source).description) {
       editorialFailures.push(`${relativePath}: ${pageType} pages need a concrete frontmatter description`)
     }
@@ -244,14 +244,15 @@ function auditPageClassification() {
     if (
       required.includes('actionable-evidence') &&
       !/^```(?:bash|go|text|yaml|dotenv)\b/m.test(body) &&
-      !/\]\(\/scenarios\/[^)]*\)/.test(body)
+      !hasRunnableExample
     ) {
       editorialFailures.push(`${relativePath}: ${pageType} pages need an actionable example or a runnable-scenario handoff`)
     }
     if (
       required.includes('verification-handoff') &&
       !/^##\s+.*\b(?:Verify|Verification|Test|Try|Check)\b/im.test(body) &&
-      !/\]\(\/(?:testing|scenarios)\/[^)]*\)/.test(body) &&
+      !hasRunnableExample &&
+      !/\]\(\/testing\/[^)]*\)/.test(body) &&
       !/\b(?:Expected result|Success means|Verify|Confirm|Assert)\b/i.test(body)
     ) {
       editorialFailures.push(`${relativePath}: ${pageType} pages need verification guidance or an exact testing/scenario handoff`)
@@ -416,11 +417,11 @@ function auditNavigationLinks() {
   const config = fs.readFileSync(path.join(docsRoot, '.vitepress', 'config.mts'), 'utf8')
   const routes = new Set(['/'])
   for (const relativePath of publicMarkdownFiles(docsRoot)) {
-    if (relativePath === 'index.md') continue
+    if (relativePath === 'index.md' || relativePath.startsWith('scenarios/')) continue
     const route = `/${relativePath.replace(/(?:^|\/)index\.md$/, '').replace(/\.md$/, '')}`.replace(/\/$/, '')
     routes.add(route || '/')
   }
-  for (const match of config.matchAll(/'libraries\/[^']+\.md':\s*'([^']+)\.md'/g)) {
+  for (const match of config.matchAll(/'(?:libraries|scenarios)\/[^']+\.md':\s*'([^']+)\.md'/g)) {
     routes.add(`/${match[1]}`)
   }
 
@@ -641,28 +642,29 @@ function auditFrameworkContracts() {
   auditMakeCommandReference(makeCommandSource)
 
   const envTemplate = readFramework('templates/.env.tmpl')
-  const timezone = envTemplate.match(/^TZ=(.+)$/m)?.[1]?.trim()
+  const appTimezone = envTemplate.match(/^APP_TZ=([^\r\n]*)$/m)
+  const timezoneVariable = appTimezone ? 'APP_TZ' : 'TZ'
+  // APP_TZ can be blank in generated projects. The launcher supplies the effective default.
+  const timezone = appTimezone
+    ? appTimezone[1].trim() || readFramework('templates/internal/cmd/env_defaults.go.tmpl').match(/\btimezone = "([^"]+)"/)?.[1]
+    : envTemplate.match(/^TZ=([^\r\n]+)$/m)?.[1]?.trim()
   const envReference = readDoc('reference/env-vars.md')
   if (!timezone) {
-    sourceFailures.push('templates/.env.tmpl: cannot derive the generated TZ default')
-  } else if (!envReference.includes(`| \`TZ\` | \`${timezone}\` |`)) {
-    sourceFailures.push(`reference/env-vars.md: generated TZ default must match ${timezone}`)
+    sourceFailures.push(`templates/.env.tmpl: cannot derive the effective ${timezoneVariable} default`)
+  } else if (!envReference.includes(`| \`${timezoneVariable}\` | \`${timezone}\` |`)) {
+    sourceFailures.push(`reference/env-vars.md: ${timezoneVariable} default must match ${timezone}`)
   }
 
   const componentCatalog = readFramework('project/components_catalog.go')
   const defaultDatabase = componentCatalog
     .match(/\{Key: ComponentDatabase(\w+),[^\n]+DefaultSelected: true,[^\n]+ExclusiveGroup: "database"/)?.[1]
     ?.toLowerCase()
-  const driversReference = readDoc('drivers.md')
   if (!defaultDatabase) {
     sourceFailures.push('project/components_catalog.go: cannot derive the default database component')
-  } else {
-    const databaseSection = markdownSection(driversReference, 'Database')
-    const defaultRow = databaseSection.split('\n').find((line) => line.startsWith(`| \`${defaultDatabase}\` |`))
-    if (!defaultRow?.includes('current `forj new` default')) {
-      sourceFailures.push(`drivers.md: identify ${defaultDatabase} as the current forj new default`)
-    }
+  } else if (!markdownSection(envReference, 'Database').includes(`\`forj new\` selects \`${defaultDatabase}\` by default`)) {
+    sourceFailures.push(`reference/env-vars.md: identify ${defaultDatabase} as the current forj new default`)
   }
+  auditFrameworkDriverOptions(envReference)
 
   const coreDependencies = readFramework('internal/coredeps/modules.go')
   const httpClientModule = coreDependencies.match(/"(github\.com\/goforj\/httpclient(?:\/v\d+)?)"\s*:\s*"[^"]+"/)?.[1]
@@ -811,19 +813,22 @@ function auditEventDriverParity() {
 
 }
 
-// auditDriverTableParity keeps the public decision matrix tied to the source-discovered proof data for every swap category.
-function auditDriverTableParity() {
-  const proofStats = readJSON(path.join(docsRoot, '.vitepress', 'data', 'proof-stats.json'))
-  const headings = { queue: 'Queue', events: 'Events', cache: 'Cache', storage: 'Storage', mail: 'Mail', database: 'Database' }
-  for (const [category, heading] of Object.entries(headings)) {
-    const proofDrivers = [...(proofStats.drivers[category] ?? [])].sort()
-    const tableDrivers = markdownSection(readDoc('drivers.md'), heading)
-      .split('\n')
-      .map((line) => line.match(/^\| `([^`]+)` \|/)?.[1])
-      .filter(Boolean)
-      .sort()
-    if (proofDrivers.join('\0') !== tableDrivers.join('\0')) {
-      sourceFailures.push(`drivers.md: ${category} table must match source-discovered proof data (${proofDrivers.join(', ')})`)
+// auditFrameworkDriverOptions checks env values against the framework catalog, which can differ from library driver names.
+function auditFrameworkDriverOptions(reference) {
+  const catalog = readFramework('project/resource_catalog.go')
+  const definitions = [...catalog.matchAll(/EnvironmentPrefix:\s*"([^"]+)",[\s\S]*?\bDrivers:\s*\[\]DriverDefinition\{([\s\S]*?)\n\t\t(?:NamedResources:|applicable:)/g)]
+  const rows = reference.split('\n').filter((line) => /^\| `[A-Z]+_SUPPORTED_DRIVERS` \|/.test(line))
+  if (definitions.length === 0 || definitions.length !== rows.length) {
+    sourceFailures.push('reference/env-vars.md: document a supported drivers row for every resource in project/resource_catalog.go')
+  }
+  for (const [, prefix, driverDefinitions] of definitions) {
+    const variable = `${prefix}_SUPPORTED_DRIVERS`
+    const row = rows.find((line) => line.startsWith(`| \`${variable}\` |`))
+    const choices = row?.match(/\bChoices are ([^.]+)\./)?.[1] ?? ''
+    const listed = [...choices.matchAll(/`([^`]+)`/g)].map(([, name]) => name).sort()
+    const supported = [...driverDefinitions.matchAll(/\bName:\s*"([^"]+)"/g)].map(([, name]) => name).sort()
+    if (supported.length === 0 || listed.join('\0') !== supported.join('\0')) {
+      sourceFailures.push(`reference/env-vars.md: ${variable} choices must match project/resource_catalog.go (${supported.join(', ')})`)
     }
   }
 }

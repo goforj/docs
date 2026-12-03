@@ -11,15 +11,19 @@ This is primarily a framework maintainer workflow. Application teams usually sta
 
 ## Maintainer Command
 
-From the `goforj` repository:
+From the `goforj` repository, render a temporary App, build it, and run its tests.
 
 ```bash
-GOCACHE=/tmp/gocache GOMODCACHE=/tmp/gomodcache go run ./cmd/forj/main.go test:render -s
+go run ./cmd/forj test:render -s
 ```
 
-This renders a temporary App, builds it, and runs its tests.
+To run the framework integration suite, use `go run ./cmd/forj test:integration`. You can also test one target, such as the rendered SQLite App.
 
-Expected result: the command exits successfully after rendering, building, and testing the disposable App. Run it from the `goforj` repository, not from an application repository.
+```bash
+go run ./cmd/forj test:integration rendered --target database --variant sqlite
+```
+
+Some integration targets require Docker or an external backend. See [Integration Tests](/testing/integration-tests) for environment setup.
 
 ## What It Catches
 
@@ -66,5 +70,5 @@ render:
 ## Next Steps
 
 - [Integration Tests](/testing/integration-tests) covers backend and rendered integration.
-- [Code Generation](/core/code-generation) explains generated file ownership.
-- [Practical maintainer workflows are tracked internally in GoForj context files.](/core/code-generation#choose-a-safe-extension-point)
+- [Build the App](/core/#build-the-app) explains generated file ownership.
+- [Practical maintainer workflows are tracked internally in GoForj context files.](/core/#app-owned-composition)

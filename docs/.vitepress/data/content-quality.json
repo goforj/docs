@@ -57,17 +57,27 @@
     ],
     "compilableFiles": [
       {
-        "page": "testing/job-queue-tests.md",
+        "page": "applications/cookies.md",
         "example": 1,
-        "file": "send_welcome_email_test.go",
-        "module": "example.com/docs-example",
-        "goVersion": "1.24.4",
-        "requires": [
-          {
-            "module": "github.com/goforj/queue",
-            "version": "v0.2.1"
-          }
-        ]
+        "file": "theme.go",
+        "module": "example.com/browsercookies",
+        "goVersion": "1.26.0",
+        "requires": [{ "module": "github.com/goforj/web", "version": "v0.6.5" }]
+      },
+      {
+        "page": "applications/csrf-protection.md",
+        "example": 1,
+        "file": "browser_routes.go",
+        "module": "example.com/browsercsrf",
+        "goVersion": "1.26.0",
+        "requires": [{ "module": "github.com/goforj/web", "version": "v0.6.5" }]
+      },
+      {
+        "page": "applications/url-generation.md",
+        "example": 1,
+        "file": "users.go",
+        "module": "example.com/links",
+        "goVersion": "1.26.0"
       }
     ],
     "sourceBackedExcerpts": [
@@ -78,7 +88,7 @@
       },
       {
         "page": "core/dependency-injection.md",
-        "example": 3,
+        "example": 1,
         "source": "scenarios/file-upload-storage.md"
       }
     ]

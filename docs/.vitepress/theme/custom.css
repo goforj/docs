@@ -262,8 +262,9 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
     border: 1px solid var(--gf-code-border);
     border-radius: var(--gf-code-radius);
     background: var(--gf-code-bg);
-    white-space: pre;
 }
+
+.vp-doc .gf-mermaid:empty { display: none; }
 
 /* Nodes: lifted surface, strong hairline, Temper radius. */
 .vp-doc .gf-mermaid svg .node rect.basic,
@@ -650,53 +651,52 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
     margin: 0;
 }
 
-.gf-library-repo-header {
+.gf-article-actions {
+    float: right;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
     gap: 8px;
-    margin: 2px 0 14px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    margin: 4px 0 6px 16px;
 }
 
-.gf-library-repo-cta-text {
-    color: var(--gf-ink-2);
-    font-size: 0.78rem;
-    white-space: nowrap;
+.gf-article-actions:empty {
+    display: none;
+}
+
+@media (max-width: 360px) {
+    .gf-article-actions {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        margin-left: 8px;
+    }
 }
 
 .gf-library-repo-star-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     flex: 0 0 auto;
-    height: 26px;
-    padding: 0 9px;
-    border: 1px solid rgba(255, 194, 77, 0.16);
-    border-radius: 999px;
-    background: rgba(38, 32, 44, 0.38);
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--gf-line-strong);
+    border-radius: 8px;
     color: var(--gf-ink-2);
-    text-decoration: none;
-    font-size: 0.75rem;
-    line-height: 1;
 }
 
 .gf-library-repo-star-link svg {
-    width: 12px;
-    height: 12px;
-    opacity: 0.9;
-}
-
-.gf-library-repo-star-link span {
-    white-space: nowrap;
+    width: 16px;
+    height: 16px;
 }
 
 .gf-library-repo-star-link:hover {
-    border-color: rgba(209, 196, 222, 0.28);
-    background: rgba(53, 45, 61, 0.56);
+    color: var(--vp-c-text-1);
+    background: color-mix(in srgb, var(--gf-ink) 6%, transparent);
+}
+
+.gf-library-repo-star-link:focus-visible {
+    outline: 2px solid var(--vp-c-brand-1);
+    outline-offset: -3px;
 }
 
 /* Sits at bottom: 14px now, matching the motion picker on the
@@ -776,11 +776,6 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
 }
 
 @media (max-width: 640px) {
-    .gf-library-repo-header {
-        justify-content: flex-start;
-        flex-wrap: wrap;
-    }
-
     .gf-api-index-jump {
         right: 10px;
         bottom: 10px;

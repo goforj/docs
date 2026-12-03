@@ -1,13 +1,15 @@
 ---
-title: Sessions and Cookies
+title: Session
 description: Understand GoForj access cookies, refresh cookies, server-authoritative sessions, rotation, revocation, and CSRF boundaries.
 ---
 
-# Sessions and Cookies
+# Session {#sessions-and-cookies}
 
-Generated Auth uses short-lived access JWTs and opaque refresh secrets inside `HttpOnly` cookies, anchored to server-side session rows.
+Keep users signed in across browser requests with [Auth](/security/auth#enable-and-verify-auth). GoForj Auth stores session records in your database and sends credentials through `HttpOnly` cookies. Protect routes with `authService.RequireAuth` in `app/routes.go`.
 
-The browser carries credentials, but the database session remains authoritative.
+The session row controls expiry and revocation. GoForj checks it when a request presents the authentication cookie. Use the database for application state such as a checkout and [cookies](/applications/cookies) for small browser preferences.
+
+API-oriented apps and the Vue and React starters mount JSON Auth routes under `/api/v1/auth`. The templ + htmx starter uses browser routes such as `/login` and `/logout` with the same Auth service. Use the routes your app actually mounts.
 
 ## Session Flow
 
@@ -73,17 +75,9 @@ Generated auth cookies remain host-scoped. This keeps sibling hosts outside the 
 
 ## CSRF Boundary
 
-`SameSite=Lax` reduces common cross-site cookie submission, but it is not a complete substitute for request policy.
+Cookie-authenticated requests need [CSRF protection](/applications/csrf-protection) on state-changing routes, including login and logout. `SameSite=Lax` is an additional defense. CORS alone does not stop cross-site form submissions. Keep `GET` handlers free of mutations.
 
-For browser-authenticated state-changing routes:
-
-- use non-safe HTTP methods
-- validate allowed origins where cross-origin traffic is possible
-- add CSRF middleware when the deployment accepts cross-site forms or embeds
-- keep CORS credentials and allowed origins explicit
-- do not expose mutation behavior through `GET`
-
-Apply CSRF policy at route or router composition through `webmiddleware`; do not scatter token validation through business services.
+Auth and the starter UI do not automatically apply token-based CSRF middleware. Add the policy at route composition and update browser clients to send the token.
 
 ## Client Rules
 
@@ -122,7 +116,9 @@ Monitor authentication failures and session cleanup through bounded metrics, log
 
 ## Next Steps
 
-- [Auth](/security/auth) describes the full generated component.
+- [Auth](/security/auth) covers login setup and the JSON route contract.
+- [Cookies](/applications/cookies) covers reading, writing, and clearing application cookies.
+- [CSRF protection](/applications/csrf-protection) adds token checks to browser routes.
 - [OAuth](/security/oauth) explains provider-backed login and linking.
 - [Production Hardening](/security/production-hardening) covers deployment policy.
 - [Middleware](/applications/middleware) explains HTTP middleware placement.

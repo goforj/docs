@@ -1,28 +1,30 @@
 ---
-title: Applications
-description: Build HTTP services, commands, controllers, middleware, mail delivery, and application services with GoForj.
+title: The Basics
+description: Handle an HTTP request, manage browser state, and trace what your app does.
 ---
 
-# Applications
+# The Basics {#applications}
 
-Applications covers normal product code inside a GoForj App.
+Build an endpoint in [Your First Route](/getting-started/first-route). Then follow the path of a request to see where each piece belongs.
 
-Use these guides when product behavior needs an HTTP, CLI, mail, or outbound-service boundary.
+## Handle a Request {#choose-a-task}
 
-## Choose a Task
+1. [Routing](/applications/routes) matches a request to a [handler](/applications/controllers). [Middleware](/applications/middleware) applies policy around that handler.
+2. The handler reads the [request](/applications/requests), [validates its input](/applications/requests-validation), and passes it to an [application service](/applications/services).
+3. The handler turns the result into a [response](/applications/responses-errors). Use [URL Generation](/applications/url-generation) when it needs a location to return.
 
-| Task | Read |
-| --- | --- |
-| Understand the generated HTTP runtime and framework routes | [HTTP Services](/applications/http-services) |
-| Register an endpoint or apply route policy | [Routes](/applications/routes) and [Middleware](/applications/middleware) |
-| Turn an HTTP request into a service call | [Controllers](/applications/controllers), [Requests and Validation](/applications/requests-validation), and [Responses and Errors](/applications/responses-errors) |
-| Place reusable product behavior | [Application Services](/applications/services) |
-| Call another HTTP service | [HTTP Clients](/applications/http-clients) |
-| Send application mail | [Mail](/applications/mail) |
-| Add a CLI entry point | [Commands](/applications/commands) |
-| Inspect or publish the source-derived API contract | [API Index and OpenAPI](/applications/api-index) |
+## Manage Browser State
 
-## Related Sections
+[Session](/security/sessions-cookies) explains how GoForj keeps a user signed in. [Cookies](/applications/cookies) covers state the browser sends on later requests. Use [CSRF Protection](/applications/csrf-protection) for actions that use cookies to authenticate.
 
-- [Core Concepts](/core/) explains the GoForj App and runtime boundaries these pages build on.
-- [Libraries](/libraries/) contains standalone package details for lower-level primitives.
+## Diagnose Requests
+
+[Error Handling](/applications/error-handling) covers what the app returns when work fails. Use [Logging](/operations/logging) to record what happened and [Tracing](/applications/tracing) to follow a request across services.
+
+## Digging Deeper
+
+Use the Digging Deeper sidebar to add capabilities such as [Cache](/data/cache-patterns), [Feature Flags](/applications/feature-flags), or [Queues](/async/queues). If you're choosing between queued work, events, and schedules, start with [Background Work](/async/).
+
+## Next Steps {#related-sections}
+
+[Read request inputs](/applications/requests) in the App from your first route. Then [add a POST endpoint](/applications/requests-validation) and [test the registered routes](/testing/http-tests#route-tests).

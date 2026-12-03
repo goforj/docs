@@ -1,15 +1,46 @@
 ---
 title: Logging
-description: Operational logging guidance for GoForj Apps.
+description: Write structured App logs, correlate them with HTTP requests, and find them in production.
 ---
 
 # Logging
 
-Logs should make runtime behavior understandable without creating noise.
+Use the App logger to record outcomes such as a completed operation or an unavailable dependency. Access logs already record requests and their HTTP status. Add application logs when the handler or service can explain what happened.
 
-GoForj favors high-signal startup, shutdown, and degraded-state logs over large boot dumps.
+## Write a Request-Scoped Log
 
-In multi-app Projects, logs should make the app identity visible. A staff operation logged by `admin` should not be mistaken for work from the default app, especially when `forj dev` is running several apps together.
+In the App from [Your First Route](/getting-started/first-route), add the logger to the users controller. Import your module's `internal/logger` package in `internal/users/controller.go`. Update the controller and constructor so Wire can inject the App's logger.
+
+<!-- go-example: illustrative-fragment -->
+```go
+// Controller translates user lookups into HTTP responses.
+type Controller struct {
+	service *Service
+	logger  *logger.AppLogger
+}
+
+// NewController receives the service and logger from the App.
+func NewController(service *Service, appLogger *logger.AppLogger) *Controller {
+	return &Controller{service: service, logger: appLogger}
+}
+```
+
+In `Show`, add this call after the lookup succeeds and before the JSON response. Binding the request context lets the logger include the correlation fields already available for this request.
+
+<!-- go-example: illustrative-fragment -->
+```go
+c.logger.WithContext(ctx.Context()).Info().
+	Str("route", "/api/v1/users/:id").
+	Msg("User lookup completed")
+```
+
+Wait for `forj dev` to rebuild, then request the route from a second terminal.
+
+```bash
+curl -fsS http://localhost:3000/api/v1/users/42
+```
+
+Look for `User lookup completed` in the App terminal. Set `APP_LOG_FORMAT=json` to expose `route` as a named field. Use [Tracing](/applications/tracing) to follow work across components.
 
 ## Good Default Logs
 
@@ -22,7 +53,7 @@ Good default-visible logs include:
 - clear degraded-runtime warnings
 - dev ready markers
 
-These are the first lines an operator should use to establish process identity and lifecycle. Send the process's standard output and standard error to the platform log collector; do not add a second shell wrapper just to redirect App logs.
+These lines identify the process and its lifecycle. Include the App identity so events from multiple Apps remain distinguishable. Collect standard output and standard error through your process supervisor or hosting platform.
 
 ## Startup and Shutdown Investigation
 
@@ -55,19 +86,7 @@ Examples:
 
 Boot should not print the full route table.
 
-Use:
-
-```bash
-./bin/app route:list
-```
-
-for complete route visibility.
-
-For the staff operations App, use the `admin` binary:
-
-```bash
-./bin/admin route:list
-```
+From the Project root, run `forj route:list` for the full route table or `forj admin route:list` for the staff operations App.
 
 ## HTTP Access Logs
 
@@ -87,15 +106,11 @@ Keep access logs enabled during a new deployment until the request path, status,
 
 ## Timestamps
 
-Console timestamps are controlled by:
-
-```text
-APP_LOG_TIME
-```
+Set `APP_LOG_TIME=true` to show timestamps. Logs follow the [App timezone configured through `APP_TZ`](/reference/env-vars#app-timezone).
 
 ## Safe Fields and Correlation
 
-Use structured fields that answer an operational question: App identity, Runtime source, route pattern, queue or schedule name, status, and latency. The request context can carry the `trace_id` correlation field used by Inspects, but the product surface is still called an Inspect.
+Use fields such as App identity, runtime, route pattern, status, and latency. A contextual log carries `trace_id` and `span_id` when an OpenTelemetry span is active. It carries `inspect_id` when Lighthouse capture attaches an Inspect to the request. See [Tracing](/applications/tracing) for following those IDs.
 
 Never log authorization headers, cookies, credentials, raw queue payloads, or unredacted request bodies by default. Local HTTP error-response capture is intentionally local-environment behavior; do not rely on it as a production payload-dump mechanism.
 

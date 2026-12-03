@@ -75,8 +75,8 @@ Project inputs such as `.goforj.yml`, `.env`, and `go.mod` are configuration rat
 
 ## Related Pages
 
-- [Apps](/core/apps)
+- [Apps](/core/)
 - [Project Structure](/getting-started/project-structure)
-- [App Extension Points](/core/code-generation#choose-a-safe-extension-point)
-- [Code Generation](/core/code-generation)
+- [App Extension Points](/core/#app-owned-composition)
+- [Build the App](/core/#build-the-app)
 - [Backup and Restore](/operations/backups)

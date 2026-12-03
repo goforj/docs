@@ -26,11 +26,13 @@ Each scenario must:
 
 ## Current Implementation
 
-The public scenario pages in `docs/scenarios/*.md` are generated from executable specs in the GoForj CLI repo:
+The scenario pages in `docs/scenarios/*.md` are generated from executable specs in the GoForj CLI repo:
 
 ```text
 ../goforj/internal/scenarios/specs/*.yaml
 ```
+
+The [Your First Route](/getting-started/first-route) guide teaches the workflow covered by the `json-api-route` scenario. Generated scenario pages stay in source control for maintainer use.
 
 The scenario engine lives in:
 
@@ -56,7 +58,7 @@ forj scenario:test json-api-route
 
 Do not hand-edit generated scenario pages for content changes. Change the spec, regenerate the markdown, then run the scenario check.
 
-Generated scenario pages include a banner:
+Generated scenario pages include a verification banner by default. Your First Route is a separate public lesson. The `json-api-route` scenario owns automated execution and verification of the underlying workflow.
 
 ```markdown
 ::: info Verified Scenario
