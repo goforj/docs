@@ -68,7 +68,14 @@ export function matchingLibraryDrivers(slug, names, query) {
 
 // libraryProofBadges reuses published summary badges and preserves the scope of their measurements.
 export function libraryProofBadges(source) {
-  const header = source.split(/^## /m, 1)[0]
+  const releaseMarker = '<!-- goforj:release-badges:start -->'
+  let header = source.split(/^## /m, 1)[0]
+  if (!header.includes(releaseMarker)) {
+    // A migration notice can precede the repository's badge paragraph.
+    const badgeParagraph = [...source.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+      .find(([, paragraph]) => paragraph.includes(releaseMarker))
+    header = badgeParagraph?.[1] ?? header
+  }
   const badges = new Map()
   for (const [tag] of header.matchAll(/<img\b[^>]+>/gi)) {
     const src = tag.match(/\bsrc="([^"]+)"/i)?.[1]

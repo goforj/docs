@@ -166,6 +166,29 @@ test('every library pairs its original version badge with its repository release
   }
 })
 
+test('repository summary badges survive a migration notice above the badge paragraph', () => {
+  const version = 'https://img.shields.io/github/v/tag/goforj/execx?label=version'
+  const count = 'https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fexecx%2Frelease-badges%2Frelease.json&query=%24.count'
+  const source = [
+    '# Execx',
+    '## Execx has moved to Process',
+    'See the migration guide.',
+    '<p align="center">',
+    '<img src="https://img.shields.io/badge/tests-137-brightgreen">',
+    '<!-- goforj:release-badges:start -->',
+    `<img src="${version}"><img src="${count}">`,
+    '<!-- goforj:release-badges:end -->',
+    '</p>',
+    '## Integration Tests',
+    '<p><img src="https://img.shields.io/badge/tests-3-blue"></p>'
+  ].join('\n')
+  assert.deepEqual(libraryProofBadges(source).map(({ kind, image }) => [kind, image]), [
+    ['version', version],
+    ['release_count', count],
+    ['tests', 'https://img.shields.io/badge/tests-137-brightgreen']
+  ])
+})
+
 test('original version badge formats are reused beside release counts', () => {
   for (const image of [
     'https://img.shields.io/github/v/tag/goforj/mail?label=version&sort=semver&filter=%21mailses%2A',
