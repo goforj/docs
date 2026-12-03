@@ -224,7 +224,7 @@ const STARTER_VIEWS = [
 ]
 
 const CAPABILITIES = [
-  { title: 'HTTP services', icon: 'globe', copy: 'Thin controllers, route groups, and middleware over the web abstraction. Health, readiness, and an OpenAPI reference included.', href: '/applications/http-services' },
+  { title: 'HTTP services', icon: 'globe', copy: 'Thin controllers, route groups, and middleware over the web abstraction. Health, readiness, and an OpenAPI reference included.', href: '/operations/runtime-processes#http' },
   { title: 'Commands', icon: 'terminal', copy: 'First-class CLI entry points with injected dependencies, not shell scripts around your binary.', href: '/applications/commands' },
   { title: 'Queues and jobs', icon: 'rows-3', copy: 'Named, durable background work with typed payloads, retries, timeouts, and worker processes.', href: '/async/queues' },
   { title: 'Events', icon: 'radio', copy: 'Typed facts with local-first fan-out. In-process today, NATS or Kafka when you need it.', href: '/async/events' },
@@ -675,7 +675,7 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <p class="gf-home-lead">Start together. Scale independently.</p>
 <p>Run HTTP, workers, schedules, and your own custom runtimes together, or give each its own process.</p>
 <p>Add an app with <code>forj make:app admin</code>. Share your Go code, with separate wiring and a binary for each app.</p>
-<div class="gf-home-links"><a href="/core/runtime-topology">Runtime guide →</a><a href="/core/">Multi-app Projects →</a></div>
+<div class="gf-home-links"><a href="/operations/runtime-processes">Runtime guide →</a><a href="/core/">Multi-app Projects →</a></div>
 </div>
 <div data-reveal><RuntimeTopology /></div>
 </div>

@@ -1,127 +1,114 @@
 ---
 title: Lighthouse
-description: GoForj local and operator-facing runtime visibility.
+description: Connect runtime agents, investigate an incident, and verify operator actions in Lighthouse.
 ---
 
 # Lighthouse
 
-Lighthouse is GoForj's UI for inspecting running applications during development and operations.
+Use Lighthouse to investigate a running app and operate its connected resources. Select the app and process instance, inspect recent execution evidence, and confirm the affected resource before taking action.
 
-It brings inspects, logs, routes, schedules, queue state, cache, storage, and metrics-backed views into one operator workspace.
+The Lighthouse component supplies the browser UI, authenticated agent connections, and recent inspect store. Available views and actions follow the connected app's compiled components and driver capabilities.
 
 ## Role
 
-Lighthouse should present already-useful operational data.
-
-Metrics must remain useful through standard Prometheus-compatible tooling, and inspects must remain meaningful runtime records. Lighthouse presents that information together; it is not the only way to observe an app.
+Lighthouse combines recent inspects, logs, routes, schedules, queue state, cache, and storage views. Your logging, metrics, and tracing backends retain the history you need across process restarts. Read [Metrics and Inspects](/operations/metrics) for scrape topology, capture limits, retention, and correlation fields.
 
 ## Runtime Agents
 
-Application processes connect to Lighthouse as agents and can provide:
+Each application process connects as an agent with an app, source, host, and instance identity. `source` names the runtime role, such as `http`, `jobs`, `scheduler`, `cli`, or `app`. A combined process can host several logical runtime roles.
 
-- inspects
-- CLI commands
-- routes
-- cache
-- storage
-- schedules
+Select the app before choosing the runtime instance. In a Project with a default app and an `admin` app, an `admin` worker and an `app` worker can operate different queues despite sharing the same source name.
 
-Available data and controls depend on the app's enabled components.
-
-In a multi-app Project, Lighthouse should present the app first and the runtime beneath it:
-
-```text
-photodrop
-  admin
-    http
-    jobs
-
-  statuspage
-    http
-    scheduler
-```
-
-In this example, `admin` handles staff operations and background jobs. `statuspage` is an independently available public surface whose HTTP runtime serves health and incident information while its scheduler refreshes availability.
-
-Lighthouse payloads may still use implementation fields such as `agent` or `source` internally. Read `source` as the process role, such as `http`, `jobs`, `scheduler`, `cli`, or `app`. User-facing labels should stay close to the Project -> app -> runtime hierarchy.
-
-Use `APP_INSTANCE_ID` when multiple replicas of the same app/runtime need stable operator identity.
+Set `APP_INSTANCE_ID` when replicas need stable operator identity. Use a unique value for each process instance so a restart or replica change does not send an action to the wrong process.
 
 ## Connection and Access
 
-When the Lighthouse component is included, it is enabled by default. An app process connects only when it has a Lighthouse URL and a shared secret:
+For an app with the Lighthouse component, set its connection configuration through the deployment environment and secret store.
 
-```text
+```dotenv
 LIGHTHOUSE_ENABLED=true
 LIGHTHOUSE_URL=wss://ops.example.com/lighthouse/ws/agent
 LIGHTHOUSE_SECRET=<shared-secret-from-your-secret-store>
-APP_INSTANCE_ID=api-1
+APP_INSTANCE_ID=admin-worker-1
 ```
 
-The agent expects the `/lighthouse/ws/agent` websocket path. Keep `LIGHTHOUSE_SECRET` in the deployment secret store and restrict browser access to operators. An agent without a secret is disabled rather than connecting anonymously.
+The agent sends `LIGHTHOUSE_SECRET` as a Bearer credential to `/lighthouse/ws/agent`. The server and agents must use the same secret. A missing secret disables the agent. Agents reconnect while their process is alive, and a connection failure allows application work to continue.
 
-Agents reconnect while their process remains alive. A Lighthouse connection failure does not stop the HTTP server, worker, or scheduler; it reduces operator visibility and should appear as a clear warning rather than as an empty resource view.
+Open `/lighthouse` on the server that hosts Lighthouse. The browser login uses username `admin` and `LIGHTHOUSE_SECRET` as the password. A successful login sets an HTTP-only, SameSite=Lax cookie containing that secret. Protected API and websocket routes accept the cookie or a matching Bearer credential. This is shared-secret access, with no per-operator roles.
+
+Use HTTPS and WSS for remote access. Restrict access through your operator network or authenticated proxy, and keep the secret out of URLs, screenshots, shell history, and incident reports. Coordinate secret rotation across the server and agents. Browser sessions using the old secret must authenticate again.
+
+Verify registration and access from the Project root.
+
+```bash
+forj route:list
+```
+
+The route list includes the Lighthouse routes when the component is enabled. On a running local HTTP app at its default port, check the protected endpoint in another terminal without credentials.
+
+```bash
+curl --silent --output /dev/null --write-out '%{http_code}\n' \
+  http://127.0.0.1:3000/lighthouse/api/agents
+# 401
+```
+
+Then sign in through the browser and confirm that the intended app and instance appear. Route registration alone does not prove authentication or agent connectivity.
 
 ## Inspects
 
-Lighthouse owns the retained recent inspect browsing window.
+Keep the browser console connected while reproducing a safe request, job, or schedule execution. Capture must also be enabled in the source process. Confirm that a recent row has the expected app, source, status, and duration, then open its timeline.
 
-It can show source-specific rows and detail views for:
-
-- HTTP requests
-- jobs
-- scheduler runs
-- CLI executions
+The recent inspect store is bounded in-memory history. A Lighthouse restart clears it, and capacity eviction removes older records. Use [capture and retention controls](/operations/metrics#retention-model) to size this browsing window. Use the [inspect correlation fields](/operations/metrics#reading-an-inspect) to follow exported spans and contextual logs.
 
 ## Operator Actions
 
-Lighthouse can offer operator actions when the connected process and selected driver support them.
+A connected agent can expose route listings, queue administration, schedule controls, cache and storage operations, selected CLI commands, and benchmarks. Treat actions that change state or send work as production changes.
 
-Examples:
+| Action | Confirm before execution |
+| --- | --- |
+| Retry, cancel, delete, or clear queue work | App, instance, queue, job identity, retry effects, and backend support |
+| Run or control a schedule | App, schedule name, overlap policy, and downstream effects |
+| Change cache or storage data | Named resource, driver, object or key, and recovery path |
+| Run a CLI command | Selected process, command arguments, and command side effects |
+| Run a benchmark | Isolated or authorized environment, workload target, and cleanup behavior |
 
-- list routes
-- inspect requests
-- browse queue jobs
-- control schedules
-- browse cache or storage resources
-- run selected CLI commands
+Queue drivers can return an unsupported error for admin operations. An unavailable action requires a driver or component check. A resource can still contain data when its selected driver cannot list or control it.
 
-Queue actions depend on the selected queue backend. The queue contract defines admin operations such as list, retry, cancel, delete, clear, and history, but drivers can return an unsupported error when the backend does not implement that action. Lighthouse should show that limitation instead of pretending the queue is empty or controllable.
-
-Treat operator actions as production changes. Before retrying or deleting queue work, identify the app, process, queue, job, and driver capability; use application logs, metrics, and inspects to establish impact. A control that returns unsupported is a driver capability limit, not an empty queue.
+For workload setup, result interpretation, and cleanup checks, use [Performance Benchmarks](/operations/performance-benchmarks).
 
 ## Operational Workflow
 
-Use Lighthouse after the underlying signal has identified a problem:
+1. Start with the alert, readiness failure, log, or metric series that identifies the affected app and resource.
+2. Select that app and the process instance in Lighthouse. Confirm source and instance identity before continuing.
+3. Open a recent inspect or resource view. Match its timestamp and identity to the original signal.
+4. Read the resource state and driver capability. Confirm the effect of any retry, deletion, schedule change, or command.
+5. Execute the authorized action once and read its result. Check the resource again before retrying an uncertain action.
+6. Verify recovery in application logs, metrics, readiness, and the resource's own state. Record the action and outcome without captured secrets.
 
-1. Start with an alert, readiness failure, log, or bounded metric series.
-2. Select the Project, then the app and process instance that produced it.
-3. Use a recent Inspect or resource view to narrow the affected route, job, schedule, cache, or storage resource.
-4. Confirm the action against the driver and topology before using a control.
-5. Verify the result in that process's logs, metrics, and readiness state.
-
-This order keeps Lighthouse a useful operator view without turning it into the only source of truth for a deployment decision.
+If the agent disconnects during the action, use direct app commands and backend state to establish the result before submitting it again. For absent or incomplete evidence, follow [signal failure checks](/operations/metrics#failure-modes).
 
 ## Failure Modes
 
-| Failure | What appears | Operator action |
-| --- | --- | --- |
-| Missing `LIGHTHOUSE_SECRET` | Agent reports that it is disabled. | Provide the matching secret through the process's secret delivery path. |
-| HTTP 401 while connecting | Agent warns that shared-secret authentication was rejected. | Verify that the app process and Lighthouse use the same secret. |
-| HTTP 404 or unexpected websocket path | Agent reports a Lighthouse URL/path problem. | Set `LIGHTHOUSE_URL` to the `/lighthouse/ws/agent` endpoint. |
-| Lighthouse unreachable | The app continues but recent Inspect delivery and live control visibility degrade. | Restore connectivity and use logs, metrics, and direct app commands until it returns. |
-| Resource/action unavailable | UI should expose unavailable or unsupported state. | Check selected components and driver capabilities; do not infer that the resource is empty. |
+| Symptom | Check and response |
+| --- | --- |
+| Agent reports a missing secret | Supply the matching `LIGHTHOUSE_SECRET` through the process's secret delivery path. |
+| Agent connection returns HTTP 401 | Verify that the server and agent use the same secret. |
+| Connection returns HTTP 404 or HTTP 200 without a websocket upgrade | Check the `/lighthouse/ws/agent` URL, component enablement, and proxy websocket routing. |
+| App or instance disappears | Check process state, network connectivity, and agent warnings. Use direct health, logs, metrics, and commands during the outage. |
+| Browser login fails | Use username `admin` and the server's current shared secret. After rotation, authenticate again. |
+| Resource or action is unavailable | Confirm the app's components and driver capability before inferring the resource's state. |
 
 ## Production Checklist
 
-- Lighthouse access and its shared secret are restricted to operators.
-- Every replica has an unambiguous app, process role, and instance identity.
-- Connection and authentication warnings are collected with application logs.
-- A Lighthouse outage has a documented fallback using direct health, logs, metrics, and app commands.
+- Browser and agent access use restricted operator networks and encrypted remote transport.
+- Server, agents, and browser sessions use the intended shared secret.
+- Every replica has an unambiguous app, source, and instance identity.
+- Operators verify outcomes before repeating an action after a disconnect.
+- Direct health checks, logs, metrics, and app commands remain available during a Lighthouse outage.
 
 ## Next Steps
 
-- [Inspects](/operations/inspects)
-- [Metrics](/operations/metrics)
+- [Metrics and Inspects](/operations/metrics)
+- [Performance Benchmarks](/operations/performance-benchmarks)
 - [Environment Reference](/reference/env-vars#lighthouse-and-inspects)
 - [Generated Extension Points](/core/#app-owned-composition)

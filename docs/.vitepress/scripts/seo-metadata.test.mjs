@@ -50,7 +50,7 @@ test('the first route is public and the scenario collection stays outside publis
 test('Core Concepts starts on Apps and consolidated guides stay out of indexes', () => {
   const corePages = urls.map(url => new URL(url).pathname).filter(route => /^\/core(?:\/|$)/.test(route))
   assert.deepEqual(corePages.sort(), [
-    '/core', '/core/app-lifecycle', '/core/dependency-injection', '/core/named-resources', '/core/runtime-topology'
+    '/core', '/core/app-lifecycle', '/core/dependency-injection', '/core/named-resources'
   ])
   const index = fs.readFileSync(path.join(root, 'core/index.html'), 'utf8')
   assert.match(index, /<h1 id="apps"/)
@@ -74,6 +74,23 @@ test('driver options are in the Environment Reference and the catalog has its ti
 
   const catalog = fs.readFileSync(path.join(root, 'libraries/index.html'), 'utf8')
   assert.match(catalog, /<h1 id="libraries"[^>]*>Library Catalog/)
+})
+
+test('Operations opens on deployment and retired guides redirect outside the indexes', () => {
+  const deployment = fs.readFileSync(path.join(root, 'operations/index.html'), 'utf8')
+  assert.match(deployment, /<h1 id="deploy-an-app"/)
+
+  const retired = [
+    'operations/deployment-basics', 'operations/http-server', 'operations/queue-workers',
+    'operations/scheduler-processes', 'operations/inspects', 'core/runtime-topology', 'applications/http-services'
+  ]
+  const indexed = new Set(urls.map(url => new URL(url).pathname))
+  for (const route of retired) {
+    assert.ok(!indexed.has(`/${route}`), route)
+    const redirect = fs.readFileSync(path.join(root, `${route}.html`), 'utf8')
+    assert.match(redirect, /<meta name="robots" content="noindex">/, route)
+    assert.equal(fs.existsSync(path.join(root, `markdown/${route}.md`)), false, route)
+  }
 })
 
 test('each onboarding lesson links to the next action in the article', () => {

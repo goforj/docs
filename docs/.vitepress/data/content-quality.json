@@ -3,6 +3,7 @@
     "allowed": ["landing", "concept", "task", "feature", "operations", "reference", "generated-library", "generated-scenario"],
     "rules": [
       ["index.md", "landing"],
+      ["operations/index.md", "operations"],
       ["**/index.md", "landing"],
       ["starter-kits.md", "landing"],
       ["performance.md", "landing"],
@@ -21,7 +22,7 @@
       ["developer-tools/atlas-evaluations.md", "reference"],
       ["developer-tools/**/*.md", "task"],
       ["testing/**/*.md", "task"],
-      ["applications/{api-index,http-services,mail}.md", "feature"],
+      ["applications/{api-index,mail}.md", "feature"],
       ["applications/**/*.md", "task"],
       ["async/events-vs-queues.md", "concept"],
       ["async/{events,queues,jobs,scheduler,workers}.md", "feature"],

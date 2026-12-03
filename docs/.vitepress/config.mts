@@ -1116,8 +1116,18 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
       'related-pages': 'shared-options'
     }
   },
+  'operations/deployment-basics': {
+    to: '/operations/',
+    fragments: Object.fromEntries([
+      'deploy-an-app', 'before-you-start', 'build-the-release', 'apps-with-web-ui',
+      'additional-apps', 'keep-configuration-outside-the-artifact', 'choose-the-processes-to-run',
+      'give-the-process-to-a-supervisor', 'prepare-data-before-traffic-moves', 'activate-the-release',
+      'verify-before-sending-traffic', 'roll-back-safely', 'use-maintenance-mode', 'failure-modes',
+      'production-checklist', 'next-steps'
+    ].map(fragment => [fragment, fragment]))
+  },
   'operations/production-checklist': {
-    to: '/operations/deployment-basics',
+    to: '/operations/',
     fragments: {
       'build-and-configuration': 'production-checklist',
       'runtime-topology': 'production-checklist',
@@ -1125,6 +1135,99 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
       observability: 'production-checklist',
       async: 'production-checklist',
       'final-check': 'production-checklist',
+      'next-steps': 'next-steps'
+    }
+  },
+  'core/runtime-topology': {
+    to: '/operations/runtime-processes',
+    fragments: {
+      '': 'common-processes',
+      'runtime-topology': 'common-processes',
+      'start-with-one-process': 'common-processes',
+      'split-only-the-process-boundary': 'choose-the-processes-to-supervise',
+      'choose-shared-infrastructure-deliberately': 'supervise-split-runtimes',
+      'runtime-defaults': 'runtime-defaults',
+      'observability-identity': 'observability-identity',
+      'next-steps': 'next-steps'
+    }
+  },
+  'operations/http-server': {
+    to: '/operations/runtime-processes',
+    fragments: {
+      '': 'http',
+      'http-server': 'http',
+      'process-model': 'http',
+      'startup-and-shutdown': 'shutdown',
+      configuration: 'http',
+      'framework-routes': 'http',
+      'route-visibility': 'http',
+      'health-readiness-and-verification': 'verify-runtime-work',
+      'logs-metrics-and-inspects': 'observability-identity',
+      'failure-modes': 'failure-modes',
+      'production-checklist': 'verify-runtime-work',
+      'next-steps': 'next-steps'
+    }
+  },
+  'applications/http-services': {
+    to: '/operations/runtime-processes',
+    fragments: {
+      '': 'http',
+      'http-services': 'http',
+      'build-one-endpoint': 'http',
+      ownership: 'http',
+      'run-the-http-runtime': 'http',
+      'configure-the-server': 'http',
+      'compose-and-inspect-routes': 'http',
+      'verify-runtime-health': 'verify-runtime-work',
+      'observe-http-behavior': 'observability-identity',
+      'related-pages': 'next-steps'
+    }
+  },
+  'operations/queue-workers': {
+    to: '/operations/runtime-processes',
+    fragments: {
+      '': 'workers',
+      'queue-workers': 'workers',
+      'process-commands': 'workers',
+      configuration: 'workers',
+      'startup-verification': 'verify-runtime-work',
+      shutdown: 'shutdown',
+      scaling: 'workers',
+      'queue-control': 'workers',
+      'failure-modes': 'failure-modes',
+      'production-checklist': 'verify-runtime-work',
+      'next-steps': 'next-steps'
+    }
+  },
+  'operations/scheduler-processes': {
+    to: '/operations/runtime-processes',
+    fragments: {
+      '': 'scheduler',
+      'scheduler-processes': 'scheduler',
+      'process-commands': 'scheduler',
+      'startup-behavior': 'scheduler',
+      'singleton-behavior': 'scheduler',
+      shutdown: 'shutdown',
+      'maintenance-mode': 'scheduler',
+      'verify-a-deployment': 'verify-runtime-work',
+      'failure-modes': 'failure-modes',
+      'production-checklist': 'verify-runtime-work',
+      'next-steps': 'next-steps'
+    }
+  },
+  'operations/inspects': {
+    to: '/operations/metrics',
+    fragments: {
+      '': 'inspects',
+      inspects: 'inspects',
+      'product-naming': 'inspects',
+      'what-inspects-capture': 'what-inspects-capture',
+      'retention-model': 'retention-model',
+      'safe-capture-and-sampling': 'safe-capture-and-sampling',
+      'reading-an-inspect': 'reading-an-inspect',
+      'failure-modes': 'failure-modes',
+      'common-mistakes': 'common-mistakes',
+      'production-checklist': 'production-checklist',
       'next-steps': 'next-steps'
     }
   },
@@ -1434,19 +1537,11 @@ const testingSidebar = sectionSidebar('Testing', [
 ])
 
 const operationsSidebar = sectionSidebar('Operations', [
-  { text: 'Overview', link: '/operations/' },
-  { text: 'Deploy an App', link: '/operations/deployment-basics' },
-  { text: 'Runtime Topology', link: '/core/runtime-topology' },
-  { text: 'Runtime Processes', link: '/operations/runtime-processes' },
-  { text: 'HTTP Server', link: '/operations/http-server' },
-  { text: 'Queue Workers', link: '/operations/queue-workers' },
-  { text: 'Scheduler Processes', link: '/operations/scheduler-processes' },
-  { text: 'Health and Readiness', link: '/operations/health-readiness' },
-  { text: 'Metrics', link: '/operations/metrics' },
-  { text: 'Inspects', link: '/operations/inspects' },
+  { text: 'Deploy an App', link: '/operations/' },
+  { text: 'Run the App', link: '/operations/runtime-processes' },
+  { text: 'Health Checks', link: '/operations/health-readiness' },
+  { text: 'Metrics and Inspects', link: '/operations/metrics' },
   { text: 'Lighthouse', link: '/operations/lighthouse' },
-  { text: 'Library Performance', link: '/performance' },
-  { text: 'Performance Benchmarks', link: '/operations/performance-benchmarks' },
   { text: 'Backup and Restore', link: '/operations/backups' }
 ])
 
@@ -1585,8 +1680,6 @@ const libraryRoutes = [
 const pathScopedSidebar = {
   // VitePress tries same-depth prefixes in order, so page overrides come first.
   '/developer-tools/forj-dev': hybridSidebar(gettingStartedSidebar),
-  '/core/runtime-topology': hybridSidebar(operationsSidebar),
-  '/applications/http-services': hybridSidebar(operationsSidebar),
   '/applications/api-index': hybridSidebar(referenceSidebar),
   '/security/sessions-cookies': hybridSidebar(applicationsSidebar),
   '/operations/logging': hybridSidebar(applicationsSidebar),

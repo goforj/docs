@@ -132,6 +132,6 @@ Never log authorization headers, cookies, credentials, raw queue payloads, or un
 
 ## Next Steps
 
-- [Inspects](/operations/inspects)
+- [Inspects](/operations/metrics#inspects)
 - [Metrics](/operations/metrics)
-- [HTTP Server](/operations/http-server)
+- [HTTP Runtime](/operations/runtime-processes#http)

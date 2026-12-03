@@ -28,7 +28,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost:3001/-/health
 # 200
 ```
 
-The HTTP runtime reads the port at startup. Restart it after changing that value. For a running deployment, use [maintenance mode](/operations/deployment-basics#use-maintenance-mode) to pause HTTP traffic through the live control commands.
+The HTTP runtime reads the port at startup. Restart it after changing that value. For a running deployment, use [maintenance mode](/operations/#use-maintenance-mode) to pause HTTP traffic through the live control commands.
 
 ## Choose the Right Layer
 

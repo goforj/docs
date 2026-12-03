@@ -27,7 +27,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - See every route the App serves: `forj route:list`. [Routes](/applications/routes)
 - Serve the OpenAPI document and browser reference. [OpenAPI](/applications/api-index#serve-openapi)
 - Call an external API with a typed client. [HTTP Clients](/applications/http-clients)
-- Add health and readiness checks. [Health and Readiness](/operations/health-readiness)
+- Add health and readiness checks. [Health Checks](/operations/health-readiness)
 
 ## Background Work
 
@@ -75,13 +75,13 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - Run everything as one process. [Supervise the Combined Runtime](/operations/runtime-processes#supervise-the-combined-runtime)
 - Split into separate processes for scale. [Runtime Processes](/operations/runtime-processes)
 - Expose Prometheus metrics. [Metrics](/operations/metrics)
-- See what a request, job, or schedule run actually did. [Inspects](/operations/inspects)
+- See what a request, job, or schedule run actually did. [Inspects](/operations/metrics#inspects)
 - Watch the App from a first-party UI. [Lighthouse](/operations/lighthouse)
 - Configure logging. [Logging](/operations/logging)
 - Back up and restore durable App data. [Backup and Restore](/operations/backups)
-- Keep workers healthy in production. [Queue Workers](/operations/queue-workers)
-- Ship an App. [Deploy an App](/operations/deployment-basics)
-- Check readiness before launch. [Production Checklist](/operations/deployment-basics#production-checklist)
+- Keep workers healthy in production. [Queue Workers](/operations/runtime-processes#workers)
+- Ship an App. [Deploy an App](/operations/)
+- Check readiness before launch. [Production Checklist](/operations/#production-checklist)
 
 ## Testing
 

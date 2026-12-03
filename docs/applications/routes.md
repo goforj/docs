@@ -80,7 +80,7 @@ The HTTP runtime also registers framework-owned routes such as:
 
 <span id="common-mistakes"></span>
 
-Keep application route registration in the owning App's route file and reserve framework paths for their operational handlers. See [HTTP Services](/applications/http-services) for how the runtime serves and observes them.
+Keep application route registration in the owning App's route file and reserve framework paths for their operational handlers. See [HTTP Runtime](/operations/runtime-processes#http) for how the runtime serves and observes them.
 
 ## Next Steps
 

@@ -216,4 +216,4 @@ The first attempt returns the simulated error. Its one retry loads the record ag
 
 ## Next Steps
 
-Add [job dispatch tests](/testing/job-queue-tests#dispatch-tests) to check what the app queues before starting a worker. Use [Deploy an App](/operations/deployment-basics) to build and check this app as a release.
+Add [job dispatch tests](/testing/job-queue-tests#dispatch-tests) to check what the app queues before starting a worker. Use [Deploy an App](/operations/) to build and check this app as a release.

@@ -116,7 +116,7 @@ Structure:
 8. production checklist
 9. troubleshooting
 
-Operations pages should be explicit and practical. They should not read like infrastructure marketing.
+Lead with the operator's action and how to verify the result. Keep shared process behavior in Run the App. Link to the relevant role or setting when another guide needs that detail.
 
 ### Decision Page
 

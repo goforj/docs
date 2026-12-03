@@ -84,7 +84,7 @@ Check the schedule name and outcome in logs. Metrics, Inspects, and Lighthouse c
 
 One scheduler process can own recurring work. When runs can overlap in that process, configure `WithoutOverlapping()`. When separate scheduler processes need to coordinate, configure `WithoutOverlappingWithLocker(...)` with a shared locker or choose one scheduler owner.
 
-[Scheduler Processes](/operations/scheduler-processes) covers the supervised command, metrics port, and a safe due run and shutdown check.
+[Scheduler Processes](/operations/runtime-processes#scheduler) covers the supervised command, metrics port, and a safe due run and shutdown check.
 
 <span id="common-mistakes"></span>
 

@@ -419,7 +419,7 @@ Common settings:
 | `QUEUE_WORKERS` | `30` | Worker count. Named queues inherit the root value when unset. |
 | `QUEUE_NAME` | `default`; named resources use their resource name | Physical backend queue name before App namespacing. |
 | `QUEUE_DEFAULT_QUEUE` | `QUEUE_NAME` | Compatibility alias for `QUEUE_NAME`. Prefer `QUEUE_NAME`. |
-| `QUEUE_SHUTDOWN_TIMEOUT` | `10s` | Queue driver shutdown budget. |
+| `QUEUE_SHUTDOWN_TIMEOUT` | `10s` | Worker drain budget, capped at `APP_SHUTDOWN_TIMEOUT`. A non-positive value inherits the App budget. |
 | `QUEUE_WORKERPOOL_WORKERS` | `30` | Compatibility fallback used only when `QUEUE_WORKERS` is non-positive. Prefer `QUEUE_WORKERS`. |
 
 Driver settings:
@@ -442,7 +442,7 @@ Driver settings:
 | `QUEUE_PROCESSING_RECOVERY_GRACE_SECONDS` | `sqlite`, `postgres`, `mysql` | `2`. |
 | `QUEUE_PROCESSING_LEASE_NO_TIMEOUT_SECONDS` | `sqlite`, `postgres`, `mysql` | `300`. |
 
-See [Queues](/async/queues) for selection and dispatch, [Queue Workers](/operations/queue-workers) for lifecycle and scaling, and the [Queue library](/queue#drivers) for individual driver capabilities.
+See [Queues](/async/queues) for selection and dispatch, [Queue Workers](/operations/runtime-processes#workers) for lifecycle and scaling, and the [Queue library](/queue#drivers) for individual driver capabilities.
 
 ## Scheduler and Process Shutdown
 
@@ -451,8 +451,8 @@ Configure the scheduler's default timezone through the [App timezone](#app-timez
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SCHEDULER_COMMAND_TIMEOUT` | `10m` | Maximum runtime for a command launched by a scheduled task. |
-| `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` | `APP_SHUTDOWN_TIMEOUT` | Grace period for scheduler-owned subprocesses. Defaults to the App timeout; explicit values are not capped to that timeout. |
-| `QUEUE_SHUTDOWN_TIMEOUT` | `10s` | Queue shutdown budget, resolved independently of the App timeout and also listed with Queue settings. |
+| `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` | `APP_SHUTDOWN_TIMEOUT` | Grace period for scheduler-owned subprocesses, capped at the App budget. A non-positive value inherits the App budget. |
+| `QUEUE_SHUTDOWN_TIMEOUT` | `10s` | Worker drain budget, capped at `APP_SHUTDOWN_TIMEOUT`. A non-positive value inherits the App budget. |
 
 ## Mail
 
@@ -656,7 +656,7 @@ Queues are bounded and telemetry delivery is best effort. Trace batches use the 
 | `OTEL_BLRP_SCHEDULE_DELAY` | `1000` | Maximum interval between log batch exports. |
 | `OTEL_BLRP_EXPORT_TIMEOUT` | `5000` | Log processor's export deadline. The transport timeout applies separately. |
 
-Shutdown flushes telemetry within the app's shutdown context. Collector failures affect telemetry delivery rather than app readiness. Application log contents can be exported; review logged messages and fields before enabling a remote destination. See [Logging](/operations/logging) for application logging and [Inspects](/operations/inspects) for bounded Lighthouse capture.
+Shutdown flushes telemetry within the app's shutdown context. Collector failures affect telemetry delivery rather than app readiness. Application log contents can be exported; review logged messages and fields before enabling a remote destination. See [Logging](/operations/logging) for application logging and [Inspects](/operations/metrics#inspects) for bounded Lighthouse capture.
 
 ## Lighthouse and Inspects
 
@@ -677,7 +677,7 @@ Shutdown flushes telemetry within the app's shutdown context. Collector failures
 | `LIGHTHOUSE_INSPECT_FLUSH_BATCH_SIZE` | `100` | Maximum records per Lighthouse delivery batch. |
 | `LIGHTHOUSE_INSPECT_FLUSH_INTERVAL` | `1s` | Maximum delay between delivery flushes. |
 
-See [Lighthouse](/operations/lighthouse) and [Inspects](/operations/inspects).
+See [Lighthouse](/operations/lighthouse) and [Inspects](/operations/metrics#inspects).
 
 ## Local Observability
 

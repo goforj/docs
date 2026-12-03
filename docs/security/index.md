@@ -27,5 +27,5 @@ Start with [Auth](/security/auth) to work with user accounts and protect routes 
 ## Related Sections
 
 - [Middleware](/applications/middleware) shows where to apply policy to routes.
-- [Inspects](/operations/inspects) explains request-scoped runtime diagnostics.
-- [Health and Readiness](/operations/health-readiness) explains diagnostic token behavior.
+- [Inspects](/operations/metrics#inspects) explains request-scoped runtime diagnostics.
+- [Health Checks](/operations/health-readiness) explains diagnostic token behavior.

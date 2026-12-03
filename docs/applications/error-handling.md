@@ -65,7 +65,7 @@ The generated HTTP server enables access logging by default. Its request event i
 
 In GoForj v0.40.0, the access-log middleware observes the handler before Echo renders a returned error. Its status can reflect the pre-error response status. Use the returned `error` field and an actual HTTP response test when investigating an unexpected failure, rather than relying on that access-log status alone.
 
-Use [Logging](/operations/logging) for collection and safe fields, [Metrics](/operations/metrics) for failure trends, and [Inspects](/operations/inspects) for execution details when enabled. Never add passwords, authorization headers, cookies, or raw request bodies to error messages or log fields.
+Use [Logging](/operations/logging) for collection and safe fields, [Metrics](/operations/metrics) for failure trends, and [Inspects](/operations/metrics#inspects) for execution details when enabled. Never add passwords, authorization headers, cookies, or raw request bodies to error messages or log fields.
 
 ## Local Error Detail
 

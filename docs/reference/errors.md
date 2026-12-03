@@ -54,7 +54,7 @@ Likely causes:
 
 Start with:
 
-- [Health and Readiness](/operations/health-readiness)
+- [Health Checks](/operations/health-readiness)
 - [Driver Selection](/data/driver-selection)
 - [Environment Reference](/reference/env-vars)
 

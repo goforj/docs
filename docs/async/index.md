@@ -23,5 +23,5 @@ When a request uploads a file, return the response before a worker creates the t
 
 ## Related Sections
 
-- [Queue Workers](/operations/queue-workers) and [Scheduler Processes](/operations/scheduler-processes) cover production deployment.
+- [Queue Workers](/operations/runtime-processes#workers) and [Scheduler Processes](/operations/runtime-processes#scheduler) cover production deployment.
 - [Libraries](/libraries/) includes standalone Queue, Events, and Scheduler documentation.

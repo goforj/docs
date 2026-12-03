@@ -84,7 +84,7 @@ Use `forj about` to review App configuration. Inspect the registered routes with
 forj route:list
 ```
 
-Then [check the release binary](/operations/deployment-basics#verify-before-sending-traffic) and verify the following in the deployment environment.
+Then [check the release binary](/operations/#verify-before-sending-traffic) and verify the following in the deployment environment.
 
 - liveness and readiness
 - login, refresh, logout, and revoke
@@ -106,7 +106,7 @@ Then [check the release binary](/operations/deployment-basics#verify-before-send
 
 ## Next Steps
 
-- [Production Checklist](/operations/deployment-basics#production-checklist) covers the broader runtime release path.
+- [Production Checklist](/operations/#production-checklist) covers the broader runtime release path.
 - [Sessions and Cookies](/security/sessions-cookies) explains browser credential policy.
 - [OAuth](/security/oauth) explains provider identity policy.
-- [Health and Readiness](/operations/health-readiness) explains protected diagnostics.
+- [Health Checks](/operations/health-readiness) explains protected diagnostics.

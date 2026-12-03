@@ -67,8 +67,8 @@ func (c *GenerateCommand) Run() error {
 			Branch:      "main",
 			OutputPath:  filepath.Join("libraries", "web.md"),
 			FrameworkGuide: FrameworkGuide{
-				Title:   "HTTP Services",
-				Path:    "/applications/http-services",
+				Title:   "Routing",
+				Path:    "/applications/routes",
 				Summary: "GoForj Apps register web routes and controllers through the HTTP runtime. Keep server wiring in framework providers and inject application services into controllers.",
 			},
 		},

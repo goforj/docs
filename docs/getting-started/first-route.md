@@ -225,7 +225,7 @@ The response contains Ada's sample record.
 
 Operational notes:
 
-- When enabled, access logs record requests to the route, metrics include the route, and Inspect capture shows request and response details. Lighthouse can display route and runtime information. See [Observe HTTP Behavior](/applications/http-services#observe-http-behavior).
+- When enabled, access logs record requests to the route, metrics include the route, and Inspect capture shows request and response details. Lighthouse can display route and runtime information. See [Observe HTTP Behavior](/operations/runtime-processes#observability-identity).
 
 ## Common Mistakes
 

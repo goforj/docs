@@ -150,22 +150,18 @@ Pages:
 
 ### Operations
 
-Goal: teach how GoForj apps run in production.
+Open Operations on the release workflow. Keep one guide for choosing, supervising, and stopping HTTP, worker, and scheduler processes.
 
 Pages:
 
 - Deploy an App
-- Runtime Topology
-- Runtime Processes
-- HTTP Server
-- Queue Workers
-- Scheduler Processes
-- Health and Readiness
-- Logging
-- Metrics
-- Inspects
+- Run the App
+- Health Checks
+- Metrics and Inspects
 - Lighthouse
 - Backup and Restore
+
+Link benchmark workflows from Lighthouse. Keep request logging in The Basics and deployment configuration in the Environment Reference.
 
 ### Developer Tools
 

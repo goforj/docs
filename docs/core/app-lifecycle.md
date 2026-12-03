@@ -67,4 +67,4 @@ Cleanup receives a context bounded by `APP_SHUTDOWN_TIMEOUT`. Pass that context 
 
 ## Next Steps
 
-[Runtime Processes](/operations/runtime-processes#shutdown) covers process roles, shutdown budgets, and supervision. [Runtime Topology](/core/runtime-topology) explains how those roles can run together or separately.
+[Runtime Processes](/operations/runtime-processes#shutdown) covers process roles, shutdown budgets, and supervision. [Run the App](/operations/runtime-processes) explains how those roles can run together or separately.

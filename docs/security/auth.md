@@ -256,5 +256,5 @@ Before production, review [Production Hardening](/security/production-hardening)
 - [Sessions and Cookies](/security/sessions-cookies) explains browser session behavior.
 - [OAuth](/security/oauth) explains provider sign-in and account linking.
 - [Production Hardening](/security/production-hardening) provides a deployment checklist.
-- [Inspects](/operations/inspects) explains request diagnostics.
+- [Inspects](/operations/metrics#inspects) explains request diagnostics.
 - [Task Scheduling](/async/scheduler) explains recurring cleanup.

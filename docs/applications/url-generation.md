@@ -84,7 +84,7 @@ if err != nil {
 }
 ```
 
-With that configuration, `publicLinks.UserURL("42")` returns `https://app.example.test/api/v1/users/42`. Use a configured origin for links sent outside the app. [HTTP Server](/operations/http-server#configuration) covers the separate listener address and port settings.
+With that configuration, `publicLinks.UserURL("42")` returns `https://app.example.test/api/v1/users/42`. Use a configured origin for links sent outside the app. [HTTP Runtime](/operations/runtime-processes#http) covers the separate listener address and port settings.
 
 ## Link to a Created Resource
 

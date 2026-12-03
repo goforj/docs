@@ -13,14 +13,14 @@ const governanceManifest = readJSON(path.join(repoRoot, 'ai', 'governance.json')
 const taskPages = [
   'getting-started/quickstart.md',
   'operations/backups.md',
-  'operations/deployment-basics.md'
+  'operations/index.md'
 ]
 
 const sourceCheckedExamplePages = [
   'applications/http-clients.md',
   'applications/middleware.md',
   'async/retries-idempotency.md',
-  'operations/queue-workers.md',
+  'operations/runtime-processes.md',
   'testing/event-tests.md'
 ]
 

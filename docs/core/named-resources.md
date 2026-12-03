@@ -59,7 +59,7 @@ Resource names can be [metric labels](/operations/metrics#labels). Keep user IDs
 
 A driver implements a backend behind the API your service uses. A named `uploads` disk can use local storage during development and S3 in production. Providers construct the storage manager and its drivers from configuration. Inject the manager into your service and keep backend credentials and connection settings in that construction.
 
-An HTTP adapter translates between contracts. GoForj's `web/adapter/echoweb` adapter connects `web.Context` to Echo. The HTTP server constructs it in `internal/http/server.go`. [HTTP Services](/applications/http-services) covers server customization.
+An HTTP adapter translates between contracts. GoForj's `web/adapter/echoweb` adapter connects `web.Context` to Echo. The HTTP server constructs it in `internal/http/server.go`. [HTTP Runtime](/operations/runtime-processes#http) covers server customization.
 
 Backends can differ in latency, URL support, permissions, and failure behavior even when the service uses the same API. See [Driver Selection](/data/driver-selection#two-decisions) for how to choose and [Driver Options](/reference/env-vars#driver-options) for the accepted values.
 
@@ -82,4 +82,4 @@ Separate API and worker processes need a queue they can both reach. Replicas ser
 
 <span id="next-steps"></span>
 
-Use [Runtime Topology](/core/runtime-topology#start-with-one-process) to run the App directly or choose separate processes. [Driver Selection](/data/driver-selection#verify-the-boundary) covers verification across those boundaries.
+Use [Runtime Topology](/operations/runtime-processes#common-processes) to run the App directly or choose separate processes. [Driver Selection](/data/driver-selection#verify-the-boundary) covers verification across those boundaries.

@@ -7,7 +7,7 @@ description: Add an application span and connect an HTTP request with logs, Ligh
 
 Find which operation ran inside an HTTP request, then connect its spans to your [logs](/operations/logging). When tracing is active, the HTTP runtime starts a server span and reads W3C `traceparent` and `tracestate` headers.
 
-A distributed trace joins spans across services. An [Inspect](/operations/inspects) is a bounded record of one execution in Lighthouse, with richer local details. Several Inspects can belong to one distributed trace.
+A distributed trace joins spans across services. An [Inspect](/operations/metrics#inspects) is a bounded record of one execution in Lighthouse, with richer local details. Several Inspects can belong to one distributed trace.
 
 ## Start with Local Capture
 
@@ -119,4 +119,4 @@ For outbound HTTP, inject `*inspects.Manager` and use `manager.HTTPClient(http.D
 
 Framework instrumentation keeps raw SQL, cache keys, object paths, request bodies, and job payloads in Lighthouse enrichment rather than automatically exporting them as span attributes. Application-created attributes, events, and errors follow your capture policy. Avoid credentials and personal data. Automatic redaction does not make arbitrary application text safe.
 
-`OTEL_TRACES_EXPORTER=none` disables external traces while allowing local capture. `OTEL_SDK_DISABLED=true` disables span recording for both outputs. OTel sampling controls recording. `LIGHTHOUSE_INSPECT_SAMPLE_RATE` further reduces local detail capture. Finished Inspects can be dropped when their buffer is full or Lighthouse is unavailable. Use the [Inspect retention controls](/operations/inspects#retention-model) to size that recent debugging window.
+`OTEL_TRACES_EXPORTER=none` disables external traces while allowing local capture. `OTEL_SDK_DISABLED=true` disables span recording for both outputs. OTel sampling controls recording. `LIGHTHOUSE_INSPECT_SAMPLE_RATE` further reduces local detail capture. Finished Inspects can be dropped when their buffer is full or Lighthouse is unavailable. Use the [Inspect retention controls](/operations/metrics#retention-model) to size that recent debugging window.

@@ -1858,4 +1858,4 @@ make generate
 
 GoForj Apps register web routes and controllers through the HTTP runtime. Keep server wiring in framework providers and inject application services into controllers.
 
-For the App workflow, see [HTTP Services](/applications/http-services).
+For the App workflow, see [Routing](/applications/routes).

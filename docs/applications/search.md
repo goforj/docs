@@ -145,4 +145,4 @@ Keep original photo records and image files outside the index so you can rebuild
 
 For multiple replicas, use an externally managed Meilisearch service. Add `meilisearch` to `SEARCH_SUPPORTED_DRIVERS`, run `forj generate --search`, and build a new artifact before selecting that driver. Set the service URL, API key, and an app-specific prefix through deployment configuration.
 
-See the [Search environment reference](/reference/env-vars#search) for named overrides and driver settings, the [Search library](https://github.com/goforj/search) for queries and filters, and [deployment basics](/operations/deployment-basics) for running the built app.
+See the [Search environment reference](/reference/env-vars#search) for named overrides and driver settings, the [Search library](https://github.com/goforj/search) for queries and filters, and [deployment basics](/operations/) for running the built app.

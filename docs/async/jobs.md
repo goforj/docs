@@ -183,7 +183,7 @@ go test ./internal/reports -run TestGenerateJobHandlesReport
 
 Expected result: the package reports `ok`. This proves payload decoding and delegation. Add malformed-payload, dependency-error, terminal-error, and repeated-delivery cases. Test the real service separately for output and idempotency.
 
-Use a smoke test through the generated manager and a worker to verify handler registration and delivery. With `workerpool`, use the [combined App](/async/queues#dispatch-on-the-default-queue). Separate producer and worker processes require a shared driver. In deployment, use the [Queue Workers runbook](/operations/queue-workers) to verify the job name and outcome.
+Use a smoke test through the generated manager and a worker to verify handler registration and delivery. With `workerpool`, use the [combined App](/async/queues#dispatch-on-the-default-queue). Separate producer and worker processes require a shared driver. In deployment, use the [Queue Workers runbook](/operations/runtime-processes#workers) to verify the job name and outcome.
 
 ## Existing Job Registration
 

@@ -32,7 +32,7 @@ const expectations = [
   ['create project', ['/getting-started/quickstart']],
   ['first app', ['/getting-started/quickstart']],
   ['add route', ['/applications/routes']],
-  ['run worker', ['/async/workers', '/operations/queue-workers']],
+  ['run worker', ['/async/workers', '/operations/runtime-processes']],
   ['choose storage driver', ['/data/driver-selection']],
   ['use Redis cache', ['/data/cache-patterns']],
   ['OpenAPI', ['/applications/api-index']]

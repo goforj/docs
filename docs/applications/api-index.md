@@ -215,7 +215,7 @@ The first two artifacts must be non-empty. Review the diagnostics file before pu
 ## Next Steps
 
 - [Routes](/applications/routes)
-- [HTTP Services](/applications/http-services)
+- [HTTP Runtime](/operations/runtime-processes#http)
 - [File Ownership](/reference/generated-files)
 - [HTTP Tests](/testing/http-tests)
 - [Web](/web)
