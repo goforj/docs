@@ -92,7 +92,7 @@ const BLURBS = {
   'backend-cache': 'One cache API, swappable stores',
   'core-collections': 'Fluent, allocation-aware slice pipelines',
   'core-strings': 'Rune-safe fluent string toolkit',
-  'core-httpx': 'Generics-first typed HTTP client',
+  'core-httpclient': 'Typed HTTP requests and responses',
   'core-env': 'Typed environment configuration',
   'core-crypt': 'Authenticated encryption with key rotation',
   'queue-redis': 'Durable queue with full admin operations',

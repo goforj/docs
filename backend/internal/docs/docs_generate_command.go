@@ -52,12 +52,12 @@ func (c *GenerateCommand) Run() error {
 			OutputPath:  filepath.Join("libraries", "strings.md"),
 		},
 		{
-			Slug:        "httpx",
-			Title:       "HTTPX",
+			Slug:        "httpclient",
+			Title:       "HTTPClient",
 			Description: "HTTP client helpers for typed requests, authentication, retries, and diagnostics.",
-			CloneURL:    "https://github.com/goforj/httpx.git",
+			CloneURL:    "https://github.com/goforj/httpclient.git",
 			Branch:      "main",
-			OutputPath:  filepath.Join("libraries", "httpx.md"),
+			OutputPath:  filepath.Join("libraries", "httpclient.md"),
 		},
 		{
 			Slug:        "web",
