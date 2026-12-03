@@ -1,102 +1,70 @@
 ---
 title: App Lifecycle
-description: How a GoForj App is constructed, starts, executes work, and shuts down.
+description: Follow your App through construction, startup hooks, command execution, and shutdown.
 ---
 
 # App Lifecycle
 
-The App Lifecycle is the ordered path from App construction through runtime work to graceful shutdown. GoForj keeps it visible: Wire constructs the App, lifecycle hooks run at startup and shutdown, and a command owns its Runtime boundary.
+The same App lifecycle applies to short-lived commands and long-running servers. `route:list` prints its table and exits. `api` serves requests until the server stops.
 
 ## The Runtime Path
 
-```mermaid
-flowchart LR
-  entry["cmd/app"] --> wire["app/wire: construct App"]
-  wire --> start["BeforeStartup → Startup → AfterStartup"]
-  start --> run["command or runtime execution"]
-  run --> stop["BeforeShutdown → Shutdown → AfterShutdown"]
-```
+1. **Load settings.** The launcher reads the environment and applies the [App timezone](/reference/env-vars#app-timezone).
+2. **Construct the App.** Wire supplies its dependencies. Root help and scaffolding finish before this step.
+3. **Run the command.** The App runs startup hooks, then executes the command.
+4. **Shut down.** When the command finishes, the App runs shutdown hooks and releases its dependencies.
 
-`App.Run` starts the lifecycle before executing a parsed command and defers shutdown with the App shutdown timeout. Startup phases run in registration order. Shutdown phases run in reverse registration order, so dependent resources can stop before what they rely on.
+The HTTP listener opens when the command runs. Check [readiness](/operations/health-readiness#readiness) before sending traffic.
 
 ## Add an App-Owned Hook
 
-Most Apps do not need custom lifecycle hooks. GoForj-managed databases, queues, events, HTTP servers, workers, and schedulers already own their startup and shutdown behavior.
+Use `app/lifecycle.go` for process-wide resources your App introduces and manages. Built-in managers already own their setup and cleanup. Keep `LifecycleRegistry.Register` and edit the phase methods you need. Constructor dependencies for this registry belong in [Wire providers](/core/dependency-injection#providers).
 
-Use `app/lifecycle.go` when the App has a process-wide resource that GoForj does not manage. For example, an App with a custom OpenTelemetry pipeline may use a batch span processor. The processor exports spans asynchronously, so its `TracerProvider` must shut down before the process exits:
+During startup, use `BeforeStartup` to validate prerequisites, `Startup` to start resources, and `AfterStartup` for work that depends on those resources. Hooks run in registration order within each phase.
 
-<!-- go-example: illustrative-fragment -->
-```go
-package app
+During shutdown, use `BeforeShutdown` to stop accepting work, `Shutdown` to close resources, and `AfterShutdown` for final cleanup.
 
-import (
-	"context"
-
-	"go.opentelemetry.io/otel/sdk/trace"
-
-	"your/module/internal/runtime"
-)
-
-// LifecycleRegistry owns cleanup for process-wide resources outside GoForj.
-type LifecycleRegistry struct {
-	traces *trace.TracerProvider
-}
-
-// NewLifecycleRegistry requires the provider so incomplete wiring fails at build time.
-func NewLifecycleRegistry(traces *trace.TracerProvider) *LifecycleRegistry {
-	return &LifecycleRegistry{traces: traces}
-}
-
-// Register flushes tracing after the command or Runtime has stopped producing spans.
-func (r *LifecycleRegistry) Register(lifecycle *runtime.Lifecycle) {
-	lifecycle.On(runtime.Shutdown, r.Shutdown)
-}
-
-// Shutdown exports buffered spans and releases the tracing pipeline.
-func (r *LifecycleRegistry) Shutdown(ctx context.Context) error {
-	return r.traces.Shutdown(ctx)
-}
-```
-
-The hook uses the App shutdown context, so an unavailable telemetry backend cannot delay exit indefinitely. It also applies to bounded commands: spans buffered while a command runs get a chance to export before that process exits.
-
-This is an illustrative fragment: retain the generated phase methods you do not change. Use `BeforeStartup` for prerequisite checks that must fail fast, `Startup` for App-owned process-lifetime resources, and shutdown phases to stop accepting work, flush, and release App-owned resources. Do not put ordinary request, job, or schedule behavior in hooks.
+For example, an App-owned OpenTelemetry trace provider can flush buffered spans in `Shutdown`. Pass the hook's context to that cleanup call.
 
 ## Execute and Verify
 
-After changing lifecycle wiring, build and run a bounded command:
+To observe the lifecycle, add `"log"` to the imports in `app/lifecycle.go` and replace these methods. This fragment uses the existing `context` import and `LifecycleRegistry` type.
+
+<!-- go-example: illustrative-fragment -->
+```go
+// BeforeStartup marks the start of App initialization for this check.
+func (r *LifecycleRegistry) BeforeStartup(_ context.Context) error {
+	log.Print("app startup hook")
+	return nil
+}
+
+// Shutdown marks the end of the command for this check.
+func (r *LifecycleRegistry) Shutdown(_ context.Context) error {
+	log.Print("app shutdown hook")
+	return nil
+}
+```
+
+From the Project root, run the route-list command against current source.
 
 ```bash
-forj build
-go test ./...
 forj route:list
 ```
 
-Expected result: the build regenerates the Wire graph, tests pass, and `route:list` starts the App, prints registered routes, then runs shutdown. For a long-running HTTP Runtime, run `forj api`; stop it with `Ctrl+C` and confirm shutdown hooks complete within the configured timeout.
-
-Runtime-capable built Apps use the standalone runtime when started with no arguments:
-
-```bash
-./bin/app
-./bin/app run
-```
-
-Those commands are equivalent. Explicit runtime commands remain explicit: `./bin/app api`, `./bin/app worker`, and `./bin/app scheduler` each own a different process surface.
+Expect the startup marker, the route table, and then the shutdown marker. After `forj build`, `./bin/app --help` prints root help before App hooks run. Restore the two methods and remove the `log` import after this check.
 
 ## Boundaries
 
-`internal/runtime` owns reusable lifecycle coordination and App timeout policy. `app/lifecycle.go` owns App-specific hooks. HTTP, worker, and scheduler packages own their runtime behavior. Constructors and providers must not start long-lived work because construction can also happen for short-lived commands and tests.
+Each process has its own lifecycle. In the default App, `cmd/app/main.go` calls `wire.LaunchApplication()`. Keep request, job, and schedule behavior in their owning packages. Runtime commands manage listeners and workers.
 
-## Common Mistakes
+If startup fails, the App skips the command and lifecycle shutdown hooks. Release any partially opened resources before returning a startup error. Wire provider cleanup and telemetry cleanup still run.
 
-::: warning Common mistakes
-- Do not put App-specific hooks in `internal/runtime` or `cmd/app/main.go`.
-- Do not assume a constructor is a startup hook.
-- Do not make required lifecycle dependencies optional to avoid a Wire failure.
-- Do not treat `forj route:list` and `forj api` as the same runtime duration.
-:::
+## Shutdown Budgets {#common-mistakes}
+
+After successful startup, shutdown hooks run in reverse registration order within each phase. Resources started later can close while earlier dependencies remain available. The App collects errors and continues running the remaining hooks.
+
+Cleanup receives a context bounded by `APP_SHUTDOWN_TIMEOUT`. Pass that context to blocking cleanup calls. To check HTTP shutdown, stop `forj dev` if it holds the port, run `forj api`, then press Ctrl+C and check that cleanup completes.
 
 ## Next Steps
 
-- [Runtime Topology](/core/runtime-topology) explains process shapes.
-- [Dependency Injection](/core/dependency-injection) explains App construction.
+[Runtime Processes](/operations/runtime-processes#shutdown) covers process roles, shutdown budgets, and supervision. [Runtime Topology](/core/runtime-topology) explains how those roles can run together or separately.

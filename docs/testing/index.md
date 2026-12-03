@@ -5,21 +5,17 @@ description: Test GoForj applications, services, commands, queues, events, cache
 
 # Testing
 
-Testing in GoForj starts with normal Go tests and expands only when behavior crosses a runtime boundary, depends on generated wiring, or requires an infrastructure backend. The goal is confidence without making every test boot the whole App.
-
-The [JSON API Route](/scenarios/json-api-route) is the runnable baseline: it creates a Users service and controller, includes a complete service test, and verifies the generated HTTP route. From that App root:
+Run your App's tests from the Project root. Start with the [service tests from Your First Route](/getting-started/first-route#step-6-add-a-service-test), then check [photo persistence](/testing/integration-tests#what-belongs-here) and [photo job dispatch](/testing/job-queue-tests#dispatch-tests) as you add those features.
 
 ```bash
-forj build
 go test ./...
-forj route:list
 ```
 
-Expected result: build and tests pass, and the route list contains `/api/v1/users/:id`.
+Expected result: packages report `ok` or `[no test files]`. A failure identifies the package and test to inspect first. GoForj also generates tests for enabled framework components such as lifecycle, readiness, and database connections.
 
 ## Choose a Test Layer
 
-Use the narrowest layer that proves the behavior:
+Start with the test that proves the behavior you changed.
 
 | Behavior to prove | Start with | Add a broader test when |
 | --- | --- | --- |
@@ -29,54 +25,21 @@ Use the narrowest layer that proves the behavior:
 | Job handlers and dispatch | [Job and Queue Tests](/testing/job-queue-tests) | Retries, worker lifecycle, shutdown, or backend behavior matters |
 | Event publishing and subscribers | [Event Tests](/testing/event-tests) | Delivery through an external backend matters |
 | Cache and storage behavior | [Cache and Storage Tests](/testing/cache-storage-tests) | Driver-specific semantics matter |
-| Database, external backends, or App boundaries | [Integration Tests](/testing/integration-tests) with `go test -tags=integration ./...` | A new App must also be exercised |
-| Template and generated-App compile confidence | [Rendered App Smoke Tests](/testing/rendered-app-smoke-tests) | A targeted framework integration suite is required |
-
-Most App teams should begin from their App root:
-
-```bash
-go test ./...
-```
-
-Expected result: each package reports `ok`; a failure identifies the package and test name to investigate.
-
-GoForj Apps include generated tests for enabled framework-owned surfaces such as lifecycle idempotency, runtime topology defaults, health and readiness, OpenAPI serving, metrics, events, database connections, and generated commands.
+| Database, external backends, or App boundaries | [Integration Tests](/testing/integration-tests) with `go test -tags=integration ./...` | You need to verify the App's runtime setup too |
 
 ## Keep Domain Behavior Direct
 
-Application services, job handlers, event handlers, and scheduled work should remain testable without starting HTTP, workers, or the scheduler. Use constructor injection with fakes or local drivers, then test runtime integration separately only when that boundary is relevant.
-
-For scheduler work, keep the registry declarative:
-
-<!-- go-example: illustrative-fragment -->
-```go
-s.DailyAt("04:11").Name("cleanup:stale-sessions").Do(s.authService.Cleanup)
-```
-
-Test `authService.Cleanup` directly. Add scheduler integration coverage only when registration, runtime behavior, or observability is the target.
+Test services and the code called by jobs, event subscribers, and [scheduled tasks](/async/scheduler#observability) through their constructors. Use fakes for isolated service rules and temporary local backends for persistence or delivery checks. Keep generated registration and runtime startup in tests of those boundaries.
 
 Local infrastructure drivers can keep broader tests small:
 
 - use `inproc` for event delivery
-- use `sync` or `workerpool` for queue dispatch
+- use a compiled `sync` or `workerpool` queue driver for local delivery
 - use `null` when no-op queue behavior is the contract
 
 ## Maintainer Workflows
 
-Framework and template contributors can render a temporary App and run its tests:
-
-```bash
-forj test:render -s
-```
-
-Use the framework integration command for targeted heavier suites:
-
-```bash
-forj test:integration
-forj test:integration rendered --target database --variant sqlite
-```
-
-These are maintainer workflows, not the default path for every application team. Depending on the selected suite, integration tests may require Docker or external backends.
+When you change the GoForj templates or generators, run the [rendered Project smoke and integration tests](/testing/rendered-app-smoke-tests) against a disposable App.
 
 ## Related Sections
 

@@ -36,7 +36,7 @@ job := queue.NewJob("reports:generate").
 	Timeout(20 * time.Second)
 ```
 
-`Retry(2)` allows two retries after the initial attempt. `Backoff` controls the delay between application attempts, and `Timeout` bounds one attempt. A job without `Retry` has no application retry budget; a broker can still redeliver work after an acknowledgement or connection failure, so the handler must remain safe to run more than once.
+`Retry(2)` allows two retries after the initial attempt. `Backoff` controls the delay between attempts. With `workerpool`, `Timeout` covers the full job run, including retries and backoff. A broker can redeliver work after an acknowledgement or connection failure even when the application uses the default zero retry budget. Keep the handler safe to run more than once.
 
 Use `queue.Permanent(err)` when retrying a known terminal error would waste the remaining budget:
 
@@ -161,4 +161,4 @@ Ask:
 
 - [Jobs](/async/jobs) explains handler structure.
 - [Workers](/async/workers) explains worker lifecycle.
-- [Scheduler](/async/scheduler) explains recurring work.
+- [Task Scheduling](/async/scheduler) explains recurring work.

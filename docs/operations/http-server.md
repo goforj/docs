@@ -33,6 +33,8 @@ On `SIGTERM`, stop sending new traffic to the process first, then allow the App'
 
 ## Configuration
 
+See [HTTP Services](/applications/http-services) for the local loop, framework routes, and diagnostics.
+
 Common variables:
 
 ```text
@@ -59,23 +61,13 @@ Application routes should be registered through `app/routes.go` or `app/<name>/r
 
 ## Route Visibility
 
-Startup logs show a route count summary.
-
-Use:
+Startup logs show a route count. From the Project root, list the registered methods, paths, and handlers for the default App.
 
 ```bash
-./bin/app route:list
+forj route:list
 ```
 
-for the full route table.
-
-For a staff operations App named `admin`, use its binary:
-
-```bash
-./bin/admin route:list
-```
-
-Expected result: a complete, human-readable table of the staff-facing methods, paths, and handlers registered by `admin`. The command constructs the App route surface but does not start the HTTP listener.
+Use `forj admin route:list` for an HTTP-enabled App named `admin`. Both commands list routes without starting an HTTP listener. To check a specific release binary, follow [Verify Before Sending Traffic](/operations/deployment-basics#verify-before-sending-traffic).
 
 ## Health, Readiness, and Verification
 
@@ -83,7 +75,7 @@ Use liveness to answer whether the process is responding and readiness to decide
 
 ```bash
 curl --fail http://127.0.0.1:3000/-/health
-./bin/app health http://127.0.0.1:3000 --probe ready --fail
+./bin/app health --url http://127.0.0.1:3000 --probe ready --fail
 ```
 
 Expected result: health returns HTTP 200 with `{"status":"ok"}`. The App `health` command exits non-zero when readiness is not HTTP 200 with `ready`, making it suitable for a release check. Detailed readiness failures require `APP_DIAG_TOKEN`; do not put that token in a public load-balancer probe.

@@ -1,49 +1,24 @@
 ---
-title: Routes
+title: Routing
 searchTitle: Add and Register Routes
 description: How routes are registered, grouped, protected, listed, and operated in GoForj Apps.
 ---
 
-# Routes
+# Routing {#routes}
 
-Routes connect HTTP methods and paths to handlers through the `web` routing contract.
-
-GoForj Apps keep route registration explicit so HTTP behavior is discoverable through code, `route:list`, and enabled metrics, Inspects, and Lighthouse.
+A route connects an HTTP method and path to a handler. For example, `GET /api/v1/users/42` calls a controller that looks up user `42`.
 
 ## Where Routes Live
 
-Application route composition usually lives in:
+Controllers such as `internal/users/controller.go` expose routes. The owning app groups them in `app/routes.go`, or `app/admin/routes.go` for an additional app named `admin`. Use the same route paths when running HTTP on its own or alongside other runtimes.
 
-```text
-app/routes.go
-```
+## Add a Route {#follow-the-complete-users-route}
 
-Feature packages expose routes from controllers:
-
-```text
-internal/users/controller.go
-internal/reports/controller.go
-```
-
-The app route file composes those controller routes into route groups. Additional apps use the same pattern under the owning app's directory:
-
-```text
-app/admin/routes.go
-```
-
-## Follow the Complete Users Route
-
-Use [JSON API Route](/scenarios/json-api-route) as the canonical, runnable Users workflow. It is maintained against the current templates; this page only describes the route-composition contract.
-
-```bash
-forj make:controller users
-```
-
-The generator creates the controller and adds its constructor to `app/wire/inject_http_controllers_app.go` and its routes to `app/routes.go`. After replacing the generated handler with application behavior, add any service constructors it needs to `app/wire/inject_services_app.go`, then run the scenario's build, test, and endpoint-verification steps. `forj route:list` is the check that the registered route is present.
+Use `forj make:controller users` to create a controller and register its routes. [Your First Route](/getting-started/first-route) shows the exact files, service wiring, and HTTP check.
 
 ## Controller Routes
 
-Controllers return `[]web.Route`:
+Controllers return a `[]web.Route` with each method, path, and handler.
 
 <!-- go-example: source-backed-excerpt -->
 ```go
@@ -55,32 +30,21 @@ func (c *Controller) Routes() []web.Route {
 }
 ```
 
-Handlers receive `web.Context`, not the underlying HTTP engine context.
+Handlers use `web.Context`. Keep application behavior in a service and call it from the handler.
 
 ## Route Groups
 
-The generated router groups public and protected routes under `/api/v1` by default:
+In an [Auth-enabled App](/security/auth#enable-and-verify-auth), `ProvideRoutes` can mount public and protected routes under the same prefix. Pass `authService.RequireAuth` to the group whose routes require a session.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-func ProvideRoutes(r *AppRoutes, authService *auth.Service) []web.RouteGroup {
-	var groups []web.RouteGroup
-
-	if len(r.public) > 0 {
-		groups = append(groups, web.NewRouteGroup("/api/v1", r.public))
-	}
-	if len(r.protected) > 0 {
-		groups = append(groups,
-			web.NewRouteGroup("/api/v1", r.protected, authService.RequireAuth()).
-				WithMiddlewareNames("auth.RequireAuth"),
-		)
-	}
-
-	return groups
+return []web.RouteGroup{
+	web.NewRouteGroup("/api/v1", publicRoutes),
+	web.NewRouteGroup("/api/v1", protectedRoutes, authService.RequireAuth),
 }
 ```
 
-Route groups are the right place for shared prefixes and group-level middleware.
+Put shared prefixes and [middleware](/applications/middleware#route-group-middleware) on the group.
 
 ## Route Naming
 
@@ -95,19 +59,13 @@ Avoid RPC-style paths such as `/api/v1/get-user` for normal resource operations.
 
 ## Listing Routes
 
-Use:
+Run this from the Project root to see which routes the app registered.
 
 ```bash
 forj route:list
 ```
 
-For an additional app, prefix the command with the app name:
-
-```bash
-forj admin route:list
-```
-
-Use `route:list` as the source of truth for what the App registered. Do not rely only on startup logs.
+Use `forj admin route:list` to inspect the `admin` app. The table includes route registration details that startup logs may omit.
 
 ## Framework Routes
 
@@ -120,23 +78,16 @@ The HTTP runtime also registers framework-owned routes such as:
 - `/metrics` when metrics are enabled
 - Lighthouse routes when Lighthouse is enabled
 
-Do not add application behavior by editing framework route registration.
+<span id="common-mistakes"></span>
 
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not scatter route registration across unrelated packages.
-- Do not bypass `web` routes with low-level HTTP setup in normal App code.
-- Do not put business logic in route registration.
-- Do not make route paths depend on runtime topology.
-- Do not treat framework routes as application-owned endpoints.
-:::
+Keep application route registration in the owning App's route file and reserve framework paths for their operational handlers. See [HTTP Services](/applications/http-services) for how the runtime serves and observes them.
 
 ## Next Steps
 
-- [JSON API Route](/scenarios/json-api-route) is the complete runnable workflow.
-- [Controllers](/applications/controllers) explains handler structure.
+- [Handlers](/applications/controllers) explains controller structure.
 - [Middleware](/applications/middleware) explains route and group policy.
+- [WebSockets](/applications/websockets) shows how to register and test an upgraded connection.
+- [API Index and OpenAPI](/applications/api-index) covers the generated route contract.
 - [Naming Conventions](/reference/naming-conventions) defines route naming.
 - [`make:controller` Reference](/reference/make-commands#make-controller) lists generation, removal, and shared options.
 - [Web](/web) covers standalone route primitives.

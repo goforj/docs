@@ -5,14 +5,12 @@ description: Authentication, sessions, cookies, refresh behavior, and security-s
 
 # Security
 
-Security covers both the GoForj software supply chain and application behavior that affects identity, sessions, authorization, secrets, and runtime safety.
-
-Enterprise reviewers can start with [Security Assurance](/security/assurance) for the ecosystem scope, controls, evidence, and stated limits. Application teams should start with [Auth](/security/auth) when the App includes generated account and session support.
+Start with [Auth](/security/auth) to work with user accounts and protect routes in an App with authentication enabled.
 
 ## Pages
 
 - [Auth](/security/auth)
-- [Sessions and Cookies](/security/sessions-cookies)
+- [Session](/security/sessions-cookies), [Cookies](/applications/cookies), and [CSRF Protection](/applications/csrf-protection)
 - [OAuth](/security/oauth)
 - [Production Hardening](/security/production-hardening)
 
@@ -28,6 +26,6 @@ Enterprise reviewers can start with [Security Assurance](/security/assurance) fo
 
 ## Related Sections
 
-- [HTTP Services](/applications/http-services) explains protected routes and middleware.
+- [Middleware](/applications/middleware) shows where to apply policy to routes.
 - [Inspects](/operations/inspects) explains request-scoped runtime diagnostics.
 - [Health and Readiness](/operations/health-readiness) explains diagnostic token behavior.

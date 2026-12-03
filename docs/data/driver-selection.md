@@ -162,6 +162,6 @@ Library pages own driver matrices, constructors, and low-level behavior:
 
 ## Next Steps
 
-- [Drivers and Adapters](/core/drivers-and-adapters) explains the core model.
-- [Local-First Development](/core/local-first-development) explains default local workflows.
+- [Drivers and HTTP Adapters](/core/named-resources#drivers-and-http-adapters) explains the core model.
+- [Local, Shared, and Durable Resources](/core/named-resources#local-shared-and-durable-resources) explains default local workflows.
 - [Libraries](/libraries/) contains standalone driver documentation.

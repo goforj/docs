@@ -25,6 +25,8 @@ Do not hide handler registration or worker startup in package globals. Generated
 
 ## Queue Selection
 
+Use `forj app` for a local `workerpool` queue so producers and workers share one process. Before starting a separate worker, configure a shared queue driver for both processes. `workerpool` cannot deliver a job from an API process to another worker process.
+
 One worker runtime can consume every configured queue or a selected subset. Queue names remain logical App resource names such as `emails` or `reports`; backend physical names and driver configuration stay behind the generated queue manager.
 
 ```bash

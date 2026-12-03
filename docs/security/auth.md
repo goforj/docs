@@ -66,7 +66,13 @@ Keep any other components the Project already uses. If it already selects MySQL 
 forj render
 ```
 
-The render adds Auth migrations, `internal/auth`, Auth delivery, App wiring, and route registration. Review the generated local values in `.env`:
+The render adds Auth migrations, `internal/auth`, mail delivery, and framework wiring. A new HTTP App starts with the Auth routes mounted. In an existing App, `forj render` preserves the route and controller injector files. For an HTTP App using the JSON Auth controller, make these changes if Auth is missing from them.
+
+1. In `app/wire/inject_http_controllers_app.go`, import your module's `internal/auth` package and add `auth.NewController` to `appHttpControllerSet`.
+2. In `app/routes.go`, import the same package and add `authController *auth.Controller` and `authService *auth.Service` to the `ProvideRoutes` parameters. Add `authController.Routes()` to the public `/api/v1` group.
+3. Move `helloController.Routes()` to a separate `/api/v1` group with `authService.RequireAuth` as its middleware. Keep any existing routes in their intended groups.
+
+For the local login check below, verify these values in `.env` and add any missing `AUTH_BOOTSTRAP_*` keys. Use the generated local JWT secret for `API_JWT_SECRET_KEY`.
 
 ```dotenv
 API_JWT_SECRET_KEY=<generated-local-secret>
@@ -84,7 +90,7 @@ forj migrate
 forj dev
 ```
 
-When Auth is enabled, `app/routes.go` places the generated hello controller in a route group protected by `authService.RequireAuth`. Use that `GET /api/v1/hello` route to verify the boundary before adding application routes.
+With `GET /api/v1/hello` in the protected group, use it to verify authentication before securing other routes.
 
 First confirm that an anonymous request is rejected:
 
@@ -112,13 +118,13 @@ curl -sS -b "$auth_cookie_jar" http://localhost:3000/api/v1/hello
 
 To protect another controller, include its routes in `protectedRoutes` in `app/routes.go`. The route group applies `authService.RequireAuth` before the controller handler runs.
 
-Run the generated tests after changing Auth configuration or protected routes:
+Run the App's ordinary tests after changing Auth configuration or protected routes.
 
 ```bash
 go test ./...
 ```
 
-For production, continue with [Sessions and Cookies](/security/sessions-cookies) and [Production Hardening](/security/production-hardening).
+Run the [Auth integration suite](#testing) to verify the generated login, cookie, and session behavior. For production, continue with [Sessions and Cookies](/security/sessions-cookies) and [Production Hardening](/security/production-hardening).
 
 ## HTTP Surface
 
@@ -220,10 +226,10 @@ Security-sensitive values must not be logged:
 
 Generated Auth includes integration coverage for login, registration, sessions, refresh rotation, revocation, password changes, reset, verification, rate limits, lockout, provider identity policy, cleanup, and concurrent refresh recovery.
 
-Run your App's normal tests first:
+Run the generated Auth suite with the integration tag. SQLite tests use temporary databases. The MySQL and PostgreSQL variants need Docker for their test containers.
 
 ```bash
-go test ./...
+go test -tags=integration ./internal/auth
 ```
 
 Use fake OAuth providers and local or fake mail delivery in automated tests. Do not couple CI to live identity or mail providers.
@@ -251,4 +257,4 @@ Before production, review [Production Hardening](/security/production-hardening)
 - [OAuth](/security/oauth) explains provider sign-in and account linking.
 - [Production Hardening](/security/production-hardening) provides a deployment checklist.
 - [Inspects](/operations/inspects) explains request diagnostics.
-- [Scheduler](/async/scheduler) explains recurring cleanup.
+- [Task Scheduling](/async/scheduler) explains recurring cleanup.

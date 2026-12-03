@@ -36,6 +36,76 @@ test('every sitemap URL matches its canonical and is indexable', () => {
   }
 })
 
+test('the first route is public and the scenario collection stays outside published output', () => {
+  assert.ok(urls.some((url) => new URL(url).pathname === '/getting-started/first-route'))
+  assert.ok(fs.existsSync(path.join(root, 'markdown/getting-started/first-route.md')))
+  assert.equal(fs.existsSync(path.join(root, 'scenarios')), false)
+  assert.equal(fs.existsSync(path.join(root, 'markdown/scenarios')), false)
+  assert.ok(urls.every((url) => !/^\/scenarios(?:\/|$)/.test(new URL(url).pathname)))
+  for (const file of ['llms.txt', 'llms-full.txt', 'llms-framework-full.txt', 'llms-libraries-full.txt']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /\/scenarios\//)
+  }
+})
+
+test('Core Concepts starts on Apps and consolidated guides stay out of indexes', () => {
+  const corePages = urls.map(url => new URL(url).pathname).filter(route => /^\/core(?:\/|$)/.test(route))
+  assert.deepEqual(corePages.sort(), [
+    '/core', '/core/app-lifecycle', '/core/dependency-injection', '/core/named-resources', '/core/runtime-topology'
+  ])
+  const index = fs.readFileSync(path.join(root, 'core/index.html'), 'utf8')
+  assert.match(index, /<h1 id="apps"/)
+
+  const llms = fs.readFileSync(path.join(root, 'llms.txt'), 'utf8')
+  for (const route of ['apps', 'code-generation', 'drivers-and-adapters', 'local-first-development', 'provider-patterns']) {
+    const redirect = fs.readFileSync(path.join(root, `core/${route}.html`), 'utf8')
+    assert.match(redirect, /<meta name="robots" content="noindex">/, route)
+    assert.equal(fs.existsSync(path.join(root, `markdown/core/${route}.md`)), false, route)
+    assert.ok(!llms.includes(`/core/${route})`), route)
+  }
+})
+
+test('driver options are in the Environment Reference and the catalog has its title', () => {
+  assert.ok(!urls.some(url => new URL(url).pathname === '/drivers'))
+  const redirect = fs.readFileSync(path.join(root, 'drivers.html'), 'utf8')
+  assert.match(redirect, /url=\/reference\/env-vars#driver-options"/)
+  assert.match(redirect, /<meta name="robots" content="noindex">/)
+  const reference = fs.readFileSync(path.join(root, 'reference/env-vars.html'), 'utf8')
+  assert.match(reference, /<h2 id="driver-options"/)
+
+  const catalog = fs.readFileSync(path.join(root, 'libraries/index.html'), 'utf8')
+  assert.match(catalog, /<h1 id="libraries"[^>]*>Library Catalog/)
+})
+
+test('each onboarding lesson links to the next action in the article', () => {
+  const steps = [
+    ['getting-started/quickstart', '/getting-started/first-route'],
+    ['getting-started/first-route', '/applications/requests'],
+    ['applications/requests', '/applications/requests-validation'],
+    ['applications/requests-validation', '/data/#enable-sqlite'],
+    ['data/index', '/data/migrations#create-a-migration'],
+    ['data/migrations', '/data/repositories#generate-a-repository'],
+    ['data/repositories', '/data/save-photos'],
+    ['data/save-photos', '/async/photo-job'],
+    ['async/photo-job', '/testing/job-queue-tests#dispatch-tests']
+  ]
+  for (const [page, next] of steps) {
+    const html = fs.readFileSync(path.join(root, `${page}.html`), 'utf8')
+    const article = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+    assert.ok(article?.includes(`href="${next}"`), `${page} should link to ${next}`)
+  }
+})
+
+test('Local Development keeps its title anchor and stores diagram source outside visible page text', () => {
+  const html = fs.readFileSync(path.join(root, 'developer-tools/forj-dev.html'), 'utf8')
+  assert.match(html, /<h1 id="local-development-with-forj-dev"/)
+  assert.match(html, /id="start-the-development-loop"/)
+  assert.match(html, /<div class="gf-mermaid" data-diagram="[^"]+"><\/div>/)
+  assert.doesNotMatch(html, /<pre\b[^>]*class="[^"]*gf-mermaid/)
+
+  const markdown = fs.readFileSync(path.join(root, 'markdown/developer-tools/forj-dev.md'), 'utf8')
+  assert.match(markdown, /```mermaid\n/)
+})
+
 test('generated standalone library pages have one H1 and distinct titles', () => {
   const titles = new Set()
   for (const entry of fs.readdirSync(path.join(root, '..', '..', 'libraries'))) {

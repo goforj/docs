@@ -52,7 +52,7 @@ Open `http://localhost:3000` after `forj dev` reports that the app is ready. The
 
 ## Change a Kit Deliberately
 
-The kit identity is stored as `render.starter_kit` in `.goforj.yml` for the default app. Changing from one first-party kit to another and running `forj render` replaces the conventional default-app frontend directory with the newly selected kit.
+The default App selects its kit with `render.starter_kit` in `.goforj.yml`. When you change kits and run `forj render`, GoForj copies the new kit into the frontend directory and overwrites matching files. Review local files left from the previous kit as part of the migration.
 
 ::: warning Preserve application code
 Treat a starter-kit change as a frontend migration. Commit or copy customized files from `cmd/app/frontend/` first, change `render.starter_kit`, run `forj render`, then port your product-specific pages and components into the new frontend. Do not use a kit change as an in-place dependency upgrade.
@@ -83,6 +83,6 @@ Confirm that the app starts and that `/` serves the new frontend. Then run the f
 
 ## Understand Ownership
 
-Starter-kit source belongs to the app after it is created. Edit it like normal application code, keep credentials out of browser-visible environment variables, and test frontend changes in the selected framework.
+Edit starter-kit source like normal application code. Keep your changes in version control so you can restore files that a later render refreshes. Keep credentials out of browser-visible environment variables and test frontend changes in the selected framework.
 
 The [Frontend overview](/frontend/) explains how source becomes an embedded deployment artifact. The individual kit guides document their files, development commands, and backend integration.

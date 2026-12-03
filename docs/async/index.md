@@ -1,36 +1,27 @@
 ---
-title: Async and Workflows
-description: Events, queues, jobs, workers, scheduler processes, retries, and idempotency in GoForj.
+title: Background Work
+description: Queue jobs, respond to events, schedule recurring work, and run GoForj workers.
 ---
 
-# Async and Workflows
+# Background Work {#async-and-workflows}
 
-Async and Workflows covers work that runs outside the immediate request path.
+When a request uploads a file, return the response before a worker creates the thumbnail. Use a queued job for that unit of work, an event to notify other features that the file arrived, or a schedule for periodic cleanup.
 
-Use these pages to dispatch queued jobs, run workers, publish events, schedule recurring work, and design retries safely.
+[Run a Photo Job](/async/photo-job) picks up from the SQLite lesson. Send an existing photo ID to a local worker and observe how a retry works.
 
-## Recommended Path
+## Choose How Work Runs {#recommended-path}
 
-1. [Events versus Queues](/async/events-vs-queues) explains when to publish a fact and when to queue durable work.
-2. [Jobs](/async/jobs) shows the unit of queued work.
-3. [Queues](/async/queues) explains dispatch and backend selection.
-4. [Workers](/async/workers) covers long-running worker processes.
-5. [Scheduler](/async/scheduler) covers recurring work.
+- [Jobs](/async/jobs) and [Queues](/async/queues) cover what you send to a worker and how you dispatch it.
+- [Events versus Queues](/async/events-vs-queues) helps you choose the right mechanism. See [Events](/async/events) and [Event Subscribers](/async/event-subscribers) when other features need to react to something that happened.
+- [Task Scheduling](/async/scheduler) shows how to run work on an interval or at a set time.
 
-## All Async Pages
+## Run and Test Background Work {#all-async-pages}
 
-- [Events versus Queues](/async/events-vs-queues)
-- [Queues](/async/queues)
-- [Jobs](/async/jobs)
-- [Workers](/async/workers)
-- [Events](/async/events)
-- [Event Subscribers](/async/event-subscribers)
-- [Scheduler](/async/scheduler)
-- [Retries and Idempotency](/async/retries-idempotency)
+- [Workers](/async/workers) explains local execution and when a separate process needs a shared backend.
+- [Retries and Idempotency](/async/retries-idempotency) explains how to make a handler safe to run again.
+- [Job and Queue Tests](/testing/job-queue-tests) shows how to verify dispatch and handler behavior.
 
 ## Related Sections
 
-- [Reports Generate Job](/scenarios/reports-generate-job) shows events dispatching durable queued work.
-- [Reports Daily Schedule](/scenarios/reports-daily-schedule) shows scheduler dispatching existing jobs.
-- [Operations](/operations/) explains long-running workers and scheduler processes.
+- [Queue Workers](/operations/queue-workers) and [Scheduler Processes](/operations/scheduler-processes) cover production deployment.
 - [Libraries](/libraries/) includes standalone Queue, Events, and Scheduler documentation.

@@ -23,7 +23,6 @@ GoForj commands:
 
 ```bash
 forj route:list
-forj build
 ```
 
 Expected evidence:
@@ -232,7 +231,6 @@ GoForj commands:
 ```bash
 forj admin make:controller refund-review
 forj admin route:list
-forj admin build
 ```
 
 Expected evidence:
@@ -244,4 +242,3 @@ Expected evidence:
 Validation:
 
 - `forj admin route:list`
-- `forj admin build`

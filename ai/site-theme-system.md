@@ -47,7 +47,7 @@ Read [Foundry Social Artwork](social-artwork.md) before updating link previews o
 
 ## Article Page Actions
 
-`PageActions.vue` adds a split copy button and menu through the `doc-before` layout slot, after the existing library repository header. It overlays the upper-right corner of the article without shifting content. On library pages it sits below the repository link. On narrow screens, the copy label remains accessible but is visually hidden to leave room for the title. It appears on normal articles and library pages; pages with `sidebar: false` omit it. The `noAutoTitle` setting does not hide page actions. The menu supports arrow keys, Home, End, Escape, outside clicks, and focus dismissal.
+The `doc-before` layout slot floats the article controls to the right of the title. `PageActions.vue` supplies the copy button and menu. On library pages, a compact GitHub link shares the same space. At widths of 360 pixels or less, the two controls stack to give the title more room. On narrow screens, the copy label remains accessible and the button shows its icon. The menu supports arrow keys, Home, End, Escape, outside clicks, and focus dismissal.
 
 Individual Markdown exports live at `/markdown/<public-page-path>.md`, including rewritten library routes such as `/markdown/web.md` and section indexes such as `/markdown/core/index.md`. The VitePress configuration generates these files during `buildEnd` and serves them through development middleware. `page-markdown.mjs` strips frontmatter and page scripts/styles while preserving fenced examples. Release tokens resolve before export. Update the source Markdown or generator, never the built exports.
 

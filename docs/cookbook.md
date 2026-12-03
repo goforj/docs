@@ -5,7 +5,7 @@ description: A task index for GoForj. Find the page that answers a "how do I" qu
 
 # Cookbook
 
-Every entry answers one "how do I" question and links to the page that owns the answer. For a guided path instead of a lookup table, start with the [Quickstart](/getting-started/quickstart) and build through the [verified scenarios](/scenarios/).
+Every entry answers one "how do I" question and links to the page that owns the answer. For a guided path instead of a lookup table, start with the [Quickstart](/getting-started/quickstart) and [add your first route](/getting-started/first-route).
 
 ## Project Setup
 
@@ -14,11 +14,11 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - Add or remove components after the first render. [Configuration](/getting-started/configuration)
 - Change ports, drivers, or settings. [Configuration](/getting-started/configuration) and [Environment Reference](/reference/env-vars)
 - Start with a frontend included. [Starter Kit Guide](/getting-started/starter-kits)
-- Add another runnable app: `forj make:app admin`. [Apps](/core/apps)
+- Add another runnable app: `forj make:app admin`. [Apps](/core/)
 
 ## HTTP
 
-- Build a JSON route end to end. [JSON API Route](/scenarios/json-api-route)
+- Build a JSON route end to end. [First Route](/getting-started/first-route)
 - Create a controller: `forj make:controller users`. [Controllers](/applications/controllers)
 - Register routes and route groups. [Routes](/applications/routes)
 - Validate request input. [Requests and Validation](/applications/requests-validation)
@@ -32,7 +32,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 ## Background Work
 
 - Move work to the background: `forj make:job emails:send --queue default`. [Jobs](/async/jobs)
-- Dispatch a durable job from an event. [Reports Generate Job](/scenarios/reports-generate-job)
+- Dispatch a job from an event. [Event Subscribers](/async/event-subscribers#dispatch-durable-follow-up-work)
 - Set retries, timeouts, and idempotency. [Retries and Idempotency](/async/retries-idempotency)
 - Run workers for one queue: `forj worker --queue reports`. [Workers](/async/workers)
 - Add a second named queue. [Queues](/async/queues)
@@ -47,9 +47,9 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - Write and run migrations: `forj migrate`. [Migrations](/data/migrations)
 - Put reads and writes behind a boundary. [Repositories](/data/repositories)
 - Use transactions safely. [Transactions](/data/transactions)
-- Cache an expensive read. [Cached User Profile](/scenarios/cached-user-profile) and [Cache Patterns](/data/cache-patterns)
+- Cache an expensive read. [Cache Patterns](/data/cache-patterns)
 - Add locks, counters, or rate limits. [Cache Patterns](/data/cache-patterns)
-- Accept file uploads. [File Upload Storage](/scenarios/file-upload-storage)
+- Store uploaded files. [Storage Patterns](/data/storage-patterns#access-storage-from-application-code)
 - Add a named storage disk. [Storage Patterns](/data/storage-patterns)
 - Query the database from a shell: `forj db`. [Database Shell](/data/database-strategy#shell-options)
 

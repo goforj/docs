@@ -36,7 +36,7 @@ Required dependencies stay required. Optional dependencies should be modeled exp
 
 ## One Service, Multiple Callers
 
-The [JSON API Route](/scenarios/json-api-route) is the smallest complete example: `users.Service.Find` is constructed by Wire, called by a controller, unit-tested without HTTP, and observed through the generated route. A command, job handler, subscriber, or schedule can call the same typed service method without importing `web` or copying the workflow.
+The [First Route](/getting-started/first-route) is the smallest complete example: `users.Service.Find` is constructed by Wire, called by a controller, unit-tested without HTTP, and observed through the generated route. A command, job handler, subscriber, or schedule can call the same typed service method without importing `web` or copying the workflow.
 
 Verify a service-first change before running the HTTP runtime:
 
@@ -45,7 +45,7 @@ forj build
 go test ./...
 ```
 
-Expected result: generated wiring succeeds and service tests pass without starting a listener, worker, or scheduler. Use the scenario's `forj api` and `curl` check only when confirming the HTTP boundary.
+Expected result: generated wiring succeeds and service tests pass without starting a listener, worker, or scheduler. To confirm the HTTP boundary, [request the route from the running app](/getting-started/first-route#try-the-route).
 
 ## Inputs and Outputs
 
@@ -102,5 +102,5 @@ If a workflow writes to the database, dispatches a job, updates cache, and publi
 ## Next Steps
 
 - [Controllers](/applications/controllers) explains HTTP callers.
-- [Commands](/applications/commands) explains CLI callers.
+- [Console Commands](/applications/commands) explains CLI callers.
 - [Events versus Queues](/async/events-vs-queues) explains async callers.

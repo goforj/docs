@@ -62,7 +62,7 @@ export const GROUP_CONFIG = [
     color: '#68616E',
     summary: 'Queue, events, cache, and storage backends',
     title: 'Backend libraries and infrastructure',
-    href: '/drivers',
+    href: '/reference/env-vars#driver-options',
     row: 'back',
     subgroups: [
       {
@@ -139,7 +139,7 @@ export const GROUP_CONFIG = [
         icon: 'database',
         color: '#6D6574',
         title: 'Database backends',
-        href: '/drivers',
+        href: '/reference/env-vars#database',
         childMetrics: { size: 0.36, gap: 0.06, height: 0.44, scale: 0.35, columns: 3, rowOffsetY: 0, rowLiftFactor: 1.02, rowInsetX: 0 },
         children: [
           { id: 'database-mysql', icon: 'mysql', color: '#72598C', textColor: '#ffffff', iconColor: '#ffffff', title: 'MariaDB', href: 'https://mariadb.org/' },

@@ -294,5 +294,5 @@ forj atlas:mcp
 - [Atlas Evaluation Program](/developer-tools/atlas-evaluations)
 - [Quickstart](/getting-started/quickstart)
 - [Make Command Reference](/reference/make-commands)
-- [Apps](/core/apps)
+- [Apps](/core/)
 - [Organizing Generated Code](/reference/make-commands#organize-by-package-ownership)

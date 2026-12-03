@@ -20,5 +20,5 @@ Start with [forj dev](/developer-tools/forj-dev) for local App lifecycle orchest
 ## Related Sections
 
 - [Quickstart](/getting-started/quickstart)
-- [Code Generation](/core/code-generation)
+- [Build the App](/core/#build-the-app)
 - [Rendered App Smoke Tests](/testing/rendered-app-smoke-tests)

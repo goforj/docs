@@ -1,73 +1,64 @@
 ---
 title: Event Tests
-description: How to test typed event publication and subscriber behavior.
+description: Verify that the in-process bus delivers a saved photo ID and test the subscriber's reaction separately.
 ---
 
 # Event Tests
 
-Event tests should prove publication, subscription, payload shape, and side effects without pretending events are durable job transport.
+Use [Events](/async/events) to add `photos.SavedEvent` to your App. This test verifies that the local bus delivers the saved photo ID to a typed subscriber.
 
 ## Local Driver
 
-Use the in-process driver for local event tests:
+Include `inproc` in `EVENTS_SUPPORTED_DRIVERS` when building the App. The test selects it with `t.Setenv` before creating the bus.
 
 ```text
 EVENTS_DRIVER=inproc
 EVENTS_SUPPORTED_DRIVERS=inproc
 ```
 
-Use distributed event driver tests only when transport behavior matters.
+Add a test across processes with the selected backend when the App relies on distributed delivery.
 
 ## Publish and Subscribe
 
-Add this test to `internal/events/bus_delivery_test.go`. Keeping the test in the generated package lets it exercise the App-facing bus without inventing another constructor:
+Add this test to `internal/photos/saved_event_test.go`. Replace `your/module` with the module path in `go.mod`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package events
+package photos
 
 import (
-	"context"
 	"testing"
 	"time"
+
+	"your/module/internal/events"
 )
-
-// userRegisteredEvent keeps this transport test independent from application examples.
-type userRegisteredEvent struct {
-	UserID string
-}
-
-// Topic keeps the test independent from optional application event examples.
-func (userRegisteredEvent) Topic() string {
-	return "users.registered"
-}
 
 // TestInprocPublishAndSubscribe proves typed delivery without a broker.
 func TestInprocPublishAndSubscribe(t *testing.T) {
 	t.Setenv("EVENTS_DRIVER", "inproc")
 
-	ctx := context.Background()
-	bus := NewBus(ctx)
-	t.Cleanup(func() { _ = bus.Close(ctx) })
+	ctx := t.Context()
+	bus := events.NewBus(ctx)
+	defer func() { _ = bus.Close(ctx) }()
 
-	received := make(chan userRegisteredEvent, 1)
-	sub, err := bus.WithContext(ctx).Subscribe(func(_ context.Context, event userRegisteredEvent) error {
+	received := make(chan SavedEvent, 1)
+	sub, err := bus.WithContext(ctx).Subscribe(func(event SavedEvent) {
 		received <- event
-		return nil
 	})
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
-	t.Cleanup(func() { _ = sub.Close() })
+	defer func() { _ = sub.Close() }()
 
-	if err := bus.WithContext(ctx).Publish(userRegisteredEvent{UserID: "user_123"}); err != nil {
+	want := SavedEvent{PhotoID: 42}
+	if err := bus.WithContext(ctx).Publish(want); err != nil {
 		t.Fatalf("publish: %v", err)
 	}
 
 	select {
 	case event := <-received:
-		if event.UserID != "user_123" {
-			t.Fatalf("user ID = %q, want %q", event.UserID, "user_123")
+		if event.PhotoID != want.PhotoID {
+			t.Fatalf("photo ID = %d, want %d", event.PhotoID, want.PhotoID)
 		}
 	case <-time.After(500 * time.Millisecond):
 		t.Fatal("timed out waiting for in-process event delivery")
@@ -79,19 +70,17 @@ func TestInprocPublishAndSubscribe(t *testing.T) {
 
 ## Subscriber Tests
 
-Test subscriber behavior directly when it delegates to a service or dispatches a job.
-
-If the subscriber does durable work, prefer asserting that it dispatches the right job rather than treating the event bus as the retry system.
+Call `Handle` directly when the subscriber delegates to a service. If it dispatches a job, assert the job type and payload using [Job and Queue Tests](/testing/job-queue-tests#dispatch-tests). Use the [subscriber smoke check](/async/event-subscribers#test-the-reaction) to cover Wire registration and publication from the HTTP request.
 
 ## Verify
 
-With the events component enabled, run the event-owning package with the in-process driver:
+Run the photo package test.
 
 ```bash
-EVENTS_DRIVER=inproc EVENTS_SUPPORTED_DRIVERS=inproc go test ./internal/events/...
+go test ./internal/photos -run TestInprocPublishAndSubscribe
 ```
 
-Expected result: the package reports `ok` without a broker, and the test fails rather than hanging if delivery does not occur.
+The package reports `ok` when the subscriber receives photo ID `42`. A missing delivery fails with a timeout.
 
 ## Next Steps
 

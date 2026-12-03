@@ -109,7 +109,7 @@ Remove only the conventional App files and metadata created by `make:app` with:
 forj make:app admin --remove
 ```
 
-Removal is conservative and does not delete unknown app-owned files or migration history. See [Apps](/core/apps) for the ownership model and [forj dev](/developer-tools/forj-dev#choose-which-apps-participate) for normal lifecycle configuration.
+Removal is conservative and does not delete unknown app-owned files or migration history. See [Apps](/core/) for the ownership model and [forj dev](/developer-tools/forj-dev#choose-which-apps-participate) for normal lifecycle configuration.
 
 ### `make:controller`
 
@@ -1180,14 +1180,13 @@ Keep dependencies explicit. If a generated controller, command, or job needs an 
 
 ### Verify
 
-After running a make command, verify the graph and the exposed runtime surface:
+After generating a controller, list its routes.
 
 ```bash
-forj build
 forj route:list
 ```
 
-Use `route:list` for controllers. For commands, run the generated command signature through `forj <command>`. Use `forj run <command>` only when you want to force App command execution explicitly.
+For an App command, run `forj <command>`. Use `forj run <command>` only when you want to force App command execution explicitly.
 
 ### Common Mistakes
 
@@ -1203,7 +1202,7 @@ Use `route:list` for controllers. For commands, run the generated command signat
 ## Next Steps
 
 - [Controllers](/applications/controllers) shows the HTTP boundary around services.
-- [Commands](/applications/commands) shows App-owned CLI entry points.
+- [Console Commands](/applications/commands) shows App-owned CLI entry points.
 - [Naming Conventions](/reference/naming-conventions) defines stable operational names.
 - [Wiring Recipes](/developer-tools/wiring-recipes) shows where generated and hand-written providers belong.
 - [CLI Reference](/reference/cli) lists project-level commands and App command patterns.

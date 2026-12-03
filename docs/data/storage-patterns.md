@@ -1,130 +1,172 @@
 ---
-title: Storage Patterns
-description: How to use generated storage disks for files, blobs, local disks, object stores, and remote filesystems.
+title: File Storage
+description: Export saved photo metadata through a local disk, then choose and verify shared storage for deployment.
 ---
 
-# Storage Patterns
+# File Storage {#storage-patterns}
 
-Storage is for files and blobs.
-
-Use storage disks for uploads, generated files, public assets, private files, and remote object stores. Use the database for relational state and metadata.
-
-::: info Storage library reference
-This page covers your App's generated disks and their configuration. The [storage library reference](/storage) documents standalone use, the complete package API, and the available driver and capability matrices.
-:::
+Export the saved photo list as a JSON file through a storage disk. Keep photo records and ownership in SQLite. Use disks for file contents, including uploads, private documents, public assets, and generated exports.
 
 ## When to Use Storage
 
-Use storage when a workflow produces or consumes files, blobs, exports, uploads, or remote objects. Start with local or memory storage for development and tests. Choose object storage or a remote filesystem when more than one host or process needs the same files.
+Start with local storage when one host owns the files. Use memory storage in focused tests. Choose shared object storage or a remote filesystem when API and worker processes on different hosts need the same files.
 
-Keep relational metadata, ownership, authorization state, and transactional updates in the database.
+A disk is the named resource your code selects. Its driver determines where the bytes live. Relational metadata, authorization state, and transactional updates still belong in the database.
 
 ## Access Storage from Application Code
 
-Apps expose default and named disks:
+Start with [Save and List Photos](/data/save-photos). Stop `forj dev` while you add `storage` to the existing `render.components` list in `.goforj.yml`. Preserve the other components, then run:
+
+```bash
+forj render
+```
+
+In `.env`, configure the default disk:
+
+```text
+STORAGE_SUPPORTED_DRIVERS=local
+STORAGE_DRIVER=local
+STORAGE_ROOT=storage/app/private
+```
+
+The manager in `internal/storages` exposes `Default()` and named disks such as `Public()`. The root app exposes the manager through `app.Storage()`. Inject the manager into application code and select the disk in its constructor.
+
+### Export the Photo List
+
+Generate a command and its registration:
+
+```bash
+forj make:command photos:export --no-open
+```
+
+Replace `internal/photos/export_cmd.go` with the following file. Replace `your/module` with the module path in `go.mod`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-app.Storage()
-app.Storage().Public()
-app.Storage().Uploads()
+package photos
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/goforj/storage"
+
+	"your/module/internal/storages"
+)
+
+// ExportCmd writes a snapshot of the saved photo metadata.
+type ExportCmd struct {
+	service *Service
+	disk    storage.Storage
+}
+
+// Signature exposes the command through the app CLI.
+func (*ExportCmd) Signature() string {
+	return `name:"photos:export" help:"Export saved photo metadata"`
+}
+
+// NewExportCmd selects the configured default disk for private exports.
+func NewExportCmd(service *Service, manager *storages.Manager) *ExportCmd {
+	return &ExportCmd{service: service, disk: manager.Default()}
+}
+
+// Run replaces the previous export only after the photo query succeeds.
+func (c *ExportCmd) Run(ctx context.Context) error {
+	photos, err := c.service.ListNewest(ctx)
+	if err != nil {
+		return err
+	}
+	contents, err := json.Marshal(photos)
+	if err != nil {
+		return err
+	}
+	const key = "reports/photos/latest.json"
+	if err := c.disk.WithContext(ctx).Put(key, contents); err != nil {
+		return err
+	}
+	fmt.Println(key)
+	return nil
+}
 ```
 
-Named disks come from environment variables:
+The command generator registers `NewExportCmd` in the app's Wire providers. Build and run the command from the Project root:
+
+```bash
+forj build
+forj photos:export
+# reports/photos/latest.json
+cat storage/app/private/reports/photos/latest.json
+# [{"id":1,"storage_key":"sunrise.jpg"}]
+```
+
+The JSON contains your saved records, so IDs and keys can differ. The storage key is relative to the disk root. `Put` replaces an existing object at that key. If you also applied [Cache](/data/cache-patterns), the exported list can be up to 30 seconds old.
+
+The disk's private root does not create an HTTP download route. Add authentication and ownership checks when you expose an export or an uploaded file. URL generation depends on the driver's capabilities and configuration. Handle unsupported operations explicitly.
+
+<span id="good-uses"></span>
+
+## Choosing Storage Drivers
+
+| Need | Driver choice |
+| --- | --- |
+| Local development | local |
+| Focused service tests | memory |
+| One host owns persistent files | local with a persistent volume and backups |
+| Several hosts read the same files | Object storage or a shared remote filesystem |
+| Public asset delivery | A disk with configured public URLs or CDN delivery |
+| Temporary shared blobs | Redis with explicit size and durability limits |
+
+`STORAGE_SUPPORTED_DRIVERS` selects the drivers compiled into the binary. Runtime disk settings select an enabled driver. For example, keep the default disk local and add an uploads disk:
 
 ```text
 STORAGE_SUPPORTED_DRIVERS=local,s3
 STORAGE_DRIVER=local
+STORAGE_ROOT=storage/app/private
 STORAGE_PUBLIC_DRIVER=local
+STORAGE_PUBLIC_ROOT=storage/app/public
 STORAGE_UPLOADS_DRIVER=s3
 STORAGE_UPLOADS_BUCKET=my-app-uploads
 STORAGE_UPLOADS_REGION=us-east-1
 ```
 
-After adding or renaming named disks, use the normal build path:
-
-```bash
-forj build
-```
-
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Generation Commands](/reference/generation-commands) covers focused maintainer workflows.
-
-## Good Uses
-
-Storage is a good fit for:
-
-- user uploads
-- generated exports
-- public assets
-- private documents
-- object storage
-- remote filesystem integration
-
-Store metadata, ownership, and lifecycle rules in the database when those are part of business state.
-
-## Choosing Storage Drivers
-
-Use this default path:
-
-| Need | Driver Shape |
-| --- | --- |
-| Local development and tests | local or memory |
-| One host owns the files | local |
-| Multiple hosts need the same files | object storage or remote filesystem |
-| Public asset delivery | object storage or CDN-backed disk |
-| Temporary distributed blob storage | Redis only with explicit size and durability limits |
-
-Use local storage until deployment topology makes that wrong. If API and workers run on different hosts, local disk paths stop being a shared contract.
+Complete the [driver credentials and endpoint settings](/reference/env-vars#file-storage), then run `forj build`. The uploads disk becomes available as `app.Storage().Uploads()` or `manager.Uploads()` in an injected service. During `forj dev`, an app listed in `dev.apps` rebuilds after environment changes. See [Generation Commands](/reference/generation-commands) for focused generation workflows.
 
 ## Path Discipline
 
-Keep storage paths stable and scoped.
+Use stable keys scoped to an owner or record, such as `users/{userID}/avatars/current.png` or `reports/{reportID}/exports/latest.csv`. Keep bucket names and local roots in configuration so a driver change does not require changing stored keys.
 
-Prefer:
-
-```text
-users/{userID}/avatars/current.png
-reports/{reportID}/exports/latest.csv
-```
-
-Avoid raw user filenames as trusted paths. Normalize and validate paths at the boundary that accepts user input.
-
-## Local and Production Drivers
-
-Use local or memory storage for local development and tests.
-
-Use S3, GCS, FTP, SFTP, Dropbox, rclone, Redis, or other supported drivers when production requirements need shared or remote storage.
-
-Use [Storage](/storage) for the full package-level driver matrix.
+Do not trust raw filenames or paths from a request. Validate and normalize them at the input boundary. Generate the storage key in application code, and check ownership before reading or writing it. A fixed export key deliberately overwrites the previous snapshot. Use a unique export ID when callers need independent snapshots or concurrent writers must not replace each other's output.
 
 ## Consistency with Database
 
-Database transactions do not automatically include storage writes.
+Database transactions do not include storage writes. The export command reads committed rows and writes a derived file, so it can regenerate a failed export without creating another database record.
 
-When a workflow creates both database rows and storage objects, decide:
+Uploads need an explicit policy for partial failure. If you write the blob first and the database insert fails, delete the orphaned blob or record cleanup work for retry. If you create the row first and the blob write fails, mark the upload incomplete or remove the row. Do not present an incomplete upload as ready.
 
-- which write happens first
-- what cleanup happens after failure
-- whether retries are safe
-- whether missing blobs are recoverable
+Choose stable operation IDs so retries do not create duplicate rows or objects. Decide whether missing blobs can be regenerated. Keep cleanup failures visible and retry them. A storage error does not guarantee that no bytes were written, so test the selected driver's failure behavior before relying on replacement semantics.
 
 ## Testing and Operations
 
-Use a memory disk in focused service tests. Assert the exact stable path, written bytes, and cleanup behavior after a simulated database or storage failure. For a database-plus-blob workflow, include both partial-failure directions: the row succeeds while the blob fails, and the blob succeeds while the row fails.
+Test the export with a memory disk. Assert the exact key and JSON bytes, and verify that a failed query leaves an existing export untouched. Simulate a storage write failure and confirm that the command returns the error. For workflows that write rows and blobs, cover both partial failures: a committed row with a failed blob write, and a written blob with a failed database insert.
 
-Before releasing a remote Driver, run one non-production object through the same App workflow used by customers:
+Before releasing a remote driver, send a non-production object through the same app workflow used by customers:
 
-1. write the object through the API, command, or worker that owns the workflow
-2. read it through a different deployed process when storage is meant to be shared
-3. verify its content and authorization behavior
-4. delete it through the normal cleanup path
-5. confirm the object is gone while its audit or business metadata remains correct
+1. Write the object through its owning API, command, or worker.
+2. Read it through a different deployed process when the disk must be shared.
+3. Check its contents and authorization behavior.
+4. Delete it through the normal cleanup path.
+5. Confirm the object is gone and its audit or business metadata remains correct.
 
-Readiness proves that the configured disk can be constructed and reached. It does not prove bucket policy, temporary URL behavior, cross-host visibility, or cleanup permissions.
+Readiness checks disk construction and access. It does not establish bucket policy, URL behavior, cross-host visibility, or cleanup permissions. With local storage, also check that deployment preserves the configured root across container replacement.
+
+## Local and Production Drivers
+
+Use the [storage library reference](/storage) for the supported driver and capability matrices, including S3, GCS, FTP, SFTP, Dropbox, rclone, and Redis. Select the driver for the required sharing, durability, and access behavior. A local path on one host does not give a worker on another host access to those files.
 
 ## Next Steps
 
 - [Named Resources](/core/named-resources) explains named disks.
-- [Driver Selection](/data/driver-selection) explains backend choices.
-- [Environment Reference](/reference/env-vars#file-storage) lists disk and driver settings.
-- [Storage](/storage) covers standalone package behavior.
+- [Driver Selection](/data/driver-selection) compares backend requirements.
+- [Environment Reference](/reference/env-vars#file-storage) lists disk settings.
+- [Storage](/storage) documents standalone construction and the full package API.

@@ -1,5 +1,5 @@
 ---
-title: Libraries
+title: Library Catalog
 description: Find a standalone GoForj library for HTTP services, background jobs, data, configuration, and developer tools.
 sidebar: false
 aside: false
@@ -19,7 +19,7 @@ import LibraryHeaderArt from '../.vitepress/theme/components/LibraryHeaderArt.vu
 <header class="gf-library-intro">
 <div class="gf-library-intro__copy">
 
-# Libraries
+# Library Catalog {#libraries}
 
 **Ship faster. Trust what you build on.**
 

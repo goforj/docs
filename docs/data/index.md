@@ -1,29 +1,40 @@
 ---
-title: Data and Persistence
-description: Durable data, cache, storage, transactions, repositories, and driver selection in GoForj.
+title: Database
+description: Connect a database, apply migrations, generate repositories, and persist data in a GoForj app.
 ---
 
-# Data and Persistence
+# Database {#data-and-persistence}
 
-Data and Persistence explains how GoForj applications work with durable data, derived data, and files.
+Add a database to the App from [Your First Route](/getting-started/first-route), then use it to store photo metadata. GoForj derives the model and repository from the schema you apply.
 
-Use these guides to keep source-of-truth records, derived data, and files separate while working with database connections, cache accessors, and storage disks configured by your app.
+## Enable SQLite
 
-## Choose a Data Task
+For the Quickstart Project, stop `forj dev` and add `database_sqlite` to the existing `render.components` list in `.goforj.yml`. Keep the other Project settings.
 
-| Task | Read |
-| --- | --- |
-| Select, configure, or inspect a database | [Database Connections](/data/database-strategy) |
-| Change schema safely | [Migrations](/data/migrations) |
-| Own and test database queries | [Repositories](/data/repositories) |
-| Coordinate durable writes | [Transactions](/data/transactions) |
-| Store temporary or derived values | [Cache Patterns](/data/cache-patterns) |
-| Store files and objects | [Storage Patterns](/data/storage-patterns) |
-| Compare local and production backends | [Driver Selection](/data/driver-selection) |
+```yaml
+render:
+  components: [cli, web_api, database_sqlite]
+```
+
+From the Project root, render the database support and check the default connection settings.
+
+```bash
+forj render &&
+  forj db --method local --print
+```
+
+With the default SQLite settings, the second command prints `sqlite3 _data/sqlite/app.db`. For a new Project, select **Database (SQLite)** in `forj new`. If your App already has SQLite, continue with the migration.
+
+## Add a Database-Backed Feature {#choose-a-data-task}
+
+1. [Create and apply a migration](/data/migrations#create-a-migration) for a `photos` table.
+2. [Generate a model and repository](/data/repositories#generate-a-repository) from the table and add a query.
+3. [Test the query](/data/repositories#testing) against a disposable SQLite file.
+4. [Save and list photos](/data/save-photos) over HTTP, then restart the App and read the same record.
+
+See [Database Connections](/data/database-strategy#default-connection) to change the default SQLite path or configure another backend. Use [transactions](/data/transactions) when several writes must succeed together.
 
 ## Related Sections
 
-- [Cached User Profile](/scenarios/cached-user-profile) shows cache as derived data.
-- [File Upload To Storage](/scenarios/file-upload-storage) shows named storage disks.
-- [Core Concepts](/core/) explains drivers, adapters, providers, and named resources.
-- [Libraries](/libraries/) includes standalone Cache and Storage documentation.
+- [Cache](/data/cache-patterns) covers temporary and derived values.
+- [File Storage](/data/storage-patterns) covers files and objects.

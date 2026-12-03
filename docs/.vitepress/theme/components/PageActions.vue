@@ -100,7 +100,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="visible" ref="root" class="gf-page-actions" :class="{ 'gf-page-actions--library': frontmatter.repoUrl && frontmatter.repoSlug }" @focusout="onFocusOut">
+  <div v-if="visible" ref="root" class="gf-page-actions" @focusout="onFocusOut">
     <div class="gf-page-actions__buttons">
       <button class="gf-page-actions__copy" type="button" :disabled="copying" @click="copyPage">
         <Icon name="copy" />
@@ -133,10 +133,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-:global(.VPDoc .content-container) { position: relative; }
-.gf-page-actions { position: absolute; top: 4px; right: 0; display: flex; margin: 0; font-size: 13px; line-height: 1.5; z-index: 20; }
-/* Keep the copy control below the repository link without reserving content space. */
-.gf-page-actions--library { top: 44px; }
+.gf-page-actions { position: relative; display: flex; font-size: 13px; line-height: 1.5; z-index: 20; white-space: nowrap; }
 .gf-page-actions__buttons { display: inline-flex; border: 1px solid var(--gf-line-strong); border-radius: 8px; background: transparent; overflow: hidden; }
 .gf-page-actions button, .gf-page-actions a { color: var(--vp-c-text-1); cursor: pointer; }
 .gf-page-actions__copy, .gf-page-actions__toggle { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 12px; font-weight: 500; background: transparent; }
@@ -154,7 +151,7 @@ onBeforeUnmount(() => {
 .gf-page-actions__buttons button:hover, .gf-page-actions__toggle[aria-expanded='true'] { background: color-mix(in srgb, var(--gf-ink) 6%, transparent); }
 .gf-page-actions button:focus-visible, .gf-page-actions a:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: -3px; }
 .gf-page-actions button:disabled { cursor: progress; opacity: .7; }
-.gf-page-actions__status { position: absolute; top: 100%; right: 0; margin-top: 3px; color: var(--vp-c-text-2); font-size: 11px; }
+.gf-page-actions__status { position: absolute; top: 100%; right: 0; margin-top: 3px; color: var(--vp-c-text-2); font-size: 11px; white-space: normal; }
 @media (max-width: 640px) {
 
   .gf-page-actions__copy > span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -80,7 +80,6 @@ Use `forj build` when unsure.
 
 ## Related Pages
 
-- [Code Generation](/core/code-generation)
-- [Code Generation](/core/code-generation)
+- [Build the App](/core/#build-the-app)
 - [Make Command Reference](/reference/make-commands)
 - [Rendered App Smoke Tests](/testing/rendered-app-smoke-tests)

@@ -52,6 +52,6 @@ Expected result: every command package reports `ok`. If the command is registere
 
 ## Next Steps
 
-- [Commands](/applications/commands) explains command structure.
+- [Console Commands](/applications/commands) explains command structure.
 - [Unit Tests](/testing/unit-tests) covers service behavior.
 - [Rendered App Smoke Tests](/testing/rendered-app-smoke-tests) covers binary-level confidence.

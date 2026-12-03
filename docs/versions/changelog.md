@@ -49,9 +49,10 @@ Published December 3, 2026. GoForj pins Storage v0.15.0. Storage operations acce
 
 ## v0.40.0
 
-Published December 2, 2026. This release adds `APP_TZ` for the app and generated local Compose services. Set `CRON_TZ` when scheduled jobs need a different timezone.
+Published December 2, 2026. This release adds [`APP_TZ`](/reference/env-vars#app-timezone) for the app and generated local Compose services.
 
-- New projects leave `APP_TZ` blank. Existing `TZ` settings still work, and UTC remains the fallback. Database sessions and automatic persistence continue to use UTC.
+- New projects leave `APP_TZ` blank. When it is blank, the runtime falls back to the existing `TZ` setting, then to UTC. Database sessions and automatic persistence continue to use UTC.
+- This release supports `CRON_TZ` as a scheduler-only override. Cron expressions support a per-expression `CRON_TZ=` directive and retain support for the legacy `TZ=` directive.
 - The app generator now pins Scheduler v2.3.0, which uses the same timezone for cron triggers and calendar filters. If you use distributed Scheduler locks, read the [upgrade guide](https://github.com/goforj/scheduler/blob/v2.3.0/README.md#upgrading).
 - The minimum Go version remains 1.26.
 

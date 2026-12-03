@@ -181,5 +181,4 @@ When Wire fails:
 
 ## Next Steps
 
-- [Wiring Recipes](/developer-tools/wiring-recipes) maps values to generated provider sets.
-- [Provider Patterns](/core/provider-patterns) shows provider shapes for adapters and optional features.
+- [Wiring Recipes](/developer-tools/wiring-recipes) maps values to provider sets and shows how to configure adapters and optional features.

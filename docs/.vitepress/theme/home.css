@@ -349,6 +349,10 @@
     padding-inline: 28px;
 }
 
+.gf-home .gf-home-swap__code .line-numbers-mode > pre > code {
+    padding-inline-start: 12px;
+}
+
 .gf-home .gf-home-swap__code pre code,
 .gf-home .gf-home-swap__code .line-numbers-mode > .line-numbers-wrapper {
     font-size: 14px;
@@ -356,7 +360,9 @@
 }
 
 .gf-home .gf-home-swap__code .line-numbers-mode > .line-numbers-wrapper {
+    box-sizing: content-box;
     padding-block-start: 25px;
+    padding-inline-start: 18px;
 }
 
 .gf-home .gf-home-swap__code div[class*='language-'] .line {
@@ -852,7 +858,11 @@
     .gf-home .gf-home-swap__code .gf-home-swap__tabs { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-bottom: 20px; }
     .gf-home .gf-home-swap__code .gf-home-swap__tabs button { flex: 0 0 auto; gap: 6px; padding-inline: 4px; }
     .gf-home .gf-home-demo__file { padding-inline: 18px; font-size: 11px; }
-    .gf-home .gf-home-swap__code pre code { padding-inline: 18px; font-size: 12.5px; }
+    .gf-home .gf-home-swap__code pre code { padding-inline: 18px; }
+    .gf-home .gf-home-swap__code .line-numbers-mode > pre > code { padding-inline-start: 10px; }
+    .gf-home .gf-home-swap__code pre code,
+    .gf-home .gf-home-swap__code .line-numbers-mode > .line-numbers-wrapper { font-size: 12.5px; }
+    .gf-home .gf-home-swap__code .line-numbers-mode > .line-numbers-wrapper { padding-inline-start: 12px; }
     .gf-home .gf-home-env { font-size: 12.5px; }
     .gf-home .gf-home-code-file__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

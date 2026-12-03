@@ -16,6 +16,7 @@ Use reference pages after you know the workflow and need exact command names, en
 - [Configuration Reference](/reference/configuration)
 - [File Ownership](/reference/generated-files)
 - [Generation Commands](/reference/generation-commands)
+- [API Index and OpenAPI](/applications/api-index)
 - [Errors](/reference/errors)
 
 ## Related Sections

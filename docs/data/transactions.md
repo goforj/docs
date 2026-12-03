@@ -158,5 +158,5 @@ If a workflow writes both database state and storage objects, define cleanup and
 ## Next Steps
 
 - [Repositories](/data/repositories) explains persistence methods.
-- [Cache Patterns](/data/cache-patterns) explains derived data.
-- [Storage Patterns](/data/storage-patterns) explains file/blob consistency.
+- [Cache](/data/cache-patterns) explains derived data.
+- [File Storage](/data/storage-patterns) explains file/blob consistency.
