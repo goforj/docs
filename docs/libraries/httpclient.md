@@ -26,7 +26,7 @@ Send HTTP requests, decode responses into Go types, and configure retries and au
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/httpclient"><img src="https://codecov.io/gh/goforj/httpclient/graph/badge.svg" alt="Coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-282-brightgreen" alt="Tests">
+    <img src="https://img.shields.io/badge/tests-281-brightgreen" alt="Tests">
 <!-- test-count:embed:end -->
 
 </p>
@@ -42,7 +42,7 @@ Send HTTP requests, decode responses into Go types, and configure retries and au
 
 ## Quick Start {#quick-start}
 
-Use `Client.Get` to fetch a product and decode its JSON response. The example starts a local HTTP server so you can run it without an external service.
+Use `Client.Get` to fetch a public GitHub repository and decode its JSON response into a Go struct.
 
 <!-- quick-start:embed:start -->
 
@@ -51,46 +51,32 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
-	"net/http"
-	"net/http/httptest"
 
 	"github.com/goforj/httpclient"
 )
 
-// Product holds the catalog fields displayed by the client.
-type Product struct {
-	Name       string `json:"name"`
-	PriceCents int    `json:"price_cents"`
+// Repository holds the repository name returned by GitHub.
+type Repository struct {
+	FullName string `json:"full_name"`
 }
 
-// main fetches a product from a local catalog fixture.
+// main fetches the httpclient repository from the public GitHub API.
 func main() {
-	routes := http.NewServeMux()
-	routes.HandleFunc("GET /products/42", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(Product{Name: "Travel mug", PriceCents: 1850}); err != nil {
-			log.Print(err)
-		}
-	})
-	server := httptest.NewServer(routes)
-	defer server.Close()
-
 	client := httpclient.New()
-	product, err := client.Get[Product](context.Background(), server.URL+"/products/42")
+	repo, err := client.Get[Repository](context.Background(), "https://api.github.com/repos/goforj/httpclient")
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("%s ($%d.%02d)\n", product.Name, product.PriceCents/100, product.PriceCents%100)
-	// Output: Travel mug ($18.50)
+	fmt.Println(repo.FullName)
+	// goforj/httpclient
 }
 ```
 <!-- quick-start:embed:end -->
 
-From the repository root, run `go run ./examples/quick-start`. The program prints `Travel mug ($18.50)`.
+From the repository root, run `go run ./examples/quick-start`. The program prints `goforj/httpclient`.
 
 ## Installation {#installation}
 
@@ -174,7 +160,7 @@ From the repository root, run `go run ./examples/testing`.
 
 Run `make test` and `make vet` from the repository root. After changing GoDoc examples or the examples embedded above, run `make generate` to refresh the README and example programs.
 
-The [example programs](https://github.com/goforj/httpclient/tree/main/examples) are compiled by the test suite. The quick start also runs against its local fixture and checks the displayed output.
+The test suite compiles the [example programs](https://github.com/goforj/httpclient/tree/main/examples). It runs the testing example against the recording transport and checks its output.
 
 See [Migrate from Httpx](https://github.com/goforj/httpclient/blob/main/docs/migration/from-httpx.md) for the import change and supported legacy versions.
 
