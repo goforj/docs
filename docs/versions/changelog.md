@@ -228,7 +228,7 @@ GoForj's libraries are versioned independently and can be used outside the frame
 
 ### Library Release Lines
 
-The versions below are current as of November 2, 2026. Framework releases may select earlier library versions. Minimum Go versions come from the root module at each listed tag; separately published drivers and helpers can require newer compilers.
+The versions below reflect November 2, 2026 unless a later release is listed. Framework releases may select earlier library versions. Minimum Go versions come from the root module at each listed tag; separately published drivers and helpers can require newer compilers.
 
 | Library | Version | Minimum Go | What it provides |
 | --- | --- | --- | --- |
@@ -241,6 +241,7 @@ The versions below are current as of November 2, 2026. Framework releases may se
 | [Events](#events) | [v0.2.1](https://github.com/goforj/events/releases/tag/v0.2.1) | 1.24.0 | Typed event delivery with local and distributed transports. |
 | [Execx](#execx) | [v1.1.4](https://github.com/goforj/execx/tree/v1.1.4) | 1.24.4 | Subprocess execution, output decoding, and TTY and PTY support. |
 | [GoDump](#godump) | [v1.10.0](https://github.com/goforj/godump/releases/tag/v1.10.0) | 1.18 | Debug dumps, diffs, type controls, and field redaction. |
+| [httpclient](#httpclient) | [v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0) | 1.27.0 | Typed outbound HTTP requests, retries, and a recording test transport. |
 | [HTTPX](#httpx) | [v2.1.1](https://github.com/goforj/httpx/releases/tag/v2.1.1) | 1.27.0 | HTTP client helpers, typed responses, authentication, and diagnostics. |
 | [Mail](#mail) | [v0.3.1](https://github.com/goforj/mail/tree/v0.3.1) | 1.24.0 | Message building, attachments, and mail delivery transports. |
 | [Metrics](#metrics) | [v0.2.0](https://github.com/goforj/metrics/tree/v0.2.0) | 1.24.0 | Registries, counters, gauges, histograms, and Prometheus exposition. |
@@ -418,6 +419,15 @@ v0.2.1 publishes ten runtime and helper modules. The root, core, test and fake h
 | [v0.1.2](https://github.com/goforj/godump/commits/v0.1.2) | 2025-05-26 (source) | Corrected the initial tests. |
 | [v0.1.1](https://github.com/goforj/godump/commits/v0.1.1) | 2025-05-26 (source) | Renamed the package to `godump`. |
 | [v0.1.0](https://github.com/goforj/godump/commits/v0.1.0) | 2025-05-26 (source) | Established the initial dumping implementation and documentation. |
+
+### httpclient {#httpclient}
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| [v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0) | 2026-12-03 | Made context the first argument on request calls and removed the `Ctx` variants. Added cancellable retry delays, `Client.Send`, and `httpclienttest.Transport`. |
+| [v0.1.0](https://github.com/goforj/httpclient/releases/tag/v0.1.0) | 2026-12-03 | Published the first release under `github.com/goforj/httpclient`. |
+
+See the [httpclient guide](/httpclient) and [migration instructions](https://github.com/goforj/httpclient/blob/v0.2.0/docs/migration/from-httpx.md).
 
 ### HTTPX {#httpx}
 

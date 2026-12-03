@@ -665,15 +665,12 @@ function auditFrameworkContracts() {
   }
 
   const coreDependencies = readFramework('internal/coredeps/modules.go')
-  const httpxModule = coreDependencies.match(/"github\.com\/goforj\/httpx(?:\/v\d+)?"\s*:\s*"([^"]+)"/)?.[0]
+  const httpClientModule = coreDependencies.match(/"(github\.com\/goforj\/httpclient(?:\/v\d+)?)"\s*:\s*"[^"]+"/)?.[1]
   const httpClientGuide = readDoc('applications/http-clients.md')
-  if (!httpxModule) {
-    sourceFailures.push('internal/coredeps/modules.go: cannot derive the generated App HTTPX module')
-  } else {
-    const generatedImport = httpxModule.match(/"([^"]+)"/)?.[1]
-    if (!httpClientGuide.includes(`"${generatedImport}"`)) {
-      sourceFailures.push(`applications/http-clients.md: import ${generatedImport} to match generated App dependencies`)
-    }
+  if (!httpClientModule) {
+    sourceFailures.push('internal/coredeps/modules.go: cannot derive the generated App HTTP client module')
+  } else if (!httpClientGuide.includes(`"${httpClientModule}"`)) {
+    sourceFailures.push(`applications/http-clients.md: import ${httpClientModule} to match generated App dependencies`)
   }
 
   auditLatestFrameworkTag()
