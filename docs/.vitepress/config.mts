@@ -1290,6 +1290,7 @@ export default defineConfig({
     padding: 8
   },
   markdown: {
+    lineNumbers: true,
     // Dual theme so light mode does not render dark-mode pastels
     // on a near-white ground. Shiki emits both and CSS vars pick.
     theme: { light: emberLightTheme, dark: emberTheme },

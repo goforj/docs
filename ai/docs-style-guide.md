@@ -195,6 +195,14 @@ Prefer focused fragments for reference pages:
 cache.Remember(c, key, ttl, load)
 ```
 
+### Code Block Presentation
+
+Write examples as fenced Markdown so VitePress can add line numbers and syntax highlighting. Keep line numbers out of the example text so readers can copy the code directly.
+
+Use one thin, square outer border in the GoForj theme's strong border color. Right-align muted line numbers in a borderless gutter on the same background as the code. Keep the gutter fixed when long lines scroll horizontally. Check alignment and contrast in both light and dark mode.
+
+Use a subtle outer border with the theme's standard corner radius for tabbed cards that group instructions and examples. Give each code example inside the card its own square border. For a standalone example, the code block's border is enough.
+
 ## Command Examples
 
 Use fenced `bash` blocks.
@@ -371,6 +379,8 @@ Use:
 - fenced code blocks with language identifiers
 - simple tables for bounded comparisons
 - relative links for docs pages
+
+Keep table headers and rows on the page background. Use a thin rule below the header and between body rows. Let wide tables scroll horizontally within the article.
 
 Avoid:
 

@@ -365,8 +365,6 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
         0 8px 24px rgba(0, 0, 0, 0.18);
     --gf-code-overlay: linear-gradient(180deg, rgba(255,255,255,0.001), transparent 10%);
     --gf-code-lang: rgba(225, 219, 231, 0.58);
-    --gf-code-line-gutter-bg: rgba(255,255,255,0.01);
-    --gf-code-line-gutter-border: rgba(255, 255, 255, 0.05);
     --gf-info-border: rgba(255, 194, 77, 0.20);
     --gf-info-accent: rgba(255, 194, 77);
     --gf-info-text: rgba(237, 232, 242, 0.86);
@@ -435,18 +433,37 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
 }
 
 .vp-doc div[class*='language-'].line-numbers-mode {
-    padding-left: 14px !important;
+    border-color: var(--gf-line-strong);
+    border-radius: 0 !important;
 }
 
-.vp-doc div[class*='language-'] .line-numbers-wrapper {
-    top: 44px !important;
-    width: 44px !important;
-    border-right: 1px solid var(--gf-code-line-gutter-border) !important;
-    background: var(--gf-code-line-gutter-bg);
+.vp-doc .line-numbers-mode:not(.vp-code-group .blocks > div),
+.vp-doc .vp-code-group .blocks > .line-numbers-mode.active {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
 }
 
-.vp-doc div[class*='language-'] .line-numbers-wrapper .line-number {
-    color: var(--gf-ink-2) !important;
+.vp-doc .line-numbers-mode > pre {
+    grid-area: 1 / 2;
+}
+
+.vp-doc .line-numbers-mode > pre > code {
+    padding-inline: 1.5rem;
+}
+
+.vp-doc .line-numbers-mode > .line-numbers-wrapper {
+    grid-area: 1 / 1;
+    position: static;
+    align-self: start;
+    min-width: 2ch;
+    width: auto;
+    padding-block: 5px;
+    border: 0;
+    color: var(--vp-code-line-number-color);
+    font-family: var(--gf-font-mono);
+    text-align: end;
+    user-select: none;
+    pointer-events: none;
 }
 
 .vp-doc div[class*='language-'], .vp-block {
@@ -4218,65 +4235,43 @@ html[data-gf-motion='reduced'] .VPDocFooter .pager-link:hover .title::before {
     text-underline-offset: 4.5px;
 }
 
-/* Tables: hairline frame, header kicker, row hover instead of zebra. */
-.VPDoc .vp-doc .gf-table-scroll {
+/* Scroll wide tables inside the article, including with the keyboard. */
+.vp-doc .gf-table-scroll {
     width: 100%;
     margin: 20px 0;
     overflow-x: auto;
-    border: 1px solid rgba(255, 194, 77, 0.14);
-    border-radius: 6px;
 }
 
-.VPDoc .vp-doc .gf-table-scroll table {
+.vp-doc .gf-table-scroll > table {
     display: table;
     width: 100%;
-    min-width: 100%;
     margin: 0;
     overflow: visible;
-    border: none;
-    border-radius: 0;
 }
 
-.VPDoc .vp-doc table {
-    border: 1px solid rgba(255, 194, 77, 0.14);
-    border-radius: 6px;
+.vp-doc :is(tr, tr:nth-child(even)) {
+    border: 0;
+    background: transparent;
 }
 
-.VPDoc .vp-doc th,
-.VPDoc .vp-doc td {
-    border: none;
-    border-bottom: 1px solid rgba(255, 194, 77, 0.10);
+.vp-doc :is(th, td) {
+    border: 0;
+    padding-block: 10px;
+    color: var(--gf-ink-2);
 }
 
-.VPDoc .vp-doc th {
-    border-bottom: 1px solid rgba(255, 194, 77, 0.20);
-    background: rgba(255, 94, 58, 0.05);
+.vp-doc th {
+    background: transparent;
+    border-bottom: 1px solid var(--gf-line-strong);
+    font-family: var(--gf-font-body);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--gf-ink-2);
 }
 
-.VPDoc .vp-doc th:first-child {
-    border-top-left-radius: 9px;
-}
-
-.VPDoc .vp-doc th:last-child {
-    border-top-right-radius: 9px;
-}
-
-.VPDoc .vp-doc tr:last-child td {
-    border-bottom: none;
-}
-
-.VPDoc .vp-doc tr {
-    background: transparent !important;
-    transition: background 0.15s ease;
-}
-
-.VPDoc .vp-doc tbody tr:hover {
-    background: rgba(255, 94, 58, 0.045) !important;
+.vp-doc tbody tr:not(:last-child) > td {
+    border-bottom: 1px solid var(--gf-line);
 }
 
 /* The environment reference stays compact without losing inline code semantics. */
@@ -4701,7 +4696,7 @@ html.dark {
     --vp-code-copy-code-border-color: var(--gf-line-strong);
     --vp-code-lang-color: var(--gf-ink-3);
     --vp-code-line-highlight-color: rgba(255, 194, 77, 0.09);
-    --vp-code-line-number-color: var(--gf-ink-3);
+    --vp-code-line-number-color: color-mix(in srgb, var(--gf-ink-3) 68%, var(--gf-code-well));
 
     --vp-custom-block-tip-border: rgba(95, 207, 168, 0.30);
     --vp-custom-block-warning-border: rgba(255, 180, 84, 0.30);
@@ -4792,10 +4787,7 @@ body:has(.gf-home) {
 .VPDoc .vp-doc a > code {
     color: var(--gf-nav);              /* a linked chip is still a link */
 }
-/* Dense identifier columns already have the table as their frame.
-   Repeating a filled frame in every cell turns values into a field of
-   badges and falsely suggests interaction, so identifiers keep only
-   the mono voice here. Linked identifiers remain navigation gold. */
+/* Give table identifiers reference ink and reserve navigation gold for links. */
 .VPDoc .vp-doc table :where(td, td p, td a) > code {
     padding: 0;
     border: 0;
@@ -4888,8 +4880,6 @@ body:has(.gf-home) {
         0 8px 24px rgba(0, 0, 0, 0.22);
     --gf-code-overlay: none;
     --gf-code-lang: var(--gf-ink-2);
-    --gf-code-line-gutter-bg: rgba(255, 255, 255, 0.014);
-    --gf-code-line-gutter-border: rgba(255, 255, 255, 0.05);
 }
 
 /* Callouts: navigation gold for the rule, per the colour rules.
@@ -5009,7 +4999,6 @@ div[class*='language-'] .lang,
    Targeted rather than a blanket override, because pills
    (999px) and the few 12px panels are deliberate.        */
 .vp-doc div[class*='language-'],
-.vp-doc table,
 .vp-doc .custom-block,
 .vp-doc details,
 .vp-doc img,
@@ -5018,7 +5007,6 @@ div[class*='language-'] .lang,
 .VPFeature,
 .VPButton,
 .VPLocalSearchBox .shell,
-.gf-table-scroll,
 .vp-code-group {
     border-radius: var(--gf-radius);
 }
@@ -5074,12 +5062,7 @@ div[class*='language-'] .lang {
     border-color: transparent;
 }
 
-/* --- Line numbers and highlight ranges -------------------- */
-.vp-doc .line-numbers-wrapper {
-    color: var(--gf-ink-3);
-    border-right: 1px solid var(--gf-line);
-    background-color: rgba(255, 255, 255, 0.012);
-}
+/* --- Highlight ranges ------------------------------------- */
 /* A highlighted line is NAVIGATION — "look here" — so it takes
    gold, and as a left rule plus a wash rather than a fill. */
 .vp-doc div[class*='language-'] .highlighted {
@@ -5149,33 +5132,6 @@ div[class*='language-'] .lang {
 /* ============================================================
    TEMPER — content components
    ============================================================ */
-
-/* --- Tables: NEITHER. Surface plus hairline, no colour. ---
-   A table header is not an action and not a link, so under the
-   four-row rule it gets the neutral treatment.            */
-.vp-doc table {
-    border: 1px solid var(--gf-line);
-    border-collapse: separate;
-    border-spacing: 0;
-    overflow: hidden;
-}
-.vp-doc th {
-    background-color: var(--gf-surface);
-    color: var(--gf-ink-2);
-    font-family: var(--gf-font-body);
-    font-weight: 600;
-    font-size: 12.5px;
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
-    border-bottom: 1px solid var(--gf-line-strong);
-}
-.vp-doc td {
-    border-top: 1px solid var(--gf-line);
-    color: var(--gf-ink-2);
-}
-.vp-doc tr:nth-child(2n) td {
-    background-color: rgba(255, 255, 255, 0.012);
-}
 
 /* --- Callouts: a left rule, never a full frame -----------
    Status keeps its own hue; info is navigation.          */
@@ -5328,8 +5284,8 @@ html:not(.dark) {
     --gf-code-border: var(--gf-line);
     --gf-code-shadow: none;
     --gf-code-lang: var(--gf-ink-2);
-    --gf-code-line-gutter-bg: rgba(20, 10, 30, 0.018);
-    --gf-code-line-gutter-border: rgba(20, 10, 30, 0.07);
+
+    --vp-code-line-number-color: color-mix(in srgb, var(--gf-ink-2), var(--gf-ink-3));
 
     --gf-info-border: var(--gf-nav-line);
     --gf-info-accent: var(--gf-nav);
@@ -5395,8 +5351,6 @@ html:not(.dark) .vp-doc div[class*='language-'] .highlighted {
     background-color: rgba(143, 93, 0, 0.09);
     box-shadow: inset 2px 0 0 var(--gf-nav);
 }
-html:not(.dark) .vp-doc tr:nth-child(2n) td { background-color: rgba(20, 10, 30, 0.018); }
-html:not(.dark) .vp-doc .line-numbers-wrapper { background-color: rgba(20, 10, 30, 0.018); }
 
 /* The landing keeps a deep ground in dark mode only — inverting
    a poster designed for black does not work, so in light mode
@@ -5417,59 +5371,9 @@ html:not(.dark) body:has(.gf-home) {
     background-color: #FFFFFF;
 }
 
-/* --- Radius corrections ----------------------------------
-   Two rules were still winning after the form pass.
-
-   1. --gf-code-radius is declared at 12px inside every one of
-      the 16 code-variant blocks, so overriding the element's
-      border-radius was pointless — the variable is the real
-      control. Route it instead.
-   2. Tables are wrapped in .gf-table-scroll by a markdown-it
-      rule in config.mts, and the wrapper owns the clipping. */
 :root {
     --gf-code-radius: var(--gf-radius);
 }
-.gf-table-scroll {
-    border-radius: var(--gf-radius);
-    overflow: hidden;
-    border: 1px solid var(--gf-line);
-}
-.gf-table-scroll > table,
-.vp-doc .gf-table-scroll table {
-    border: 0;
-    border-radius: 0;
-    margin: 0;
-    width: 100%;
-}
-
-/* --- Table correction ------------------------------------
-   The indigo sweep mapped the old header fill to ACTION and the
-   rules to NAVIGATION, because it judged by CSS property and
-   could not know what a table means. Both are wrong here.
-
-   Under the four-row rule a table is NEITHER: it is not an
-   action and not a link, so it gets a neutral surface and a
-   hairline and no brand colour at all. This is precisely the
-   erosion handoff.md warns about — it took nine hours to
-   appear, and it appeared in an automated pass.
-
-   Specificity matches the original .VPDoc .vp-doc th rule.  */
-.VPDoc .vp-doc th,
-.VPDoc .vp-doc td {
-    border: none;
-    border-bottom: 1px solid var(--gf-line);
-}
-.VPDoc .vp-doc th {
-    background: var(--gf-surface);
-    border-bottom: 1px solid var(--gf-line-strong);
-    color: var(--gf-ink-2);
-    font-family: var(--gf-font-body);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-.VPDoc .vp-doc th:first-child { border-top-left-radius: 0; }
 
 /* Command cells stay readable as one token; the table wrapper provides horizontal scrolling when needed. */
 .VPDoc .vp-doc .gf-table-command-column-1 :is(th, td):nth-child(1),
@@ -5487,10 +5391,6 @@ html:not(.dark) body:has(.gf-home) {
     word-break: normal;
     white-space: nowrap;
 }
-.VPDoc .vp-doc th:last-child  { border-top-right-radius: 0; }
-.VPDoc .vp-doc tr:last-child td { border-bottom: none; }
-.VPDoc .vp-doc td { color: var(--gf-ink-2); }
-html:not(.dark) .VPDoc .vp-doc th { background: var(--gf-ground-alt); }
 
 /* ============================================================
    TEMPER — rules, dividers and sidebar
@@ -7113,16 +7013,8 @@ body,
     outline: none;
 }
 
-/* --- Code chrome labels, pre-emptively --------------------
-   The design system's specimens exposed two more ink-3 labels
-   that fail AA at their size. Neither appears on the pages
-   sampled so far — code groups and line numbers are used
-   sparsely — but they will the moment someone writes one, and
-   the specimen was documenting the failing value.
-
-   Fixed here rather than waiting for the page that reveals it. */
-.vp-doc .vp-code-group .tabs label,
-.vp-doc .line-numbers-wrapper {
+/* Small tab labels need the stronger ink token for contrast. */
+.vp-doc .vp-code-group .tabs label {
     color: var(--gf-ink-2);
 }
 
@@ -7193,7 +7085,7 @@ html:not(.dark) {
   overflow: hidden;
   scroll-margin-top: calc(var(--vp-nav-height) + 24px);
   border: 1px solid var(--gf-line);
-  border-radius: 8px;
+  border-radius: var(--gf-radius);
   background: var(--vp-c-bg-soft);
 }
 
@@ -7262,8 +7154,7 @@ html:not(.dark) {
 
 .gf-code-file {
   margin: 14px 0 0;
-  border: 1px solid var(--gf-code-border);
-  border-radius: var(--gf-code-radius);
+  border: 1px solid var(--gf-line-strong);
   background: var(--gf-code-bg);
   overflow: hidden;
 }

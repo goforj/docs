@@ -347,8 +347,16 @@
 
 .gf-home .gf-home-swap__code pre code {
     padding-inline: 28px;
+}
+
+.gf-home .gf-home-swap__code pre code,
+.gf-home .gf-home-swap__code .line-numbers-mode > .line-numbers-wrapper {
     font-size: 14px;
     line-height: 1.7;
+}
+
+.gf-home .gf-home-swap__code .line-numbers-mode > .line-numbers-wrapper {
+    padding-block-start: 25px;
 }
 
 .gf-home .gf-home-swap__code div[class*='language-'] .line {

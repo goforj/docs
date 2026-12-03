@@ -204,12 +204,11 @@ table.ds code { background: transparent; border: 0; padding: 0; border-radius: 0
 .ds-sec a { color: var(--gf-nav); text-decoration-color: var(--gf-nav-line); text-underline-offset: 3px; }
 
 table.ds {
-  width: 100%; border-collapse: separate; border-spacing: 0; margin: 16px 0;
-  border: 1px solid var(--gf-line); border-radius: var(--gf-radius); overflow: hidden;
+  width: 100%; border-collapse: collapse; margin: 16px 0;
   font-size: 14px;
 }
 table.ds th {
-  text-align: left; background: var(--gf-surface); color: var(--gf-ink-2);
+  text-align: left; color: var(--gf-ink-2);
   font-size: 11.5px; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 600;
   padding: 10px 14px; border-bottom: 1px solid var(--gf-line-strong);
 }
@@ -1594,9 +1593,9 @@ table.ds td.mono, table.ds td .mono { font-family: var(--gf-font-mono); font-siz
     </figure>
 
     <figure>
-      <figcaption>Table — “neither”</figcaption>
-      <div class="box" style="padding:0">
-        <table class="ds" style="margin:0;border:0;border-radius:0">
+      <figcaption>Table</figcaption>
+      <div>
+        <table class="ds" style="margin:0">
           <thead><tr><th>Driver</th><th>Local</th></tr></thead>
           <tbody>
             <tr><td>redis</td><td>✓</td></tr>
@@ -1604,7 +1603,7 @@ table.ds td.mono, table.ds td .mono { font-family: var(--gf-font-mono); font-siz
           </tbody>
         </table>
       </div>
-      <p class="why">Neutral surface and hairline. A header carrying an accent wash is how this rule most often erodes.</p>
+      <p class="why">The header and rows share the page background. Thin horizontal rules separate the rows.</p>
     </figure>
 
     <figure>
@@ -2025,18 +2024,16 @@ table.ds td.mono, table.ds td .mono { font-family: var(--gf-font-mono); font-siz
 
     <figure>
       <figcaption>Nine-column table</figcaption>
-      <div class="box" style="padding:0">
-        <div style="overflow-x:auto">
-          <table class="ds" style="margin:0;border:0;border-radius:0;min-width:520px">
-            <thead><tr><th>Driver</th><th>Local</th><th>Prod</th><th>TTL</th><th>Retry</th><th>Batch</th><th>Tx</th><th>Obs</th><th>Since</th></tr></thead>
-            <tbody>
-              <tr><td>redis</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>✓</td><td>0.4</td></tr>
-              <tr><td>postgres</td><td>✓</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>0.2</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div style="overflow-x:auto" tabindex="0">
+        <table class="ds" style="margin:0;min-width:520px">
+          <thead><tr><th>Driver</th><th>Local</th><th>Prod</th><th>TTL</th><th>Retry</th><th>Batch</th><th>Tx</th><th>Obs</th><th>Since</th></tr></thead>
+          <tbody>
+            <tr><td>redis</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>✓</td><td>0.4</td></tr>
+            <tr><td>postgres</td><td>✓</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>0.2</td></tr>
+          </tbody>
+        </table>
       </div>
-      <p class="why">Scrolls inside its own frame. The neutral header keeps working at density — an accent wash would be unbearable across nine columns.</p>
+      <p class="why">The table scrolls horizontally when its columns exceed the available width.</p>
     </figure>
 
     <figure>
