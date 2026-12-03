@@ -187,7 +187,7 @@ Useful tools for the Go code you write every day.
 <div class="gf-library-list">
 <LibraryEntry name="httpclient">
 
-### [HTTPClient](/httpclient)
+### [httpclient](/httpclient)
 
 Send HTTP requests, decode responses into Go types, and configure retries and authentication.
 

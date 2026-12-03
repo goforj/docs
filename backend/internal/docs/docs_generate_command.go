@@ -53,7 +53,7 @@ func (c *GenerateCommand) Run() error {
 		},
 		{
 			Slug:        "httpclient",
-			Title:       "HTTPClient",
+			Title:       "httpclient",
 			Description: "HTTP client helpers for typed requests, authentication, retries, and diagnostics.",
 			CloneURL:    "https://github.com/goforj/httpclient.git",
 			Branch:      "main",

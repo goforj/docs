@@ -70,7 +70,7 @@ Pages:
 - Wire
 - Collection
 - Strings
-- HTTPClient
+- httpclient
 - Process
 - Console
 - GoDump
