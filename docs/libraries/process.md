@@ -36,7 +36,7 @@ noAutoTitle: true
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
   <a href="#runnable-examples">Examples</a> ·
-  <a href="#how-it-works">Behavior</a> ·
+  <a href="https://github.com/goforj/process/blob/main/docs/behavior.md">Behavior</a> ·
   <a href="#api-index">API</a>
 </p>
 <!-- goforj:navigation:end -->
@@ -80,33 +80,19 @@ func main() {
 }
 ```
 
-The program prints your installed Go version. Process passes arguments directly to the executable, without a shell.
-
-## How It Works {#how-it-works}
-
+<a id="how-it-works"></a>
 <a id="what-process-is"></a>
 <a id="error-handling-model"></a>
 <a id="compatibility-notes"></a>
 <a id="non-goals-and-design-principles"></a>
 
-- `err` reports startup, cancellation, and I/O failures. A nonzero child exit is reported in `Result.ExitCode`.
-- Commands capture stdout and stderr by default. Writers and callbacks stream output. Use `DisableBuffering` to stop retaining a captured copy.
-- Configure and run each `Cmd` on one goroutine. Output callbacks and writers are serialized within a pipeline.
-
-See [execution and logging behavior](https://github.com/goforj/process/blob/main/docs/behavior.md) for pipeline policies, context handling, terminal support, and secret masking.
+See [execution and logging behavior](https://github.com/goforj/process/blob/main/docs/behavior.md).
 
 ## Runnable Examples {#runnable-examples}
 
 <a id="kitchen-sink-chaining-example"></a>
 
 Browse the complete programs for [JSON decoding](https://github.com/goforj/process/blob/main/examples/decodejson/main.go), [streaming output](https://github.com/goforj/process/blob/main/examples/disablebuffering/main.go), [background execution](https://github.com/goforj/process/blob/main/examples/done/main.go), and [pipelines](https://github.com/goforj/process/blob/main/examples/kitchensink/main.go).
-
-From a repository checkout, run the streaming example:
-
-```sh
-go -C examples run ./disablebuffering
-# streamed: true captured bytes: 0
-```
 
 <!-- api:embed:start -->
 
