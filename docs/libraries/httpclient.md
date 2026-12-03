@@ -1,18 +1,18 @@
 ---
-title: HTTPClient Library for Go
+title: httpclient Library for Go
 description: "HTTP client helpers for typed requests, authentication, retries, and diagnostics."
 repoSlug: httpclient
 repoUrl: https://github.com/goforj/httpclient
 noAutoTitle: true
 ---
 
-# HTTPClient Library for Go {#httpclient-library-for-go}
+# httpclient Library for Go {#httpclient-library-for-go}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/httpclient/main/docs/images/logo-httpclient.png" width="250" alt="HTTPClient">
+  <img src="https://raw.githubusercontent.com/goforj/httpclient/main/docs/images/logo-httpclient.png" width="250" alt="httpclient">
 </p>
 
-Send HTTP requests, decode responses into Go types, and configure retries and authentication. HTTPClient uses [req](https://github.com/imroc/req) for transport and exposes the underlying request and client when you need them.
+Send HTTP requests, decode responses into Go types, and configure retries and authentication. httpclient uses [req](https://github.com/imroc/req) for transport and exposes the underlying request and client when you need them.
 
 <p align="center">
     <a href="https://pkg.go.dev/github.com/goforj/httpclient"><img src="https://pkg.go.dev/badge/github.com/goforj/httpclient.svg" alt="Go Reference"></a>
@@ -93,7 +93,7 @@ From the repository root, run `go run ./examples/quick-start`. The program print
 
 ## Installation {#installation}
 
-HTTPClient requires Go 1.27 or newer.
+httpclient requires Go 1.27 or newer.
 
 ```bash
 go get github.com/goforj/httpclient

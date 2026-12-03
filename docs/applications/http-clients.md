@@ -10,7 +10,7 @@ Outbound HTTP clients call services outside your App.
 Use `httpx` when application code needs typed request helpers, retries, request options, or diagnostic dumps around outbound HTTP calls.
 
 ::: info HTTP client versions
-The default Project depends on [Httpx v1](https://pkg.go.dev/github.com/goforj/httpx@v1.1.0). The [HTTPClient library page](/httpclient) covers the current standalone module.
+The default Project depends on [Httpx v1](https://pkg.go.dev/github.com/goforj/httpx@v1.1.0). The [httpclient library page](/httpclient) covers the current standalone module.
 :::
 
 ## Where Clients Live
@@ -312,4 +312,4 @@ Do not enable broad dump output in production unless output is controlled, retai
 
 - [Application Services](/applications/services) explains where outbound calls belong in workflows.
 - [Configuration](/getting-started/configuration) explains runtime environment configuration.
-- [HTTPClient](/httpclient) covers the current standalone client.
+- [httpclient](/httpclient) covers the current standalone client.

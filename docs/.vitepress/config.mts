@@ -1360,7 +1360,7 @@ const flatLibrarySidebarItems = [
   { text: 'Crypt', link: '/crypt' },
   { text: 'Secret', link: '/secret' },
   { text: 'Validation', link: '/validation' },
-  { text: 'HTTPClient', link: '/httpclient' },
+  { text: 'httpclient', link: '/httpclient' },
   { text: 'Process', link: '/process' },
   { text: 'Console', link: '/console' },
   { text: 'Collection', link: '/collection' },
