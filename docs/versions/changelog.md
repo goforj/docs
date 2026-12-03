@@ -37,6 +37,16 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.41.0
+
+Published December 3, 2026. GoForj pins Storage v0.15.0. Storage operations accept the caller's context directly.
+
+- Lighthouse loads S3 folders one page at a time. The S3 filter searches the entries already loaded. Disks without cursor support keep numbered pages and folder-wide filtering.
+- Regenerate and rebuild existing Apps to pick up the Storage providers and Lighthouse updates. If your app pins Storage modules directly, upgrade those pins together and follow the [Storage upgrade guide](https://github.com/goforj/storage/blob/v0.15.0/README.md#upgrading-to-v013).
+- Requires Go 1.26 or newer.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.41.0) · [Changes since v0.40.0](https://github.com/goforj/goforj/compare/v0.40.0...v0.41.0)
+
 ## v0.40.0
 
 Published December 2, 2026. This release adds `APP_TZ` for the app and generated local Compose services. Set `CRON_TZ` when scheduled jobs need a different timezone.
