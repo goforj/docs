@@ -27,7 +27,7 @@ noAutoTitle: true
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-155-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-160-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -35,39 +35,25 @@ noAutoTitle: true
 <!-- goforj:navigation:start -->
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
-  <a href="#basic-usage">Usage</a> ·
-  <a href="#error-handling-model">Behavior</a> ·
+  <a href="#runnable-examples">Examples</a> ·
+  <a href="#how-it-works">Behavior</a> ·
   <a href="#api-index">API</a>
 </p>
 <!-- goforj:navigation:end -->
 
-## What process is {#what-process-is}
-
-process is a small, explicit wrapper around `os/exec`. It keeps the `exec.Cmd` model but adds fluent construction and consistent result handling.
-
-There is no shell interpolation. Arguments, environment, and I/O are set directly, and nothing runs until you call `Run`, `Output`, or `Start`.
-
-The core contract is deliberately narrow:
-
-- a non-zero child exit is data in `Result.ExitCode`, not a Go error;
-- start, context, and I/O failures are returned as errors and mirrored in `Result.Err`;
-- a `Cmd` is mutable and must not be configured or executed concurrently;
-- output callbacks and caller-provided writers are serialized within one pipeline;
-- strings shown by `String`, `ShellEscaped`, and `ShadowPrint` are for display only and are never executed by a shell.
-
 ## Installation {#installation}
 
-Process requires Go 1.27 or newer.
+Requires Go 1.27 or newer. Install Process in your Go module:
 
-```bash
+```sh
 go get github.com/goforj/process
 ```
 
-Process names its responsibility directly: running commands and managing subprocesses.
-
-For an existing application, follow the [migration guide](https://github.com/goforj/process/blob/main/docs/migration/from-execx.md).
-
 ## Quick Start {#quick-start}
+
+<a id="basic-usage"></a>
+
+Save this program as `main.go` in the same module, then run `go run .`:
 
 ```go
 package main
@@ -79,211 +65,48 @@ import (
 	"github.com/goforj/process"
 )
 
-// main runs a command and prints its trimmed stdout.
+// main prints the installed Go version.
 func main() {
-	// Strip the final newline so the output can be embedded in a message.
-	out, err := process.Command("echo", "hello").OutputTrimmed()
+	result, err := process.Command("go", "version").Run()
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println(out)
-	// Output: hello
+
+	// A command's exit status is separate from an execution error.
+	if !result.OK() {
+		log.Fatalf("go exited with status %d: %s", result.ExitCode, result.Stderr)
+	}
+	fmt.Print(result.Stdout)
 }
 ```
 
-On Windows, use `cmd /c echo hello` or `powershell -Command "echo hello"` for shell built-ins.
+The program prints your installed Go version. Process passes arguments directly to the executable, without a shell.
 
-## Basic usage {#basic-usage}
+## How It Works {#how-it-works}
 
-Build a command and run it:
+<a id="what-process-is"></a>
+<a id="error-handling-model"></a>
+<a id="compatibility-notes"></a>
+<a id="non-goals-and-design-principles"></a>
 
-```go
-cmd := process.Command("echo").Arg("hello")
-res, _ := cmd.Run()
-fmt.Print(res.Stdout)
-// hello
+- `err` reports startup, cancellation, and I/O failures. A nonzero child exit is reported in `Result.ExitCode`.
+- Commands capture stdout and stderr by default. Writers and callbacks stream output. Use `DisableBuffering` to stop retaining a captured copy.
+- Configure and run each `Cmd` on one goroutine. Output callbacks and writers are serialized within a pipeline.
+
+See [execution and logging behavior](https://github.com/goforj/process/blob/main/docs/behavior.md) for pipeline policies, context handling, terminal support, and secret masking.
+
+## Runnable Examples {#runnable-examples}
+
+<a id="kitchen-sink-chaining-example"></a>
+
+Browse the complete programs for [JSON decoding](https://github.com/goforj/process/blob/main/examples/decodejson/main.go), [streaming output](https://github.com/goforj/process/blob/main/examples/disablebuffering/main.go), [background execution](https://github.com/goforj/process/blob/main/examples/done/main.go), and [pipelines](https://github.com/goforj/process/blob/main/examples/kitchensink/main.go).
+
+From a repository checkout, run the streaming example:
+
+```sh
+go -C examples run ./disablebuffering
+# streamed: true captured bytes: 0
 ```
-
-Arguments are appended deterministically and never shell-expanded.
-
-## Output handling {#output-handling}
-
-Use `Output` variants when you only need stdout:
-
-```go
-out, err := process.Command("echo", "hello").OutputTrimmed()
-if err != nil {
-    log.Fatal(err)
-}
-fmt.Println(out)
-// hello
-```
-
-`Output`, `OutputBytes`, `OutputTrimmed`, and `CombinedOutput` differ only in how they return data.
-
-## Pipelining {#pipelining}
-
-Pipelines run on all platforms; command availability is OS-specific.
-
-```go
-out, _ := process.Command("printf", "go").
-	Pipe("tr", "a-z", "A-Z").
-	OutputTrimmed()
-fmt.Println(out)
-// #string GO
-```
-
-On Windows, use `cmd /c` or `powershell -Command` for shell built-ins.
-
-Every stage is started concurrently. `PipeStrict` (default) selects the first stage with an execution error or non-zero exit as the primary result. `PipeBestEffort` selects the last stage and surfaces the first execution error. Neither mode turns a non-zero exit into a Go error.
-
-Configuration is stage-local. Configure a stage before calling `Pipe`, then configure the returned stage separately:
-
-```go
-first := process.Command("producer").Env("ROLE=producer")
-second := first.Pipe("consumer").Env("ROLE=consumer")
-res, err := second.Run()
-```
-
-`PipeStrict`, `PipeBestEffort`, `WithPTY`, and shadow-print settings are chain-wide.
-
-## Context & cancellation {#context-&-cancellation}
-
-```go
-ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-defer cancel()
-res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
-fmt.Println(res.ExitCode == 0)
-// #bool true
-```
-
-Contexts are stage-local in pipelines. Replacing `WithTimeout` or `WithDeadline` keeps the context supplied through `WithContext` as the parent, including an already-canceled parent.
-
-## Environment & I/O control {#environment-&-i/o-control}
-
-Environment is explicit and deterministic:
-
-```go
-cmd := process.Command("echo", "hello").Env("MODE=prod")
-fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
-// #bool true
-```
-
-Standard input is opt-in:
-
-```go
-out, _ := process.Command("cat").
-	StdinString("hi").
-	OutputTrimmed()
-fmt.Println(out)
-// #string hi
-```
-
-`StdinBytes` copies its input. `OnStdout` and `OnStderr` receive complete lines, including a final line without a trailing newline. A failure from `StdoutWriter` or `StderrWriter` is returned as `ErrExec`; bytes received before that failure remain available in `Result`.
-
-## Advanced features {#advanced-features}
-
-For process control, use `Start` with the `Process` helpers:
-
-```go
-proc := process.Command("go", "env", "GOOS").Start()
-res, _ := proc.Wait()
-fmt.Println(res.ExitCode == 0)
-// #bool true
-```
-
-Signals, timeouts, and OS controls are documented in the API section below.
-
-ShadowPrint is available for emitting the command line before and after execution.
-
-## Kitchen Sink Chaining Example {#kitchen-sink-chaining-example}
-
-```go
-// Run executes the command and returns the result and any error.
-
-ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-defer cancel()
-
-res, err := process.
-    Command("printf", "hello\nworld\n").
-    Pipe("tr", "a-z", "A-Z").
-    Env("MODE=demo").
-    WithContext(ctx).
-    OnStdout(func(line string) {
-        fmt.Println("OUT:", line)
-    }).
-    OnStderr(func(line string) {
-        fmt.Println("ERR:", line)
-    }).
-    Run()
-
-    if !res.OK() {
-        log.Fatalf("command failed: %v", err)
-    }
-
-    fmt.Printf("Stdout: %q\n", res.Stdout)
-    fmt.Printf("Stderr: %q\n", res.Stderr)
-    fmt.Printf("ExitCode: %d\n", res.ExitCode)
-    fmt.Printf("Error: %v\n", res.Err)
-    fmt.Printf("Duration: %v\n", res.Duration)
-    // OUT: HELLO
-    // OUT: WORLD
-    // Stdout: "HELLO\nWORLD\n"
-    // Stderr: ""
-    // ExitCode: 0
-    // Error: <nil>
-    // Duration: 10.123456ms
-```
-
-## Error handling model {#error-handling-model}
-
-process returns two error surfaces:
-
-1) `err` (from `Run`, `Output`, `CombinedOutput`, `Wait`, etc) only reports execution failures:
-   - start failures (binary not found, not executable, OS start error)
-   - context cancellations or timeouts (`WithContext`, `WithTimeout`, `WithDeadline`)
-   - output capture, callback writer, and caller-provided writer failures
-   - pipeline failures based on `PipeStrict` / `PipeBestEffort`
-
-2) `Result.Err` mirrors `err` for convenience; it is not for exit status.
-
-Exit status is always reported via `Result.ExitCode`, even on non-zero exits. A non-zero exit does not automatically produce `err`.
-
-Use `err` when you want to handle execution failures, and check `Result.ExitCode` (or `Result.OK()` / `Result.IsExitCode`) when you care about command success.
-
-## Security and logging {#security-and-logging}
-
-`Command(name, args...)` invokes the executable directly. It does not parse shell syntax, expand variables, glob paths, or interpret redirections. If you explicitly run a shell such as `sh -c` or `bash -c`, the command string becomes subject to that shell's rules and must be treated as untrusted input.
-
-`ShadowPrint` can expose arguments. Use `WithMask` for secrets. Custom formatters receive both masked `ShadowEvent.Command` and unmasked `ShadowEvent.RawCommand`; avoid logging the raw value.
-
-## Compatibility notes {#compatibility-notes}
-
-The v1 API and its non-zero-exit contract remain unchanged. This quality pass tightens four cases that were previously lossy or unsafe:
-
-- final unterminated output is now delivered to line callbacks;
-- caller-provided writer and PTY copy failures now return `ErrExec`;
-- `StdinBytes` no longer observes later mutations of the caller's slice;
-- replacement timeouts and deadlines no longer detach from their original parent context.
-
-Code that intentionally depended on one of those edge behaviors should update before adopting the next release. No exported signature changed.
-
-## Non-goals and design principles {#non-goals-and-design-principles}
-
-Design principles:
-
-* Explicit over implicit
-* No shell interpolation
-* Composable, deterministic behavior
-
-Non-goals:
-
-* Shell scripting replacement
-* Command parsing or glob expansion
-* Task runners or build systems
-* Automatic retries or heuristics
-
-All public APIs are covered by runnable examples under `./examples`, and the test suite executes them to keep docs and behavior in sync.
 
 <!-- api:embed:start -->
 
@@ -291,24 +114,20 @@ All public APIs are covered by runnable examples under `./examples`, and the tes
 
 | Group | Functions |
 |------:|:-----------|
-| **Arguments** | [Arg](#arg) |
 | **Construction** | [Command](#command) |
-| **Context** | [WithContext](#withcontext) · [WithDeadline](#withdeadline) · [WithTimeout](#withtimeout) |
-| **Debugging** | [Args](#args) · [ShellEscaped](#shellescaped) · [String](#string) |
-| **Decoding** | [As](#as) · [Decode](#decode) · [DecodeJSON](#decodejson) · [DecodeWith](#decodewith) · [DecodeYAML](#decodeyaml) · [FromCombined](#fromcombined) · [FromStderr](#fromstderr) · [FromStdout](#fromstdout) · [Into](#into) · [Trim](#trim) |
-| **Environment** | [Env](#env) · [EnvAppend](#envappend) · [EnvInherit](#envinherit) · [EnvList](#envlist) · [EnvOnly](#envonly) |
-| **Errors** | [Error](#error) · [Unwrap](#unwrap) |
-| **Execution** | [CombinedOutput](#combinedoutput) · [OnExecCmd](#onexeccmd) · [Output](#output) · [OutputBytes](#outputbytes) · [OutputTrimmed](#outputtrimmed) · [Run](#run) · [Start](#start) |
-| **Input** | [StdinBytes](#stdinbytes) · [StdinFile](#stdinfile) · [StdinReader](#stdinreader) · [StdinString](#stdinstring) |
-| **OS Controls** | [CreationFlags](#creationflags) · [HideWindow](#hidewindow) · [Pdeathsig](#pdeathsig) · [Setpgid](#setpgid) · [Setsid](#setsid) |
+| **Execution** | [Run](#run) · [OutputTrimmed](#outputtrimmed) · [Start](#start) |
+| **Context** | [WithContext](#withcontext) · [WithTimeout](#withtimeout) |
+| **Environment** | [Env](#env) · [EnvOnly](#envonly) |
+| **Input** | [StdinString](#stdinstring) |
+| **Streaming** | [OnStdout](#onstdout) · [StdoutWriter](#stdoutwriter) |
 | **Output** | [DisableBuffering](#disablebuffering) |
-| **Pipelining** | [Pipe](#pipe) · [PipeBestEffort](#pipebesteffort) · [PipeStrict](#pipestrict) · [PipelineResults](#pipelineresults) |
-| **Process** | [Done](#done) · [GracefulShutdown](#gracefulshutdown) · [Interrupt](#interrupt) · [KillAfter](#killafter) · [PID](#pid) · [PIDs](#pids) · [Running](#running) · [Send](#send) · [Terminate](#terminate) · [Wait](#wait) |
-| **Results** | [IsExitCode](#isexitcode) · [IsSignal](#issignal) · [OK](#ok) |
-| **Shadow Print** | [ShadowOff](#shadowoff) · [ShadowOn](#shadowon) · [ShadowPrint](#shadowprint) · [WithFormatter](#withformatter) · [WithMask](#withmask) · [WithPrefix](#withprefix) |
-| **Streaming** | [OnStderr](#onstderr) · [OnStdout](#onstdout) · [StderrWriter](#stderrwriter) · [StdoutWriter](#stdoutwriter) · [WithPTY](#withpty) |
-| **WorkingDir** | [Dir](#dir) |
+| **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
+| **Pipelining** | [Pipe](#pipe) · [PipelineResults](#pipelineresults) |
+| **Process** | [Done](#done) · [Wait](#wait) · [PID](#pid) · [GracefulShutdown](#gracefulshutdown) |
+| **Results** | [OK](#ok) · [IsExitCode](#isexitcode) |
+| **Shadow Print** | [ShadowPrint](#shadowprint) · [WithMask](#withmask) |
 
+See the [complete API documentation](https://pkg.go.dev/github.com/goforj/process) for every exported type and method.
 
 ## Arguments {#arguments}
 
@@ -338,6 +157,8 @@ fmt.Print(out)
 
 ## Context {#context}
 
+<a id="context-&amp;-cancellation"></a>
+
 ### WithContext {#withcontext}
 
 WithContext binds the command to a context. A nil context is normalized to
@@ -348,7 +169,7 @@ ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 defer cancel()
 res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 fmt.Println(res.ExitCode == 0)
-// #bool true
+// true
 ```
 
 ### WithDeadline {#withdeadline}
@@ -359,7 +180,7 @@ context previously supplied through WithContext as its parent.
 ```go
 res, _ := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
 fmt.Println(res.ExitCode == 0)
-// #bool true
+// true
 ```
 
 ### WithTimeout {#withtimeout}
@@ -370,7 +191,7 @@ context previously supplied through WithContext as its parent.
 ```go
 res, _ := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 fmt.Println(res.ExitCode == 0)
-// #bool true
+// true
 ```
 
 ## Debugging {#debugging}
@@ -382,7 +203,7 @@ Args returns the argv slice used for execution.
 ```go
 cmd := process.Command("go", "env", "GOOS")
 fmt.Println(strings.Join(cmd.Args(), " "))
-// #string go env GOOS
+// go env GOOS
 ```
 
 ### ShellEscaped {#shellescaped}
@@ -392,7 +213,7 @@ ShellEscaped returns a shell-escaped string for logging only.
 ```go
 cmd := process.Command("echo", "hello world", "it's")
 fmt.Println(cmd.ShellEscaped())
-// #string echo 'hello world' "it's"
+// echo 'hello world' "it's"
 ```
 
 ### String {#string}
@@ -402,7 +223,7 @@ String returns a human-readable representation of the command.
 ```go
 cmd := process.Command("echo", "hello world", "it's")
 fmt.Println(cmd.String())
-// #string echo "hello world" it's
+// echo "hello world" it's
 ```
 
 ## Decoding {#decoding}
@@ -448,7 +269,7 @@ _ = process.Command("printf", "name=gopher").
 	Decode(decoder).
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### DecodeJSON {#decodejson}
@@ -465,7 +286,7 @@ _ = process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### DecodeWith {#decodewith}
@@ -480,7 +301,7 @@ var out payload
 _ = process.Command("printf", `{"name":"gopher"}`).
 	DecodeWith(&out, process.DecoderFunc(json.Unmarshal))
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### DecodeYAML {#decodeyaml}
@@ -497,7 +318,7 @@ _ = process.Command("printf", "name: gopher").
 	DecodeYAML().
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### FromCombined {#fromcombined}
@@ -514,7 +335,7 @@ _ = process.Command("sh", "-c", `printf '{"name":"gopher"}'`).
 	FromCombined().
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### FromStderr {#fromstderr}
@@ -531,7 +352,7 @@ _ = process.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
 	FromStderr().
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### FromStdout {#fromstdout}
@@ -548,7 +369,7 @@ _ = process.Command("printf", `{"name":"gopher"}`).
 	FromStdout().
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### Into {#into}
@@ -564,7 +385,7 @@ _ = process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ### Trim {#trim}
@@ -581,10 +402,14 @@ _ = process.Command("printf", "  {\"name\":\"gopher\"}  ").
 	Trim().
 	Into(&out)
 fmt.Println(out.Name)
-// #string gopher
+// gopher
 ```
 
 ## Environment {#environment}
+
+<a id="environment-&amp;-i/o-control"></a>
+
+<a id="environment-&amp;-io-control"></a>
 
 ### Env {#env}
 
@@ -593,7 +418,7 @@ Env adds environment variables to the command.
 ```go
 cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
-// #bool true
+// true
 ```
 
 ### EnvAppend {#envappend}
@@ -603,7 +428,7 @@ EnvAppend merges variables into the inherited environment.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvAppend(map[string]string{"A": "1"})
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "A=1"))
-// #bool true
+// true
 ```
 
 ### EnvInherit {#envinherit}
@@ -613,7 +438,7 @@ EnvInherit restores default environment inheritance.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvInherit()
 fmt.Println(len(cmd.EnvList()) > 0)
-// #bool true
+// true
 ```
 
 ### EnvList {#envlist}
@@ -623,7 +448,7 @@ EnvList returns the environment list for execution.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 fmt.Println(strings.Join(cmd.EnvList(), ","))
-// #string A=1
+// A=1
 ```
 
 ### EnvOnly {#envonly}
@@ -633,7 +458,7 @@ EnvOnly ignores the parent environment.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 fmt.Println(strings.Join(cmd.EnvList(), ","))
-// #string A=1
+// A=1
 ```
 
 ## Errors {#errors}
@@ -645,7 +470,7 @@ Error returns the wrapped error message when available.
 ```go
 err := process.ErrExec{Err: fmt.Errorf("boom")}
 fmt.Println(err.Error())
-// #string boom
+// boom
 ```
 
 ### Unwrap {#unwrap}
@@ -655,7 +480,7 @@ Unwrap exposes the underlying error.
 ```go
 err := process.ErrExec{Err: fmt.Errorf("boom")}
 fmt.Println(err.Unwrap() != nil)
-// #bool true
+// true
 ```
 
 ## Execution {#execution}
@@ -710,6 +535,8 @@ fmt.Println(string(out))
 // hello
 ```
 
+<a id="output-handling"></a>
+
 ### OutputTrimmed {#outputtrimmed}
 
 OutputTrimmed executes the command and returns trimmed stdout and any error.
@@ -731,8 +558,10 @@ non-zero exit code is represented in Result and does not itself produce an error
 ```go
 res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.ExitCode == 0)
-// #bool true
+// true
 ```
+
+<a id="advanced-features"></a>
 
 ### Start {#start}
 
@@ -743,7 +572,7 @@ so a returned Process represents either a fully started pipeline or a completed 
 proc := process.Command("go", "env", "GOOS").Start()
 res, _ := proc.Wait()
 fmt.Println(res.ExitCode == 0)
-// #bool true
+// true
 ```
 
 ## Input {#input}
@@ -758,7 +587,7 @@ out, _ := process.Command("cat").
 	StdinBytes([]byte("hi")).
 	Output()
 fmt.Println(out)
-// #string hi
+// hi
 ```
 
 ### StdinFile {#stdinfile}
@@ -773,7 +602,7 @@ out, _ := process.Command("cat").
 	StdinFile(file).
 	Output()
 fmt.Println(out)
-// #string hi
+// hi
 ```
 
 ### StdinReader {#stdinreader}
@@ -785,7 +614,7 @@ out, _ := process.Command("cat").
 	StdinReader(strings.NewReader("hi")).
 	Output()
 fmt.Println(out)
-// #string hi
+// hi
 ```
 
 ### StdinString {#stdinstring}
@@ -797,7 +626,7 @@ out, _ := process.Command("cat").
 	StdinString("hi").
 	Output()
 fmt.Println(out)
-// #string hi
+// hi
 ```
 
 ## OS Controls {#os-controls}
@@ -874,7 +703,11 @@ fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout)
 // streamed: true captured bytes: 0
 ```
 
-## Pipelining {#pipelining-2}
+## Pipelining {#pipelining}
+
+<a id="pipelining-1"></a>
+
+<a id="pipelining-2"></a>
 
 ### Pipe {#pipe}
 
@@ -887,7 +720,7 @@ out, _ := process.Command("printf", "go").
 	Pipe("tr", "a-z", "A-Z").
 	OutputTrimmed()
 fmt.Println(out)
-// #string GO
+// GO
 ```
 
 ### PipeBestEffort {#pipebesteffort}
@@ -915,7 +748,7 @@ res, _ := process.Command("false").
 	PipeStrict().
 	Run()
 fmt.Println(res.ExitCode != 0)
-// #bool true
+// true
 ```
 
 ### PipelineResults {#pipelineresults}
@@ -961,7 +794,7 @@ proc := process.Command("sleep", "2").Start()
 _ = proc.GracefulShutdown(os.Interrupt, 100*time.Millisecond)
 res, _ := proc.Wait()
 fmt.Println(res.IsSignal(os.Interrupt))
-// #bool true
+// true
 ```
 
 ### Interrupt {#interrupt}
@@ -1069,7 +902,7 @@ IsExitCode reports whether the exit code matches.
 ```go
 res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.IsExitCode(0))
-// #bool true
+// true
 ```
 
 ### IsSignal {#issignal}
@@ -1089,7 +922,7 @@ OK reports whether the command exited cleanly without errors.
 ```go
 res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.OK())
-// #bool true
+// true
 ```
 
 ## Shadow Print {#shadow-print}
@@ -1114,6 +947,8 @@ _, _ = cmd.ShadowOn().Run()
 // run > printf hi
 // run > printf hi (1ms)
 ```
+
+<a id="security-and-logging"></a>
 
 ### ShadowPrint {#shadowprint}
 
@@ -1291,14 +1126,21 @@ out, _ := process.Command("pwd").
 	Dir(dir).
 	OutputTrimmed()
 fmt.Println(out == dir)
-// #bool true
+// true
 ```
 <!-- api:embed:end -->
 
 ## Development {#development}
 
-`docs` and `examples` are separate Go modules, keeping their tooling and generated programs out of the library module download.
+```sh
+make test       # Run library and generator tests; compile examples.
+make vet        # Check all three Go modules.
+make test-race  # Check library tests for data races.
+make generate   # Regenerate examples and the API reference from GoDoc.
+```
 
-Use `make test`, `make test-race`, `make vet`, and `make generate`. The test and vet targets cover all three modules; generation rebuilds the examples and README.
+Edit GoDoc examples before regenerating. The `docs` and `examples` modules keep tooling out of the library's module download. Use `make help` for more commands.
+
+For an existing application, see the [migration guide](https://github.com/goforj/process/blob/main/docs/migration/from-execx.md).
 
 Licensed under the [MIT License](https://github.com/goforj/process/blob/main/LICENSE).

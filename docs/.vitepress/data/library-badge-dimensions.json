@@ -168,7 +168,7 @@
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcrypt%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
-    "width": 130,
+    "width": 72,
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fenv%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
@@ -295,7 +295,7 @@
     "width": 160,
     "height": 20
   },
-  "https://img.shields.io/badge/tests-155-brightgreen": {
+  "https://img.shields.io/badge/tests-160-brightgreen": {
     "width": 68,
     "height": 20
   },
