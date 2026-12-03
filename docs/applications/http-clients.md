@@ -7,11 +7,9 @@ description: Build outbound HTTP clients in GoForj Apps with explicit constructi
 
 Outbound HTTP clients call services outside your App.
 
-Use `httpx` when application code needs typed request helpers, retries, request options, or diagnostic dumps around outbound HTTP calls.
+Use `httpclient` when application code needs typed request helpers, retries, request options, or diagnostic dumps around outbound HTTP calls.
 
-::: info HTTP client versions
-The default Project depends on [Httpx v1](https://pkg.go.dev/github.com/goforj/httpx@v1.1.0). The [httpclient library page](/httpclient) covers the current standalone module.
-:::
+These examples use [httpclient v0.2.0](/httpclient) and require Go 1.27 or newer. If your Project does not already depend on httpclient, run `go get github.com/goforj/httpclient@v0.2.0` from the Project root. Existing Httpx callers can follow the [migration guide](https://github.com/goforj/httpclient/blob/main/docs/migration/from-httpx.md).
 
 ## Where Clients Live
 
@@ -27,7 +25,7 @@ Construct clients through providers and inject them into services. Do not hide o
 
 ## Client Shape
 
-Create `internal/billing/client.go` as a small typed boundary around `httpx.Client`:
+Create `internal/billing/client.go` as a small typed boundary around `httpclient.Client`:
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -37,7 +35,7 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/goforj/httpx"
+	"github.com/goforj/httpclient"
 )
 
 // Invoice is the billing response used by application services.
@@ -48,31 +46,24 @@ type Invoice struct {
 
 // Client owns outbound calls to the billing service.
 type Client struct {
-	http *httpx.Client
+	http *httpclient.Client
 }
 
 // NewClient constructs a billing client for one configured endpoint.
 func NewClient(baseURL string) *Client {
 	return &Client{
-		http: httpx.New(
-			httpx.BaseURL(baseURL),
-			httpx.UserAgent("my-app/1.0"),
+		http: httpclient.New(
+			httpclient.BaseURL(baseURL),
+			httpclient.UserAgent("my-app/1.0"),
 		),
 	}
 }
 
 // FindInvoice returns one invoice while preserving caller cancellation.
 func (c *Client) FindInvoice(ctx context.Context, id string) (Invoice, error) {
-	result := httpx.GetCtx[Invoice](
-		c.http,
-		ctx,
-		"/api/v1/invoices/"+url.PathEscape(id),
-	)
-	return result.Body, result.Err
+	return c.http.Get[Invoice](ctx, "/api/v1/invoices/"+url.PathEscape(id))
 }
 ```
-
-GoForj Apps currently pin `github.com/goforj/httpx` v1. Use that module path unless the App's `go.mod` has intentionally been upgraded.
 
 ## Configure and Provide the Client
 
@@ -169,7 +160,6 @@ Use `httptest.Server` so the client contract is executable without an external s
 package billing
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -189,7 +179,7 @@ func TestClientFindInvoice(t *testing.T) {
 	}))
 	defer server.Close()
 
-	invoice, err := NewClient(server.URL).FindInvoice(context.Background(), "inv-42")
+	invoice, err := NewClient(server.URL).FindInvoice(t.Context(), "inv-42")
 	if err != nil {
 		t.Fatalf("FindInvoice returned error: %v", err)
 	}
@@ -208,9 +198,17 @@ forj build
 
 Expected result: the client test passes and `forj build` succeeds. When a registered controller or command depends on `*billing.Service`, a missing `BILLING_API_URL` makes Wire construction fail before that runtime starts; it is not validated merely because the provider appears in `appSet`.
 
+For tests that need to inspect requests or script a sequence of failures and replies, inject [httpclienttest.Transport](/httpclient#testing) when constructing the client.
+
+## Timeouts and Response Metadata
+
+Pass the caller's context to every request. Set a deadline with `context.WithTimeout` to limit the entire operation, including retry delays. Use `httpclient.Timeout` to set the timeout for each individual HTTP attempt.
+
+Typed calls return the decoded body and an error. Use [`Client.Send`](/httpclient#client-send) when you need status codes, response headers, or a streaming body. For example, send `If-None-Match` with `httpclient.Header` and check the returned status for `http.StatusNotModified`. Close the response body after use.
+
 ## Environment-Enabled Dumps
 
-`httpx.New()` checks `HTTP_TRACE`. When the variable is present, the client enables request and response dump output for all requests made through that client.
+`httpclient.New()` checks `HTTP_TRACE`. When the variable is present, the client enables request and response dump output for all requests made through that client.
 
 Run a command with dumps enabled:
 
@@ -232,17 +230,18 @@ Use request-scoped options when only one call needs detail:
 
 <!-- go-example: illustrative-fragment -->
 ```go
-result := httpx.Get[map[string]any](
-	httpx.New(),
+client := httpclient.New()
+body, err := client.Get[map[string]any](
+	ctx,
 	"https://httpbin.org/uuid",
-	httpx.Trace(),
-	httpx.Dump(),
+	httpclient.Trace(),
+	httpclient.Dump(),
 )
-if result.Err != nil {
-	return result.Err
+if err != nil {
+	return err
 }
 
-fmt.Println(result.Body["uuid"])
+fmt.Println(body["uuid"])
 // 00000000-0000-0000-0000-000000000000
 ```
 
@@ -250,9 +249,9 @@ Use client-level options when every request from one client needs diagnostic out
 
 <!-- go-example: illustrative-fragment -->
 ```go
-client := httpx.New(
-	httpx.DumpAll(),
-	httpx.TraceAll(),
+client := httpclient.New(
+	httpclient.DumpAll(),
+	httpclient.TraceAll(),
 )
 ```
 
@@ -266,11 +265,10 @@ For tests or command output, capture dumps into a buffer:
 ```go
 var buf bytes.Buffer
 
-client := httpx.New(httpx.DumpEachRequestTo(&buf))
+client := httpclient.New(httpclient.DumpEachRequestTo(&buf))
 
-result := httpx.Get[map[string]any](client, "https://httpbin.org/uuid")
-if result.Err != nil {
-	return result.Err
+if _, err := client.Get[map[string]any](ctx, "https://httpbin.org/uuid"); err != nil {
+	return err
 }
 
 log.Print(buf.String())

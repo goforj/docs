@@ -29,13 +29,13 @@ The application package owns the type the rest of the App should use:
 // internal/billing/gateway.go
 package billing
 
-import "github.com/goforj/httpx/v2"
+import "github.com/goforj/httpclient"
 
 type Gateway struct {
-	http *httpx.Client
+	http *httpclient.Client
 }
 
-func NewGateway(client *httpx.Client) *Gateway {
+func NewGateway(client *httpclient.Client) *Gateway {
 	return &Gateway{http: client}
 }
 ```
@@ -69,7 +69,7 @@ import (
 	"time"
 
 	"github.com/goforj/env/v2"
-	"github.com/goforj/httpx/v2"
+	"github.com/goforj/httpclient"
 )
 
 type gatewayConfig struct {
@@ -91,9 +91,9 @@ func ProvideGateway() (*Gateway, error) {
 		return nil, errors.New("BILLING_API_URL is required")
 	}
 
-	client := httpx.New(
-		httpx.BaseURL(cfg.BaseURL),
-		httpx.Timeout(cfg.Timeout),
+	client := httpclient.New(
+		httpclient.BaseURL(cfg.BaseURL),
+		httpclient.Timeout(cfg.Timeout),
 	)
 
 	return NewGateway(client), nil
@@ -141,9 +141,9 @@ func ProvideGateway() (Gateway, error) {
 	}
 
 	return NewHTTPGateway(
-		httpx.New(
-			httpx.BaseURL(cfg.BaseURL),
-			httpx.Timeout(cfg.Timeout),
+		httpclient.New(
+			httpclient.BaseURL(cfg.BaseURL),
+			httpclient.Timeout(cfg.Timeout),
 		),
 	), nil
 }
@@ -186,26 +186,26 @@ This is useful when a package has a small configuration surface shared by severa
 
 ## Multiple Integrations
 
-When an App talks to multiple services, give each integration its own domain adapter. Avoid injecting several raw values of the same type, such as multiple `*httpx.Client` values, into the graph.
+When an App talks to multiple services, give each integration its own domain adapter. Avoid injecting several raw values of the same type, such as multiple `*httpclient.Client` values, into the graph.
 
 <!-- go-example: illustrative-fragment -->
 ```go
 // internal/billing/gateway.go
 package billing
 
-import "github.com/goforj/httpx/v2"
+import "github.com/goforj/httpclient"
 
 // Gateway adapts the billing service for application code.
 type Gateway struct {
-	http *httpx.Client
+	http *httpclient.Client
 }
 
 // ProvideGateway constructs the billing adapter from billing configuration.
 func ProvideGateway() (*Gateway, error) {
 	cfg := loadGatewayConfig()
-	client := httpx.New(
-		httpx.BaseURL(cfg.BaseURL),
-		httpx.Timeout(cfg.Timeout),
+	client := httpclient.New(
+		httpclient.BaseURL(cfg.BaseURL),
+		httpclient.Timeout(cfg.Timeout),
 	)
 	return &Gateway{http: client}, nil
 }
@@ -216,19 +216,19 @@ func ProvideGateway() (*Gateway, error) {
 // internal/search/indexer.go
 package search
 
-import "github.com/goforj/httpx/v2"
+import "github.com/goforj/httpclient"
 
 // Indexer adapts the search service for application code.
 type Indexer struct {
-	http *httpx.Client
+	http *httpclient.Client
 }
 
 // ProvideIndexer constructs the search adapter from search configuration.
 func ProvideIndexer() (*Indexer, error) {
 	cfg := loadIndexerConfig()
-	client := httpx.New(
-		httpx.BaseURL(cfg.BaseURL),
-		httpx.Timeout(cfg.Timeout),
+	client := httpclient.New(
+		httpclient.BaseURL(cfg.BaseURL),
+		httpclient.Timeout(cfg.Timeout),
 	)
 	return &Indexer{http: client}, nil
 }
