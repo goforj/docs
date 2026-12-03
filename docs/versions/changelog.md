@@ -42,7 +42,7 @@ The current documentation follows `main`. Changes remain in this section until t
 Published December 2, 2026. This release adds `APP_TZ` for the app and generated local Compose services. Set `CRON_TZ` when scheduled jobs need a different timezone.
 
 - New projects leave `APP_TZ` blank. Existing `TZ` settings still work, and UTC remains the fallback. Database sessions and automatic persistence continue to use UTC.
-- Generated apps use Scheduler v2.3.0 so cron triggers and calendar filters share a timezone. If you use distributed Scheduler locks, read the [upgrade guide](https://github.com/goforj/scheduler/blob/v2.3.0/README.md#upgrading).
+- The app generator now pins Scheduler v2.3.0, which uses the same timezone for cron triggers and calendar filters. If you use distributed Scheduler locks, read the [upgrade guide](https://github.com/goforj/scheduler/blob/v2.3.0/README.md#upgrading).
 - The minimum Go version remains 1.26.
 
 [Release notes](https://github.com/goforj/goforj/releases/tag/v0.40.0) · [Changes since v0.39.2](https://github.com/goforj/goforj/compare/v0.39.2...v0.40.0)
