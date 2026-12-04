@@ -442,6 +442,18 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
     pointer-events: none;
 }
 
+.gf-home .gf-home-make__row,
+.gf-kits-command > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--gf-line-strong);
+    border-radius: 0;
+    background: var(--gf-code-bg);
+}
+
 .vp-block {
     /*background-color: black;*/
     margin-top: 0;

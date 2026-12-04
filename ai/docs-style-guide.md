@@ -191,6 +191,8 @@ Write examples as fenced Markdown so VitePress can add line numbers and syntax h
 
 Use one thin, square outer border in the GoForj theme's strong border color. Right-align muted line numbers in a borderless gutter on the same background as the code. Keep the gutter fixed when long lines scroll horizontally. Check alignment and contrast in both light and dark mode.
 
+Use the same square border for standalone command rows with a Copy button.
+
 In light mode, use a flat white background for the code and gutter. Use the same white for command panels and terminal previews, with colors that stay legible against white.
 
 Use `text:no-line-numbers` for file trees. These blocks use the same frame as numbered examples.

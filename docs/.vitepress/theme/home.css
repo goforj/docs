@@ -155,18 +155,6 @@
     font-size: 12px;
 }
 
-.gf-home .gf-home-make__row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 10px;
-    padding: 10px 14px;
-    border: 1px solid var(--gf-line-strong);
-    border-radius: 10px;
-    background: var(--gf-code-bg);
-    box-shadow: inset 2px 0 color-mix(in srgb, var(--gf-accent) 55%, transparent);
-}
-
 .gf-home .gf-home-make__row[data-shell="true"]::before {
     content: '$';
     flex-shrink: 0;
