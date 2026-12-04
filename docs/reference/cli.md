@@ -65,7 +65,15 @@ Prefix app-aware commands for an additional App, such as `forj admin build:api-i
 
 <span id="render"></span>
 
-Use `forj render` to apply render settings or component selections from `.goforj.yml` to framework-owned Project files. For a read-only comparison with a target release, run its CLI with `render --plan`. See [Upgrading](/getting-started/upgrading#inspect-the-upgrade) for renderer selection and JSON output.
+Use `forj render` to apply render settings or component selections from `.goforj.yml` to framework-owned Project files.
+
+<span id="render-plans"></span>
+
+Use the target CLI's `forj render --plan` for an experimental, read-only comparison. Add `--json` for structured output. With one renderer, `review-unversioned` means the Project file differs from the target. Use the release notes and Git history to review that difference.
+
+Pass `--from-renderer /path/to/previous/forj` if you have a compatible binary for the previous release. Use the CLI version recorded in Project history if available. The `render.goforj_version` setting records the scaffold version.
+
+Both renderers use current Project selections. Confirm local changes against Git history. Driver-dependent output uses component defaults, so check it against the drivers your Project uses. See [Upgrading](/getting-started/upgrading#inspect-the-upgrade).
 
 <span id="when-to-regenerate"></span>
 
