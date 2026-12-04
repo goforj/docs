@@ -758,13 +758,12 @@
 @media (max-width: 960px) { .gf-home .gf-home-development .gf-home-workflow__start { grid-template-columns: minmax(0, 1fr); } }
 .gf-home .gf-home-workflow__lighthouse {
     display: grid;
-    grid-template-columns: minmax(0, 0.36fr) minmax(0, 1fr);
-    gap: 40px;
+    grid-template-columns: minmax(0, 0.30fr) minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 40px);
     align-items: center;
     margin-top: 0;
 }
 .gf-home .gf-home-workflow__lighthouse h3 { font-size: clamp(1.6rem, 2.5vw, 2.1rem); }
-.gf-home .gf-home-workflow__lighthouse h3 em { color: var(--gf-accent-hi); font-style: normal; }
 .gf-home .gf-home-workflow__screen {
     min-width: 0;
     overflow: hidden;

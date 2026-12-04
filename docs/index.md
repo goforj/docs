@@ -14,6 +14,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
 import FrameworkBlockIcon from './.vitepress/theme/components/FrameworkBlockIcon.vue'
 import HomeExamplePanel from './.vitepress/theme/components/HomeExamplePanel.vue'
+import LighthouseImage from './.vitepress/theme/components/LighthouseImage.vue'
 import RuntimeTopology from './.vitepress/theme/components/RuntimeTopology.vue'
 import ProjectAppsDiagram from './.vitepress/theme/components/ProjectAppsDiagram.vue'
 import DevTerminalPreview from './.vitepress/theme/components/DevTerminalPreview.vue'
@@ -655,12 +656,12 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <div class="gf-home-workflow__lighthouse">
 <div class="gf-home-workflow__lighthouse-copy" data-reveal>
 <p class="gf-home-eyebrow">Lighthouse</p>
-<h3>Your app,<br><em>in plain sight</em></h3>
-<p>Browse requests, jobs, schedules, logs, and connected resources. Open an inspect record to see what happened during an execution.</p>
+<h3>Follow a request</h3>
+<p>See which cache calls and database queries ran before the response. Lighthouse also shows jobs, schedules, logs, and connected resources.</p>
 <div class="gf-home-links"><a href="/operations/lighthouse">Explore Lighthouse →</a></div>
 </div>
 <div class="gf-home-workflow__screen" data-reveal>
-<img src="/assets/lighthouse/request-inspect.png" alt="Lighthouse request inspect showing a successful HTTP request with seven timeline events, including cache calls, a SQLite query, and the HTTP response" width="2160" height="1050" loading="lazy" decoding="async">
+<LighthouseImage name="requests" />
 </div>
 </div>
 </div>
