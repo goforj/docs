@@ -69,10 +69,10 @@ A dated export filename avoids reusing an old cached social image URL. If changi
 
 - capture outputs in `capture-social-previews.mjs`
 - the default `socialImage` and fallback dimensions in `docs/.vitepress/config.mts`
-- `ogImage`, `ogImageWidth`, and `ogImageHeight` in `docs/index.md` and `docs/starter-kits.md`
+- `ogImage`, `ogImageWidth`, and `ogImageHeight` in `docs/index.md`, `docs/starter-kits.md`, and `docs/libraries/index.md`
 - the comparison page and the export paths documented here
 
-The homepage and starter-kit frontmatter override the default social image. Updating only `socialImage` leaves those pages on their old preview.
+The homepage, Starter Kits, and Library Catalog set their preview images in frontmatter. Update those entries whenever you change the shared `socialImage` export.
 
 ## Preserve Originals
 
@@ -90,7 +90,7 @@ Do not recapture or overwrite the preserved originals as part of an ordinary Fou
 
 Open the comparison page and inspect the actual exported PNGs. Confirm transparency in the source artwork, no navbar or controls, full-board framing, clear text, and correct physical dimensions. Check the original preview route still renders.
 
-Run `npm run build` from `docs/`, then inspect the built homepage and starter-kit Open Graph and Twitter metadata. The built-link and search audits run through the normal build hooks. Report any unrelated build blocker rather than silently treating a partial build as a complete pass.
+Run `npm run build` from `docs/`, then inspect the Open Graph and Twitter metadata for the homepage, Starter Kits, and Library Catalog. The built-link and search audits run through the normal build hooks. Report any unrelated build blocker rather than silently treating a partial build as a complete pass.
 
 Local capture does not publish the assets, deploy the site, or upload a banner to a social account. Carry out those actions only within the user's requested scope. Report which files were prepared and whether they are committed, deployed, or uploaded.
 

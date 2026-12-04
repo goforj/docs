@@ -70,9 +70,9 @@ test('performance publishes its dedicated benchmark card instead of the first li
   assert.equal(png.readUInt32BE(20), 1260)
 })
 
-test('homepage and starter kits use the light Foundry card', () => {
+test('homepage, starter kits, and library catalog use the light Foundry card', () => {
   const imagePath = '/assets/goforj-og-20261204-light.png'
-  for (const file of ['index.html', 'starter-kits.html']) {
+  for (const file of ['index.html', 'starter-kits.html', 'libraries/index.html']) {
     const html = fs.readFileSync(path.join(distRoot, file), 'utf8')
     assert.equal(metaContent(html, 'property', 'og:image'), `https://goforj.dev${imagePath}`)
     assert.equal(metaContent(html, 'name', 'twitter:image'), `https://goforj.dev${imagePath}`)

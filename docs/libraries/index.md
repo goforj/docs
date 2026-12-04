@@ -1,6 +1,10 @@
 ---
 title: Library Catalog
 description: Find a standalone GoForj library for HTTP services, background jobs, data, configuration, and developer tools.
+ogImage: /assets/goforj-og-20261204-light.png
+ogImageAlt: GoForj, the composable stack for building with Go
+ogImageWidth: 2400
+ogImageHeight: 1260
 sidebar: false
 aside: false
 outline: false
