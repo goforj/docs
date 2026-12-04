@@ -2138,7 +2138,8 @@ export default defineConfig({
     sidebar: pathScopedSidebar,
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/goforj' }
+      { icon: 'github', link: 'https://github.com/goforj' },
+      { icon: 'x', link: 'https://x.com/goforjdev', ariaLabel: 'GoForj on X' }
     ]
   }
 })
