@@ -151,14 +151,25 @@ test('each onboarding lesson links to the next action in the article', () => {
   }
 })
 
-test('Local Development keeps its title anchor and stores diagram source outside visible page text', () => {
+test('Local Development keeps its published title and section anchors', () => {
   const html = fs.readFileSync(path.join(root, 'developer-tools/forj-dev.html'), 'utf8')
   assert.match(html, /<h1 id="local-development-with-forj-dev"/)
-  assert.match(html, /id="start-the-development-loop"/)
+  for (const id of [
+    'start-the-development-loop', 'what-happens-when-you-save', 'what-forj-dev-owns',
+    'default-app-lifecycle', 'choose-which-apps-participate', 'customize-an-app-lifecycle',
+    'add-a-custom-watch', 'startup-and-shutdown', 'multi-app-projects',
+    'environment-changes', 'transcript-and-controls', 'common-mistakes', 'next-steps'
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), id)
+  }
+})
+
+test('diagram source stays outside visible page text and remains available in Markdown', () => {
+  const html = fs.readFileSync(path.join(root, 'security/sessions-cookies.html'), 'utf8')
   assert.match(html, /<div class="gf-mermaid" data-diagram="[^"]+"><\/div>/)
   assert.doesNotMatch(html, /<pre\b[^>]*class="[^"]*gf-mermaid/)
 
-  const markdown = fs.readFileSync(path.join(root, 'markdown/developer-tools/forj-dev.md'), 'utf8')
+  const markdown = fs.readFileSync(path.join(root, 'markdown/security/sessions-cookies.md'), 'utf8')
   assert.match(markdown, /```mermaid\n/)
 })
 
