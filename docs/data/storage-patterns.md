@@ -82,7 +82,7 @@ func (c *ExportCmd) Run(ctx context.Context) error {
 		return err
 	}
 	const key = "reports/photos/latest.json"
-	if err := c.disk.WithContext(ctx).Put(key, contents); err != nil {
+	if err := c.disk.Put(ctx, key, contents); err != nil {
 		return err
 	}
 	fmt.Println(key)
@@ -103,6 +103,18 @@ cat storage/app/private/reports/photos/latest.json
 The JSON contains your saved records, so IDs and keys can differ. The storage key is relative to the disk root. `Put` replaces an existing object at that key. If you also applied [Cache](/data/cache-patterns), the exported list can be up to 30 seconds old.
 
 The disk's private root does not create an HTTP download route. Add authentication and ownership checks when you expose an export or an uploaded file. URL generation depends on the driver's capabilities and configuration. Handle unsupported operations explicitly.
+
+### Read the export with a size limit
+
+When a handler or job needs the whole report in memory, use `storage.GetWithLimit` with its injected disk. This example caps the export at 8 MiB.
+
+<!-- go-example: illustrative-fragment -->
+```go
+const maxExportSize = 8 << 20
+contents, err := storage.GetWithLimit(ctx, disk, "reports/photos/latest.json", maxExportSize)
+```
+
+An oversized file returns `storage.ErrTooLarge`. Use `storage.ReadStream` for larger files that you can process incrementally.
 
 <span id="good-uses"></span>
 
