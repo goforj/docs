@@ -80,6 +80,14 @@
         "file": "users.go",
         "module": "example.com/links",
         "goVersion": "1.26.0"
+      },
+      {
+        "page": "data/storage-patterns.md",
+        "example": 3,
+        "file": "documents.go",
+        "module": "example.com/privatefiles",
+        "goVersion": "1.26.0",
+        "requires": [{ "module": "github.com/goforj/storage", "version": "v0.17.1" }]
       }
     ],
     "sourceBackedExcerpts": [

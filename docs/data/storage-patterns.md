@@ -118,6 +118,74 @@ An oversized file returns `storage.ErrTooLarge`. Use `storage.ReadStream` for la
 
 <span id="good-uses"></span>
 
+## Upload and download a private file
+
+Use a private local disk for development or an S3 disk when several instances need the same files. The handler code stays the same. It uses `WriteStream` and `ReadStream`, which both drivers support with Storage v0.17.1 or later.
+
+Give the document a storage key when you create its database record. In each route, authenticate the request and look up the document by its ID and owner before passing its stored key to the file handler. Pass `c.ResponseWriter()` and `c.Request()` from your GoForj web handler. Mount the upload as a PUT route and send the file as the request body.
+
+<!-- go-example: compilable-file -->
+```go
+package documents
+
+import (
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+
+	"github.com/goforj/storage"
+)
+
+// Files uses the private disk selected when the application starts.
+type Files struct {
+	Disk storage.Storage
+}
+
+// Upload replaces the file at a key the route has authorized.
+func (f Files) Upload(w http.ResponseWriter, r *http.Request, key string) {
+	const maxBytes = 16 << 20
+	body := http.MaxBytesReader(w, r.Body, maxBytes)
+	defer body.Close()
+
+	err := storage.WriteStream(r.Context(), f.Disk, key, body)
+	var tooLarge *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooLarge):
+		http.Error(w, "File exceeds 16 MiB", http.StatusRequestEntityTooLarge)
+	case err != nil:
+		slog.ErrorContext(r.Context(), "store document", "error", err)
+		http.Error(w, "Could not store file", http.StatusInternalServerError)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// Download sends the authorized file as an attachment.
+func (f Files) Download(w http.ResponseWriter, r *http.Request, key string) {
+	body, err := storage.ReadStream(r.Context(), f.Disk, key)
+	if errors.Is(err, storage.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		slog.ErrorContext(r.Context(), "open document", "error", err)
+		http.Error(w, "Could not open file", http.StatusInternalServerError)
+		return
+	}
+	defer body.Close()
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="document"`)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if _, err := io.Copy(w, body); err != nil {
+		slog.ErrorContext(r.Context(), "send document", "error", err)
+	}
+}
+```
+
+The upload returns HTTP 204 on success. A body over 16 MiB returns HTTP 413 and leaves the previous file in place. The download opens the file only after the route authorizes access. It streams through the app and asks the browser to save it as an attachment.
+
 ## Choosing Storage Drivers
 
 | Need | Driver choice |
