@@ -56,7 +56,7 @@ Repeat `--queue` for each logical queue the worker should serve. Named queues in
 
 Start one scheduler per App by default. Every combined replica starts its enabled scheduler. If you run more than one scheduler, coordinate them with a shared locker and `WithoutOverlappingWithLocker(...)`. `WithoutOverlapping()` protects only one process, and a shared schedule name provides no lock. See [scheduler production behavior](/async/scheduler#production).
 
-Register schedules in `app/schedules.go` or `app/<name>/schedules.go`. Cron and calendar schedules use [`APP_TZ`](/reference/env-vars#app-timezone). Schedules keep running during [HTTP maintenance mode](/operations/#use-maintenance-mode), so pause them separately when the work calls for it. Dispatch long or retryable work to a queue. A failed schedule run does not enqueue a retry.
+Register schedules in `app/schedules.go` or `app/<name>/schedules.go`. Cron and calendar schedules inherit the [App timezone](/reference/env-vars#app-timezone) unless you configure a [scheduler override](/reference/env-vars#scheduler-and-process-shutdown). Schedules keep running during [HTTP maintenance mode](/operations/#use-maintenance-mode), so pause them separately when the work calls for it. Dispatch long or retryable work to a queue. A failed schedule run does not enqueue a retry.
 
 ## Verify Runtime Work
 

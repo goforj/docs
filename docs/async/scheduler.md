@@ -74,7 +74,7 @@ Use `forj admin scheduler` to select an additional App, or `forj app` to run ena
 
 Use a generated schedule for one interval. For cron expressions, calendar times, or several schedules that call the same workflow, add separate named entries in `app/schedules.go`. Keep the call that registers `AppSchedules` so generated schedules are registered as well. [Scheduler](/scheduler) covers the fluent API and calendar helpers.
 
-Cron and calendar schedules follow the [App timezone configured through `APP_TZ`](/reference/env-vars#app-timezone).
+Cron and calendar schedules use the [App timezone](/reference/env-vars#app-timezone) from `APP_TZ` by default. Set [`CRON_TZ`](/reference/env-vars#scheduler-and-process-shutdown) in the environment to change the scheduler default. For one cron schedule, put the timezone in the cron expression.
 
 ## Observability
 

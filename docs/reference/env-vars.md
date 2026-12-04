@@ -44,7 +44,7 @@ See [Driver Selection](/data/driver-selection) to compare local and shared backe
 | `APP_KEY` | Generated `base64:` key | Application encryption key read by `crypt.NewFromEnv`. Cache-backed maintenance also uses it with `APP_ENV` and the App name to derive its cache namespace. Keep it secret and stable. |
 | `APP_PREVIOUS_KEYS` | Empty | Comma-separated older `APP_KEY` values used by the Crypt library during key rotation. |
 | `APP_ENV` | `local` | Environment name, such as `local`, `staging`, or `production`. |
-| `APP_TZ` | `UTC` | [App timezone](#app-timezone) for local dates, log timestamps, and schedules. |
+| `APP_TZ` | `UTC` | [App timezone](#app-timezone) for local dates, log timestamps, schedules, and generated local Compose services. |
 | `APP_DEBUG` | `0` | Numeric log verbosity from `0` through `3`. |
 | `APP_URL` | `http://localhost:3000` when Web API is rendered | Public base URL used by generated browser and runtime features. |
 | `APP_MAINTENANCE_ENABLED` | `false` | Force HTTP maintenance mode from process startup while keeping operational routes available. Queue workers and scheduled tasks continue normally. Prefer the live `./bin/<app> maintenance:enable` and `maintenance:disable` commands for planned work; they connect to the App's configured HTTP port over loopback. Restart after changing this environment policy. |
@@ -67,7 +67,7 @@ Set `APP_TZ` in `.env` or in the deployment environment using an IANA timezone n
 APP_TZ=America/Chicago
 ```
 
-`APP_TZ` sets the default timezone for Go's `time.Local`, log timestamps, and cron and calendar schedules. Generated Compose services inherit the same setting. Database sessions and automatic persistence use UTC.
+New projects leave `APP_TZ` blank. GoForj uses `APP_TZ` first, then falls back to `TZ` for compatibility. If both are empty or unset, it uses UTC. The resolved timezone sets Go's `time.Local` and log timestamps. Child processes inherit it through `TZ`. Generated local Compose services resolve their container `TZ` in the same order. Database sessions and automatic persistence use UTC.
 
 ## HTTP and OpenAPI
 
@@ -437,13 +437,16 @@ See [Queues](/async/queues) for selection and dispatch, [Queue Workers](/operati
 
 ## Scheduler and Process Shutdown
 
-Configure the scheduler's default timezone through the [App timezone](#app-timezone).
+Cron and calendar schedules default to the [App timezone](#app-timezone). Set `CRON_TZ` when the scheduler needs a different timezone.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `CRON_TZ` | App timezone | Scheduler-only override. Use an IANA name such as `America/New_York`. |
 | `SCHEDULER_COMMAND_TIMEOUT` | `10m` | Maximum runtime for a command launched by a scheduled task. |
 | `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` | `APP_SHUTDOWN_TIMEOUT` | Grace period for scheduler-owned subprocesses, capped at the App budget. A non-positive value inherits the App budget. |
 | `QUEUE_SHUTDOWN_TIMEOUT` | `10s` | Worker drain budget, capped at `APP_SHUTDOWN_TIMEOUT`. A non-positive value inherits the App budget. |
+
+For one cron schedule, prefix the expression with its timezone. For example, `CRON_TZ=America/New_York 0 9 * * *` runs daily at 9 a.m. in New York. The legacy `TZ=` prefix also works in cron expressions.
 
 ## Mail
 
