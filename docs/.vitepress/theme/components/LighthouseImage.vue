@@ -27,6 +27,7 @@ const image = computed(() => images[props.name])
 
 <template>
   <VPImage
+    class="gf-lighthouse-screenshot"
     :image="image"
     :alt="image.alt"
     width="2560"
@@ -35,3 +36,9 @@ const image = computed(() => images[props.name])
     decoding="async"
   />
 </template>
+
+<style>
+.vp-doc .gf-lighthouse-screenshot {
+  border-radius: 0;
+}
+</style>

@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
   justify-self: center;
   padding: 13px 2px 3px;
 }
-.gf-library-header-art::before {
+.dark .gf-library-header-art::before {
   position: absolute;
   z-index: -1;
   inset: 8% 0;
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
   overflow: clip;
   overflow-clip-margin: 4px;
 }
-.gf-library-header-art nav::after {
+.dark .gf-library-header-art nav::after {
   position: absolute;
   z-index: -1;
   inset: auto 4% 2% 4%;
@@ -164,6 +164,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   margin: 0;
   object-fit: contain;
+}
+.dark .gf-library-header-art img {
   filter: drop-shadow(0 7px 10px color-mix(in srgb, var(--gf-ground-deep) 70%, transparent));
 }
 

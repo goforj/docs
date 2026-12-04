@@ -70,12 +70,11 @@ html:not(.dark) body:has(.gf-kits) {
 .dark .gf-kits .gf-kits-split { background: radial-gradient(ellipse 45% 300px at 85% 50%, color-mix(in srgb, var(--gf-accent) 5%, transparent), transparent 85%); }
 .gf-kits .gf-kits-tucked { padding-bottom: 0; }
 .gf-kits .gf-kits-tucked .gf-kits-copy { padding-bottom: 56px; }
-.gf-kits .gf-kits-preview { align-self: start; margin-bottom: -70px; }
 /* Clip the image layer while the section markers remain outside the frame. */
 .gf-kits .gf-kits-tucked { clip-path: inset(-4px -100vmax 0); }
-.gf-kits .gf-kits-panel { margin: 0; min-width: 0; overflow: hidden; border: 1px solid var(--gf-line); border-radius: 8px; background: #090909; box-shadow: none; }
+.gf-kits .gf-kits-panel { margin: 0; min-width: 0; overflow: hidden; border: 1px solid var(--gf-line); background: #090909; box-shadow: none; }
 :root:not(.dark) .gf-kits .gf-kits-panel { background: #fff; }
-.gf-kits .gf-kits-preview { margin-bottom: -70px; border-radius: 8px 8px 0 0; }
+.gf-kits .gf-kits-preview { align-self: start; margin-bottom: -70px; }
 .gf-kits .gf-kits-panel figcaption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gf-kits .gf-kits-panel img { display: block; width: 100%; height: auto; margin: 0; border-radius: 0; }
 .gf-kits .gf-kits-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: 32px; align-items: end; margin-bottom: 32px; }

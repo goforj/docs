@@ -699,11 +699,6 @@
 .gf-home .gf-home-gallery__signin img { flex: 1; min-height: 0; object-fit: contain; }
 .gf-home .gf-home-gallery__dashboard { grid-column: 2; grid-row: 1; }
 .gf-home .gf-home-gallery__settings { grid-column: 2; grid-row: 2; }
-.gf-home .gf-home-frontend__preview {
-    border-radius: 14px;
-    box-shadow: none;
-}
-.gf-home .gf-home-frontend__preview img { display: block; width: 100%; height: auto; }
 
 .gf-home .gf-home-workflow__start,
 .gf-home .gf-home-workflow__deploy {
@@ -756,7 +751,6 @@
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--gf-line-strong);
-    border-radius: 14px;
     background: var(--gf-code-bg);
     box-shadow: var(--gf-home-frame);
 }

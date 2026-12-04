@@ -40,7 +40,6 @@ const image = computed(() => ({
 
 <style scoped>
 .gf-kits .grafana-screenshot {
-  border-radius: 14px;
   background: var(--gf-surface);
 }
 
