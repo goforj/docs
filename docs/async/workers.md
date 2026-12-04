@@ -25,6 +25,8 @@ Do not hide handler registration or worker startup in package globals. Generated
 
 ## Queue Selection
 
+Use `forj app` for a local `workerpool` queue so producers and workers share one process. Before starting a separate worker, configure a shared queue driver for both processes. `workerpool` cannot deliver a job from an API process to another worker process.
+
 One worker runtime can consume every configured queue or a selected subset. Queue names remain logical App resource names such as `emails` or `reports`; backend physical names and driver configuration stay behind the generated queue manager.
 
 ```bash
@@ -45,12 +47,12 @@ Keep handlers idempotent, use stable payload references, and return terminal err
 
 Workers can run inside the combined `run` Runtime or in explicit `worker` processes. Job and handler code should not change when operations split or scale those processes.
 
-Use the [Queue Workers runbook](/operations/queue-workers) for deployment commands, driver and concurrency configuration, startup verification, shutdown, scaling, and failure response.
+Use the [Queue Workers runbook](/operations/runtime-processes#workers) for deployment commands, driver and concurrency configuration, startup verification, shutdown, scaling, and failure response.
 
 The operations handoff should name the exact built command, for example `./bin/app worker --queue emails`, its Driver and worker count from `./bin/app about`, and a supervisor stop timeout longer than `QUEUE_SHUTDOWN_TIMEOUT` plus the App shutdown budget. Verify graceful `SIGTERM` with a safe in-flight job before relying on the drain during a production rollout.
 
 ## Next Steps
 
-- [Runtime Topology](/core/runtime-topology) explains process shapes.
+- [Run the App](/operations/runtime-processes) explains process shapes.
 - [Jobs](/async/jobs) explains job handlers.
-- [Queue Workers](/operations/queue-workers) is the production runbook.
+- [Queue Workers](/operations/runtime-processes#workers) is the production runbook.

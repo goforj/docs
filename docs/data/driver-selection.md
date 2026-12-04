@@ -132,7 +132,7 @@ The normal path is:
 forj build
 ```
 
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. The [Generation Commands](/reference/generation-commands) reference covers focused commands for maintainers who need to refresh only one component.
+During `forj dev`, an app listed in `dev.apps` rebuilds automatically. The [Build and Generate](/reference/cli#build-and-generate) reference covers focused commands for maintainers who need to refresh only one component.
 
 ## Verify the Boundary
 
@@ -162,6 +162,6 @@ Library pages own driver matrices, constructors, and low-level behavior:
 
 ## Next Steps
 
-- [Drivers and Adapters](/core/drivers-and-adapters) explains the core model.
-- [Local-First Development](/core/local-first-development) explains default local workflows.
+- [Drivers and HTTP Adapters](/core/named-resources#drivers-and-http-adapters) explains the core model.
+- [Local, Shared, and Durable Resources](/core/named-resources#local-shared-and-durable-resources) explains default local workflows.
 - [Libraries](/libraries/) contains standalone driver documentation.

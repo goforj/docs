@@ -1,250 +1,94 @@
 ---
-title: Scheduler
-description: How GoForj Apps define recurring work through the scheduler registry.
+title: Task Scheduling
+description: Register recurring work, verify a local schedule, and choose how it runs in production.
 ---
 
-# Scheduler
+# Task Scheduling {#scheduler}
 
-The Scheduler defines recurring work.
-
-Use it for work that should run on an interval, cron expression, or calendar schedule.
-
-::: info Scheduler API
-This guide covers how a GoForj App registers and runs schedules. For standalone construction, the complete fluent API, adapters, and locking options, see the [scheduler library page](/scheduler).
-:::
+The scheduler decides when a task runs. Add a schedule to the App from [Save and List Photos](/data/save-photos) that checks the saved photo count every five seconds. Use this short interval to see a run locally.
 
 ## When to Use Scheduler
 
-Use the scheduler when work should begin on an interval, cron expression, or calendar schedule. Give it a stable name and call a domain service or dispatch a named job.
-
-Use events or request handlers for work triggered by those boundaries. When a scheduled workflow needs durability or retries, let the schedule dispatch a job. Add singleton process policy or distributed locking when overlapping scheduler processes are possible.
+Use an interval for elapsed time and a cron or calendar schedule for work tied to a time of day. Give each schedule a stable name and have it call the service that owns the work.
 
 ## Default Recommendation
 
-Use the scheduler to decide when recurring work starts.
-
-| Need | Shape |
-| --- | --- |
-| Short, idempotent maintenance call | schedule calls a domain service method |
-| Durable work with retries | schedule dispatches a named job |
-| Operator-visible recurring behavior | stable schedule name plus metrics and inspects |
-| High-throughput background processing | queue workers, not scheduler callbacks |
-
-The scheduler should not become the place where business workflows accumulate.
+Call a service directly for short recurring work. When work needs a retry policy or an independently scaled worker, have the schedule dispatch a [job](/async/jobs). Use [Jobs, Events, and Schedules](/async/events-vs-queues) to choose where work begins.
 
 ## Generate a Schedule
 
-<MakeCommandTabs name="async-schedule">
-<template #usage>
+Add `scheduler` to the existing `render.components` list in `.goforj.yml`. Stop any running `forj dev` session, then run these commands from the Project root.
 
 ```bash
-forj make:schedule reports:daily --every 24h
+forj render &&
+  forj make:schedule photos:audit --every 5s --no-open
 ```
 
-If `--every` is omitted, the generated starter interval is `1h`.
+GoForj writes `internal/photos/audit_schedule.go` and registers `photos.NewAuditSchedule` in `app/wire/inject_schedules_app.go`. The App's `app/schedules.go` registry receives it through `AppSchedules`. The generator uses a `1h` interval when you omit `--every`. See [`make:schedule`](/reference/make-commands#make-schedule) for the generated files, options, and removal behavior.
 
-</template>
-<template #files>
-
-```text
-internal/reports/daily_schedule.go      created
-app/wire/inject_schedules_app.go        provider and AppSchedules entry added
-```
-
-Additional apps use the same registration shape under the owning app's `app/<name>/`.
-
-</template>
-<template #generated>
-
-The generated task keeps the schedule identity, interval, and work together:
-
-<CodeFile path="internal/reports/daily_schedule.go">
+In `internal/photos/audit_schedule.go`, add `"log"` to the imports and replace the struct, constructor, and handler. The generated `Name` and `Interval` methods supply the schedule name and the five-second interval.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package reports
-
-import (
-	"context"
-	"time"
-)
-
-// DailySchedule is a scheduled task.
-type DailySchedule struct{}
-
-// NewDailySchedule creates a new DailySchedule.
-func NewDailySchedule() *DailySchedule {
-	return &DailySchedule{}
+// AuditSchedule records the saved photo count at each run.
+type AuditSchedule struct {
+	service *Service
 }
 
-// Name returns the operational schedule name.
-func (s *DailySchedule) Name() string {
-	return "reports:daily"
+// NewAuditSchedule receives the App's photo service.
+func NewAuditSchedule(service *Service) *AuditSchedule {
+	return &AuditSchedule{service: service}
 }
 
-// Interval returns how often the schedule should run.
-func (s *DailySchedule) Interval() (time.Duration, error) {
-	return time.ParseDuration("24h")
-}
-
-// Handle runs the scheduled task.
-func (s *DailySchedule) Handle(ctx context.Context) error {
-	return nil
-}
-```
-</CodeFile>
-
-Wire constructs the schedule and adds it to the App's schedule collection. The highlighted lines are injected:
-
-<CodeFile path="app/wire/inject_schedules_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appScheduleSet contains application-owned schedule providers.
-var appScheduleSet = wire.NewSet(
-	ProvideAppSchedules,
-	app.NewScheduleRegistry,
-	wire.Bind(
-		new(schedules.ScheduleRegistry),
-		new(*app.ScheduleRegistry),
-	),
-	reports.NewDailySchedule, // [!code highlight]
-)
-
-func ProvideAppSchedules(
-	dailySchedule *reports.DailySchedule, // [!code highlight]
-) *schedules.AppSchedules {
-	return schedules.NewAppSchedules(
-		dailySchedule, // [!code highlight]
-	)
-}
-```
-</CodeFile>
-
-The App already contains the handoff that makes those entries automatic. `make:schedule` does not modify this file:
-
-<CodeFile path="app/schedules.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Register attaches app schedules to the scheduler.
-func (r *ScheduleRegistry) Register(s *schedules.Scheduler) error {
-	if err := r.appSchedules.Register(s); err != nil {
+// Handle checks the saved rows and records how many are visible.
+func (s *AuditSchedule) Handle(ctx context.Context) error {
+	photos, err := s.service.ListNewest(ctx)
+	if err != nil {
 		return err
 	}
+	log.Printf("photos:audit found %d saved photos", len(photos))
 	return nil
 }
 ```
-</CodeFile>
 
-`AppSchedules.Register` iterates the collection and registers each task using its `Name`, `Interval`, and `Handle` methods. Manually defined fluent schedules can still follow that call when they need cron expressions, calendar helpers, or other custom registration.
-
-::: info Why the generated schedule owns its interval
-`make:schedule` keeps a simple recurring task's name, cadence, and handler in one file while Wire only adds that object to the App collection. This lets the generator add and remove schedules without rewriting the App-owned `app/schedules.go` registry.
-
-Use the generated form when one task has one interval. If the same workflow must run at two times, keep the workflow in a service or job and register two named fluent schedules in `app/schedules.go`; do not reuse one generated schedule object as two operational schedules.
-:::
-
-</template>
-</MakeCommandTabs>
+Wire supplies `*Service` from the provider you added in [Save Photo Metadata](/data/save-photos#save-photo-metadata).
 
 ## Naming Schedules
 
-Schedules should have stable names.
-
-Use `category:cadence` for cadence-oriented schedules such as `reports:daily`, or `category:action` for maintenance actions such as `sessions:cleanup`. See [Naming Conventions](/reference/naming-conventions) for the full naming map.
+Choose a stable name that describes the action, such as `photos:audit` or `sessions:cleanup`. A name like `reports:daily` can describe the cadence when that distinction matters. See [Naming Conventions](/reference/make-commands#naming-schedules).
 
 ## Start Scheduler
 
-Run the scheduler directly:
+With `forj dev` stopped, build and run the scheduler directly.
 
 ```bash
-forj scheduler
+forj build &&
+  forj scheduler
 ```
 
-For an additional app, prefix the command with the app name:
+Wait for `Scheduler started` and a due run. If the SQLite database contains one saved photo, the App logs `photos:audit found 1 saved photos`. Press Ctrl+C after observing the run. Use a longer interval for ongoing local work.
 
-```bash
-forj admin scheduler
-```
-
-Run it with other enabled local runtimes:
-
-```bash
-forj app
-```
-
-For an additional app, prefix the command with the app name:
-
-```bash
-forj admin app
-```
+Use `forj admin scheduler` to select an additional App, or `forj app` to run enabled roles together in the default App. See [Local Development](/developer-tools/forj-dev) for running the combined App under the watcher.
 
 ## Recommended Shape
 
-Schedules should call domain-owned services, jobs, or command work.
+Use a generated schedule for one interval. For cron expressions, calendar times, or several schedules that call the same workflow, add separate named entries in `app/schedules.go`. Keep the call that registers `AppSchedules` so generated schedules are registered as well. [Scheduler](/scheduler) covers the fluent API and calendar helpers.
 
-Good shape:
-
-<!-- go-example: illustrative-fragment -->
-```go
-s.Every(30).Seconds().
-	Name("monitor:poll").
-	Do(s.InspectTask("monitor:poll", s.monitorCheckJob.RunScheduledPoll))
-```
-
-Avoid growing scheduler runtime files into business-logic buckets.
+Cron and calendar schedules use the [App timezone](/reference/env-vars#app-timezone) from `APP_TZ` by default. Set [`CRON_TZ`](/reference/env-vars#scheduler-and-process-shutdown) in the environment to change the scheduler default. For one cron schedule, put the timezone in the cron expression.
 
 ## Observability
 
-Generated scheduler code can record job outcomes into metrics and inspects when those components are enabled.
-
-Lighthouse can expose schedule metadata and operator controls through runtime-specific integration.
-
-In focused tests, call the schedule's `Interval` and `Handle` methods directly. Assert the parsed interval, the stable `Name`, the delegated service or job call, and the returned error. Keep one App-level registration test when manually maintained schedules are added beside generated entries.
+Check the schedule name and outcome in logs. Metrics, Inspects, and Lighthouse can provide more detail when enabled. For a focused test, call `Interval` and `Handle` directly and assert the cadence, delegated work, and error. Add an App-level check when you need to verify schedule registration.
 
 ## Production
 
-In production, scheduler runtime usually needs clear singleton behavior or distributed locking when more than one process could run the same schedule.
+One scheduler process can own recurring work. When runs can overlap in that process, configure `WithoutOverlapping()`. When separate scheduler processes need to coordinate, configure `WithoutOverlappingWithLocker(...)` with a shared locker or choose one scheduler owner.
 
-Stable schedule names make scheduler behavior understandable, but they do not prevent overlap by themselves. Add overlap protection on the schedule when the work cannot run concurrently:
+[Scheduler Processes](/operations/runtime-processes#scheduler) covers the supervised command, metrics port, and a safe due run and shutdown check.
 
-<!-- go-example: illustrative-fragment -->
-```go
-s.EveryFiveMinutes().
-	WithoutOverlapping().
-	Name("reports:daily").
-	Do(s.InspectTask("reports:daily", s.reports.GenerateDaily))
-```
-
-Use `WithoutOverlapping()` for same-process overlap control. Use `WithoutOverlappingWithLocker(...)` with a shared locker when multiple scheduler processes could run the same schedule.
-
-Do not scale scheduler processes the same way as stateless HTTP or queue workers unless the schedules and locking strategy support it. Generated scheduler registration does not add distributed locking automatically.
-
-Supervise the built scheduler Runtime in deployment:
-
-```bash
-./bin/app scheduler
-```
-
-Expected startup includes `Scheduler started`. Let one safe schedule become due and confirm its stable name and outcome in logs, metrics, or an Inspect. Send `SIGTERM` through the supervisor and confirm `Shutting down scheduler` and `Scheduler shut down` appear before the supervisor timeout. The [Scheduler Processes](/operations/scheduler-processes) runbook covers metrics ports, singleton policy, and failure response.
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not hide important scheduled work behind anonymous callbacks.
-- Do not put large business workflows in the scheduler registry.
-- Do not run duplicate scheduler processes accidentally.
-- Do not assume stable schedule names are a locking mechanism.
-- Do not treat schedules as durable queues.
-- Do not use unstable names for operator-facing schedules.
-:::
+<span id="common-mistakes"></span>
 
 ## Next Steps
 
-- [Retries and Idempotency](/async/retries-idempotency) explains safe recurring work.
-- [Runtime Topology](/core/runtime-topology) explains process boundaries.
-- [Environment Reference](/reference/env-vars#scheduler-and-process-shutdown) lists scheduler timeouts.
-- [Naming Conventions](/reference/naming-conventions) defines stable schedule names.
-- [`make:schedule` Reference](/reference/make-commands#make-schedule) lists cadence flags, removal, and generated registration.
-- [Scheduler](/scheduler) covers standalone package details.
+- [Jobs](/async/jobs) covers dispatch and retries when recurring work needs independent execution.
+- [Scheduler](/scheduler) covers standalone scheduling and locking options.

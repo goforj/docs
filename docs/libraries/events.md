@@ -91,7 +91,7 @@ func main() {
 	}
 	if _, err := bus.Subscribe(func(_ context.Context, event UserCreated) error {
 		fmt.Println("User created:", event.ID)
-		// Output: User created: 123
+		// User created: 123
 		return nil
 	}); err != nil {
 		log.Fatal(err)
@@ -235,7 +235,7 @@ Driver reports the active backend.
 ```go
 bus, _ := events.NewSync()
 fmt.Println(bus.Driver())
-// Output: sync
+// sync
 ```
 
 ### Ready {#bus-ready}
@@ -245,7 +245,7 @@ Ready reports whether the bus is ready.
 ```go
 bus, _ := events.NewSync()
 fmt.Println(bus.Ready() == nil)
-// Output: true
+// true
 ```
 
 ### WithContext {#bus-withcontext}
@@ -418,7 +418,7 @@ New constructs a root bus for the requested driver.
 ```go
 bus, _ := events.New(events.Config{Driver: "sync"})
 fmt.Println(bus.Driver())
-// Output: sync
+// sync
 ```
 
 ### NewNull {#events-newnull}
@@ -428,7 +428,7 @@ NewNull constructs the root null bus.
 ```go
 bus, _ := events.NewNull()
 fmt.Println(bus.Driver())
-// Output: null
+// null
 ```
 
 ### NewSync {#events-newsync}
@@ -438,7 +438,7 @@ NewSync constructs the root sync bus.
 ```go
 bus, _ := events.NewSync()
 fmt.Println(bus.Driver())
-// Output: sync
+// sync
 ```
 
 ## Driver Constructors {#driver-constructors}
@@ -535,7 +535,7 @@ WithCodec overrides the default event codec.
 ```go
 bus, _ := events.NewSync(events.WithCodec(nil))
 fmt.Println(bus.Driver())
-// Output: sync
+// sync
 ```
 
 ### WithContextPropagator {#events-withcontextpropagator}
@@ -558,7 +558,7 @@ _, _ = bus.Subscribe(func(event UserCreated) {
 	fmt.Println(event.ID)
 })
 _ = bus.Publish(UserCreated{ID: "123"})
-// Output: 123
+// 123
 ```
 
 ### TopicEvent {#events-topicevent}
@@ -587,7 +587,7 @@ sub, _ := bus.Subscribe(func(ctx context.Context, event UserCreated) error {
 })
 defer sub.Close()
 _ = bus.Publish(UserCreated{ID: "123"})
-// Output: 123
+// 123
 ```
 
 ### Subscription {#events-subscription}
@@ -606,7 +606,7 @@ sub, _ := bus.Subscribe(func(event UserCreated) {
 _ = bus.Publish(UserCreated{ID: "123"})
 _ = sub.Close()
 _ = bus.Publish(UserCreated{ID: "456"})
-// Output: received 123
+// received 123
 ```
 
 ## Testing {#testing}
@@ -618,7 +618,7 @@ Fake provides a root-package testing helper that records published events.
 ```go
 fake := events.NewFake()
 fmt.Println(fake.Count())
-// Output: 0
+// 0
 ```
 
 ### Fake.Bus {#fake-bus}
@@ -629,7 +629,7 @@ Bus returns the wrapped API to inject into code under test.
 fake := events.NewFake()
 bus := fake.Bus()
 fmt.Println(bus.Ready() == nil)
-// Output: true
+// true
 ```
 
 ### Fake.Count {#fake-count}
@@ -644,7 +644,7 @@ type UserCreated struct {
 fake := events.NewFake()
 _ = fake.Bus().Publish(UserCreated{ID: "123"})
 fmt.Println(fake.Count())
-// Output: 1
+// 1
 ```
 
 ### Fake.Records {#fake-records}
@@ -659,7 +659,7 @@ type UserCreated struct {
 fake := events.NewFake()
 _ = fake.Bus().Publish(UserCreated{ID: "123"})
 fmt.Println(len(fake.Records()))
-// Output: 1
+// 1
 ```
 
 ### Fake.Reset {#fake-reset}
@@ -675,7 +675,7 @@ fake := events.NewFake()
 _ = fake.Bus().Publish(UserCreated{ID: "123"})
 fake.Reset()
 fmt.Println(fake.Count())
-// Output: 0
+// 0
 ```
 
 ### NewFake {#events-newfake}
@@ -685,7 +685,7 @@ NewFake creates a new fake event harness backed by the root sync bus.
 ```go
 fake := events.NewFake()
 fmt.Println(fake.Count())
-// Output: 0
+// 0
 ```
 
 ### Record {#events-record}
@@ -699,7 +699,7 @@ type UserCreated struct {
 
 record := events.Record{Event: UserCreated{ID: "123"}}
 fmt.Printf("%T\n", record.Event)
-// Output: main.UserCreated
+// main.UserCreated
 ```
 <!-- api:embed:end -->
 

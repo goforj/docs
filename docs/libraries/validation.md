@@ -486,23 +486,32 @@ if errors.As(err, &failures) {
 Required rejects an empty string before content rules run.
 
 ```go
-skuPattern := regexp.MustCompile(`^[A-Z]+-\d+$`)
+// validateConstraints reports an invalid pattern before applying the field rules.
+func validateConstraints(pattern string) error {
+	skuPattern, err := regexp.Compile(pattern)
+	if err != nil {
+		return err
+	}
 
-err := validation.Validate(
-	validation.String("name", "Ada").Required().NotBlank().Min(2).Max(100),
+	return validation.Validate(
+		validation.String("name", "Ada").Required().NotBlank().Min(2).Max(100),
 
-	validation.String("company", "").RequiredIf(false).Max(200),
-	validation.String("role", "member").In("member", "admin"),
+		validation.String("company", "").RequiredIf(false).Max(200),
+		validation.String("role", "member").In("member", "admin"),
 
-	validation.String("confirmation", "correct horse").Equal("correct horse"),
-	validation.String("sku", "BOOK-42").Match(skuPattern),
+		validation.String("confirmation", "correct horse").Equal("correct horse"),
+		validation.String("sku", "BOOK-42").Match(skuPattern),
 
-	validation.Number("age", 36).Min(18).Max(120),
-	validation.Bool("terms", true).Accepted(),
-)
+		validation.Number("age", 36).Min(18).Max(120),
+		validation.Bool("terms", true).Accepted(),
+	)
+}
 
-fmt.Println(err)
-// <nil>
+// main demonstrates explicit value constraints without coercion or empty-value skipping.
+func main() {
+	fmt.Println(validateConstraints(`^[A-Z]+-\d+$`))
+	// <nil>
+}
 ```
 
 ## Text constraints {#text-constraints}

@@ -21,9 +21,9 @@
 
 <style scoped>
 .gf-dev-terminal { min-width: 0; margin: 0; border: 1px solid var(--gf-line-strong); border-radius: 14px; background: var(--gf-code-bg); overflow: hidden; color: var(--gf-ink); font-family: var(--vp-font-family-mono); }
-.gf-dev-terminal__command { padding: 18px 22px 0; font-size: 13px; }
+.gf-dev-terminal__command { padding: 18px 22px 0; font-size: 14px; font-weight: 500; }
 .gf-dev-terminal__command > span { color: var(--gf-accent); margin-right: 5px; }
-.gf-dev-terminal__output { margin: 0; padding: 18px 22px; overflow-x: auto; font-size: 11px; line-height: 1.65; background: transparent; }
+.gf-dev-terminal__output { margin: 0; padding: 18px 22px; overflow-x: auto; font-size: 13px; line-height: 1.65; background: transparent; }
 .gf-dev-terminal__output code { display: block; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; white-space: pre; }
 /* Draw the rail across line spacing so terminal glyphs remain connected at any zoom. */
 .gf-dev-terminal__rail { display: inline-block; position: relative; width: 1ch; height: 1em; vertical-align: -.1em; color: transparent; }
@@ -31,17 +31,32 @@
 .gf-dev-terminal__rail--start::before { top: 50%; }
 .gf-dev-terminal__rail--end::before { bottom: 50%; }
 .gf-dev-terminal__rail--start::after, .gf-dev-terminal__rail--end::after { content: ''; position: absolute; top: calc(50% - .75px); left: .15ch; right: 0; height: 1.5px; background: var(--gf-ink); }
-.gf-dev-terminal__tools { padding: 10px 22px; border-bottom: 1px solid var(--gf-line); font-size: 10px; white-space: pre; }
-.gf-dev-terminal__footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding: 10px 22px; border-top: 1px solid var(--gf-line); color: var(--gf-ink-2); font-size: 8px; white-space: pre; }
+.gf-dev-terminal__tools,
+.gf-dev-terminal__footer { padding: 10px 22px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; }
+.gf-dev-terminal__tools { border-bottom: 1px solid var(--gf-line); }
+.gf-dev-terminal__footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  border-top: 1px solid var(--gf-line);
+  color: var(--gf-ink-2);
+}
 .gf-dev-terminal__footer b { font-weight: 400; }
 .gf-dev-terminal .t-dim { color: var(--gf-ink-2); }
 .gf-dev-terminal .t-ok { color: #42b883; }
 .gf-dev-terminal .t-jobs { color: #b79be1; }
 .gf-dev-terminal .t-scheduler { color: #c49c54; }
 .gf-dev-terminal .t-http { color: #50b6cf; }
+
+html:not(.dark) .gf-dev-terminal .t-ok { color: var(--vp-c-tip-1); }
+html:not(.dark) .gf-dev-terminal .t-jobs { color: #6f4a94; }
+html:not(.dark) .gf-dev-terminal .t-scheduler { color: var(--gf-nav); }
+html:not(.dark) .gf-dev-terminal .t-http { color: #0f6e62; }
+
 @media (max-width: 640px) {
  .gf-dev-terminal__command { padding: 16px 16px 0; }
- .gf-dev-terminal__output { padding: 16px; font-size: 10px; }
+ .gf-dev-terminal__output { padding: 16px; }
  .gf-dev-terminal__tools, .gf-dev-terminal__footer { padding: 10px 16px; }
 }
 </style>

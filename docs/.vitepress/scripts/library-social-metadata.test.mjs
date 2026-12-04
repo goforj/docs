@@ -56,7 +56,7 @@ for (const name of libraryFiles) {
 
 test('performance publishes its dedicated benchmark card instead of the first library logo', () => {
   const html = fs.readFileSync(path.join(distRoot, 'performance.html'), 'utf8')
-  const imagePath = '/assets/goforj-performance-og-20261017-r2.png'
+  const imagePath = '/assets/goforj-performance-og-20261204-light.png'
   const expected = `https://goforj.dev${imagePath}`
   assert.equal(metaContent(html, 'property', 'og:image'), expected)
   assert.equal(metaContent(html, 'property', 'og:image:secure_url'), expected)
@@ -68,4 +68,27 @@ test('performance publishes its dedicated benchmark card instead of the first li
   const png = fs.readFileSync(path.join(distRoot, imagePath.slice(1)))
   assert.equal(png.readUInt32BE(16), 2400)
   assert.equal(png.readUInt32BE(20), 1260)
+})
+
+test('homepage, starter kits, and library catalog use the light Foundry card', () => {
+  const imagePath = '/assets/goforj-og-20261204-light.png'
+  for (const file of ['index.html', 'starter-kits.html', 'libraries/index.html']) {
+    const html = fs.readFileSync(path.join(distRoot, file), 'utf8')
+    assert.equal(metaContent(html, 'property', 'og:image'), `https://goforj.dev${imagePath}`)
+    assert.equal(metaContent(html, 'name', 'twitter:image'), `https://goforj.dev${imagePath}`)
+    assert.equal(metaContent(html, 'property', 'og:image:width'), '2400')
+    assert.equal(metaContent(html, 'property', 'og:image:height'), '1260')
+  }
+  const png = fs.readFileSync(path.join(distRoot, imagePath.slice(1)))
+  assert.equal(png.readUInt32BE(16), 2400)
+  assert.equal(png.readUInt32BE(20), 1260)
+})
+
+test('derived preview metadata uses the light image from themed screenshot pairs', () => {
+  for (const [file, asset] of [['observability.html', 'platform-light'], ['operations/lighthouse.html', 'overview-light']]) {
+    const html = fs.readFileSync(path.join(distRoot, file), 'utf8')
+    const image = metaContent(html, 'property', 'og:image')
+    assert.ok(new URL(image).pathname.startsWith(`/assets/${asset}.`), `${file} uses ${image}`)
+    assert.equal(metaContent(html, 'name', 'twitter:image'), image)
+  }
 })

@@ -27,6 +27,8 @@ Structure:
 
 Feature pages should teach the app workflow before package reference or driver details. Place consequential warnings beside the step, command, or configuration they affect.
 
+In Digging Deeper, list one sidebar entry per capability in alphabetical order. Use the feature page title as its label. Link tutorials, supporting concepts, tests, and runbooks at the point readers need them.
+
 ### Concept Page
 
 Use a concept page to explain a mental model.
@@ -42,6 +44,8 @@ Structure:
 7. next steps
 
 Concept pages should be short enough to read in one sitting. Place consequential warnings beside the relevant decision.
+
+When a section has a natural first page, use it as the entry point. Give an overview its own page when it helps readers make a choice the sidebar cannot answer.
 
 ### Task Page
 
@@ -62,19 +66,9 @@ Task pages should avoid side quests. Link out for optional variants.
 
 ### Reference Page
 
-Use a reference page to describe APIs, commands, env vars, drivers, or configuration.
+Start with the lookup the reader needs. Put exact names, forms, defaults, and output paths in tables or consistent sections. Show one minimal example when it clarifies syntax. Link to the guide for full workflows and generated-code examples.
 
-Structure:
-
-1. `# Reference Title`
-2. short scope statement
-3. quick usage
-4. reference table or API groups
-5. examples
-6. edge cases
-7. related pages
-
-Reference pages may be dense, but they should still include a minimal working example.
+Keep compatibility rules and precedence next to the setting or command they affect. Preserve published URLs and section links when consolidating pages.
 
 ### Library Page
 
@@ -98,21 +92,9 @@ Library pages may show direct package constructors and driver imports. Framework
 
 ### Operations Page
 
-Use an operations page for runtime behavior that matters in production.
+Organize each Operations guide around a job the reader needs to do. Put prerequisites before commands, then show the expected result and what to check if the result differs. Add alternatives where the reader faces a choice, such as running one process or several, or keeping local and off-host backups.
 
-Structure:
-
-1. `# Operations Topic`
-2. what process or runtime boundary is involved
-3. command or deployment layout
-4. startup behavior
-5. shutdown behavior
-6. health, readiness, logs, metrics, and inspects
-7. failure modes
-8. production checklist
-9. troubleshooting
-
-Operations pages should be explicit and practical. They should not read like infrastructure marketing.
+Keep shared process and shutdown behavior in Run the App. Link to the relevant role or environment setting when another guide needs that detail. Put recovery steps next to the operation they protect so a checklist does not repeat the whole guide.
 
 ### Decision Page
 
@@ -164,6 +146,14 @@ Keep paragraphs short.
 
 Default to one to three sentences. Split longer explanations into a list or another section.
 
+## Open With the Reader's Task
+
+For feature and task guides, open with a situation the reader can recognize. Name one concrete task and explain what the feature lets the reader do. Follow with the normal GoForj path and name the file, command, or API where the reader starts. Introduce terms when they help explain the task. Reference pages can open with the symbol or behavior readers came to look up.
+
+For each common operation, tell the reader when to use it and show the smallest example that demonstrates the result. If a command or method merits its own instruction, show the call or link directly to a verified example. Give readers enough context to place and run the code. State what success looks like where they check it.
+
+Put a condition beside the action it changes. Explain what happens when the reader chooses another driver, runs a separate worker, or retries a job. Move implementation details and uncommon variants to the point where they change a decision. End with the next task the reader is likely to do.
+
 ## Code Example Rules
 
 Examples must:
@@ -195,11 +185,25 @@ Prefer focused fragments for reference pages:
 cache.Remember(c, key, ttl, load)
 ```
 
+### Code Block Presentation
+
+Write examples as fenced Markdown so VitePress can add line numbers and syntax highlighting. Keep line numbers out of the example text so readers can copy the code directly.
+
+Use one thin, square outer border in the GoForj theme's strong border color. Right-align muted line numbers in a borderless gutter on the same background as the code. Keep the gutter fixed when long lines scroll horizontally. Check alignment and contrast in both light and dark mode.
+
+Use the same square border for install snippets and standalone command rows.
+
+In light mode, use a flat white background for the code and gutter. Use the same white for command panels and terminal previews, with colors that stay legible against white.
+
+Use `text:no-line-numbers` for file trees. These blocks use the same frame as numbered examples.
+
+Use a subtle outer border with the theme's standard corner radius for tabbed cards that group instructions and examples. Give each code example inside the card its own square border. For a standalone example, the code block's border is enough.
+
 ## Command Examples
 
 Use fenced `bash` blocks.
 
-Show commands from the project root unless stated otherwise.
+Show commands from the project root unless stated otherwise. Use `forj route:list` by itself to verify route registration. The command builds the selected App from source.
 
 Choose the command surface from the reader's intent:
 
@@ -216,7 +220,7 @@ forj worker
 forj admin worker
 ```
 
-Operations and deployment pages should use built binaries:
+Use the `forj` shorthand for source-based checks in operations guides too. Show built binary commands when the reader needs to inspect, deploy, or supervise a compiled artifact:
 
 ```bash
 ./bin/app
@@ -269,6 +273,8 @@ When this app is listed in `dev.apps`, its build lifecycle normally runs `forj b
 ```
 
 The current docs theme styles `info` blocks as the standard calm callout. Prefer this for workflow context such as automatic build behavior. Keep the title short and useful.
+
+Use a flat neutral fill, a thin square border, and a small status icon for notes, tips, and warnings. Keep the title and body text in the reading palette. Check that the icon and text stay legible in both themes.
 
 Place consequential warnings beside the command, configuration, or decision they affect. Do not add a templated `Common Mistakes` section to every page. Use a dedicated mistakes or troubleshooting section only when the items form a coherent reference that readers will intentionally seek.
 
@@ -366,11 +372,14 @@ Hide or defer implementation details when they are:
 Use:
 
 - sentence-case paragraphs
+- one source line per Markdown prose paragraph
 - Title Case headings and navigation labels with lowercase connector words
 - backticks for code identifiers, commands, file paths, env vars, and package names
 - fenced code blocks with language identifiers
 - simple tables for bounded comparisons
 - relative links for docs pages
+
+Keep table headers and rows on the page background. Use a thin rule below the header and between body rows. Let wide tables scroll horizontally within the article.
 
 Avoid:
 

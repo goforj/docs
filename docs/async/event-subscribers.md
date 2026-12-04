@@ -1,163 +1,65 @@
 ---
 title: Event Subscribers
-description: How event subscribers react to typed events without becoming hidden workflow containers.
+description: Register a typed subscriber and verify its reaction to a saved photo.
 ---
 
 # Event Subscribers
 
-Event Subscribers react to typed events.
-
-Subscribers are useful for fan-out, secondary reactions, and integration points. They should stay explicit and observable.
+A subscriber reacts to one typed event. Add a subscriber to the [photo save event](/async/events) that logs the ID of the saved record.
 
 ## Generate a Subscriber
 
-<MakeCommandTabs name="subscriber">
-<template #usage>
-
-Generate a subscriber from the event name:
+First generate `SavedEvent` in the `photos` package and add its payload as shown in [Events](/async/events#add-the-payload). From the Project root, run the matching subscriber generator.
 
 ```bash
-forj make:subscriber billing:invoice-paid
+forj make:subscriber photos:saved --no-open
 ```
 
-Use `--bus` when the subscriber should attach to a named event bus:
+GoForj creates `internal/photos/saved_subscriber.go` and registers the constructor and its handler in `app/wire/inject_subscribers_app.go`. For an additional App, the App-owned injector lives under `app/<name>/wire/`. See [`make:subscriber`](/reference/make-commands#make-subscriber) for registration paths and removal options.
 
-```bash
-forj make:subscriber billing:invoice-paid --bus audit
-```
+The generator subscribes on the default bus. Use `--bus audit` for a configured named bus such as `audit`, and publish to that same bus.
 
-The named bus must be configured, for example with `EVENTS_AUDIT_DRIVER`.
-
-</template>
-<template #files>
-
-```text
-internal/billing/invoice_paid_subscriber.go    created
-app/wire/inject_subscribers_app.go             provider and subscription added
-```
-
-For an additional app, the subscriber remains under `internal/...`; its injector is in the owning app at `app/<name>/wire/inject_subscribers_app.go`.
-
-</template>
-<template #generated>
-
-The generated subscriber starts with a typed handler:
-
-<CodeFile path="internal/billing/invoice_paid_subscriber.go">
+Add `"log"` to the imports in `saved_subscriber.go` and replace `Handle`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// InvoicePaidSubscriber handles InvoicePaidEvent messages from the configured event bus.
-type InvoicePaidSubscriber struct{}
-
-// NewInvoicePaidSubscriber constructs the invoice-paid subscriber.
-func NewInvoicePaidSubscriber() *InvoicePaidSubscriber {
-	return &InvoicePaidSubscriber{}
-}
-
-// Handle processes an invoice-paid event.
-func (s *InvoicePaidSubscriber) Handle(
-	ctx context.Context,
-	event InvoicePaidEvent,
-) error {
-	_ = ctx
-	_ = event
+// Handle records the ID delivered by the App's photo event bus.
+func (s *SavedSubscriber) Handle(_ context.Context, event SavedEvent) error {
+	log.Printf("photos.saved id=%d", event.PhotoID)
 	return nil
 }
 ```
-</CodeFile>
-
-The App Wire file constructs the subscriber and subscribes it to the selected bus:
-
-<CodeFile path="app/wire/inject_subscribers_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appSubscriberSet contains application-owned event subscriber providers.
-var appSubscriberSet = wire.NewSet(
-	ProvideEventSubscribers,
-	billing.NewInvoicePaidSubscriber, // [!code highlight]
-)
-
-// ProvideEventSubscribers registers application subscribers with configured event buses.
-func ProvideEventSubscribers(
-	eventManager *events.Manager,
-	billingInvoicePaidSubscriber *billing.InvoicePaidSubscriber, // [!code highlight]
-) (*EventSubscribersReady, error) {
-	billingInvoicePaidSubscriberBus := eventManager.Named("audit") // [!code highlight]
-	if billingInvoicePaidSubscriberBus == nil { // [!code highlight]
-		return nil, fmt.Errorf(`event bus %q is not configured`, "audit") // [!code highlight]
-	} // [!code highlight]
-	if _, err := billingInvoicePaidSubscriberBus.Subscribe( // [!code highlight]
-		billingInvoicePaidSubscriber.Handle, // [!code highlight]
-	); err != nil { // [!code highlight]
-		return nil, err // [!code highlight]
-	} // [!code highlight]
-	return &EventSubscribersReady{}, nil
-}
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
 
 ## Dispatch Durable Follow-up Work
 
-A subscriber can hand retryable work to a generated job:
+For a reaction that needs retries, inject a job into the subscriber. In the `photos` package, a subscriber can give the saved ID to the [`CheckJob`](/async/photo-job#load-the-saved-photo) with its typed payload.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-_, err := bus.WithContext(ctx).Subscribe(func(ctx context.Context, event UserRegisteredEvent) error {
-	return welcomeEmails.Queue(ctx, event.UserID)
-})
+return s.checkJob.Queue(context.WithoutCancel(ctx), CheckJobPayload{PhotoID: event.PhotoID})
 ```
 
-The event announces the fact. If work must be durable or retried, the subscriber can dispatch a job.
+The example assumes `checkJob *CheckJob` is a constructor dependency. Detaching the handler cancellation lets accepted work continue in the local queue after the publisher returns. Use a durable queue backend when the work must survive a process restart.
 
 ## Registration Timing
 
-Register subscribers through generated or documented App registration surfaces before the event runtime starts.
-
-Subscriber registration should be visible in App construction, not hidden in package `init` functions.
-
-The generated-code tab shows the maintained registration path. That App-owned injector is rendered once and preserved across re-renders, so manual subscriber wiring can live beside generated entries.
-
-The event type itself does not belong in the provider graph. The subscriber object or registrar does, because it may need services, repositories, queues, or publishers injected before it subscribes to the bus during App startup.
+Wire constructs the subscriber and registers its handler before the event runtime starts. Place manual subscriptions in the App-owned injector beside the generated entries. Event values are created by the publisher when it has a fact to send.
 
 ## Error Handling
 
-Event bus behavior depends on the driver. Do not assume subscriber errors are durable retry signals.
-
-Handle important subscriber failures deliberately:
-
-- return errors when the driver observes them
-- log or record metrics where appropriate
-- dispatch jobs for retryable work
-- make critical reactions explicit instead of best-effort
+Return a dependency error so the configured bus can report the outcome. Subscriber error behavior depends on the driver. Put retryable work in a job and make repeated delivery safe for the operation it performs.
 
 ## Test the Reaction
 
-Test the subscriber as an ordinary Go type: construct it with fakes for its required services, call `Handle` with a typed event, and assert the one intended reaction. Include a dependency-error case and assert the returned error instead of relying on logs.
+Finish [publishing from the photo service](/async/events#publishing), then run `forj dev`. Save a photo and compare the `id` in the HTTP response with the `photos.saved id=…` line in the App terminal. This verifies the generated registration and the in-process bus together.
 
-Then add one App-level test that publishes through the configured in-process bus and proves the generated registration invokes the subscriber. That second test catches a missing provider or `Subscribe` call that a direct handler test cannot see.
-
-For a distributed bus, the release smoke test must cross processes. Publish a non-production event through one deployed process and confirm the intended subscriber process records the stable topic and outcome. A successful publisher call alone does not prove subscription, delivery, or remote credentials.
+Test a subscriber's handler directly for its own dependency failures. For a distributed bus, send a test event across the deployed publisher and subscriber processes and verify the topic and outcome. See [Event Tests](/testing/event-tests).
 
 ## Good Uses
 
-Subscribers are a good fit for:
-
-- publishing follow-up events
-- dispatching background jobs
-- recording audit facts
-- updating derived projections
-- notifying non-critical integrations
-
-Use queues for durable, retryable, worker-managed work.
+Use subscribers for reactions that can run independently, such as recording an audit fact, updating a derived view, or asking a queue worker to do follow-up work. Keep the workflow that must complete before the response in the service that owns it.
 
 ## Next Steps
 
-- [Events](/async/events) explains event publishing.
-- [Jobs](/async/jobs) explains durable background work.
-- [Retries and Idempotency](/async/retries-idempotency) explains safe retry design.
-- [`make:subscriber` Reference](/reference/make-commands#make-subscriber) lists bus selection, removal, and generated registration.
+- [Run a Photo Job](/async/photo-job) shows a typed job and its retry policy.
+- [Retries and Idempotency](/async/retries-idempotency) helps make a repeated delivery safe.

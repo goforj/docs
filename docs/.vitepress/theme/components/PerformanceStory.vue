@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
         </p>
         <a href="/operations/performance-benchmarks"
           >Benchmark your app in Lighthouse <span>↗</span></a
-        ><a href="/drivers">Driver capabilities ↗</a>
+        ><a href="/data/driver-selection">Choose a driver ↗</a>
       </footer>
     </div>
   </main>

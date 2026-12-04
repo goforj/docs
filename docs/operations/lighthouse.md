@@ -1,127 +1,80 @@
 ---
 title: Lighthouse
-description: GoForj local and operator-facing runtime visibility.
+description: Connect a running App to Lighthouse, identify the right instance, and verify operator actions.
 ---
+
+<script setup>
+import LighthouseImage from '../.vitepress/theme/components/LighthouseImage.vue'
+</script>
 
 # Lighthouse
 
-Lighthouse is GoForj's UI for inspecting running applications during development and operations.
+Open Lighthouse to inspect a live App, see its queue and schedule state, or act on a connected resource. Check the App and instance before taking an action, especially when several replicas use the same drivers.
 
-It brings inspects, logs, routes, schedules, queue state, cache, storage, and metrics-backed views into one operator workspace.
+<span id="role"></span>
+<span id="runtime-agents"></span>
+<span id="production-checklist"></span>
 
-## Role
+## Connect an App {#connection-and-access}
 
-Lighthouse should present already-useful operational data.
+For a built App that includes Lighthouse, supply the agent settings through the deployment environment and secret store.
 
-Metrics must remain useful through standard Prometheus-compatible tooling, and inspects must remain meaningful runtime records. Lighthouse presents that information together; it is not the only way to observe an app.
-
-## Runtime Agents
-
-Application processes connect to Lighthouse as agents and can provide:
-
-- inspects
-- CLI commands
-- routes
-- cache
-- storage
-- schedules
-
-Available data and controls depend on the app's enabled components.
-
-In a multi-app Project, Lighthouse should present the app first and the runtime beneath it:
-
-```text
-photodrop
-  admin
-    http
-    jobs
-
-  statuspage
-    http
-    scheduler
-```
-
-In this example, `admin` handles staff operations and background jobs. `statuspage` is an independently available public surface whose HTTP runtime serves health and incident information while its scheduler refreshes availability.
-
-Lighthouse payloads may still use implementation fields such as `agent` or `source` internally. Read `source` as the process role, such as `http`, `jobs`, `scheduler`, `cli`, or `app`. User-facing labels should stay close to the Project -> app -> runtime hierarchy.
-
-Use `APP_INSTANCE_ID` when multiple replicas of the same app/runtime need stable operator identity.
-
-## Connection and Access
-
-When the Lighthouse component is included, it is enabled by default. An app process connects only when it has a Lighthouse URL and a shared secret:
-
-```text
+```dotenv
 LIGHTHOUSE_ENABLED=true
 LIGHTHOUSE_URL=wss://ops.example.com/lighthouse/ws/agent
 LIGHTHOUSE_SECRET=<shared-secret-from-your-secret-store>
-APP_INSTANCE_ID=api-1
+APP_INSTANCE_ID=admin-worker-1
 ```
 
-The agent expects the `/lighthouse/ws/agent` websocket path. Keep `LIGHTHOUSE_SECRET` in the deployment secret store and restrict browser access to operators. An agent without a secret is disabled rather than connecting anonymously.
+Use a unique `APP_INSTANCE_ID` for each process. Agents send the shared secret as a Bearer credential to the server's `/lighthouse/ws/agent` endpoint. Use the same secret on both sides. A missing secret disables the agent, and connection failures leave the App running while the agent reconnects.
 
-Agents reconnect while their process remains alive. A Lighthouse connection failure does not stop the HTTP server, worker, or scheduler; it reduces operator visibility and should appear as a clear warning rather than as an empty resource view.
+Open `/lighthouse` on the server that hosts the UI. Sign in as `admin` with `LIGHTHOUSE_SECRET` and check that the expected App, source, and instance appear. Source identifies the role, such as `http` or `jobs`. A combined App can expose several roles.
 
-## Inspects
+<LighthouseImage name="overview" />
 
-Lighthouse owns the retained recent inspect browsing window.
+Restrict browser and agent access to an operator network or authenticated proxy. Use HTTPS and WSS. Protected API and websocket routes accept the HTTP-only, SameSite=Lax login cookie or the Bearer credential. Each operator uses the same credential. Coordinate secret rotation with the agents and sign in again after rotation.
 
-It can show source-specific rows and detail views for:
+To check the access boundary on a local App, confirm the [registered routes](/applications/routes#framework-routes) with `forj route:list`, then probe without credentials.
 
-- HTTP requests
-- jobs
-- scheduler runs
-- CLI executions
+```bash
+curl --silent --output /dev/null --write-out '%{http_code}\n' \
+  http://127.0.0.1:3000/lighthouse/api/agents
+# 401
+```
 
-## Operator Actions
+<span id="operational-workflow"></span>
 
-Lighthouse can offer operator actions when the connected process and selected driver support them.
+## Find the Affected Instance {#inspects}
 
-Examples:
+Start with the App, role, and time from the alert or log. Select that App and instance in Lighthouse. With [inspect capture enabled](/operations/metrics#safe-capture-and-sampling), open the matching execution and compare its status and timeline. If the incident predates Lighthouse's [in-memory history](/operations/metrics#retention-model), look for it in retained logs or traces.
 
-- list routes
-- inspect requests
-- browse queue jobs
-- control schedules
-- browse cache or storage resources
-- run selected CLI commands
+For an HTTP request, open **Requests** under **Inspect**. Search by path or inspect ID, then select the request. The timeline shows the cache calls and SQLite query for this sample session request. Open **Request** or **Response** to see the captured headers and body.
 
-Queue actions depend on the selected queue backend. The queue contract defines admin operations such as list, retry, cancel, delete, clear, and history, but drivers can return an unsupported error when the backend does not implement that action. Lighthouse should show that limitation instead of pretending the queue is empty or controllable.
+<LighthouseImage name="requests" />
 
-Treat operator actions as production changes. Before retrying or deleting queue work, identify the app, process, queue, job, and driver capability; use application logs, metrics, and inspects to establish impact. A control that returns unsupported is a driver capability limit, not an empty queue.
+## Take an Operator Action {#operator-actions}
 
-## Operational Workflow
+Before sending an action, check the selected instance, named resource, and available driver controls.
 
-Use Lighthouse after the underlying signal has identified a problem:
+| Action | Check |
+| --- | --- |
+| Retry, cancel, or clear queue work | Confirm the queue, job, driver capabilities, and effects of retrying or deleting the job. |
+| Run or control a schedule | Confirm its name, overlap policy, and what it will do when triggered. |
+| Change cache or storage | Confirm the resource, key or object, and how you would recover it. |
+| Run a command | Check the target process, arguments, and side effects. |
+| Run a benchmark | Follow [Performance Benchmarks](/operations/performance-benchmarks) for target selection and cleanup. |
 
-1. Start with an alert, readiness failure, log, or bounded metric series.
-2. Select the Project, then the app and process instance that produced it.
-3. Use a recent Inspect or resource view to narrow the affected route, job, schedule, cache, or storage resource.
-4. Confirm the action against the driver and topology before using a control.
-5. Verify the result in that process's logs, metrics, and readiness state.
+Run the action once and verify the result in the resource's state, logs, or metrics. If the agent disconnects, check the App or backend directly before repeating the action. Record the outcome without copying secrets from captured data.
 
-This order keeps Lighthouse a useful operator view without turning it into the only source of truth for a deployment decision.
+## Troubleshoot a Connection {#failure-modes}
 
-## Failure Modes
+| Symptom | Check |
+| --- | --- |
+| Agent logs a missing secret or HTTP 401 | Confirm the server and agents receive the same current `LIGHTHOUSE_SECRET`. |
+| Agent receives HTTP 404 or no websocket upgrade | Check the agent URL, component enablement, and proxy upgrade routing. |
+| An instance is missing | Check the process, agent logs, and network. Use direct health checks, metrics, and App commands while Lighthouse is unavailable. |
+| A resource control is unavailable | Check the selected App's compiled components and driver capabilities. |
 
-| Failure | What appears | Operator action |
-| --- | --- | --- |
-| Missing `LIGHTHOUSE_SECRET` | Agent reports that it is disabled. | Provide the matching secret through the process's secret delivery path. |
-| HTTP 401 while connecting | Agent warns that shared-secret authentication was rejected. | Verify that the app process and Lighthouse use the same secret. |
-| HTTP 404 or unexpected websocket path | Agent reports a Lighthouse URL/path problem. | Set `LIGHTHOUSE_URL` to the `/lighthouse/ws/agent` endpoint. |
-| Lighthouse unreachable | The app continues but recent Inspect delivery and live control visibility degrade. | Restore connectivity and use logs, metrics, and direct app commands until it returns. |
-| Resource/action unavailable | UI should expose unavailable or unsupported state. | Check selected components and driver capabilities; do not infer that the resource is empty. |
+<span id="next-steps"></span>
 
-## Production Checklist
-
-- Lighthouse access and its shared secret are restricted to operators.
-- Every replica has an unambiguous app, process role, and instance identity.
-- Connection and authentication warnings are collected with application logs.
-- A Lighthouse outage has a documented fallback using direct health, logs, metrics, and app commands.
-
-## Next Steps
-
-- [Inspects](/operations/inspects)
-- [Metrics](/operations/metrics)
-- [Environment Reference](/reference/env-vars#lighthouse-and-inspects)
-- [Generated Extension Points](/core/code-generation#choose-a-safe-extension-point)
+See the [Lighthouse environment settings](/reference/env-vars#lighthouse-and-inspects) for connection and capture controls.

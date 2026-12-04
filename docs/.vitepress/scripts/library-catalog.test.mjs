@@ -8,8 +8,10 @@ import { libraryDrivers, libraryInstallCommand, libraryProofBadges, matchingLibr
 const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`), 'utf8')
 
-test('catalog installs retain the root Storage command and standalone installs', () => {
+test('catalog installs retain root module commands and standalone installs', () => {
+  assert.equal(libraryInstallCommand(read('httpclient'), 'httpclient'), 'go get github.com/goforj/httpclient')
   assert.equal(libraryInstallCommand(read('storage'), 'storage'), 'go get github.com/goforj/storage')
+  assert.equal(libraryInstallCommand(read('secret'), 'secret'), 'go get github.com/goforj/secret')
   assert.equal(libraryInstallCommand(read('strings'), 'str'), 'go get github.com/goforj/str/v3')
   assert.equal(libraryInstallCommand(read('atlas'), 'atlas'), 'forj atlas:install --agent codex')
   assert.equal(libraryInstallCommand('go get github.com/goforj/storage/driver/localstorage github.com/goforj/storage/driver/s3storage', 'storage'), '')
@@ -139,7 +141,7 @@ test('test counts display the repository badge image without creating catalog co
 
 
 test('release badges come from repository-owned README images, with no catalog counts', () => {
-  const feed = 'https://raw.githubusercontent.com/goforj/httpx/release-badges/release.json'
+  const feed = 'https://raw.githubusercontent.com/goforj/httpclient/release-badges/release.json'
   const image = `https://img.shields.io/badge/dynamic/json?url=${encodeURIComponent(feed)}&query=%24.count&label=releases&color=blue`
   const badges = libraryProofBadges(`<img src="${image.replaceAll('&', '&amp;')}" alt="Published GitHub release count">`)
   assert.deepEqual(badges, [{ kind: 'release_count', label: 'Published GitHub release count', image }])
@@ -163,6 +165,29 @@ test('every library pairs its original version badge with its repository release
     assert.equal(new URL(count.image).searchParams.get('url'), `https://raw.githubusercontent.com/goforj/${repo}/release-badges/release.json`)
     assert.ok(version.image && !('value' in version), `${repo} duplicates version metadata`)
   }
+})
+
+test('repository summary badges survive a migration notice above the badge paragraph', () => {
+  const version = 'https://img.shields.io/github/v/tag/goforj/execx?label=version'
+  const count = 'https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fexecx%2Frelease-badges%2Frelease.json&query=%24.count'
+  const source = [
+    '# Execx',
+    '## Execx has moved to Process',
+    'See the migration guide.',
+    '<p align="center">',
+    '<img src="https://img.shields.io/badge/tests-137-brightgreen">',
+    '<!-- goforj:release-badges:start -->',
+    `<img src="${version}"><img src="${count}">`,
+    '<!-- goforj:release-badges:end -->',
+    '</p>',
+    '## Integration Tests',
+    '<p><img src="https://img.shields.io/badge/tests-3-blue"></p>'
+  ].join('\n')
+  assert.deepEqual(libraryProofBadges(source).map(({ kind, image }) => [kind, image]), [
+    ['version', version],
+    ['release_count', count],
+    ['tests', 'https://img.shields.io/badge/tests-137-brightgreen']
+  ])
 })
 
 test('original version badge formats are reused beside release counts', () => {

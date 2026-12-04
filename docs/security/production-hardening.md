@@ -78,16 +78,13 @@ Use [Crypt](/crypt) for application encryption and key-rotation primitives. Do n
 
 ## Release Verification
 
-Before deployment:
+Use `forj about` to review App configuration. Inspect the registered routes with this command.
 
 ```bash
-go test ./...
-forj build
-./bin/app about
-./bin/app route:list
+forj route:list
 ```
 
-Then verify in the deployment environment:
+Then [check the release binary](/operations/#verify-before-sending-traffic) and verify the following in the deployment environment.
 
 - liveness and readiness
 - login, refresh, logout, and revoke
@@ -109,7 +106,7 @@ Then verify in the deployment environment:
 
 ## Next Steps
 
-- [Production Checklist](/operations/deployment-basics#production-checklist) covers the broader runtime release path.
+- [Production Checklist](/operations/#production-checklist) covers the broader runtime release path.
 - [Sessions and Cookies](/security/sessions-cookies) explains browser credential policy.
 - [OAuth](/security/oauth) explains provider identity policy.
-- [Health and Readiness](/operations/health-readiness) explains protected diagnostics.
+- [Health Checks](/operations/health-readiness) explains protected diagnostics.

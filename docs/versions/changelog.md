@@ -37,6 +37,48 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.42.1
+
+Published December 4, 2026. This release improves the local Grafana stack.
+
+- vmagent uses a writable directory for its remote-write queue.
+- Logs Overview can query all named services in Loki.
+- Mail failure rates show 0% when all recorded sends succeed.
+- New Projects include an upgrade skill for coding agents and link to the upgrade guide in the README.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.42.1) · [Upgrade guide](/getting-started/upgrading)
+
+## v0.42.0
+
+Published December 4, 2026. Lighthouse has a redesigned dashboard and request inspector in light and dark mode.
+
+- The request inspector puts duration, status, and trace identifiers alongside the event timeline. The Request and Response tabs show captured HTTP data.
+- GoForj requires Go 1.27 or newer. Generated health checks and demo monitoring use [httpclient v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0).
+- After upgrading the CLI, run `forj render` and `forj build` to update an existing App.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.42.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.42.0/UPGRADING.md)
+
+## v0.41.0
+
+Published December 3, 2026. GoForj pins Storage v0.15.0. Storage operations accept the caller's context directly.
+
+- Lighthouse loads S3 folders one page at a time. The S3 filter searches the entries already loaded. Disks without cursor support keep numbered pages and folder-wide filtering.
+- Regenerate and rebuild existing Apps to pick up the Storage providers and Lighthouse updates. If your app pins Storage modules directly, upgrade those pins together and follow the [Storage upgrade guide](https://github.com/goforj/storage/blob/v0.15.0/README.md#upgrading-to-v013).
+- Requires Go 1.26 or newer.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.41.0) · [Changes since v0.40.0](https://github.com/goforj/goforj/compare/v0.40.0...v0.41.0)
+
+## v0.40.0
+
+Published December 2, 2026. This release adds [`APP_TZ`](/reference/env-vars#app-timezone) for the app and generated local Compose services.
+
+- New projects leave `APP_TZ` blank. When it is blank, the runtime falls back to the existing `TZ` setting, then to UTC. Database sessions and automatic persistence continue to use UTC.
+- This release supports `CRON_TZ` as a scheduler-only override. Cron expressions support a per-expression `CRON_TZ=` directive and retain support for the legacy `TZ=` directive.
+- The app generator now pins Scheduler v2.3.0, which uses the same timezone for cron triggers and calendar filters. If you use distributed Scheduler locks, read the [upgrade guide](https://github.com/goforj/scheduler/blob/v2.3.0/README.md#upgrading).
+- The minimum Go version remains 1.26.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.40.0) · [Changes since v0.39.2](https://github.com/goforj/goforj/compare/v0.39.2...v0.40.0)
+
 ## v0.39.2
 
 Published December 1, 2026. This maintenance release refreshes framework and generated frontend dependencies while retaining Go 1.26 support.
@@ -214,11 +256,11 @@ Released July 22, 2026.
 
 ## First-Party Library Ecosystem
 
-GoForj's libraries are versioned independently and can be used outside the framework. The history below covers all 19 libraries, including the `null` compatibility fork, through November 2, 2026.
+GoForj's libraries are versioned independently and can be used outside the framework. This section records their release history, including the `null` compatibility fork. For current installation instructions and examples, see the [Library Catalog](/libraries/).
 
 ### Library Release Lines
 
-The versions below are current as of November 2, 2026. Framework releases may select earlier library versions. Minimum Go versions come from the root module at each listed tag; separately published drivers and helpers can require newer compilers.
+The versions below reflect November 2, 2026 unless a later release is listed. Framework releases may select earlier library versions. Minimum Go versions come from the root module at each listed tag; separately published drivers and helpers can require newer compilers.
 
 | Library | Version | Minimum Go | What it provides |
 | --- | --- | --- | --- |
@@ -231,6 +273,7 @@ The versions below are current as of November 2, 2026. Framework releases may se
 | [Events](#events) | [v0.2.1](https://github.com/goforj/events/releases/tag/v0.2.1) | 1.24.0 | Typed event delivery with local and distributed transports. |
 | [Execx](#execx) | [v1.1.4](https://github.com/goforj/execx/tree/v1.1.4) | 1.24.4 | Subprocess execution, output decoding, and TTY and PTY support. |
 | [GoDump](#godump) | [v1.10.0](https://github.com/goforj/godump/releases/tag/v1.10.0) | 1.18 | Debug dumps, diffs, type controls, and field redaction. |
+| [httpclient](#httpclient) | [v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0) | 1.27.0 | Typed outbound HTTP requests, retries, and a recording test transport. |
 | [HTTPX](#httpx) | [v2.1.1](https://github.com/goforj/httpx/releases/tag/v2.1.1) | 1.27.0 | HTTP client helpers, typed responses, authentication, and diagnostics. |
 | [Mail](#mail) | [v0.3.1](https://github.com/goforj/mail/tree/v0.3.1) | 1.24.0 | Message building, attachments, and mail delivery transports. |
 | [Metrics](#metrics) | [v0.2.0](https://github.com/goforj/metrics/tree/v0.2.0) | 1.24.0 | Registries, counters, gauges, histograms, and Prometheus exposition. |
@@ -408,6 +451,15 @@ v0.2.1 publishes ten runtime and helper modules. The root, core, test and fake h
 | [v0.1.2](https://github.com/goforj/godump/commits/v0.1.2) | 2025-05-26 (source) | Corrected the initial tests. |
 | [v0.1.1](https://github.com/goforj/godump/commits/v0.1.1) | 2025-05-26 (source) | Renamed the package to `godump`. |
 | [v0.1.0](https://github.com/goforj/godump/commits/v0.1.0) | 2025-05-26 (source) | Established the initial dumping implementation and documentation. |
+
+### httpclient {#httpclient}
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| [v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0) | 2026-12-03 | Made context the first argument on request calls and removed the `Ctx` variants. Added cancellable retry delays, `Client.Send`, and `httpclienttest.Transport`. |
+| [v0.1.0](https://github.com/goforj/httpclient/releases/tag/v0.1.0) | 2026-12-03 | Published the first release under `github.com/goforj/httpclient`. |
+
+See the [httpclient guide](/httpclient) and [migration instructions](https://github.com/goforj/httpclient/blob/v0.2.0/docs/migration/from-httpx.md).
 
 ### HTTPX {#httpx}
 

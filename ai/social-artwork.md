@@ -14,8 +14,8 @@ Paths below are relative to the repository root.
 | --- | --- | --- |
 | Foundry scene | `docs/.vitepress/theme/components/goforj-foundry-scene.js`, `GoForjHeroFoundry.vue` | `/hero-foundry` |
 | Shared transparent artwork | Capture script with `--refresh-art` | `docs/public/assets/foundry-social.png`, 3000 by 2490 |
-| Social preview | `docs/.vitepress/theme/components/SitePreview.vue` | `/site-preview`; `docs/public/assets/goforj-og-20261016.png`, 2400 by 1260 |
-| Performance preview | `docs/.vitepress/theme/components/PerformancePreview.vue`, recorded `performance-stats.json` | `/performance-preview`; `docs/public/assets/goforj-performance-og-20261017-r2.png`, 2400 by 1260 |
+| Social preview | `docs/.vitepress/theme/components/SitePreview.vue` | `/site-preview`; `docs/public/assets/goforj-og-20261204-light.png`, 2400 by 1260 |
+| Performance preview | `docs/.vitepress/theme/components/PerformancePreview.vue`, recorded `performance-stats.json` | `/performance-preview`; `docs/public/assets/goforj-performance-og-20261204-light.png`, 2400 by 1260 |
 | Profile banner | `docs/public/twitter-banner.html` | `docs/public/twitter-banner.png`, 3000 by 1000 |
 | Comparison page | `docs/public/social-preview-comparison.html` | `/social-preview-comparison.html` |
 
@@ -37,6 +37,12 @@ This regenerates the two composed exports using the existing transparent artwork
 node docs/.vitepress/scripts/capture-social-previews.mjs http://localhost:5190 --refresh-art
 ```
 
+To regenerate only the shared link preview, run:
+
+```bash
+node docs/.vitepress/scripts/capture-social-previews.mjs http://localhost:5190 --preview
+```
+
 To regenerate only the performance page's preview, without changing the shared preview or banner:
 
 ```bash
@@ -54,7 +60,7 @@ The refresh step loads `/hero-foundry`, selects reduced motion for a stable scen
 - Preserve the thin orange logo, white neon bevel, and steady glow. Do not alter live materials or bloom just to adjust a static composition.
 - Capture actual alpha transparency, including the light bloom. A screenshot with the page background baked in produces a visible rectangular tint.
 - Hide the navbar, controls, labels, and CSS pseudo-elements during the artwork capture. An element screenshot still includes other elements painted over it; the fixed navbar previously appeared inside the exported artwork.
-- Keep the social preview independent of the reader's theme. It is a deliberate dark composition. The profile-banner HTML supports a light variant, but the default exported banner is dark.
+- Use a flat white background for the site and performance link previews. Their compositions stay independent of the reader's theme. The profile banner has its own palette.
 - The docs reading backdrop is a separate asset, `docs/public/assets/foundry-docs-background.png`, controlled by `.VPDoc.has-sidebar .content-container::before` in `custom.css`. A social-artwork update does not require changing that backdrop.
 
 ## Metadata and Cache Refresh
@@ -63,10 +69,10 @@ A dated export filename avoids reusing an old cached social image URL. If changi
 
 - capture outputs in `capture-social-previews.mjs`
 - the default `socialImage` and fallback dimensions in `docs/.vitepress/config.mts`
-- `ogImage`, `ogImageWidth`, and `ogImageHeight` in `docs/index.md` and `docs/starter-kits.md`
+- `ogImage`, `ogImageWidth`, and `ogImageHeight` in `docs/index.md`, `docs/starter-kits.md`, and `docs/libraries/index.md`
 - the comparison page and the export paths documented here
 
-The homepage and starter-kit frontmatter override the default social image. Updating only `socialImage` leaves those pages on their old preview.
+The homepage, Starter Kits, and Library Catalog set their preview images in frontmatter. Update those entries whenever you change the shared `socialImage` export.
 
 ## Preserve Originals
 
@@ -75,6 +81,7 @@ Keep these existing originals intact, alongside the Foundry versions:
 - `GoForjHeroStack.vue` and `/hero-original`
 - `SitePreviewOriginal.vue` and `/site-preview-original`
 - `docs/public/assets/goforj-og-20260731.png`
+- `docs/public/assets/goforj-og-20261016.png`, the earlier dark Foundry preview
 - `docs/public/twitter-banner-original.html` and `twitter-banner-original.png`
 
 Do not recapture or overwrite the preserved originals as part of an ordinary Foundry revision. The comparison page shows both generations side by side.
@@ -83,7 +90,7 @@ Do not recapture or overwrite the preserved originals as part of an ordinary Fou
 
 Open the comparison page and inspect the actual exported PNGs. Confirm transparency in the source artwork, no navbar or controls, full-board framing, clear text, and correct physical dimensions. Check the original preview route still renders.
 
-Run `npm run build` from `docs/`, then inspect the built homepage and starter-kit Open Graph and Twitter metadata. The built-link and search audits run through the normal build hooks. Report any unrelated build blocker rather than silently treating a partial build as a complete pass.
+Run `npm run build` from `docs/`, then inspect the Open Graph and Twitter metadata for the homepage, Starter Kits, and Library Catalog. The built-link and search audits run through the normal build hooks. Report any unrelated build blocker rather than silently treating a partial build as a complete pass.
 
 Local capture does not publish the assets, deploy the site, or upload a banner to a social account. Carry out those actions only within the user's requested scope. Report which files were prepared and whether they are committed, deployed, or uploaded.
 

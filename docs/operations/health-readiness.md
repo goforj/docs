@@ -1,116 +1,54 @@
 ---
-title: Health and Readiness
-description: How GoForj Apps expose liveness and readiness checks.
+title: Health Checks
+description: Check whether the GoForj HTTP process is alive and ready for traffic, and inspect failed dependencies.
 ---
 
-# Health and Readiness
+# Health Checks {#health-and-readiness}
 
-Health and readiness answer different operational questions.
+Point your load balancer at `/-/ready` so it sends traffic only to instances that pass their dependency checks. Use `/-/health` to check whether the HTTP listener responds.
 
-Health says the process is alive. Readiness says the App can serve traffic safely.
+<span id="health"></span>
 
-## Health
+## Check a Running Instance {#readiness}
 
-```bash
-curl http://localhost:3000/-/health
-```
+Send a `GET` request to the App's HTTP listener. Both endpoints accept `HEAD` when you need only the status code.
 
-For an additional app running on its generated local default:
+| Endpoint | Result |
+| --- | --- |
+| `/-/health` | HTTP 200 with `{"status":"ok"}` when the listener responds |
+| `/-/ready` | HTTP 200 with `{"status":"ready","app":"app"}` when checks pass, or HTTP 503 with `{"status":"not_ready","app":"app"}` when one fails |
 
-```bash
-curl http://localhost:3001/-/health
-```
-
-GoForj Apps return a fixed `200` response:
-
-```json
-{"status":"ok"}
-```
-
-Health does not run dependency checks. Use it for container liveness and "is the process answering HTTP?" probes.
-
-## Readiness
+For a local listener on port 3000, check readiness with this command.
 
 ```bash
-curl http://localhost:3000/-/ready
+curl --fail-with-body http://127.0.0.1:3000/-/ready
 ```
 
-For an additional app, prefix the command with the app name:
+Expect `{"status":"ready","app":"app"}` for the default App. If you receive HTTP 503, keep this instance out of traffic and look up the failed check. Readiness runs checks sequentially with a two-second timeout per check, so allow time for all configured dependencies in your load balancer.
 
-```bash
-curl http://localhost:3001/-/ready
-```
+## Inspect a Failed Dependency {#authorized-readiness}
 
-GoForj Apps return:
-
-- `200` with `{"status":"ready","app":"app"}` when all readiness checks pass
-- `503` with `{"status":"not_ready","app":"app"}` when any readiness check fails
-
-Readiness checks run sequentially against enabled infrastructure components and use a two-second timeout per check. Set the deployment probe's total timeout high enough for the number of configured checks. Failed readiness checks are logged server-side.
-
-## Authorized Readiness
-
-Detailed readiness output should require:
+GoForj logs failed checks on the server. To include individual checks in the readiness response, use the command below with `APP_DIAG_TOKEN` loaded, or send the HTTP process's token as a Bearer credential.
 
 ```text
 Authorization: Bearer $APP_DIAG_TOKEN
 ```
 
-Public readiness omits raw dependency errors and infrastructure details. Authorized readiness includes structured checks with type, name, driver, status, and the raw error for failed checks.
+Authorized results include each check's type, name, status, and driver when available. A failed check includes its raw error. For example, a failed `db` check for `default` can report a connection refusal.
 
-Example authorized failure shape:
+## Check from the Command Line {#health-command}
 
-```json
-{
-  "status": "not_ready",
-  "checks": [
-    {
-      "type": "db",
-      "name": "default",
-      "driver": "mysql",
-      "status": "failed",
-      "error": "dial tcp 127.0.0.1:3306: connect: connection refused"
-    }
-  ]
-}
-```
-
-## Health Command
-
-GoForj Apps include a generated `health` command that queries a live App without booting local runtime dependencies.
+The built App's `health` command probes a running instance without starting local dependencies.
 
 ```bash
-./bin/app health --probe ready --timeout-ms 10000 --fail
+./bin/app health --url http://127.0.0.1:3000 --timeout-ms 10000 --fail
 ```
 
-The command defaults to `http://127.0.0.1:3000`, uses `ready` by default, and automatically sends `Authorization: Bearer $APP_DIAG_TOKEN` for readiness when the token is configured. Its default request timeout is two seconds; increase `--timeout-ms` when the App has several readiness checks.
+Expect `ready`, HTTP 200, and exit status zero. The command defaults to readiness and sends the diagnostic token when configured. Use `--probe health` for liveness. `--fail` exits nonzero for an unhealthy result.
 
-For the staff operations App, use the `admin` binary:
+Use an explicit base URL or probe URL to check a particular replica. Without `--url`, the command uses `APP_URL` or the configured loopback HTTP port. The default request timeout is two seconds. For an additional App, use its binary and listener, such as `./bin/admin` at port 3100.
 
-```bash
-./bin/admin health --probe ready --fail
-```
+<span id="what-to-check"></span>
+<span id="next-steps"></span>
 
-If you override `admin`'s HTTP port, pass the matching base URL or full probe URL as the command's URL argument.
-
-```bash
-./bin/admin health http://127.0.0.1:3100 --probe ready --fail
-```
-
-## What to Check
-
-Readiness can cover:
-
-- database connectivity
-- required storage disks
-- required cache accessors
-- queue backend readiness
-- event backend readiness
-- generated component state
-
-Optional facilities should report degraded state instead of crashing unrelated runtimes when the App is designed to tolerate degradation.
-
-## Next Steps
-
-- [HTTP Server](/operations/http-server)
-- [Deploy an App](/operations/deployment-basics#production-checklist)
+Readiness covers checks registered for enabled dependencies, such as the database, storage, cache, queues, and events. Follow [release verification](/operations/#verify-before-sending-traffic) for an application smoke check and [runtime verification](/operations/runtime-processes#verify-runtime-work) for separate workers and schedulers.

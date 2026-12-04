@@ -13,7 +13,7 @@ const assessmentEnd = '<!-- security-coverage:assessment:end -->'
 
 const expectedRepositories = [
   'atlas', 'cache', 'collection', 'console', 'crypt', 'docs',
-  'env', 'events', 'execx', 'godump', 'goforj', 'httpx', 'mail', 'metrics', 'null', 'queue',
+  'env', 'events', 'execx', 'godump', 'goforj', 'httpclient', 'mail', 'metrics', 'null', 'queue',
   'scheduler', 'storage', 'str', 'web', 'wire'
 ]
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))

@@ -58,7 +58,19 @@ Before this scenario, the App has routes, cache, storage, events, jobs, workers,
 
 After this scenario, you should know where to prove each runtime boundary: route list for HTTP, logs for process behavior, metrics for bounded counters and timings, inspects for execution records, and Lighthouse for operator-facing runtime state.
 
-## Build and Verify
+## Starting State
+
+The scenario prepares and verifies this fixture state before the target workflow begins.
+
+### Seed disabled local inspect capture
+
+Update `.env.local` so it includes:
+
+```
+LIGHTHOUSE_INSPECT_ENABLED=false
+```
+
+The starting state is checked with:
 
 ```bash
 forj build
@@ -68,14 +80,22 @@ forj build
 go test ./...
 ```
 
-```bash
-grep -Fx LIGHTHOUSE_INSPECT_ENABLED=true .env.local
+## Step 1: Enable local inspect capture
+
+Update `.env.local` so it includes:
+
+```
+LIGHTHOUSE_INSPECT_ENABLED=true
 ```
 
-Expected output includes:
+## Build and Verify
 
-```text
-LIGHTHOUSE_INSPECT_ENABLED=true
+```bash
+forj build
+```
+
+```bash
+go test ./...
 ```
 
 ```bash

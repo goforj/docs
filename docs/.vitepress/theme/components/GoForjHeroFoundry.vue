@@ -133,14 +133,14 @@ onBeforeUnmount(() => {
       <header class="foundry__intro">
         <p class="foundry__eyebrow">For gophers and agents</p>
         <h1 id="foundry-title">The composable<br> stack for<br> <em>building with Go</em></h1>
-        <p class="foundry__lead">Build and ship Go apps. <button class="foundry__atlas-link" aria-controls="foundry-details" @click="selectPart('atlas')">Atlas</button> equips your coding agents with project guidance, skills, and local context.</p>
+        <p class="foundry__principles">Code you own · Local-first drivers · One app binary</p>
+        <p class="foundry__lead"><button class="foundry__atlas-link" aria-controls="foundry-details" @click="selectPart('atlas')">Atlas</button> equips your coding agents with project guidance, skills, and local context.</p>
         <div class="foundry__actions">
           <a href="/getting-started/quickstart" class="foundry__primary">Get started <span aria-hidden="true">↗</span></a>
           <a href="/libraries/">Explore libraries <span aria-hidden="true">→</span></a>
         </div>
         <div class="foundry__install"><span aria-hidden="true">$</span><code>{{ INSTALL_COMMAND }}</code><button @click="copyInstall" :aria-label="installStatus || 'Copy install command'">{{ installStatus === 'Copied' ? 'Copied' : 'Copy' }}</button></div>
         <span class="foundry__sr-only" role="status">{{ installStatus }}</span>
-        <p class="foundry__principles">Code you own <i></i> Local-first drivers <i></i> One app binary</p>
       </header>
 
       </div>
@@ -194,24 +194,24 @@ onBeforeUnmount(() => {
 .foundry__eyebrow { color:var(--gf-accent); font:10px var(--gf-font-mono,monospace); letter-spacing:.16em; text-transform:uppercase; margin:0 0 27px; }
 .foundry h1 { font-size:clamp(40px,4vw,62px); font-weight:650; letter-spacing:-.055em; line-height:1.13; white-space:nowrap; margin:0 0 25px; }
 .foundry h1 em { font-style:normal; color:var(--gf-accent-hi,var(--gf-accent)); }
+.foundry__principles { margin:0 0 10px; color:var(--gf-ink); font-size:16px; font-weight:550; line-height:1.45; }
 .foundry__lead { max-width:420px; color:var(--gf-ink-2); font-size:17px; line-height:1.65; margin:0 0 26px; }
 .foundry__atlas-link { display:inline; padding:0; border:0; background:none; color:var(--gf-ink); font:inherit; font-weight:550; text-decoration:underline; text-decoration-color:var(--gf-line); text-underline-offset:3px; }
 .foundry__atlas-link:hover { text-decoration-color:var(--gf-accent); }
 .foundry__actions { display:flex; gap:12px; }
 .foundry__actions a { display:flex; align-items:center; gap:22px; padding:13px 18px; font-size:13px; font-weight:550; border:1px solid var(--gf-line); border-radius:5px; white-space:nowrap; }
 .foundry__actions .foundry__primary { background:var(--gf-accent); color:var(--gf-on-accent,#fff); border-color:transparent; }
-.foundry__install { position:relative; z-index:1; display:flex; align-items:center; gap:8px; width:max-content; max-width:calc(100vw - 96px); padding:12px; margin-top:17px; border:1px solid var(--gf-line); border-radius:5px; background:color-mix(in srgb,var(--gf-line) 20%,transparent); font:14px/1.5 var(--gf-font-mono,monospace); }
+.foundry__install { position:relative; z-index:1; display:flex; align-items:center; gap:8px; width:max-content; max-width:calc(100vw - 96px); padding:12px; margin-top:17px; font:15px/1.5 var(--gf-font-mono,monospace); }
 .foundry__install > span { flex-shrink:0; color:var(--gf-accent); }
 .foundry__install code { min-width:0; white-space:nowrap; overflow-x:auto; color:var(--gf-ink); font:inherit; }
-.foundry__install button { flex-shrink:0; margin-left:auto; padding-left:10px; border-left:1px solid var(--gf-line); font-size:11px; color:var(--gf-ink-2); text-transform:uppercase; }
-.foundry__principles { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:24px 0 0; color:var(--gf-ink-3); font:9px var(--gf-font-mono,monospace); }
-.foundry__principles i { width:3px; height:3px; border-radius:50%; background:var(--gf-ink-3); }
+.foundry__install button { flex-shrink:0; margin-left:auto; padding-left:10px; border-left:1px solid var(--gf-line); font-size:12px; font-weight:500; color:var(--gf-ink-2); text-transform:uppercase; }
+.foundry__install button:hover { color:var(--gf-ink); }
 .foundry__sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .foundry__art { grid-column:2; position:relative; min-height:0; min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; padding-top:0; }
 .foundry__world { grid-row:2; position:relative; min-height:0; overflow:clip; isolation:isolate; opacity:0; transition:opacity .65s ease-out; }
 .foundry__world.is-ready { opacity:1; }
 .foundry--reduced .foundry__world { transition:none; }
-.foundry__world::before { content:''; position:absolute; z-index:-1; inset:5% 0; background:radial-gradient(ellipse,rgba(230,116,57,.08),transparent 68%); }
+.dark .foundry__world::before { content:''; position:absolute; z-index:-1; inset:5% 0; background:radial-gradient(ellipse,rgba(230,116,57,.08),transparent 68%); }
 .foundry__canvas,.foundry__labels { position:absolute; inset:0; }
 .foundry__canvas :deep(canvas) { display:block; width:100%; height:100%; touch-action:pan-y; }
 .foundry__labels { pointer-events:none; }
@@ -260,7 +260,6 @@ onBeforeUnmount(() => {
   .foundry h1 { font-size:clamp(38px,3.7vw,54px); margin-bottom:18px; }
   .foundry__eyebrow { margin-bottom:20px; }
   .foundry__lead { font-size:15px; margin-bottom:17px; }
-  .foundry__principles { margin-top:20px; }
 }
 @media (max-width:1100px) and (min-width:801px) {
   .foundry__install { max-width:100%; }
@@ -269,7 +268,7 @@ onBeforeUnmount(() => {
   .foundry h1 { font-size:clamp(28px,3.45vw,38px); }
   .foundry__actions { gap:8px; }
   .foundry__actions a { padding:11px 12px; gap:12px; font-size:12px; }
-  .foundry__principles { font-size:8px; gap:5px; }
+  .foundry__principles { font-size:14px; }
   .foundry__drivers { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .foundry__controls > span { display:none; }
 }
@@ -283,7 +282,8 @@ onBeforeUnmount(() => {
   .foundry__eyebrow { font-size:7px; margin-bottom:8px; }
   .foundry h1 { font-size:27px; line-height:1.12; white-space:normal; margin-bottom:12px; max-width:520px; }
   .foundry h1 br { display:none; }
-  .foundry__install,.foundry__principles { display:none; }
+  .foundry__install { display:none; }
+  .foundry__principles { font-size:13px; margin-bottom:6px; }
   .foundry__lead { font-size:12px; line-height:1.5; margin:0 0 14px; max-width:520px; }
   .foundry__actions { gap:9px; }
   .foundry__actions a { padding:8px 12px; font-size:10px; gap:14px; }

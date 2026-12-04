@@ -1,36 +1,103 @@
 ---
-title: Cache Patterns
+title: Cache
 searchTitle: Use Redis and Other Cache Drivers
-description: How to use generated cache accessors for temporary, derived, and performance-oriented data.
+description: Cache the saved photo list, choose named stores, and verify expiration and shared-cache behavior.
 ---
 
-# Cache Patterns
+# Cache {#cache-patterns}
 
-Cache is for temporary, derived, or performance-oriented data.
-
-It is not durable business storage.
-
-::: info Cache library reference
-This guide focuses on using cache inside a GoForj App. See the [cache library page](/cache) for standalone construction, the complete package API, and the full driver and capability matrix.
-:::
+Cache the photo list when repeated reads would otherwise run the same SQLite query. Keep the records in SQLite so the app can rebuild the list after a cache miss or restart.
 
 ## When to Use Cache
 
-Use cache when data can be recomputed, reloaded, or safely treated as temporary. Memory cache is the simplest choice for one-process development and focused tests. Choose a shared cache when API, workers, scheduler processes, or multiple hosts need the same values, locks, or counters.
+Use cache for data you can reload or recompute, such as derived summaries, short-lived lookups, session state, and rate limit counters. A cache value can disappear at any time. Coordination locks also need an explicit expiry and a plan for work that outlives the lock.
 
-Keep business truth in durable storage. A cache value may disappear at any time.
+Start with memory cache for one-process development. API, worker, and scheduler processes each have their own memory cache, even on the same host.
 
 ## Access Cache from Application Code
 
-Apps expose cache through default and named accessors:
+Start with [Save and List Photos](/data/save-photos). Stop `forj dev` while you add the cache component to the existing `render.components` list in `.goforj.yml`. Preserve the other components, then run:
+
+```bash
+forj render
+```
+
+In `.env`, select the local cache:
+
+```text
+CACHE_SUPPORTED_DRIVERS=memory
+CACHE_DRIVER=memory
+```
+
+`internal/caches` owns the default and named stores. Inject its manager into a service, then select the store in the constructor. The root app also exposes `app.Cache()` and `app.Caches()` for app-level composition.
+
+## Cache-Aside Shape
+
+In `internal/photos/service.go`, import `github.com/goforj/cache` and your generated `internal/caches` package. Add the cache field and constructor argument. If you added other dependencies to `Service`, keep them alongside the cache.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-app.Cache()
-app.Caches().Sessions()
+// Service saves photo records and caches their list for up to 30 seconds.
+type Service struct {
+	repo  *PhotoRepo
+	cache *cache.Cache
+}
+
+// NewService selects the default cache configured for this app.
+func NewService(repo *PhotoRepo, manager *caches.Manager) *Service {
+	return &Service{repo: repo, cache: manager.Default()}
+}
 ```
 
-Named cache scopes come from environment variables:
+Rename the existing `ListNewest` method and its comment to `listNewest`. Add this wrapper so callers keep using `ListNewest` and SQLite is queried on a cache miss.
+
+<!-- go-example: illustrative-fragment -->
+```go
+// ListNewest permits a cached list to remain stale for up to 30 seconds.
+func (s *Service) ListNewest(ctx context.Context) ([]Summary, error) {
+	return cache.Remember(s.cache.WithContext(ctx), "photos:list:v1", 30*time.Second,
+		func() ([]Summary, error) {
+			return s.listNewest(ctx)
+		})
+}
+```
+
+The existing `photos.NewService` registration in `app/wire/inject_services_app.go` stays in place. Run `forj build` to regenerate its wiring, then start `forj dev`.
+
+The first `GET /api/v1/photos` loads SQLite and caches the result. Later requests reuse the list until its 30-second TTL expires. Saving a photo still writes directly to SQLite. This example accepts a stale list for up to 30 seconds after a write.
+
+### Expiration and Invalidation
+
+If your workflow needs a fresher list, delete `photos:list:v1` after a successful database commit with `s.cache.WithContext(ctx).Delete("photos:list:v1")`. Handle deletion errors separately from the committed write so clients do not retry a successful save as though it failed.
+
+Deletion and the database commit are separate operations. A concurrent reader can load old rows before the commit and refill the cache after deletion. Use a stronger coordination strategy when stale results are unacceptable. Keep the TTL as a limit on staleness, and change the key version when the cached representation changes.
+
+The example returns cache read and write errors to the caller through `cache.Remember`. If you choose to serve database results during cache outages, implement and test that fallback explicitly.
+
+## Verify Cache Behavior
+
+With `forj dev` running, use a second terminal to populate the cache:
+
+```bash
+curl http://localhost:3000/api/v1/photos
+```
+
+Expect the saved photo list from SQLite. Save another record using the POST request in [Save and List Photos](/data/save-photos#verify-persistence), then repeat the GET immediately. The list can still show the previous result. Repeat it after 30 seconds to see the new record.
+
+In a focused memory-cache test, count repository loads to prove that a miss loads once, a hit skips the repository, and expiry or deletion loads again. Test repository failures and cache failures separately. HTTP output alone does not establish how many database queries ran.
+
+<span id="good-uses"></span>
+
+## Choosing Cache Drivers
+
+| Need | Driver choice |
+| --- | --- |
+| One-process development and focused tests | memory |
+| Local cache files that survive a process restart | file |
+| Shared values across API, workers, or hosts | Redis, Memcached, NATS, DynamoDB, or SQL-backed cache |
+| Shared locks or rate limits | A backend that supports the required operation, with explicit TTLs |
+
+`CACHE_SUPPORTED_DRIVERS` selects the drivers compiled into the binary. `CACHE_DRIVER` selects the default store at runtime. Named settings add named accessors after `forj build`:
 
 ```text
 CACHE_SUPPORTED_DRIVERS=memory,redis
@@ -38,31 +105,19 @@ CACHE_DRIVER=memory
 CACHE_SESSIONS_DRIVER=redis
 ```
 
-After adding or renaming named caches, use the normal build path:
-
-```bash
-forj build
-```
-
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Generation Commands](/reference/generation-commands) covers focused maintainer workflows.
+This creates `app.Caches().Sessions()`. Configure its connection using the [cache environment reference](/reference/env-vars#cache). During `forj dev`, an app listed in `dev.apps` rebuilds after environment changes. See [Build and Generate](/reference/cli#build-and-generate) for focused generation workflows.
 
 ## Cache Shell
 
-Redis-backed cache stores can be inspected with the generated `cache:shell` command:
+Inspect Redis stores with `forj cache`, the alias for the app's `cache:shell` command. Select a named store with its app-facing name:
 
 ```bash
 forj cache
-forj cache:shell
-```
-
-Pass a cache store name when the App has named Redis caches:
-
-```bash
 forj cache sessions
 forj cache --store sessions
 ```
 
-GoForj tries `redis-cli` first, then falls back to the generated Docker Compose `redis` service when one exists:
+GoForj tries `redis-cli` locally, then the generated Docker Compose `redis` service when available. Select a method or print the command to inspect it:
 
 ```bash
 forj cache --method local
@@ -70,76 +125,29 @@ forj cache --method compose
 forj cache --print
 ```
 
-Run one Redis command non-interactively, or pass native `redis-cli` arguments after `--`:
+Run a command without an interactive shell, or pass native `redis-cli` arguments after `--`:
 
 ```bash
 forj cache --exec "PING"
-forj cache sessions --exec "GET user:1"
+# PONG
+forj cache sessions --exec "PING"
+# PONG
 forj cache -- PING
+# PONG
 forj cache sessions -- GET user:1
 ```
 
-## Good Uses
-
-Cache is a good fit for:
-
-- expensive derived data
-- session-like temporary state when the selected driver supports the requirement
-- rate limit counters
-- short-lived lookup results
-- coordination locks when the operational tradeoff is understood
-
-Set TTLs deliberately.
-
-## Choosing Cache Drivers
-
-Use this default path:
-
-| Need | Driver Shape |
-| --- | --- |
-| Fast local development or unit tests | memory |
-| Local persistence across restarts | file |
-| Shared cache across API, workers, or scheduler | Redis, Memcached, NATS, DynamoDB, or SQL-backed cache |
-| Distributed locks or rate limits | shared backend with explicit TTLs |
-
-Use memory cache until process boundaries make that wrong. A memory cache is not shared between `api`, `worker`, and `scheduler` processes.
-
-## Cache-Aside Shape
-
-Typical flow:
-
-1. try cache
-2. compute or load source-of-truth data
-3. write cache with TTL
-4. return result
-
-Cache misses should be normal.
-
-## Verify Cache Behavior
-
-Test the behavior your service promises, not only the selected Driver. A cache-aside test should prove that the first call loads the source of truth, the second call uses the cached value, and a miss or expiry loads the source again. Use memory cache for that focused test so it stays deterministic.
-
-When Redis is the deployment Driver, verify the configured resource through the App command before release:
-
-```bash
-forj cache --exec "PING"
-```
-
-Expected result: Redis replies `PONG`. For a named store, add its App-facing name, such as `forj cache sessions --exec "PING"`. This proves connectivity to that store; it does not prove TTL, invalidation, or cache-aside behavior, which belong in the service test.
-
 ## Local and Production Drivers
 
-Use memory or file cache locally.
+Choose a shared backend when several processes need the same values. Persistence in a cache backend does not make cached data the source of truth. Check the [cache library reference](/cache) for supported operations and driver limits.
 
-Use Redis, Memcached, NATS, DynamoDB, or SQL-backed cache when production requirements need shared, durable, or distributed behavior.
+Before releasing a Redis deployment, run `./bin/app cache:shell --exec "PING"` against the deployed configuration. Expect `PONG`. For a named store, add `--store sessions`. This verifies connectivity, while TTL, invalidation, and fallback behavior still need service tests.
 
-Use [Cache](/cache) for the full package-level driver matrix.
-
-In a split deployment, run the same smoke workflow through each process that depends on the cache and check readiness after startup. A successful API probe does not prove a separately deployed worker or scheduler has the same credentials or network path.
+In a split deployment, exercise the cache workflow through every API, worker, or scheduler process that depends on it. Check readiness after startup. An API probe does not establish that a separate worker has the same credentials or network access.
 
 ## Next Steps
 
+- [File Storage](/data/storage-patterns) exports the saved photo list to a disk.
 - [Named Resources](/core/named-resources) explains named accessors.
-- [Driver Selection](/data/driver-selection) explains backend choices.
-- [Environment Reference](/reference/env-vars#cache) lists cache and driver settings.
-- [Cache](/cache) covers standalone package behavior.
+- [Driver Selection](/data/driver-selection) compares backend requirements.
+- [Cache](/cache) documents standalone construction and the full package API.

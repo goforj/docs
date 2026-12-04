@@ -5,75 +5,60 @@ description: Plan, create, verify, retain, and safely restore GoForj App data.
 
 # Backup and Restore
 
-GoForj provides framework-owned backup commands for durable resources configured by your App.
+Create and verify a backup before a deployment or data change. Run the commands from the Project root with the target App's database and storage configuration loaded.
 
-The commands run through `forj`, not the deployed App binary. They discover the selected App's database and storage resource contract, choose driver-aware strategies, and create manifest-backed backup sets with checksums.
+## Plan and Create a Backup {#safe-workflow}
 
-## Safe Workflow
-
-Inspect the plan before creating automation:
+Review the resources and strategies before creating a backup.
 
 ```bash
 forj backup:plan
-forj backup:plan --json
 ```
 
-Create a backup in the default local repository:
+Use `--json` to read the plan from automation. Once the plan shows the expected resources, create the backup.
 
 ```bash
 forj backup:create
 ```
 
-The default location is `.goforj/backups/backup-<UTC timestamp>`. Each completed set contains `manifest.json`, `checksums.txt`, and the database or storage artifacts named by the manifest.
+The default location is `.goforj/backups/backup-<UTC timestamp>`. A completed set contains `manifest.json`, `checksums.txt`, and the listed data artifacts. Keep `.goforj/backups/` out of Git, public artifacts, and unencrypted sync.
 
 ## Verify a Backup
 
-List completed backups and verify the selected set:
+List completed backups, then replace the example path with the set you want to verify.
 
 ```bash
 forj backup:list
 forj backup:verify --from .goforj/backups/backup-20260713T150000Z
 ```
 
-Preview a restore before changing data:
+Expect verification to pass before you count the set as a recovery point. A restore drill also checks that the App can read the recovered data.
+
+## Restore a Backup
+
+Preview the restore against the intended database and storage destinations.
 
 ```bash
 forj backup:restore --from .goforj/backups/backup-20260713T150000Z --dry-run
 ```
 
-Restore only after checking the plan and stopping writers that could conflict with the operation:
+::: warning Stop writers before restoring
+Review the restore plan in an isolated environment first. Before restoring live data, stop or isolate any processes writing to the affected resources.
+:::
+
+Once the plan targets the intended resources, run the restore.
 
 ```bash
 forj backup:restore --from .goforj/backups/backup-20260713T150000Z --confirm restore-production
 ```
 
-The exact confirmation phrase is required for every destructive restore. Native restore verifies the manifest and artifact checksums before changing a resource.
-
-::: warning Local backup files
-`.goforj/backups` can contain production data and is not a source artifact. Keep it out of version control, public build artifacts, and unencrypted workstation sync. Add `.goforj/backups/` to the Project's ignore policy when using the default path.
-:::
+Native restore verifies the manifest and checksums before changing resources. After the command succeeds, check that the App can read a known record or file before reopening writes.
 
 ## Select an App or Resource
 
-Unprefixed commands use the default App. To plan or create a backup for the staff operations App, use its `admin` prefix:
+Use `forj admin backup:plan` and `forj admin backup:create` for the `admin` App. Unprefixed commands use the default App.
 
-```bash
-forj admin backup:plan
-forj admin backup:create
-```
-
-The prefix loads `admin`'s environment and resource contract before the framework command runs, so the backup covers the data stores configured for staff operations rather than the default App's resources.
-
-Use `--resource` for one database connection or storage disk:
-
-```bash
-forj backup:plan --resource reporting
-forj backup:create --resource reporting
-forj backup:create --resource storage.private
-forj backup:restore --from <backup-directory> --resource reporting --dry-run
-```
-
-Database selectors accept `reporting` or `db.reporting`. Storage selectors use `storage.<name>`.
+Pass `--resource` to plan, create, or restore a specific connection or disk. Use `reporting` or `db.reporting` for a connection and `storage.private` for a disk. For example, `forj backup:create --resource reporting` backs up that connection.
 
 ## Native Strategies
 
@@ -91,7 +76,7 @@ Unsupported external storage drivers are skipped during a complete backup. Expli
 
 The current backup plan requires at least one configured database with a supported driver. Storage-only Apps cannot create a framework backup set yet.
 
-## Native and Portable Database Backups
+## Move Data Between Drivers {#native-and-portable-database-backups}
 
 Use native backups for routine same-driver recovery. A native database artifact can only be restored into the matching driver.
 
@@ -109,7 +94,7 @@ Portable restore inserts the archived rows in one database transaction. It does 
 
 Portable backup is a transfer path, not a replacement for the database vendor's native production backup tooling.
 
-## Remote Repositories
+## Keep an Off-Host Copy {#remote-repositories}
 
 Set `APP_BACKUP_DRIVER` to `s3` or `b2-s3` to copy verified local backup contents to an S3-compatible repository:
 
@@ -133,7 +118,7 @@ Use `APP_BACKUP_S3_ENDPOINT` and `APP_BACKUP_S3_USE_PATH_STYLE` for compatible s
 
 This repository is separate from S3-backed App storage. An S3 backup repository stores completed backup sets. An S3 App storage backup currently stores only an object inventory.
 
-## Retention and Freshness
+## Rotate Old Backups {#retention-and-freshness}
 
 Keep the newest local completed sets by count:
 
@@ -167,19 +152,13 @@ BACKUP_PATH=/var/backups/example forj backup:create
 forj backup:list --path /var/backups/example
 ```
 
-## Production Practice
+<span id="production-practice"></span>
 
-- Run `backup:plan` after changing database or storage configuration.
-- Automate `backup:create`, then verify the completed set.
-- Test restore into an isolated environment before depending on a backup policy.
-- Stop or isolate writers before a destructive restore.
-- Keep backup repository credentials separate from normal App storage credentials.
-- Monitor `backup:status` or repository inventory from your operations system.
-- Retain deployment archives separately when you also need binaries, environment files, or node configuration.
+For scheduled backups, verify each new set and alert on age using `backup:status` or the repository inventory. Recheck the plan when you change a database or disk. Give the backup repository its own credentials and keep binaries, configuration, and deployment archives separately.
 
 ## Next Steps
 
-- [Deploy an App](/operations/deployment-basics#production-checklist)
+- [Deploy an App](/operations/#prepare-data-before-traffic-moves)
 - [Driver Selection](/data/driver-selection)
 - [Environment Reference](/reference/env-vars)
 - [CLI Reference](/reference/cli)

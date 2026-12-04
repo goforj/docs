@@ -2,7 +2,7 @@
 layout: home
 title: GoForj - The composable stack for building with Go
 titleTemplate: false
-ogImage: /assets/goforj-og-20261016.png
+ogImage: /assets/goforj-og-20261204-light.png
 ogImageAlt: GoForj, the composable stack for building with Go
 ogImageWidth: 2400
 ogImageHeight: 1260
@@ -14,6 +14,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
 import FrameworkBlockIcon from './.vitepress/theme/components/FrameworkBlockIcon.vue'
 import HomeExamplePanel from './.vitepress/theme/components/HomeExamplePanel.vue'
+import LighthouseImage from './.vitepress/theme/components/LighthouseImage.vue'
 import RuntimeTopology from './.vitepress/theme/components/RuntimeTopology.vue'
 import ProjectAppsDiagram from './.vitepress/theme/components/ProjectAppsDiagram.vue'
 import DevTerminalPreview from './.vitepress/theme/components/DevTerminalPreview.vue'
@@ -224,7 +225,7 @@ const STARTER_VIEWS = [
 ]
 
 const CAPABILITIES = [
-  { title: 'HTTP services', icon: 'globe', copy: 'Thin controllers, route groups, and middleware over the web abstraction. Health, readiness, and an OpenAPI reference included.', href: '/applications/http-services' },
+  { title: 'HTTP services', icon: 'globe', copy: 'Thin controllers, route groups, and middleware over the web abstraction. Health, readiness, and an OpenAPI reference included.', href: '/operations/runtime-processes#http' },
   { title: 'Commands', icon: 'terminal', copy: 'First-class CLI entry points with injected dependencies, not shell scripts around your binary.', href: '/applications/commands' },
   { title: 'Queues and jobs', icon: 'rows-3', copy: 'Named, durable background work with typed payloads, retries, timeouts, and worker processes.', href: '/async/queues' },
   { title: 'Events', icon: 'radio', copy: 'Typed facts with local-first fan-out. In-process today, NATS or Kafka when you need it.', href: '/async/events' },
@@ -392,7 +393,7 @@ func (c *Controller) Show(ctx web.Context) error {
 ```go
 // Store writes photo bytes to an application-owned path.
 func (s *Service) Store(ctx context.Context, path string, body []byte) error {
-	return s.disk.WithContext(ctx).Put(path, body)
+	return s.disk.Put(ctx, path, body)
 }
 ```
 
@@ -586,7 +587,7 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <button type="button" :aria-pressed="swapMode === 'local'" :class="{ 'is-active': swapMode === 'local' }" @click="setSwapMode('local')">Local</button>
 <button type="button" :aria-pressed="swapMode === 'production'" :class="{ 'is-active': swapMode === 'production' }" @click="setSwapMode('production')">Production</button>
 </div>
-<p class="gf-home-demo__driver-note">Configuration selects a compiled-in driver at startup. <a href="/core/drivers-and-adapters">How drivers work →</a></p>
+<p class="gf-home-demo__driver-note">Configuration selects a compiled-in driver at startup. <a href="/core/named-resources#drivers-and-http-adapters">How drivers work →</a></p>
 </div>
 <div class="gf-home-env" :data-mode="swapMode">
 <div class="gf-home-code-header"><span class="gf-home-code-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>.env</span></div>
@@ -655,12 +656,12 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <div class="gf-home-workflow__lighthouse">
 <div class="gf-home-workflow__lighthouse-copy" data-reveal>
 <p class="gf-home-eyebrow">Lighthouse</p>
-<h3>Your app,<br><em>in plain sight</em></h3>
-<p>Browse requests, jobs, schedules, logs, and connected resources. Open an inspect record to see what happened during an execution.</p>
-<div class="gf-home-links"><a href="/operations/lighthouse">Explore Lighthouse →</a></div>
+<h3>See what your app is doing</h3>
+<p>Check live logs, queues, schedules, and connected resources in one dashboard. Trace slow requests down to individual queries and cache calls, retry failed jobs, or trigger a scheduled task.</p>
+<div class="gf-home-links"><a href="/operations/lighthouse">Explore Lighthouse →</a><a href="/observability">See Grafana dashboards →</a></div>
 </div>
 <div class="gf-home-workflow__screen" data-reveal>
-<img src="/assets/lighthouse/request-inspect.png" alt="Lighthouse request inspect showing a successful HTTP request with seven timeline events, including cache calls, a SQLite query, and the HTTP response" width="2160" height="1050" loading="lazy" decoding="async">
+<LighthouseImage name="requests" />
 </div>
 </div>
 </div>
@@ -675,7 +676,7 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <p class="gf-home-lead">Start together. Scale independently.</p>
 <p>Run HTTP, workers, schedules, and your own custom runtimes together, or give each its own process.</p>
 <p>Add an app with <code>forj make:app admin</code>. Share your Go code, with separate wiring and a binary for each app.</p>
-<div class="gf-home-links"><a href="/core/runtime-topology">Runtime guide →</a><a href="/core/apps">Multi-app Projects →</a></div>
+<div class="gf-home-links"><a href="/operations/runtime-processes">Runtime guide →</a><a href="/core/">Multi-app Projects →</a></div>
 </div>
 <div data-reveal><RuntimeTopology /></div>
 </div>
@@ -723,7 +724,7 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <div data-reveal>
 <p class="gf-home-eyebrow">Your next application</p>
 <h2 class="gf-home-h2">From an idea.<br><em>To your first feature</em></h2>
-<p class="gf-home-lead">Choose your stack, run your app, and start building what matters to you.</p>
+<p class="gf-home-lead">Start with an HTTP API or <a href="/getting-started/starter-kits">choose a starter kit</a> for a web frontend.</p>
 <pre class="gf-home-close__cmd"><code><span class="t-prompt">$</span> go install github.com/goforj/goforj/cmd/forj@latest
 <span class="t-prompt">$</span> forj new</code></pre>
 <p class="gf-home-close__version"><a href="/versions/#public-beta">Public beta</a><span aria-hidden="true"> · </span><code>@latest</code> installs the latest tagged release.</p>
@@ -731,15 +732,14 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <div class="gf-home-close__actions"><a class="gf-home-btn gf-home-btn--primary" href="/getting-started/quickstart">Create your app →</a><a class="gf-home-close__github" href="https://github.com/goforj" target="_blank" rel="noreferrer noopener">Explore on GitHub ↗</a></div>
 </div>
 <nav class="gf-home-close__next" aria-label="Start building with GoForj" data-reveal>
-<p class="gf-home-eyebrow">A clear path forward</p>
-<a class="gf-home-close__step" href="/getting-started/starter-kits">
-<span class="gf-home-close__number" aria-hidden="true">01</span><span><strong>Choose your starting point</strong><span>Vue, React, templ + htmx, or your own frontend.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
-</a>
 <a class="gf-home-close__step" href="/getting-started/quickstart">
-<span class="gf-home-close__number" aria-hidden="true">02</span><span><strong>Get it running locally</strong><span>One development loop for your app and services.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
+<span class="gf-home-close__number" aria-hidden="true">01</span><span><strong>Run an app locally</strong><span>Install GoForj and start the development server.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
 </a>
-<a class="gf-home-close__step" href="/scenarios/">
-<span class="gf-home-close__number" aria-hidden="true">03</span><span><strong>Build your first feature</strong><span>Follow working examples, from routes to jobs.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
+<a class="gf-home-close__step" href="/getting-started/first-route">
+<span class="gf-home-close__number" aria-hidden="true">02</span><span><strong>Build your first feature</strong><span>Add a controller, service, and test.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
+</a>
+<a class="gf-home-close__step" href="/core/">
+<span class="gf-home-close__number" aria-hidden="true">03</span><span><strong>Understand how it works</strong><span>See how GoForj wires dependencies and starts your app.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
 </a>
 </nav>
 </div>

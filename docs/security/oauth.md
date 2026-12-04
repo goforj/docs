@@ -11,13 +11,21 @@ It adds provider sign-in and explicit identity linking without replacing GoForj'
 
 ## Component Contract
 
-OAuth requires:
+Enable **OAuth** when creating a Project with Auth and a database. For an existing Auth App, add `oauth` to the `render.components` list in `.goforj.yml`. For example, these are the components for an HTTP App with SQLite.
 
-- Auth
-- a database
-- Mail through Auth's component dependency
+```yaml
+render:
+  components: [cli, web_api, database_sqlite, auth, oauth]
+```
 
-Provider-specific files, routes, migrations, and environment keys are omitted when OAuth is not selected.
+Auth brings in Mail and Cache. Keep the Project's existing components and database. Stop the development loop, then render the provider code and apply the identity and state migrations.
+
+```bash
+forj render &&
+  forj migrate
+```
+
+With the [JSON Auth controller mounted](/security/auth#enable-and-verify-auth), `forj route:list` includes the OAuth routes below. Configure a provider's credentials to enable its login flow.
 
 ## Built-In Providers
 
@@ -74,11 +82,11 @@ This prevents account takeover through provider email coincidence.
 
 The optional `next` destination is sanitized before persistence and redirect.
 
-Keep provider callback URLs fixed to the App's public HTTPS origin. Do not accept arbitrary callback hosts or pass raw user-provided redirect URLs to providers.
+Register the callback route with each provider at the App's public HTTPS origin. The generated flow builds that URL from the current request's scheme and host. At a reverse proxy, allow the intended public host and set forwarding headers from the proxy's own request metadata. Verify that the redirect to the provider carries the public HTTPS callback.
 
 ## Testing
 
-Generated OAuth tests use fake providers and stub HTTP servers. They verify state creation, single use, PKCE and nonce state, login, explicit linking, identity policy, and callback behavior without contacting live providers.
+Run the [Auth integration suite](/security/auth#testing) to test state creation, single use, PKCE and nonce state, login, explicit linking, and callbacks. Generated tests use fake providers and local HTTP servers.
 
 Use that same boundary for App tests. Live provider calls are deployment smoke checks, not normal CI dependencies.
 

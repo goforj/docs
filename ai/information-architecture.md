@@ -15,7 +15,11 @@ Organize docs around two valid paths:
 
 The Libraries section is first-class. It should remain powerful for standalone package users while framework pages explain how those libraries project into generated Apps.
 
+The site's Docs link opens Quickstart. The documentation sidebar and search expose the framework guides and reference pages.
+
 ## Top-Level Sections
+
+Open each section on a task, a decision, or a reference the reader can use immediately. Use an index when the choices themselves need comparison or lookup. Put recurring link lists in navigation.
 
 ### Getting Started
 
@@ -24,31 +28,24 @@ Goal: get the reader to a running App with a basic mental model.
 Pages:
 
 - Quickstart
+- Your First Route
+- Local Development
 - Project Structure
 - Configuration
-- Starter Kits
+- Choose a Starter Kit
 
-Next-step links should point to:
-
-- Core Concepts: Local-First Development
-- Runnable Scenarios: JSON API Route
-- Applications: Commands
+Teach the local HTTP App first. Offer starter kits when the reader wants a frontend. Publish the first route as a Getting Started lesson and keep the remaining scenarios in source control for maintainers.
 
 ### Core Concepts
 
-Goal: explain the framework model that every other page depends on.
+Open Core Concepts on Apps. Connect Your First Route to the files it uses and the build that produces its binary, then follow the App through construction and runtime.
 
-Pages:
+1. Apps
+2. Dependency Injection
+3. App Lifecycle
+4. Resources
 
-- App
-- App Lifecycle
-- Runtime Topology
-- Code Generation
-- Dependency Injection
-- Provider Patterns
-- Drivers and Adapters
-- Named Resources
-- Local-First Development
+Explain code generation where readers learn what files the App owns. Explain how named resources use drivers and when to switch backends on Resources. Keep provider recipes in Developer Tools and deployment process choices in Operations.
 
 ### Libraries
 
@@ -56,7 +53,7 @@ Goal: document first-party GoForj primitives as standalone Go packages.
 
 Pages:
 
-- Libraries Overview
+- Library Catalog
 - Web
 - Queue
 - Events
@@ -70,67 +67,81 @@ Pages:
 - Wire
 - Collection
 - Strings
-- HTTPX
-- ExecX
+- httpclient
+- Process
 - Console
 - GoDump
 - Atlas
 
 Library pages may be generated from READMEs and should remain useful outside the framework. Framework workflow pages should link into them for deeper primitive APIs, driver matrices, and standalone examples.
 
-### Building Applications
+List the driver values GoForj Apps accept alongside their variables in the Environment Reference.
 
-Goal: teach normal request and command-driven application work.
+### The Basics
 
-Pages:
+Follow a request through the App, then cover browser state and request diagnostics.
 
-- HTTP Services
-- Routes
-- Controllers
+- Routing
+- Handlers
 - Middleware
-- Requests and Validation
-- Responses and Errors
-- Application Services
-- Commands
-- API Index
-- OpenAPI
+- Requests
+- Validation
+- Responses
+- URL Generation
+- Session
+- Cookies
+- CSRF Protection
+- Error Handling
+- Logging
+- Tracing
 
-### Data and Persistence
+Link Application Services from the request path. Link browser security basics from Auth and request diagnostics from Operations. Keep the sidebar in reading order.
 
-Goal: teach durable data, derived data, and file/blob storage boundaries.
+### Frontend
 
-Pages:
+Open on Build Frontend Assets. Keep shared build and deployment behavior there, and put framework-specific files and commands in the Vue, React, and templ + htmx guides.
 
-- Database Strategy
+### Digging Deeper
+
+List capabilities readers can add to a working App. Give each capability one entry, in alphabetical order by its displayed title.
+
+- Cache
+- Console Commands
+- Events
+- Feature Flags
+- File Storage
+- HTTP Client
+- Mail
+- Notifications
+- Queues
+- Rate Limiting
+- Search
+- Task Scheduling
+- WebSockets
+
+Link supporting guides from their capability pages. Queues leads to the photo walkthrough, jobs, workers, and retries. Events leads to subscribers. The Background Work menu opens Jobs, Events, and Schedules so readers can choose how work runs. The generated server's configuration lives in Operations. API Index and OpenAPI lives in Reference.
+
+### Database
+
+Open on Migrations. Enable SQLite, apply the schema, then use the generated repository from application code.
+
 - Migrations
+- Database Connections
 - Repositories
+- Save and List Photos
 - Transactions
-- Cache Patterns
-- Storage Patterns
 - Driver Selection
 
-### Async and Workflows
+### Security
 
-Goal: teach work that runs outside the immediate request path.
-
-Pages:
-
-- Events versus Queues
-- Queues
-- Jobs
-- Workers
-- Events
-- Event Subscribers
-- Scheduler
-- Retries and Idempotency
+Lead with Auth, Sessions and Cookies, OAuth, and Production Hardening. Follow with Security Assurance and the review evidence.
 
 ### Testing
 
-Goal: make testing part of the normal GoForj workflow.
+Open on Unit Tests. Start with the first service test, then use the test-layer links to choose the boundary to verify.
 
 Pages:
 
-- Testing Overview
 - Unit Tests
 - HTTP Tests
 - Command Tests
@@ -142,40 +153,18 @@ Pages:
 
 ### Operations
 
-Goal: teach how GoForj apps run in production.
+Open Operations on the release workflow. Keep one guide for choosing, supervising, and stopping HTTP, worker, and scheduler processes.
 
 Pages:
 
-- Deployment Basics
-- Runtime Processes
-- HTTP Server
-- Queue Workers
-- Scheduler Processes
-- Health and Readiness
-- Logging
-- Metrics
-- Inspects
+- Deploy an App
+- Run the App
+- Health Checks
+- Monitoring
 - Lighthouse
-- Standalone versus Distributed
-- Production Checklist
+- Backup and Restore
 
-### Product Surfaces
-
-Goal: document larger capabilities that compose multiple primitives.
-
-Pages:
-
-- Auth
-- Sessions and Cookies
-- OAuth
-- Production Hardening
-- Starter Kits
-- Vue Starter Kit
-- React Starter Kit
-- templ + htmx Starter Kit
-- Mail
-- API Index
-- OpenAPI
+Use Monitoring for scrape setup, Prometheus queries, and inspect capture. Use Lighthouse for agent setup and operator actions, and link benchmarks from there. Keep request logging in The Basics and settings in the Environment Reference.
 
 ### Developer Tools
 
@@ -185,26 +174,22 @@ Pages:
 
 - Wiring Recipes
 - Reading Wire Errors
+- Cookbook
 - Atlas
 - Atlas Debug Recipes
-- forj dev
 
 ### Reference
 
-Goal: provide framework-level lookup material after the reader understands the model.
+The Reference home maps lookup questions to the right page and points developers to the first check for common failures.
 
-Pages:
+- CLI covers framework commands, App command aliases, build, and focused generation.
+- Make Commands covers scaffolding flags, output and registration, and naming conventions.
+- Environment Variables owns runtime keys, defaults, and generated App driver options.
+- Project Configuration owns `.goforj.yml` and environment precedence.
+- File Ownership shows what developers can edit and what tools regenerate.
+- API Index and OpenAPI covers index output, diagnostics, and the generated contract.
 
-- CLI Reference
-- Environment Variables
-- Configuration Reference
-- Generated Files
-- Generation Commands
-- Make Commands
-- Naming Conventions
-- Errors
-
-Driver matrices and package API reference usually belong in Libraries unless the material is specifically about generated App configuration.
+Keep standalone driver capabilities and package APIs in Libraries.
 
 ### Internals and Maintainers
 
@@ -221,25 +206,9 @@ Pages:
 
 ## Conceptual Dependency Order
 
-When ordering nav or tutorials, prefer:
+Teach the working App first. Give readers a route they can call, then explain how GoForj constructs and runs the App. Use The Basics for the request path and Digging Deeper for capabilities readers can add as their App grows. Keep the database workflow, tests, and deployment guides reachable as soon as those tasks arise.
 
-1. What GoForj is
-2. Project structure
-3. Configuration
-4. App lifecycle
-5. Dependency injection
-6. HTTP and commands
-7. Services and repositories
-8. Cache and storage
-9. Events, queues, jobs, and scheduler
-10. Testing
-11. Operations and observability
-12. Libraries
-13. Runnable scenarios
-14. Reference
-15. Internals
-
-Runnable scenarios are valuable, but they should sit below the core learning path in navigation. They are applied examples, not the primary orientation layer.
+Keep command flags and API catalogs in Reference or Libraries. Link to an exact section for generated output or uncommon options instead of repeating those details in a feature guide.
 
 ## Cross-Linking Rules
 
@@ -249,9 +218,11 @@ Do not turn every page into a link directory.
 
 Good cross-links:
 
-- HTTP Services -> Controllers -> HTTP Tests -> HTTP Server -> Libraries: Web
-- Queues -> Jobs -> Workers -> Job Tests -> Worker Operations -> Libraries: Queue
-- Events -> Events versus Queues -> Event Tests -> Libraries: Events
+- Your First Route -> Apps -> Dependency Injection -> App Lifecycle
+- Routing -> Controllers -> HTTP Tests
+- Migrations -> Repositories -> Transactions
+- Jobs -> Queues -> Workers -> Queue Workers
+- Events -> Jobs, Events, and Schedules -> Event Tests -> Libraries: Events
 - Scheduler -> Scheduler Processes -> Lighthouse -> Libraries: Scheduler
 - Storage Patterns -> Driver Selection -> Storage Tests -> Libraries: Storage
 - Cache Patterns -> Driver Selection -> Cache Tests -> Libraries: Cache

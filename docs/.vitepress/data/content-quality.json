@@ -3,8 +3,10 @@
     "allowed": ["landing", "concept", "task", "feature", "operations", "reference", "generated-library", "generated-scenario"],
     "rules": [
       ["index.md", "landing"],
+      ["operations/index.md", "operations"],
       ["**/index.md", "landing"],
       ["starter-kits.md", "landing"],
+      ["observability.md", "landing"],
       ["performance.md", "landing"],
       ["performance-preview.md", "landing"],
       ["site-preview.md", "landing"],
@@ -21,7 +23,7 @@
       ["developer-tools/atlas-evaluations.md", "reference"],
       ["developer-tools/**/*.md", "task"],
       ["testing/**/*.md", "task"],
-      ["applications/{api-index,http-services,mail}.md", "feature"],
+      ["applications/{api-index,mail}.md", "feature"],
       ["applications/**/*.md", "task"],
       ["async/events-vs-queues.md", "concept"],
       ["async/{events,queues,jobs,scheduler,workers}.md", "feature"],
@@ -57,17 +59,35 @@
     ],
     "compilableFiles": [
       {
-        "page": "testing/job-queue-tests.md",
+        "page": "applications/cookies.md",
         "example": 1,
-        "file": "send_welcome_email_test.go",
-        "module": "example.com/docs-example",
-        "goVersion": "1.24.4",
-        "requires": [
-          {
-            "module": "github.com/goforj/queue",
-            "version": "v0.2.1"
-          }
-        ]
+        "file": "theme.go",
+        "module": "example.com/browsercookies",
+        "goVersion": "1.26.0",
+        "requires": [{ "module": "github.com/goforj/web", "version": "v0.6.5" }]
+      },
+      {
+        "page": "applications/csrf-protection.md",
+        "example": 1,
+        "file": "browser_routes.go",
+        "module": "example.com/browsercsrf",
+        "goVersion": "1.26.0",
+        "requires": [{ "module": "github.com/goforj/web", "version": "v0.6.5" }]
+      },
+      {
+        "page": "applications/url-generation.md",
+        "example": 1,
+        "file": "users.go",
+        "module": "example.com/links",
+        "goVersion": "1.26.0"
+      },
+      {
+        "page": "data/storage-patterns.md",
+        "example": 3,
+        "file": "documents.go",
+        "module": "example.com/privatefiles",
+        "goVersion": "1.26.0",
+        "requires": [{ "module": "github.com/goforj/storage", "version": "v0.17.1" }]
       }
     ],
     "sourceBackedExcerpts": [
@@ -78,14 +98,14 @@
       },
       {
         "page": "core/dependency-injection.md",
-        "example": 3,
+        "example": 1,
         "source": "scenarios/file-upload-storage.md"
       }
     ]
   },
   "canonicalPaths": {
     "core/make-commands": "reference/make-commands",
-    "core/naming-conventions": "reference/naming-conventions",
+    "core/naming-conventions": "reference/make-commands#naming-conventions",
     "core/reading-wire-errors": "developer-tools/reading-wire-errors",
     "core/runtime-lifecycle": "core/app-lifecycle",
     "core/wiring-recipes": "developer-tools/wiring-recipes"

@@ -1,153 +1,88 @@
 ---
 title: Events
-description: How GoForj Apps publish typed facts through local or distributed event buses.
+description: Publish a typed fact after saving data and deliver it through a GoForj event bus.
 ---
 
 # Events
 
-An Event is a typed fact that something happened.
-
-Use events for fan-out and decoupled reactions. Use queues and jobs for durable background work, retries, delays, timeouts, and worker lifecycle.
-
-::: info Events library reference
-This guide follows events through a GoForj App's publishers, subscribers, and configuration. The [events library page](/events) contains the standalone usage, complete package reference, and distributed-driver matrix.
-:::
+Use an event to announce a fact other features can react to. In the App from [Save and List Photos](/data/save-photos), publish `photos.saved` after the repository writes the record.
 
 ## When to Use Events
 
-Use an event when something happened and one or more subscribers may react to that fact. Start with `inproc` for same-process fan-out. Choose a transport-backed driver when subscribers must run in other processes or hosts.
-
-Use a queue instead when the work needs durability, retries, delays, timeout policy, queue selection, or independently scaled workers.
+Use `inproc` for subscribers in the same App process. Choose a transport-backed bus when subscribers run in other processes or hosts. Use [a job on a queue](/async/events-vs-queues#queues-and-jobs) for work with its own worker capacity or retry policy.
 
 ## Generate an Event
 
-<MakeCommandTabs name="event">
-<template #usage>
-
-Create an event type for the default App:
+Add `events` to the existing `render.components` list in `.goforj.yml`. Stop the development loop, then run these commands from the Project root.
 
 ```bash
-forj make:event UserRegistered
+forj render &&
+  forj make:event photos:saved --no-open
 ```
 
-Use a grouped name to colocate an event with its owning package:
-
-```bash
-forj make:event billing:invoice-paid
-```
-
-</template>
-<template #files>
-
-```text
-internal/billing/invoice_paid_event.go    created
-```
-
-Events are payload types created at publish time, so generation does not alter Wire or App registration files.
-
-</template>
-<template #generated>
-
-The generated type provides a stable topic and a place for the payload:
-
-<CodeFile path="internal/billing/invoice_paid_event.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// InvoicePaidEventTopic is the stable routing key for InvoicePaidEvent.
-const InvoicePaidEventTopic = "billing.invoice-paid"
-
-// InvoicePaidEvent carries the invoice-paid fact.
-type InvoicePaidEvent struct {
-	// Add event fields.
-}
-
-// Topic returns the event bus topic for InvoicePaidEvent.
-func (InvoicePaidEvent) Topic() string {
-	return InvoicePaidEventTopic
-}
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
-
-Create event subscribers separately with the [Event Subscribers](/async/event-subscribers) workflow. Subscribers add App-owned wiring and can target a named bus with `--bus <name>`.
-
-Use `domain.past_tense` topics, such as `users.created` or `invoices.paid`. Review the generated topic constant before other code depends on it. See [Naming Conventions](/reference/naming-conventions) for the full naming map.
+The generator writes `internal/photos/saved_event.go` with the `photos.saved` topic. Publish the event as a value created by the service. [Event Subscribers](/async/event-subscribers) adds subscriber registration separately. See [`make:event`](/reference/make-commands#make-event) for naming, paths, and removal options.
 
 ## Add the Payload
 
-Replace the generated placeholder with the fact subscribers need. The scaffold derives `billing.invoice-paid` from the grouped name; choose the stable domain topic before publishers or subscribers depend on it:
+Replace the placeholder in `SavedEvent` with the saved record's ID. Keep the generated `Topic` method and topic constant.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// UserRegisteredEvent carries the user registration fact.
-type UserRegisteredEvent struct {
-	UserID string `json:"user_id"`
-}
-
-// Topic returns the stable user registration topic.
-func (UserRegisteredEvent) Topic() string {
-	return "users.registered"
+// SavedEvent identifies a photo record that has been saved.
+type SavedEvent struct {
+	PhotoID int64 `json:"photo_id"`
 }
 ```
 
-Topics should be stable when other code or infrastructure depends on them.
+Use [stable topics](/reference/make-commands#naming-events) so subscribers and transport configuration can depend on them.
 
 ## Publishing
 
-Publish through the App's generated event bus:
+Add `"log"` and `"your/module/internal/events"` to the imports in `internal/photos/service.go`. Use the module path in `go.mod`. Add the bus field and constructor argument so Wire supplies the default event bus. Keep any other dependencies you added to `Service`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-err := app.Bus().WithContext(ctx).Publish(UserRegisteredEvent{
-	UserID: user.ID,
-})
+// Service saves and lists photo records and announces each save.
+type Service struct {
+	repo *PhotoRepo
+	bus  events.Bus
+}
+
+// NewService receives the photo repository and configured event manager.
+func NewService(repo *PhotoRepo, manager *events.Manager) *Service {
+	return &Service{repo: repo, bus: manager.Default()}
+}
 ```
 
-In services, prefer injecting the event bus or a small publisher wrapper instead of reaching through global state.
+In `Save`, replace the final return after `Create` succeeds with this code.
+
+<!-- go-example: illustrative-fragment -->
+```go
+saved := Summary{ID: photo.Id.ValueOrZero(), StorageKey: photo.StorageKey}
+if err := s.bus.WithContext(ctx).Publish(SavedEvent{PhotoID: saved.ID}); err != nil {
+	log.Printf("publish %s failed for photo id=%d", SavedEventTopic, saved.ID)
+}
+return saved, nil
+```
+
+This notification is best effort. The response reports the saved record, and publication failures go to the App log. When the database change and delivery must succeed as one durable workflow, use an [outbox](/data/transactions#side-effects).
 
 ## Drivers
 
-Compile-time support:
-
-```text
-EVENTS_SUPPORTED_DRIVERS=inproc,redis
-```
-
-Runtime selection:
-
-```text
-EVENTS_DRIVER=inproc
-EVENTS_AUDIT_DRIVER=redis
-```
-
-`inproc` is process-local, non-durable, and needs no transport settings. Use distributed drivers when events need to cross process boundaries. See [Environment Reference](/reference/env-vars#events) for each driver's settings.
+`EVENTS_SUPPORTED_DRIVERS` determines the compiled backends. `EVENTS_DRIVER` selects the default bus driver at startup. `EVENTS_AUDIT_DRIVER` can select a driver for a named `audit` bus. The local `inproc` bus uses process memory. See the [Environment Reference](/reference/env-vars#events) for available settings.
 
 ## Verification
 
-Use the in-process Driver in focused tests. Publish a typed event, record what the subscriber receives, and assert the topic and payload. Also test a subscriber error according to the selected Driver's documented behavior; do not turn that error into an assumed retry guarantee.
+[Add the photo subscriber](/async/event-subscribers#generate-a-subscriber), start `forj dev`, then [save a photo](/data/save-photos#verify-persistence). Expect the `201` response and a `photos.saved` log entry from the subscriber with the same ID.
 
-When moving to a distributed Driver, verify the actual process boundary: start the publisher and subscriber with the release configuration, publish one uniquely identified non-production event, and confirm the intended subscriber observes it exactly as your application requires. Check duplicate handling as well as successful delivery because transport redelivery and subscriber fan-out depend on the Driver.
-
-Readiness can prove that an event backend is reachable. It cannot prove that the remote subscription uses the intended topic, credentials, or consumer topology.
+When you use a distributed bus, send a test event through the publisher process and check for that ID in the subscriber process. Include duplicate delivery in that test. Readiness reports backend reachability, and the application test proves the subscription receives the right topic and payload.
 
 ## Regeneration
 
-After changing supported drivers or named event buses, use the normal build path:
-
-```bash
-forj build
-```
-
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Generation Commands](/reference/generation-commands) covers focused maintainer workflows.
+Run `forj build` after changing supported drivers or named event buses. The build configured for an App in `dev.apps` runs automatically under `forj dev`. See [Build and Generate](/reference/cli#build-and-generate) for focused generators.
 
 ## Next Steps
 
-- [Event Subscribers](/async/event-subscribers) explains handlers.
-- [Events versus Queues](/async/events-vs-queues) explains boundary decisions.
-- [Environment Reference](/reference/env-vars#events) lists driver settings.
-- [Naming Conventions](/reference/naming-conventions) defines stable event topics.
-- [`make:event` Reference](/reference/make-commands#make-event) lists generation, removal, and shared options.
-- [Events](/events) covers standalone package details.
+- [Event Subscribers](/async/event-subscribers) covers registration and reactions.
+- [Event Tests](/testing/event-tests) covers handler and transport checks.
+- [Events](/events) covers the standalone package and driver behavior.

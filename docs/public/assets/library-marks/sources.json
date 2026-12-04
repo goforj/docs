@@ -48,13 +48,6 @@
     "height": 1254,
     "header": "/assets/library-marks/events.header.webp"
   },
-  "execx.webp": {
-    "source": "https://raw.githubusercontent.com/goforj/execx/main/docs/images/logo.png",
-    "sourceSha256": "030a0235b72abb0deca4739cd96102795ba3a044f91ecc681d0ddff4c50dde4d",
-    "width": 1000,
-    "height": 900,
-    "header": "/assets/library-marks/execx.header.webp"
-  },
   "feature.webp": {
     "source": "https://raw.githubusercontent.com/goforj/feature/main/docs/assets/logo.png",
     "sourceSha256": "13819f216abd08f688d4f18668301b20ebabf57bf8310600cb4159806f21a1fd",
@@ -69,12 +62,12 @@
     "height": 800,
     "header": "/assets/library-marks/godump.header.webp"
   },
-  "httpx.webp": {
-    "source": "https://raw.githubusercontent.com/goforj/httpx/main/docs/images/logo-client.png",
-    "sourceSha256": "6b3635a41b11a04d39133d2c87530893eda28e48bf428abfcd8b888c491a5aac",
+  "httpclient.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/httpclient/main/docs/images/logo-httpclient.png",
+    "sourceSha256": "0df2b7a373af557ccab3c7839837972463ed0cc15a9a7f627af1a0f460c1c363",
     "width": 1254,
     "height": 1254,
-    "header": "/assets/library-marks/httpx.header.webp"
+    "header": "/assets/library-marks/httpclient.header.webp"
   },
   "mail.webp": {
     "source": "https://raw.githubusercontent.com/goforj/mail/main/docs/assets/logo-envelope.png",
@@ -96,6 +89,13 @@
     "width": 1536,
     "height": 1024,
     "header": "/assets/library-marks/notification.header.webp"
+  },
+  "process.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/process/main/docs/images/logo-process.png",
+    "sourceSha256": "4f62ad4459d603234a65f29514211ed0df19d651b9a1f62fa4a4b80260163219",
+    "width": 1323,
+    "height": 1189,
+    "header": "/assets/library-marks/process.header.webp"
   },
   "queue.webp": {
     "source": "https://raw.githubusercontent.com/goforj/queue/main/docs/images/logo.png",

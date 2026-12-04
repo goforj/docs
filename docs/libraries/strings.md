@@ -67,7 +67,7 @@ func main() {
 	// Turn a machine-readable label into a user-facing title.
 	result := str.Of("  welcome_to_go  ").TrimSpace().Headline().String()
 	fmt.Println(result)
-	// Output: Welcome to Go
+	// Welcome to Go
 }
 ```
 
@@ -148,7 +148,7 @@ func exportFilename(reportTitle string) string {
 		String()
 }
 
-filename := exportFilename("Q3 Sales & Returns - North America")
+var filename = exportFilename("Q3 Sales & Returns - North America")
 // report-q3-sales-and-returns-north-america.csv
 ```
 

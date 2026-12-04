@@ -62,7 +62,7 @@ export const GROUP_CONFIG = [
     color: '#68616E',
     summary: 'Queue, events, cache, and storage backends',
     title: 'Backend libraries and infrastructure',
-    href: '/drivers',
+    href: '/reference/env-vars#driver-options',
     row: 'back',
     subgroups: [
       {
@@ -75,7 +75,7 @@ export const GROUP_CONFIG = [
         children: [
           { id: 'core-collections', icon: 'blocks', color: '#14b8a6', textColor: '#ffffff', iconColor: '#ffffff', title: 'Collections', href: '/collection' },
           { id: 'core-strings', icon: 'whole-word', color: '#2dd4bf', textColor: '#ffffff', iconColor: '#ffffff', title: 'Strings', href: '/strings' },
-          { id: 'core-httpx', icon: 'globe', color: '#22c55e', textColor: '#ffffff', iconColor: '#ffffff', title: 'HTTPX', href: '/httpx' },
+          { id: 'core-httpclient', icon: 'globe', color: '#22c55e', textColor: '#ffffff', iconColor: '#ffffff', title: 'httpclient', href: '/httpclient' },
           { id: 'core-env', icon: 'shield-check', color: '#FF5E3A', textColor: '#ffffff', iconColor: '#ffffff', title: 'Env', href: '/env' },
           { id: 'core-crypt', icon: 'key-round', color: GOLD, textColor: '#ffffff', iconColor: '#ffffff', title: 'Crypt', href: '/crypt' },
           { id: 'core-console', icon: 'terminal', color: KHAKI, textColor: '#ffffff', iconColor: '#ffffff', title: 'Console', href: '/console' }
@@ -139,7 +139,7 @@ export const GROUP_CONFIG = [
         icon: 'database',
         color: '#6D6574',
         title: 'Database backends',
-        href: '/drivers',
+        href: '/reference/env-vars#database',
         childMetrics: { size: 0.36, gap: 0.06, height: 0.44, scale: 0.35, columns: 3, rowOffsetY: 0, rowLiftFactor: 1.02, rowInsetX: 0 },
         children: [
           { id: 'database-mysql', icon: 'mysql', color: '#72598C', textColor: '#ffffff', iconColor: '#ffffff', title: 'MariaDB', href: 'https://mariadb.org/' },

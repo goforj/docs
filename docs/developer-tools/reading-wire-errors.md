@@ -84,7 +84,7 @@ Likely cause: two providers in the same graph return the same type.
 Simplified output:
 
 ```text
-wire: multiple providers for *httpx.Client
+wire: multiple providers for *httpclient.Client
 	current:
 		provider "ProvideBillingHTTPClient"
 	previous:
@@ -96,15 +96,15 @@ Prefer domain-specific adapter types:
 <!-- go-example: illustrative-fragment -->
 ```go
 type BillingGateway struct {
-	http *httpx.Client
+	http *httpclient.Client
 }
 
 type SearchIndexer struct {
-	http *httpx.Client
+	http *httpclient.Client
 }
 ```
 
-Then provide `*billing.BillingGateway` and `*search.SearchIndexer`, not two raw `*httpx.Client` values.
+Register `*billing.BillingGateway` and `*search.SearchIndexer` as the provider outputs so Wire can tell the two dependencies apart.
 
 If the duplicate is accidental, remove one provider from the set.
 
@@ -181,5 +181,4 @@ When Wire fails:
 
 ## Next Steps
 
-- [Wiring Recipes](/developer-tools/wiring-recipes) maps values to generated provider sets.
-- [Provider Patterns](/core/provider-patterns) shows provider shapes for adapters and optional features.
+- [Wiring Recipes](/developer-tools/wiring-recipes) maps values to provider sets and shows how to configure adapters and optional features.

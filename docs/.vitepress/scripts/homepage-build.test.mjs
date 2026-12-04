@@ -4,8 +4,65 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist')
+
+test('the first paint defaults to light on marketing pages and follows the system in docs', () => {
+  for (const [pathname, file, defaultsToDark] of [
+    ['/', 'index.html', false],
+    ['/index.html', 'index.html', false],
+    ['/starter-kits', 'starter-kits.html', false],
+    ['/starter-kits.html', 'starter-kits.html', false],
+    ['/observability', 'observability.html', false],
+    ['/observability.html', 'observability.html', false],
+    ['/performance', 'performance.html', false],
+    ['/libraries', 'libraries/index.html', false],
+    ['/libraries/', 'libraries/index.html', false],
+    ['/libraries/index.html', 'libraries/index.html', false],
+    ['/blog/', 'blog/index.html', false],
+    ['/blog/the-composable-stack-for-building-with-go', 'blog/the-composable-stack-for-building-with-go.html', false],
+    ['/frontend/vue-starter-kit', 'frontend/vue-starter-kit.html', true],
+    ['/web', 'web.html', true],
+    ['/getting-started/quickstart', 'getting-started/quickstart.html', true]
+  ]) {
+    const html = fs.readFileSync(path.join(dist, file), 'utf8')
+    const scripts = [...html.matchAll(/<script id="check-dark-mode">([\s\S]*?)<\/script>/g)]
+    assert.equal(scripts.length, 1, file)
+    for (const [saved, systemDark, expected] of [
+      [null, true, defaultsToDark], ['auto', true, defaultsToDark],
+      [null, false, false], ['dark', false, true], ['light', true, false]
+    ]) {
+      let dark = false
+      runInNewContext(scripts[0][1], {
+        location: { pathname },
+        localStorage: { getItem: () => saved },
+        matchMedia: () => ({ matches: systemDark }),
+        document: { documentElement: { classList: { toggle: (name, value) => { if (name === 'dark') dark = value } } } }
+      })
+      assert.equal(dark, expected, `${pathname}, saved ${saved}, system dark ${systemDark}`)
+    }
+  }
+})
+
+test('theme-dependent previews include both variants in the server-rendered page', () => {
+  for (const [file, darkAsset, lightAsset] of [
+    ['index.html', 'request-inspect', 'request-inspect-light'],
+    ['starter-kits.html', 'account-login', 'account-login-light'],
+    ['observability.html', 'platform-dark', 'platform-light'],
+    ['operations/lighthouse.html', 'overview', 'overview-light']
+  ]) {
+    const html = fs.readFileSync(path.join(dist, file), 'utf8')
+    const tags = html.match(/<img\b[^>]*>/g) ?? []
+    for (const [theme, asset] of [['dark', darkAsset], ['light', lightAsset]]) {
+      const image = tags.find(tag => tag.includes(`src="/assets/${asset}.`))
+      assert.ok(image, `${file} is missing its ${theme} screenshot`)
+      const classes = image.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) ?? []
+      assert.ok(classes.includes('VPImage') && classes.includes(theme), image)
+      assert.match(image, /loading="lazy"/, file)
+    }
+  }
+})
 
 test('both homepage bundles contain valid JavaScript', () => {
   const assets = path.join(dist, 'assets')

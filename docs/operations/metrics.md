@@ -1,148 +1,122 @@
 ---
-title: Metrics
-description: Operational metrics emitted by GoForj Apps.
+title: Monitoring
+description: Scrape each GoForj runtime, find failing or slow routes, and inspect individual executions.
 ---
 
-# Metrics
+# Monitoring {#metrics}
 
-Metrics are numeric operational signals emitted by the App.
+Scrape each App process to track request rates, errors, and latency. When a metric changes, use [logs](/operations/logging), [traces](/applications/tracing), or an inspect to find out what happened in one execution.
 
-GoForj Apps expose Prometheus-compatible metrics through `github.com/goforj/metrics`.
+## Run Grafana Locally {#local-grafana-stack}
 
-Metrics endpoints and instrumentation are present only when the metrics component is selected for the App.
+Select Docker, Metrics, Observability, and Grafana when you create the Project. In the Project's `.env`, use `APP_ENV=local` and keep `grafana` in `COMPOSE_PROFILES`. Start the services, then start the app in another terminal.
 
-::: info Metrics package reference
-This operations guide covers the endpoints, configuration, and runtime signals of a GoForj App. The [metrics library page](/metrics) documents standalone registries, exposition, metric types, and the complete package API.
-:::
-
-## Endpoints
-
-When a combined App includes HTTP, scrape the HTTP route:
-
-```text
-http://localhost:3000/metrics
+```bash
+docker compose up -d --build
+forj dev
 ```
 
-The combined runtime disables dedicated per-runtime listeners. When the combined App has no HTTP runtime, it uses the App metrics port instead:
+Open Grafana at `http://localhost:13001` with your local `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD`. Send a request to the app and check **Platform Overview** for traffic after vmagent scrapes `/metrics`. Open **Traces Overview** and **Logs Overview** to verify the same service exports through Alloy. Follow the generated `internal/observability/README.md` for the local ports and providers.
 
-```text
-http://localhost:10000/metrics
-```
+If vmagent reports a permission error creating its remote-write directory, add `-remoteWrite.tmpDataPath=/tmp/vmagent-remotewrite-data` to its `command` in `docker-compose.yml`, then run `docker compose up -d vmagent`. If Logs Overview shows a query error with **All** selected, choose your service from the filter.
 
-Direct runtime commands may expose source-specific listeners:
+See [the Grafana showcase](/observability) for every bundled dashboard with sample traffic.
 
-```text
-http://localhost:10000/metrics  # HTTP runtime
-http://localhost:10001/metrics  # scheduler
-http://localhost:10002/metrics  # workers
-```
+## Scrape Metrics {#endpoints}
 
-Apps get deterministic per-app local defaults so their runtimes do not fight for the same ports.
-
-| App | HTTP metrics | Scheduler metrics | Worker metrics |
-| --- | ---: | ---: | ---: |
-| `app` | `10000` | `10001` | `10002` |
-| `admin` | `10010` | `10011` | `10012` |
-| `statuspage` | `10020` | `10021` | `10022` |
-
-Here `admin` serves staff operations, while `statuspage` is a separately available public surface for service health and incidents.
-
-When the HTTP runtime exposes `/metrics`, scrape each App's HTTP port:
-
-| App | HTTP `/metrics` |
-| --- | ---: |
-| `app` | `3000` |
-| `admin` | `3001` |
-| `statuspage` | `3002` |
- 
-Override ports for the staff operations App with app-prefixed env vars such as `ADMIN_API_HTTP_PORT`, `ADMIN_METRICS_PORT`, `ADMIN_SCHEDULER_METRICS_PORT`, and `ADMIN_WORKER_METRICS_PORT`.
-
-When the HTTP runtime and metrics component are enabled, the App also exposes:
-
-```text
-GET /metrics
-```
-
-Verify the listener selected for the running topology:
+With metrics enabled, check the HTTP listener on a running combined App.
 
 ```bash
 curl --fail http://127.0.0.1:3000/metrics
-# HELP http_requests_total Total HTTP requests.
+# HELP http_requests_total Total HTTP requests served by the application.
 # TYPE http_requests_total counter
 ```
 
-The exact metric families depend on enabled components and whether the App has served requests; Prometheus text and a successful response prove the scrape endpoint is available.
+A successful scrape returns Prometheus text. Use the endpoint for each independently deployed process. A separate worker has its own counters.
 
-## Toggles
+| Process | Default scrape URL |
+| --- | --- |
+| Combined App with HTTP | `http://127.0.0.1:3000/metrics` |
+| Combined App without HTTP | `http://127.0.0.1:10000/metrics` |
+| HTTP only | `http://127.0.0.1:10000/metrics`, plus the HTTP listener's `/metrics` |
+| Scheduler only | `http://127.0.0.1:10001/metrics` |
+| Workers only | `http://127.0.0.1:10002/metrics` |
 
-Framework metrics can be controlled per surface:
+The combined App shares one listener. Dedicated listeners bind on all interfaces and stop with their runtime. Restrict scraper access through the network or proxy because the metrics routes have no authentication by default. See [additional App ports and overrides](/operations/runtime-processes#runtime-defaults).
 
-```text
-METRICS_HTTP_ENABLED=true
-METRICS_CACHE_ENABLED=true
-METRICS_STORAGE_ENABLED=true
-METRICS_EVENTS_ENABLED=true
-METRICS_MAIL_ENABLED=true
-METRICS_QUEUE_ENABLED=true
-METRICS_DATABASE_ENABLED=true
-METRICS_AUTH_ENABLED=true
-METRICS_SCHEDULER_ENABLED=true
-```
+<span id="toggles"></span>
 
-Disabled instrumentation should be absent or inert enough to make overhead decisions honest.
+Include the metrics component and enable instrumentation for the components you use. The applicable [`METRICS_*_ENABLED` settings](/reference/env-vars#metrics-and-runtime-ports) default to true. Disabling one stops its observer or direct instrumentation. `METRICS_MONITORING_ENABLED` controls the demo's monitoring endpoints.
 
-The demo App also uses `METRICS_MONITORING_ENABLED` for its monitoring surface. See [Environment Reference](/reference/env-vars#metrics-and-runtime-ports) for port precedence and the complete toggle list.
+## Check Request Rate {#proving-path}
 
-## Labels
-
-Labels should be bounded and operator-facing.
-
-Prefer route patterns, queue names, job names, schedule names, cache names, disk names, bus names, and driver names.
-
-Framework metric families emit `app` directly. Many runtime-aware families also emit `source`, which is the logical runtime surface such as `http`, `jobs`, `scheduler`, `cli`, `lighthouse`, or `app`.
-
-The local observability stack adds scrape-time metadata such as `process`, `service`, and `environment`:
+After the App serves traffic, run this query in your Prometheus-compatible backend.
 
 ```text
-app=admin
-source=jobs
-process=jobs
-service=Example
-environment=local
+sum by (app, source, method, route) (
+	rate(http_requests_by_route_total[5m])
+)
 ```
 
-This label set identifies a background staff-operations job from `admin`. Use `source` for logical runtime attribution and `process` for scrape topology.
+Expect one series per observed route, method, App, and source. Process counters reset on restart. Your metrics backend retains scraped history.
 
-## Optional Release Labels
+<span id="labels"></span>
 
-To identify deployments in framework-managed metrics targets, optionally set `APP_VERSION`, `APP_REVISION`, or both in the Project's `.env`. GoForj does not infer these values from Git or populate them during the build:
+Filter by `app` and by `source` when the metric family includes it. `source` identifies the logical runtime (`http`, `jobs`, `scheduler`, `cli`, or `app`). The scraper can add a `process` label for the service hosting it. Use registered route patterns and stable resource names for labels. Keep request IDs, user data, raw URLs, SQL, and other unbounded values out of them.
+
+<span id="optional-release-labels"></span>
+
+For framework-managed scraper discovery, set `APP_VERSION` and `APP_REVISION` in the Project's `.env` before running `forj build`. The build reads `.env.example` and `.env`, and emits `release` and `revision` labels for non-empty values. Supply these values explicitly. An external scraper can attach them through its own discovery settings.
+
+## Inspect an Execution {#inspects}
+
+An inspect is a timeline for one request, job, schedule run, or command. With capture enabled, keep the [Lighthouse console](/operations/lighthouse#connection-and-access) open, reproduce a safe request or job, and find the row for the App and instance. Compare its time, status, and duration with the original alert before opening the timeline.
+
+<span id="what-inspects-capture"></span>
+
+HTTP records can show the request and response. Jobs can show their input payload and any child work they queued. Schedules and commands show their execution events. Enabled integrations can add database, cache, storage, queue, mail, event, and log details.
+
+<span id="reading-an-inspect"></span>
+
+Use `trace_id` to look up the inspect. Use `otel_trace_id`, `span_id`, and `parent_span_id` to follow the same execution in tracing or contextual logs. Several inspects can share one `otel_trace_id`. See [Tracing](/applications/tracing) and [collector configuration](/reference/env-vars#opentelemetry).
+
+## Limit Inspect Capture {#safe-capture-and-sampling}
+
+Capture is off by default. Before turning it on, review access and redaction for request data, job payloads, logs, cache keys, object paths, and SQL. Lighthouse can copy captured values, including truncated values. The framework omits rich Lighthouse payloads from automatic OTLP export. Application and third-party instrumentation have their own capture policies.
+
+Apply these settings to the source processes and Lighthouse as appropriate. This example samples 10 percent of eligible executions.
 
 ```dotenv
-APP_VERSION=v1.8.0
-APP_REVISION=8d5c20f
+LIGHTHOUSE_INSPECT_ENABLED=true
+LIGHTHOUSE_INSPECT_SAMPLE_RATE=0.10
+LIGHTHOUSE_INSPECT_MAX_INFLIGHT=250
+LIGHTHOUSE_INSPECT_MAX_EVENTS=300
+LIGHTHOUSE_INSPECT_BUFFER_SIZE=4096
+LIGHTHOUSE_INSPECT_FLUSH_INTERVAL=1s
+LIGHTHOUSE_INSPECT_FLUSH_BATCH_SIZE=100
+LIGHTHOUSE_INSPECT_MAX_TOTAL=5000
 ```
 
-Then build the artifact:
+The settings control sampling, concurrent captures, events per record, the outbound buffer, flush timing and batch size, and the total records Lighthouse keeps. SDK sampling can further limit capture. `OTEL_SDK_DISABLED=true` disables both inspect and OTLP span recording. Inspect settings leave separately configured OTLP export active.
 
-```bash
-forj build
-```
+<span id="retention-model"></span>
 
-Expected result: when framework-managed metrics discovery is enabled, its target labels include `release="v1.8.0"` and `revision="8d5c20f"`. Blank values are omitted. Use one release version and one immutable revision per deployment.
+Inspect capture and delivery require an active browser console. Source processes hold captures in memory and publish completed records asynchronously. A full buffer drops new records without holding up the App. A failed flush can hold its current batch while the buffer fills. On shutdown, the publisher attempts to flush the current batch, and the SDK separately flushes within the App budget.
 
-The build reads generation settings from `.env.example` and `.env`; exporting these variables only in the build shell does not change the generated target labels. An externally managed production scraper can attach these optional labels through its own service-discovery configuration.
+Lighthouse evicts old records at capacity and clears them on restart. Keep incident history in your logging, metrics, or tracing backend.
 
-Avoid user IDs, emails, raw URLs, raw SQL, cache keys, filenames, request IDs, and arbitrary error strings.
+<span id="common-mistakes"></span>
+<span id="production-checklist"></span>
 
-## Proving Path
+## Troubleshoot Missing Data {#failure-modes}
 
-GoForj metrics should prove themselves against standard Prometheus-compatible tooling before Lighthouse adapts them into UI views.
+| Symptom | Check |
+| --- | --- |
+| Missing metric series | Check that the owning process has seen traffic and scrape it directly. Verify the component, instrumentation setting, and scraper target. |
+| No new inspect | Check capture settings, SDK sampling, and an active browser connection. Reproduce a safe execution while the console is open. |
+| The inspect buffer fills | Check Lighthouse connectivity and authentication. Watch `lighthouse_inspects_buffer_depth`, `lighthouse_inspects_dropped_total`, `lighthouse_inspects_flushes_total`, and `lighthouse_inspects_flush_errors_total`. Reduce capture or payload volume if needed. |
+| The inspect contains sensitive data | Restrict access, rotate exposed credentials, and correct capture or redaction before resuming. |
 
-This keeps metric names, labels, and dashboards honest.
+<span id="next-steps"></span>
 
-## Next Steps
-
-- [Metrics Library](/metrics)
-- [Environment Reference](/reference/env-vars#metrics-and-runtime-ports)
-- [Inspects](/operations/inspects)
-- [Lighthouse](/operations/lighthouse)
+See the [metrics library reference](/metrics) for registry APIs and metric types.

@@ -93,6 +93,6 @@ After a production-authorized run, inspect the selected backend for benchmark re
 
 - [Lighthouse](/operations/lighthouse)
 - [Metrics](/operations/metrics)
-- [Inspects](/operations/inspects)
-- [Queue Workers](/operations/queue-workers)
+- [Inspects](/operations/metrics#inspects)
+- [Queue Workers](/operations/runtime-processes#workers)
 - [Environment Reference](/reference/env-vars#demo-app)

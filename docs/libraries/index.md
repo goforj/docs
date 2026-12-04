@@ -1,6 +1,10 @@
 ---
-title: Libraries
+title: Library Catalog
 description: Find a standalone GoForj library for HTTP services, background jobs, data, configuration, and developer tools.
+ogImage: /assets/goforj-og-20261204-light.png
+ogImageAlt: GoForj, the composable stack for building with Go
+ogImageWidth: 2400
+ogImageHeight: 1260
 sidebar: false
 aside: false
 outline: false
@@ -19,7 +23,7 @@ import LibraryHeaderArt from '../.vitepress/theme/components/LibraryHeaderArt.vu
 <header class="gf-library-intro">
 <div class="gf-library-intro__copy">
 
-# Libraries
+# Library Catalog {#libraries}
 
 **Ship faster. Trust what you build on.**
 
@@ -185,16 +189,16 @@ Useful tools for the Go code you write every day.
 
 </div>
 <div class="gf-library-list">
-<LibraryEntry name="httpx">
+<LibraryEntry name="httpclient">
 
-### [HTTPX](/httpx)
+### [httpclient](/httpclient)
 
-Build outbound HTTP clients with lower-level request and response helpers.
+Send HTTP requests, decode responses into Go types, and configure retries and authentication.
 
 </LibraryEntry>
-<LibraryEntry name="execx">
+<LibraryEntry name="process">
 
-### [ExecX](/execx)
+### [Process](/process)
 
 Run external commands and work with process execution from Go.
 

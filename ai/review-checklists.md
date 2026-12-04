@@ -20,6 +20,18 @@ Use these checklists before publishing new docs, reviewing AI-generated drafts, 
 - The page links to the next likely task.
 - The page does not expose internals before the reader needs them.
 
+## Reader Walkthrough
+
+Choose one realistic task the page claims to teach. Read the page as a developer who knows Go and is new to GoForj. Record where you found each answer.
+
+1. What am I trying to accomplish, and when would I use this feature?
+2. Which file, command, or API do I start with?
+3. What must be running or configured for the example to work?
+4. What result should I see, and how can I verify it?
+5. Which condition changes my next step, if any?
+
+Mark an answer missing if you have to guess or consult source code to complete the documented task. A direct link to a verified scenario counts when the page tells the reader what the scenario demonstrates. When evaluating a writing-guidance change, compare drafts for the same task against these questions. Check source accuracy separately, and review the rendered page or run the example before publishing.
+
 ## Architecture Checklist
 
 - The page states which runtime boundary is involved.

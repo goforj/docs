@@ -108,7 +108,7 @@ Its frontend lives in `cmd/admin/frontend/`. App-specific frontend variables use
 ## Next Steps
 
 - [Choose a Starter Kit](/getting-started/starter-kits) compares the available choices.
-- [HTTP Services](/applications/http-services) explains the backend API boundary.
+- [HTTP Runtime](/operations/runtime-processes#http) explains the backend API boundary.
 - [Auth](/security/auth) explains generated browser authentication.
 - [forj dev](/developer-tools/forj-dev) explains the coordinated development loop.
 - [`make:app` Reference](/reference/make-commands#make-app) lists starter-kit and component options.

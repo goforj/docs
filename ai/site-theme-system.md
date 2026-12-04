@@ -21,11 +21,15 @@ For the latest landing and starter showcase decisions, screenshot capture workfl
 
 The public beta badge uses the `nav-bar-content-before` slot so its link is a sibling of the logo link. VitePress places both title slots inside its logo anchor; adding a link there creates invalid nested anchors and a visible position change during hydration. Verify navbar changes with JavaScript disabled as well as after hydration.
 
+The homepage, Starter Kits, Performance, Library Catalog, and Blog open in light mode when the reader has no saved theme. Framework guides, reference pages, and individual library docs follow the system color preference. A choice made with the appearance switch or the D shortcut applies across the site. Update `docs/.vitepress/theme-preference.mjs` when adding a marketing section so the first paint and client-side navigation use the same default.
+
+In light mode, the page canvas, documentation sidebar, and code backgrounds are white. Use borders to separate cards and code blocks. Reserve pale gray for secondary surfaces such as callouts and hover states.
+
 Keep the primary sequence: forge hero, code explorer, starter kits, development and Lighthouse, capabilities and evidence, then getting started. The full first-run transcript is optional; multi-app guidance belongs alongside deployment. Use the same primary action label, `Get started`, throughout.
 
 The hero uses a static 48px background grid, masked toward the forge and away from the copy. Keep it low contrast in both color modes and behind the content.
 
-Keep section rails square. Use 14px outer corners on configuration panels, preview frames, grouped capability cards, frontend choices, and statistics. Selectors use inset pills with a visible keyboard focus ring. Configuration examples use a filename header and a single column of monospace lines, with the environment selector and startup explanation beside the panel. Avoid spreading code assignments into a dashboard-style grid.
+Keep section rails and product screenshot frames square. Use 14px outer corners on configuration panels, grouped capability cards, frontend choices, and statistics. Give homepage example tabs square frames and mark the selected example with an accent along the bottom edge. Configuration selectors use inset pills with a visible keyboard focus ring. Configuration examples use a filename header and a single column of monospace lines, with the environment selector and startup explanation beside the panel. Avoid spreading code assignments into a dashboard-style grid.
 
 The runtime section uses `RuntimeTopology.vue` to switch between one process containing all runtimes and separate process boundaries for HTTP, workers, schedules, and an illustrative custom Runtime. Label the custom Runtime as wired by the user and leave its CLI command user-defined. Keep source commands inside their process boundaries. The shared service node represents code, not shared in-memory state between processes. `ProjectAppsDiagram.vue` shows shared Go packages feeding independent Apps, each with its own wiring, source command, build command, and standalone binary. Framework and runtime icons use original outlined blocks that echo the forge, with brand marks from the existing icon subset.
 
@@ -33,13 +37,21 @@ The starter-kit preview shows sign-in, dashboard, and profile surfaces together 
 
 All 20 starter-kit screenshots were refreshed on 2026-10-07 from a newly rendered Vue starter with auth and the component library enabled, using the GoForj checkout at `9e6dc6fb`. The generator and app were built from current source in an isolated `/tmp` project. The app used SQLite, memory cache, local storage, log mail, and HTTP port 5194. A subsequent copy pass replaced generator terminology in the Vue, React, and templ + htmx templates with direct application language. Dashboard, profile, component overview, navigation, and command-menu screenshots were recaptured from a fresh SQLite app after rebuilding the Vue frontend. Full-screen images use a 1496 by 938 viewport at 2x resolution; account detail images are browser crops. The password-reset confirmation was captured after submitting the real form, and the invite dialog and command palette were opened through the UI. Refresh the complete set from a fresh rendered app when starter templates change, including images used by `/starter-kits` and `StarterKitHeroScreens.vue`.
 
-`docs/assets/lighthouse/overview.png` is a real screenshot captured on 2026-10-07 from an isolated local photodrop app binary (GoForj 0.19.0). It shows a connected HTTP runtime with SQLite, memory cache, local storage, a workerpool queue, in-process events, and log mail. The capture contains no credentials or user project data. Refresh it from a current generated app when the Lighthouse interface changes; do not fabricate runtime records or edit displayed version metadata.
+The homepage and Lighthouse guide use `LighthouseImage.vue` to select captures from `docs/assets/lighthouse/` that match the site theme. Refresh the light and dark pairs together from a generated App running in an isolated temporary directory. The dashboard uses a 1280 by 848 viewport at 2x. The request inspector uses 1280 by 800 at 2x.
 
-The landing page uses `docs/assets/lighthouse/request-inspect.png`, captured on 2026-10-07 from an isolated SQLite runtime using the existing `/tmp/test3/bin/app` binary. Actual login and authenticated requests populated the inspect list. The selected `GET /api/v1/auth/sessions` record shows cache calls, a SQLite query, and the HTTP exchange. The sidebar was collapsed through the UI. The viewport is 1440 by 700 at 1.5x resolution. Only local sample data was used; the temporary runtime, database, credentials, and browser session were removed after capture.
+The sample App uses SQLite, memory cache, local storage, a workerpool queue, in-process events, log mail, and the Metrics component. Populate the request inspector with actual traffic from a disposable account and select `GET /api/v1/auth/sessions`. Its timeline shows cache calls, a SQLite query, and the HTTP exchange. Capture the app with sample data and use the UI theme switch for each pair.
 
 ## Starter Showcase
 
-`docs/starter-kits.md` follows the landing page frame: straight full-width rails, square orange intersection markers, and rounded app previews. Hero and component screenshots extend below their blocks and clip at the following rail. `StarterKitOptions.vue` lists rendering choices once and copies the documented `forj new` command. Keep account screenshots captioned as Vue previews, and preserve the distinction between Vue/React authentication and the templ account pages.
+Use a flat white canvas for light-mode showcases. Rails and panel borders separate the sections.
+
+Render theme-dependent screenshots with VitePress's `VPImage` so the initial page theme selects the visible image before hydration. Use lazy loading for both variants and high fetch priority for the hero screenshot.
+
+`docs/starter-kits.md` shares the landing page's full-width rails, square orange intersection markers, and square screenshot frames. Hero and component screenshots extend below their blocks and clip at the following rail. `StarterKitOptions.vue` lists rendering choices once and copies the documented `forj new` command. Keep account screenshots captioned as Vue previews, and preserve the distinction between Vue/React authentication and the templ account pages.
+
+`docs/observability.md` uses the same frame. Capture the bundled Grafana dashboard previews in `docs/assets/grafana/` as matching light and dark WebP pairs at 2160 by 1290 pixels, with a pinned 15-minute range. Use that range for the walkthrough. Expand a database span in Tempo, open the matching application log in Loki, and widen the Query Shape column in the Database dashboard to show readable SQL.
+
+Refresh the captures from an isolated Uptime Gopher project with the Grafana profile, MariaDB, and Redis queues. Seed 1,000 monitor targets on a local HTTP fixture. Vary probe latency and status in two windows, and use the app's monitoring, favicon, sign-in, and password recovery routes to generate traffic. Keep a Lighthouse console connected for Inspect publishing metrics. Use the log mail driver with a disposable account. Check the captured range in each backend before refreshing the images.
 
 ## Social Artwork
 
@@ -47,7 +59,7 @@ Read [Foundry Social Artwork](social-artwork.md) before updating link previews o
 
 ## Article Page Actions
 
-`PageActions.vue` adds a split copy button and menu through the `doc-before` layout slot, after the existing library repository header. It overlays the upper-right corner of the article without shifting content. On library pages it sits below the repository link. On narrow screens, the copy label remains accessible but is visually hidden to leave room for the title. It appears on normal articles and library pages; pages with `sidebar: false` omit it. The `noAutoTitle` setting does not hide page actions. The menu supports arrow keys, Home, End, Escape, outside clicks, and focus dismissal.
+The `doc-before` layout slot floats the article controls to the right of the title. `PageActions.vue` supplies the copy button and menu. On library pages, a compact GitHub link shares the same space. At widths of 360 pixels or less, the two controls stack to give the title more room. On narrow screens, the copy label remains accessible and the button shows its icon. The menu supports arrow keys, Home, End, Escape, outside clicks, and focus dismissal.
 
 Individual Markdown exports live at `/markdown/<public-page-path>.md`, including rewritten library routes such as `/markdown/web.md` and section indexes such as `/markdown/core/index.md`. The VitePress configuration generates these files during `buildEnd` and serves them through development middleware. `page-markdown.mjs` strips frontmatter and page scripts/styles while preserving fenced examples. Release tokens resolve before export. Update the source Markdown or generator, never the built exports.
 

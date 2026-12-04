@@ -1,7 +1,8 @@
 import DefaultTheme from 'vitepress/theme'
 import { createLibraryPagePreparer, createLibraryNavigationGuard } from '../library-navigation.mjs'
+import { darkThemeQuery, shouldUseDarkTheme, themePreferenceKey } from '../theme-preference.mjs'
 import { useData, useRoute } from 'vitepress'
-import { h, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
+import { h, nextTick, onBeforeUnmount, onMounted, provide, watch } from 'vue'
 import LibraryRepoHeader from './components/LibraryRepoHeader.vue'
 import PageActions from './components/PageActions.vue'
 import ApiIndexJump from './components/ApiIndexJump.vue'
@@ -170,9 +171,8 @@ function getMermaidState() {
   if (typeof window === 'undefined') return null
   if (!window[MERMAID_KEY]) {
     window[MERMAID_KEY] = {
-      mermaid: null,
       loading: null,
-      initialized: false
+      nextId: 0
     }
   }
   return window[MERMAID_KEY]
@@ -640,84 +640,79 @@ function revealNavbarSearch() {
 
 async function refreshMermaidDiagrams() {
   if (typeof document === 'undefined') return
-  const diagrams = Array.from(document.querySelectorAll('.gf-mermaid'))
-    .filter((node) => node instanceof HTMLElement)
+  const diagrams = document.querySelectorAll('.gf-mermaid[data-diagram]')
   if (!diagrams.length) return
 
   const state = getMermaidState()
   if (!state) return
 
-  if (!state.mermaid) {
-    if (!state.loading) {
-      state.loading = import('mermaid').then((mod) => {
-        const mermaid = mod.default || mod
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: 'strict',
-          // 'base' rather than 'dark': the dark theme hard-sets its
-          // own mainBkg/nodeBorder/nodeTextColor, which beat the
-          // primary* variables below — only lineColor was landing,
-          // so nodes rendered on stock #1F2020 with #CCC borders.
-          // 'base' is the one theme intended to be overridden.
-          theme: 'base',
-          // These cover the first paint only. The durable styling is
-          // the TEMPER — Mermaid block in custom.css, which drives
-          // everything from var(--gf-*): mermaid.initialize() runs
-          // once per session, so values set here cannot follow a
-          // light/dark toggle. Keep the two in agreement.
-          themeVariables: {
-            background: 'transparent',
-            // Flowchart reads these, not primaryColor/primaryBorderColor.
-            mainBkg: '#2C2734',
-            nodeBorder: '#3D3349',
-            nodeTextColor: '#FFFFFF',
-            clusterBkg: '#1D1923',
-            clusterBorder: '#2A2333',
-            edgeLabelBackground: '#131017',
-            titleColor: '#FFFFFF',
-            primaryColor: '#2C2734',
-            primaryTextColor: '#FFFFFF',
-            primaryBorderColor: '#3D3349',
-            lineColor: '#FFC24D',
-            secondaryColor: '#1D1923',
-            tertiaryColor: '#131017',
-            fontFamily:
-              "Inter, ui-sans-serif, system-ui, -apple-system, sans-serif",
-            // Set here, NOT in custom.css. Mermaid measures label text at
-            // render time to size every node box and lay out the graph, so
-            // a CSS-only bump leaves the boxes at the old dimensions and
-            // the text spills out of them. This is the layout-safe knob;
-            // the CSS block deliberately sets font-family only.
-            fontSize: '18px'
-          },
-          // The readability problem was never the font size on its own.
-          // Mermaid lays the graph out at its own intrinsic width and the
-          // SVG is then scaled to fit the reading column: an LR flowchart
-          // of five long-labelled nodes came out 1104px wide against a
-          // 753px column, so everything rendered at 0.68 scale and a 16px
-          // label reached the screen at about 11px.
-          //
-          // The fix is to make the graph narrower, not the type bigger —
-          // tighter wrapping turns wide boxes into taller ones, which
-          // costs vertical space the page has and buys back the scale.
-          flowchart: {
-            curve: 'basis',
-            htmlLabels: false,
-            nodeSpacing: 26,
-            rankSpacing: 34,
-            wrappingWidth: 140,
-            padding: 8
-          }
-        })
-        state.initialized = true
-        state.mermaid = mermaid
-        return mermaid
+  if (!state.loading) {
+    state.loading = import('mermaid').then((mod) => {
+      const mermaid = mod.default || mod
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        suppressErrorRendering: true,
+        // The base theme accepts the palette below. CSS follows theme switches after render.
+        theme: 'base',
+        themeVariables: {
+          background: 'transparent',
+          mainBkg: '#2C2734',
+          nodeBorder: '#3D3349',
+          nodeTextColor: '#FFFFFF',
+          clusterBkg: '#1D1923',
+          clusterBorder: '#2A2333',
+          edgeLabelBackground: '#131017',
+          titleColor: '#FFFFFF',
+          primaryColor: '#2C2734',
+          primaryTextColor: '#FFFFFF',
+          primaryBorderColor: '#3D3349',
+          lineColor: '#FFC24D',
+          secondaryColor: '#1D1923',
+          tertiaryColor: '#131017',
+          fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+          // Mermaid measures this font size when it lays out node boxes.
+          fontSize: '18px'
+        },
+        flowchart: {
+          curve: 'basis',
+          htmlLabels: false,
+          nodeSpacing: 26,
+          rankSpacing: 34,
+          // Narrower labels reduce SVG downscaling in the reading column.
+          wrappingWidth: 140,
+          padding: 8
+        }
       })
-    }
-    await state.loading
+      return mermaid
+    }).catch((error) => {
+      state.loading = null
+      throw error
+    })
   }
 
-  await state.mermaid.run({ nodes: diagrams })
+  let mermaid
+  try {
+    mermaid = await state.loading
+  } catch {
+    for (const diagram of diagrams) {
+      if (diagram.hasAttribute('data-diagram')) diagram.textContent = 'Diagram unavailable.'
+    }
+    return
+  }
+
+  for (const diagram of diagrams) {
+    if (!diagram.isConnected || !diagram.hasAttribute('data-diagram')) continue
+    const source = diagram.dataset.diagram
+    delete diagram.dataset.diagram
+    try {
+      const { svg, bindFunctions } = await mermaid.render(`gf-mermaid-${++state.nextId}`, source)
+      diagram.innerHTML = svg
+      bindFunctions?.(diagram)
+    } catch {
+      diagram.textContent = 'Diagram unavailable.'
+    }
+  }
 }
 
 export default {
@@ -764,13 +759,36 @@ export default {
       'home-hero-before': () => frontmatter.value.heroVariant === 'original'
         ? h(GoForjHeroStack)
         : h(GoForjHeroFoundry, { standalone: false }),
-      'doc-before': () => [h(LibraryRepoHeader), h(PageActions)],
+      'doc-before': () => h('div', { class: 'gf-article-actions' }, [h(LibraryRepoHeader), h(PageActions)]),
       'layout-bottom': () => h(ApiIndexJump)
     })
   },
   setup() {
     const route = useRoute()
     const { theme, isDark } = useData()
+    const systemTheme = typeof window === 'undefined' ? null : window.matchMedia(darkThemeQuery)
+    let preference = null
+    if (systemTheme) {
+      try { preference = localStorage.getItem(themePreferenceKey) } catch {}
+    }
+    const applyTheme = () => {
+      if (!systemTheme) return
+      const dark = shouldUseDarkTheme(route.path, preference, systemTheme.matches)
+      document.documentElement.classList.toggle('dark', dark)
+      isDark.value = dark
+    }
+    const toggleAppearance = () => {
+      preference = isDark.value ? 'light' : 'dark'
+      try { localStorage.setItem(themePreferenceKey, preference) } catch {}
+      applyTheme()
+    }
+    const onThemeStorage = (event) => {
+      if (event.key !== themePreferenceKey && event.key !== null) return
+      preference = event.newValue
+      applyTheme()
+    }
+    provide('toggle-appearance', toggleAppearance)
+    watch(() => route.path, applyTheme, { flush: 'sync' })
     const onThemeKeydown = (event) => {
       if (event.key.toLowerCase() !== 'd' || event.defaultPrevented || event.repeat || event.isComposing ||
           event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
@@ -780,7 +798,7 @@ export default {
       )
       if (editing) return
       event.preventDefault()
-      isDark.value = !isDark.value
+      toggleAppearance()
     }
     let routeHashTimers = []
     let onHashChange = null
@@ -861,6 +879,9 @@ export default {
     let onBannerResize = null
 
     onMounted(() => {
+      applyTheme()
+      systemTheme?.addEventListener('change', applyTheme)
+      window.addEventListener('storage', onThemeStorage)
       document.addEventListener('keydown', onThemeKeydown)
       if (import.meta.env.DEV) window.addEventListener('popstate', cancelLibraryNavigation)
       revealNavbarSearch()
@@ -926,6 +947,8 @@ export default {
     })
 
     onBeforeUnmount(() => {
+      systemTheme?.removeEventListener('change', applyTheme)
+      window.removeEventListener('storage', onThemeStorage)
       document.removeEventListener('keydown', onThemeKeydown)
       if (import.meta.env.DEV) window.removeEventListener('popstate', cancelLibraryNavigation)
       libraryPageObserver?.disconnect()

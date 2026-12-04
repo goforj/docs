@@ -1,85 +1,115 @@
 ---
-title: Runtime Processes
-description: How HTTP, workers, scheduler, and combined runtime processes start and stop.
+title: Run the App
+description: Choose which App processes to run, check that they do work, and configure graceful shutdown.
 ---
 
-# Runtime Processes
+# Run the App {#runtime-processes}
 
-Runtime processes are the long-running commands supervised in production.
+Start by supervising `./bin/app` as one service. It runs the enabled HTTP, worker, and scheduler roles together. The [photo app](/async/photo-job#verify-the-worker) uses one process so its HTTP producer and `workerpool` worker share a queue.
 
-This page owns the deployable command shapes, process separation, and shutdown behavior. For the conceptual difference between an app and its runtime roles, read [Runtime Topology](/core/runtime-topology).
-
-## Common Processes
-
-| Process | Supervised command |
-| --- | --- |
-| Combined runtime | `./bin/app` |
-| HTTP | `./bin/app api` |
-| Queue workers | `./bin/app worker` |
-| Scheduler | `./bin/app scheduler` |
-
-The bare runtime-capable binary selects `run`; `./bin/app run` is the explicit equivalent. This operations page uses direct binaries because a supervisor should execute the artifact being deployed. For source-aware development commands, see [Local-First Development](/core/local-first-development).
-
-For a staff operations App named `admin`, use its binary:
-
-| Process | Supervised command |
-| --- | --- |
-| Combined runtime | `./bin/admin` |
-| HTTP | `./bin/admin api` |
-| Queue workers | `./bin/admin worker` |
-| Scheduler | `./bin/admin scheduler` |
+<span id="common-processes"></span>
 
 ## Choose the Processes to Supervise
 
-Topology is selected by the commands the process manager starts; it does not require a build flag or a change to App code.
+Split a role when it needs its own scaling, restart, or resource policy. Start each role with the same release binary.
 
-| Topology | Choose it when |
+| Command | Starts |
 | --- | --- |
-| Standalone | One deployment unit should own the enabled runtimes, as in local development, demos, small deployments, or simple operational environments. |
-| Distributed | HTTP, workers, and the scheduler need independent scaling, restart policies, metrics targets, or resource limits. |
+| `./bin/app` or `./bin/app run` | All enabled roles |
+| `./bin/app api` | HTTP only |
+| `./bin/app worker` | Workers for configured queues |
+| `./bin/app scheduler` | Scheduler only |
 
-Use the combined command in the process table for one standalone service. Distributed deployments should start the explicit `api`, `worker`, and `scheduler` commands so ownership remains visible. The `admin` App can make the same choice when staff HTTP traffic, reporting workers, and operational schedules need separate ownership, such as `./bin/admin api`.
+Use `./bin/admin` for the `admin` App. Each binary exposes commands for its enabled roles. A CLI-only binary shows help when launched without arguments.
 
-Driver selection is separate from process topology. If API and worker processes share cache, queue, events, or files, configure backends that cross process boundaries. Splitting commands does not make process-local drivers shared or make jobs correct without idempotency and backend planning.
+<span id="supervise-the-combined-runtime"></span>
 
-## Supervise the Combined Runtime
+In a combined process, roles start concurrently. If one fails, the process cancels its other roles and reports the failing role. An HTTP port conflict can therefore affect workers and schedules.
 
-`run` starts enabled runtimes together. A runtime-capable generated binary selects `run` when launched without arguments, so the bare and explicit forms are equivalent.
+<span id="supervise-split-runtimes"></span>
 
-The runtime host cancels sibling runtimes when one fails and returns the first runtime failure with the runtime name.
+Each split process starts its own App instance. Configure [shared backends](/core/named-resources#local-shared-and-durable-resources) for queues, cache, events, and files the processes exchange. A process-local driver keeps its data in that process.
 
-Explicit commands still win: `./bin/app api` starts only HTTP rather than selecting `run`. CLI-only App binaries retain root help behavior because they do not have a standalone runtime.
+## Configure Each Role {#runtime-roles}
 
-## Supervise Split Runtimes
+### HTTP
 
-Split runtime commands are useful when production needs:
+Set the listener through [HTTP environment settings](/reference/env-vars#http-and-openapi). `API_HTTP_HOST` defaults to `0.0.0.0`. Use `127.0.0.1` behind a same-host proxy. You can also pass `--host`, `--port`, and, with metrics enabled, `--metrics-port` to `api`.
 
-- independent scaling
-- separate restart policy
-- scheduler singleton control
-- queue worker resource isolation
-- runtime-specific metrics scrape targets
+Use `./bin/app route:list` to see registered methods, paths, and handlers without opening a listener. The equivalent Project commands are `forj api` and `forj route:list`. Prefix them with the App name for additional Apps, such as `forj admin api`. Stop any local process already using the port before starting another listener.
 
-## Shutdown
+Add handlers through [Your First Route](/getting-started/first-route) and [Routing](/applications/routes). The latter covers the `/api/v1` group and [framework routes](/applications/routes#framework-routes). Successful SPA requests are quiet by default. See [HTTP access logs](/operations/logging#http-access-logs) to enable them when debugging asset delivery.
 
-Shutdown should be bounded and predictable.
+### Workers
 
-Common variables:
+Before running HTTP and workers separately, put producers and workers on the same shared queue backend. `workerpool` stays in memory in the process that submitted the job. Check the new driver's durability, add it to `QUEUE_SUPPORTED_DRIVERS`, and [regenerate the queue wiring](/async/queues#regeneration) before building. Jobs already queued stay in their original backend.
 
-```text
-APP_SHUTDOWN_TIMEOUT=30s
-QUEUE_SHUTDOWN_TIMEOUT=10s
-SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT=30s
+To give busy queues their own capacity, run a worker that subscribes only to those queues.
+
+```bash
+./bin/app worker --queue emails --queue reports
 ```
 
-`APP_SHUTDOWN_TIMEOUT` controls HTTP and scheduler graceful shutdown and the outer App lifecycle. `QUEUE_SHUTDOWN_TIMEOUT` controls worker drain separately. `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` defaults to the App timeout when unset and controls the grace period for scheduler-owned subprocesses.
+Repeat `--queue` for each logical queue the worker should serve. Named queues inherit the root driver unless overridden. Set concurrency through `QUEUE_WORKERS` or `QUEUE_<NAME>_WORKERS`. See [queue configuration](/async/queues#driver-configuration) and [driver capabilities](/queue#drivers) before relying on operations such as retry, cancel, or history. Redis supports the full administration contract.
 
-Queue and scheduler subprocess settings are not automatically capped to the App timeout. Keep them consistent with the supervisor's stop grace period and test shutdown with in-flight work. The supervisor must allow enough time for the complete shutdown path, including cleanup after runtimes stop.
+### Scheduler
 
-Constructors should build dependencies, not start long-running work. Keep business behavior independent of process topology, allow workers time to finish in-flight jobs, and use locking or singleton control before running multiple schedulers. Splitting processes does not provide shared state or job correctness by itself.
+Start one scheduler per App by default. Every combined replica starts its enabled scheduler. If you run more than one scheduler, coordinate them with a shared locker and `WithoutOverlappingWithLocker(...)`. `WithoutOverlapping()` protects only one process, and a shared schedule name provides no lock. See [scheduler production behavior](/async/scheduler#production).
 
-## Next Steps
+Register schedules in `app/schedules.go` or `app/<name>/schedules.go`. Cron and calendar schedules inherit the [App timezone](/reference/env-vars#app-timezone) unless you configure a [scheduler override](/reference/env-vars#scheduler-and-process-shutdown). Schedules keep running during [HTTP maintenance mode](/operations/#use-maintenance-mode), so pause them separately when the work calls for it. Dispatch long or retryable work to a queue. A failed schedule run does not enqueue a retry.
 
-- [Deploy an App](/operations/deployment-basics)
-- [Queue Workers](/operations/queue-workers)
-- [Scheduler Processes](/operations/scheduler-processes)
+## Verify Runtime Work
+
+Run `./bin/app about` with the production environment to check the App name, queue drivers, queue names, worker counts, and effective timeouts. Then verify the work each role was started to do.
+
+| Role | What to verify |
+| --- | --- |
+| HTTP | Confirm the bind address and route count in the startup log. Run a [readiness probe](/operations/health-readiness) and make an application request. |
+| Worker | Send a safe job through the normal producer. Check the job outcome in logs, metrics, or an inspect, and confirm it is no longer pending. |
+| Scheduler | Check for one `Scheduler started` log per intended owner. Review the next run in Lighthouse if available. Wait for a safe schedule to become due and check its outcome. |
+
+A scheduler registration error stops startup before the loop begins. A worker that reports an unregistered handler needs the owning App's Wire graph checked, starting with `app/wire/inject_jobs_app.go`. Rebuild and restart before redispatching.
+
+## Stop the Processes Gracefully {#shutdown}
+
+Send `SIGINT` or `SIGTERM` through the supervisor. Take HTTP instances out of traffic before sending the signal so active requests can drain.
+
+| Setting | Default | Controls |
+| --- | --- | --- |
+| `APP_SHUTDOWN_TIMEOUT` | `30s` | App budget for HTTP, scheduler, and lifecycle cleanup |
+| `QUEUE_SHUTDOWN_TIMEOUT` | `10s` | Worker drain, capped at the App budget |
+| `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` | App budget | Scheduler-owned command cleanup, capped at the App budget |
+| `SCHEDULER_COMMAND_TIMEOUT` | `10m` | Execution limit for an individual scheduled command |
+
+Unset or non-positive child shutdown budgets inherit the App budget. A child cannot extend a live parent deadline. See [shutdown settings](/reference/env-vars#scheduler-and-process-shutdown).
+
+In a combined process, roles stop concurrently before the outer App lifecycle runs its cleanup. Give the supervisor time for both phases and verify with a request and a job in flight. A normal scheduler stop logs `Shutting down scheduler` followed by `Scheduler shut down`. A forced stop can cause jobs to be delivered again, so keep [job handlers idempotent](/async/retries-idempotency#job-idempotency). Put App-owned cleanup in [lifecycle hooks](/core/app-lifecycle).
+
+## Ports and Process Identity {#runtime-defaults}
+
+| App | HTTP | App or HTTP metrics | Scheduler metrics | Worker metrics |
+| --- | ---: | ---: | ---: | ---: |
+| Default App | `3000` | `10000` | `10001` | `10002` |
+| First additional App | `3001` | `10010` | `10011` | `10012` |
+| Second additional App | `3002` | `10020` | `10021` | `10022` |
+
+Additional Apps are ordered alphabetically. Enabled components determine which listeners exist. When processes share a network namespace, assign each listener a distinct port. A shared `METRICS_PORT` override can change worker and scheduler fallback ports too. See the [port precedence rules](/reference/env-vars#metrics-and-runtime-ports) before setting overrides such as `ADMIN_API_HTTP_PORT` and `ADMIN_METRICS_PORT`.
+
+<span id="observability-identity"></span>
+
+Keep one App name and give each process a distinct [`APP_INSTANCE_ID`](/reference/env-vars#app-and-runtime). Metrics identify the App and logical runtime role. The local scraper also adds `process`, `service`, and `environment` labels. Use registered route patterns and stable queue, job, and schedule names for [metrics labels](/operations/metrics#labels).
+
+## Troubleshoot a Process {#failure-modes}
+
+| Symptom | Check |
+| --- | --- |
+| HTTP or metrics cannot bind | Find the other listener or give the process a distinct port. In combined mode the failure stops all roles. |
+| Liveness passes but readiness fails | Keep the instance out of traffic and [identify the dependency](/operations/health-readiness#authorized-readiness). |
+| Jobs are stuck or keep failing | Check the driver, connection, queue selection, depth, and handler errors before adding workers or retrying. |
+| Scheduled work runs twice | Restore one scheduler owner or verify the shared lock. Handle interrupted work safely on the next run. |
+| A scheduled command times out | Bound the work or delegate it to a queue. |
+| The supervisor kills the process | Measure cleanup with work in flight and align the child, App, and supervisor time budgets. |
+
+<span id="next-steps"></span>
+
+See [release verification](/operations/#verify-before-sending-traffic) for rolling out new instances.

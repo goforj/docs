@@ -55,50 +55,20 @@ Managed drivers also support replacing and deleting existing secrets. You own pr
 
 ## Quick Start {#quick-start}
 
-Encrypt a local secret with AES-256-GCM. The `directory` must already exist; `key` is a random 32-byte key loaded from a separate key manager. The caller owns the key and closes the root.
+Read a secret by name. In this example, `store` is a `secret.Reader` with a `DATABASE_PASSWORD` binding, and the surrounding function returns an error.
 
 ```go
-root, err := os.OpenRoot(directory)
-if err != nil {
-	panic(err)
-}
-defer root.Close()
-
-store, err := filesecret.NewStore(root, key, map[string]string{
-	"DATABASE_PASSWORD": "database-password.enc",
-})
-if err != nil {
-	panic(err)
-}
-ctx := context.Background()
-if err := store.Set(ctx, "DATABASE_PASSWORD", "public-example-password"); err != nil {
-	panic(err)
-}
 password, err := store.Get(ctx, "DATABASE_PASSWORD")
 if err != nil {
-	panic(err)
+	return fmt.Errorf("load credential: %w", err)
 }
-// Pass password to your database client instead of logging it.
+// Pass the password to your database client and keep it out of logs.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
-
-if err := store.Delete(ctx, "DATABASE_PASSWORD"); err != nil {
-	panic(err)
-}
-fmt.Println("credential deleted")
-// Output: credential deleted
+// credential loaded
 ```
 
-Import `github.com/goforj/secret/driver/filesecret` for this example. The complete [runnable program](https://github.com/goforj/secret/blob/main/examples/encrypted/main.go) uses a disposable key and directory. For persistent data, use the [key-loading and recovery workflow](https://github.com/goforj/secret/blob/main/docs/drivers.md#persistent-keys-and-recovery) and keep the key outside the secret directory. File confinement requires Go 1.25.12+, Go 1.26.5+, or stable Go 1.27+.
-
-`NewStore` encrypts and authenticates values on disk. `New` is a separate, read-only **plaintext** reader for externally managed Docker and Kubernetes mounts. See [file encryption and key management](https://github.com/goforj/secret/blob/main/docs/drivers.md#encrypted-local-files).
-
-For key rotation, `NewStoreWithKeys(root, currentKey, bindings, previousKeys...)` reads with current or previous keys and always writes with the current key. Call `store.Rotate(ctx)` to migrate existing files; [see the example](#rotate-files).
-
-Each `Get` reads one binding. Reuse the reader and context for additional names; the same pattern works with every managed driver. Reads are independent, so values read together are not an atomic snapshot.
-
-Application services can accept `secret.Reader`. Workflows that replace or delete values can accept `secret.Writer`, `secret.Deleter`, or `secret.Store`.
+Bind a name to an encrypted file and see how to write and delete it in the [encrypted-file example](#encrypted-files). Use the same `Get` call with any [driver](#drivers).
 
 ## Drivers {#drivers}
 
@@ -118,7 +88,22 @@ Cloud verification uses the listed emulators and real provider SDKs. Hosted AWS,
 
 ## Installation {#installation}
 
-Version tags have not been published yet. The [runnable examples](#runnable-examples) use this checkout's local modules and require Go 1.26. Use Go 1.26.5+ or stable Go 1.27+ for file examples.
+Install the core:
+
+```sh
+go get github.com/goforj/secret
+```
+
+Install only the drivers and test helpers your application needs:
+
+```sh
+go get github.com/goforj/secret/driver/filesecret
+go get github.com/goforj/secret/driver/awssecret
+go get github.com/goforj/secret/driver/azuresecret
+go get github.com/goforj/secret/driver/gcpsecret
+go get github.com/goforj/secret/driver/vaultsecret
+go get github.com/goforj/secret/secrettest
+```
 
 The core has no external dependencies and requires Go 1.24.4. Optional modules isolate provider SDKs and their Go requirements:
 
@@ -136,21 +121,16 @@ Import only the capabilities and drivers your application needs. Provider SDK de
 
 ## How it works {#how-it-works}
 
-- **Names and bindings.** Names follow `[A-Z][A-Z0-9_]*`, with a maximum of 255 bytes. Use application identifiers such as `DATABASE_PASSWORD`. Drivers copy bindings at construction, and unknown names never reach a provider.
+| Topic | What to expect |
+| --- | --- |
+| Bindings | Map application names like `DATABASE_PASSWORD` to provider resources at setup. |
+| Reads | `Get` preserves the value exactly within the provider's limits. |
+| Writes | `Set` publishes a new value. `Delete` targets the whole resource under its retention policy. |
+| Concurrency | A store serializes writes and deletes to the same binding. The application owns the resource lifecycle across stores. |
+| Errors | Classify errors with `errors.Is`. Check `ErrIndeterminate` first and reconcile before retrying. |
+| Client ownership | The caller manages SDK clients, file roots, and SDK settings. |
 
-- **Exact values.** Values are ordinary strings. Reads preserve exact bytes within the provider's capabilities, without trimming, JSON parsing, environment fallback, caching, or rotation. Keep returned values out of logs and diagnostics.
-
-- **Writes and deletion.** Managed `Set` publishes a new current value at an existing resource; encrypted-file `Set` can also create a bound file. `Delete` targets the entire resource under the provider's retention policy. Vault deletion is irreversible. File deletion removes ciphertext without promising secure erasure of disk blocks or backups.
-
-- **Concurrency.** Each first-party store serializes mutations to the same binding. Different bindings and reads can proceed concurrently. Mutable resources require [exclusive lifecycle ownership](https://github.com/goforj/secret/blob/main/docs/drivers.md), including across separate store instances.
-
-- **Retries.** Provider SDK retries remain caller-owned except Google version creation, where the driver disables automatic retries.
-
-- **Safe failures.** Errors support `errors.Is` with `ErrInvalid`, `ErrNotFound`, `ErrPermission`, `ErrUnavailable`, and `ErrIndeterminate`. First-party drivers do not retain provider errors or response bodies in returned errors. `secret.Func` returns callback errors unchanged; the callback owns their classification and sanitization.
-
-- **Uncertain writes.** Check `ErrIndeterminate` before cancellation or deadline errors. A canceled mutation may still have committed remotely, so reconcile before retrying. Caller cancellation remains detectable alongside `ErrIndeterminate`. See the [uncertain-write example](#mutation-errors).
-
-- **Client ownership.** Constructing code owns the SDK client or file root. Drivers borrow them and never close them. First-party drivers do not log; review injected client logging separately because it can disclose provider metadata.
+See the [provider contracts](https://github.com/goforj/secret/blob/main/docs/drivers.md) for limits, deletion policies, and retry behavior, or the [uncertain-write example](#mutation-errors) for error handling.
 
 ## Runnable Examples {#runnable-examples}
 
@@ -188,36 +168,43 @@ Provider snippets use resource identifiers from your application configuration. 
 [Complete source](https://github.com/goforj/secret/blob/main/examples/encrypted/main.go)
 
 ```go
+// Confine file access to the secret directory.
 root, err := os.OpenRoot(directory)
 if err != nil {
-	panic(err)
+	return fmt.Errorf("open secret directory: %w", err)
 }
 defer root.Close()
 
+// Bind the application name to a file, using a 32-byte encryption key.
 store, err := filesecret.NewStore(root, key, map[string]string{
 	"DATABASE_PASSWORD": "database-password.enc",
 })
 if err != nil {
-	panic(err)
+	return fmt.Errorf("create encrypted store: %w", err)
 }
 ctx := context.Background()
+
+// Set encrypts the credential before writing it to disk.
 if err := store.Set(ctx, "DATABASE_PASSWORD", "public-example-password"); err != nil {
-	panic(err)
+	return fmt.Errorf("store credential: %w", err)
 }
+
 password, err := store.Get(ctx, "DATABASE_PASSWORD")
 if err != nil {
-	panic(err)
+	return fmt.Errorf("load credential: %w", err)
 }
-// Pass password to your database client instead of logging it.
+// Pass the password to your database client and keep it out of logs.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 
+// Remove the example credential once it is no longer needed.
 if err := store.Delete(ctx, "DATABASE_PASSWORD"); err != nil {
-	panic(err)
+	return fmt.Errorf("delete credential: %w", err)
 }
 fmt.Println("credential deleted")
-// Output: credential deleted
+// credential deleted
+return nil
 ```
 
 <a id="persistent-keys"></a>
@@ -249,7 +236,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded from persistent key")
-// Output: credential loaded from persistent key
+// credential loaded from persistent key
 ```
 
 <a id="rotate-files"></a>
@@ -268,13 +255,13 @@ if _, err := store.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	panic(err)
 }
 fmt.Println("old-key credential readable")
-// Output: old-key credential readable
+// old-key credential readable
 
 if err := store.Rotate(ctx); err != nil {
 	panic(err)
 }
 fmt.Println("files rotated")
-// Output: files rotated
+// files rotated
 
 currentOnly, err := filesecret.NewStore(root, currentKey, bindings)
 if err != nil {
@@ -284,7 +271,7 @@ if _, err := currentOnly.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	panic(err)
 }
 fmt.Println("credential readable without previous key")
-// Output: credential readable without previous key
+// credential readable without previous key
 ```
 
 <a id="mounted-files"></a>
@@ -320,7 +307,7 @@ if err != nil {
 // Pass both values directly to your database client. Keep them out of logs.
 _, _ = username, password
 fmt.Println("database credentials loaded")
-// Output: database credentials loaded
+// database credentials loaded
 ```
 
 <a id="aws-secrets"></a>
@@ -350,7 +337,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="google-secrets"></a>
@@ -380,7 +367,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="azure-secrets"></a>
@@ -413,7 +400,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="vault-secrets"></a>
@@ -442,7 +429,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="reader-adapter"></a>
@@ -464,13 +451,13 @@ if _, err := reader.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	panic(err)
 }
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 
 if _, err := reader.Get(ctx, "UNKNOWN"); !errors.Is(err, secret.ErrNotFound) {
 	panic("expected an unknown name to return ErrNotFound")
 }
 fmt.Println("unknown name rejected")
-// Output: unknown name rejected
+// unknown name rejected
 ```
 
 <a id="mutation-errors"></a>
@@ -484,12 +471,12 @@ err := writer.Set(context.Background(), "DATABASE_PASSWORD", "public-replacement
 if errors.Is(err, secret.ErrIndeterminate) {
 	// Read back or reconcile through provider tooling before attempting another write.
 	fmt.Println("check provider state before retrying")
-	// Output: check provider state before retrying
+	// check provider state before retrying
 } else if err != nil {
 	panic(err)
 }
 fmt.Println("deadline still detectable:", errors.Is(err, context.DeadlineExceeded))
-// Output: deadline still detectable: true
+// deadline still detectable: true
 ```
 
 <a id="application-testing"></a>
@@ -511,7 +498,7 @@ if _, err := store.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	t.Fatal(err)
 }
 fmt.Println("replacement readable")
-// Output: replacement readable
+// replacement readable
 
 if err := store.Delete(ctx, "DATABASE_PASSWORD"); err != nil {
 	t.Fatal(err)
@@ -520,7 +507,7 @@ if _, err := store.Get(ctx, "DATABASE_PASSWORD"); !errors.Is(err, secret.ErrNotF
 	t.Fatal("deleted fixture remains readable")
 }
 fmt.Println("removed")
-// Output: removed
+// removed
 ```
 
 

@@ -5,83 +5,65 @@ description: How GoForj Apps create, run, rollback, and organize database migrat
 
 # Migrations
 
-Migrations describe database schema changes as ordered files.
+Migrations record database changes as ordered SQL files. Add a `photos` table to the App from [Your First Route](/getting-started/first-route), then generate a repository from the resulting schema.
 
-GoForj Apps include generated migration commands when database support is enabled.
+## Enable SQLite
 
-## Commands
+If the Quickstart App already has SQLite, go to [Create a Migration](#create-a-migration). Otherwise, stop `forj dev` and add `database_sqlite` to the existing `render.components` list in `.goforj.yml`.
 
-Run pending migrations:
+```yaml
+render:
+  components: [cli, web_api, database_sqlite]
+```
+
+From the Project root, render the database support and check the default connection.
+
+```bash
+forj render &&
+  forj db --method local --print
+```
+
+With the default SQLite settings, the second command prints `sqlite3 _data/sqlite/app.db`. For a new Project, select **Database (SQLite)** in `forj new`. See [Database Connections](/data/database-strategy#default-connection) to change the database path or use another driver.
+
+## Create a Migration
+
+From the Project root, generate the migration files.
+
+```bash
+forj make:migration create_photos
+```
+
+The command creates matching `migrations/<timestamp>_create_photos.up.sql` and `.down.sql` files. Replace the starter comment in the up file with the table definition.
+
+```sql
+CREATE TABLE photos (
+    id INTEGER PRIMARY KEY,
+    storage_key TEXT NOT NULL,
+    created_at DATETIME NOT NULL
+);
+```
+
+Put the rollback in the down file.
+
+```sql
+DROP TABLE photos;
+```
+
+Apply the schema through the App's migration command.
 
 ```bash
 forj migrate
 ```
 
-Run migrations for an additional app by prefixing the command with the app name:
+Expect an `applied` line for `create_photos` followed by `migrations complete (1)` in the Quickstart Project. Once `photos` exists, [generate the repository](/data/repositories#generate-a-repository) from the live schema.
 
-```bash
-forj admin migrate
-```
+## Commands
 
-## Create a Migration
+Run `forj migrate` to apply pending migrations. For an additional App named `admin`, run `forj admin migrate`.
 
-<MakeCommandTabs name="migration">
-<template #usage>
+Use `--connection analytics` on `make:migration` to target a named connection. The [`make:migration` reference](/reference/make-commands#make-migration) has the generated paths, UTC timestamp format, driver suffixes, and `--remove` behavior for the up/down pair.
 
-```bash
-forj make:migration create_users
-forj make:migration add_event_index --connection analytics
-```
-
-Run these project-level commands from your App root. Applying and rolling back migrations happens through the App's generated command surface.
-
-Remove generated migration files that match a migration name:
-
-```bash
-forj make:migration create_users --remove
-```
-
-Use `--connection analytics` when removing files from a named connection directory.
-
-</template>
-<template #files>
-
-The default connection writes under `migrations/`. Named connections use `migrations/<connection>/`; multi-App Projects add the App name first:
-
-```text
-migrations/<timestamp>_create_users.up.sql
-migrations/<timestamp>_create_users.down.sql
-migrations/analytics/<timestamp>_add_event_index.up.sql
-migrations/admin/archive/<timestamp>_add_event_index.up.sql
-```
-
-Multi-driver Apps insert the driver before `.up.sql` and `.down.sql`, such as `.postgres.up.sql`. No Go or Wire files change.
-
-</template>
-<template #generated>
-
-The generator creates paired starter files. Replace the comments with the forward and rollback SQL:
-
-<CodeFile path="migrations/&lt;timestamp&gt;_create_users.up.sql">
-
-```sql
--- Up migration (sqlite)
-```
-</CodeFile>
-
-<CodeFile path="migrations/&lt;timestamp&gt;_create_users.down.sql">
-
-```sql
--- Down migration (sqlite)
-```
-</CodeFile>
-
-The timestamp is UTC in `YYYY_MM_DD_HHMMSS` format. Removal matches that timestamped up/down pair by migration name.
-
-</template>
-</MakeCommandTabs>
-
-Rollback recent migrations:
+To undo an applied migration, run the App's rollback command.
 
 ```bash
 forj migrate:rollback
@@ -172,5 +154,5 @@ Do not use rollback as the first production recovery test. Exercise each new dow
 
 - [Database Connections](/data/database-strategy) explains connection configuration.
 - [Repositories](/data/repositories) explains where query code should live.
-- [Testing Overview](/testing/#choose-a-test-layer) explains GoForj App testing direction.
+- [Choose a Test Layer](/testing/unit-tests#choose-a-test-layer) explains GoForj App testing direction.
 - [`make:migration` Reference](/reference/make-commands#make-migration) lists connection selection, removal, and shared options.

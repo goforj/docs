@@ -1,240 +1,123 @@
 ---
 title: CLI Reference
-description: Framework-level lookup for common GoForj CLI commands.
+description: Look up forj commands, App command aliases, build and generation options, and backup commands.
 ---
 
 # CLI Reference
 
-This page lists common GoForj CLI commands and App command patterns.
-
-Use workflow pages for full context.
+Run `forj <command> --help` for the options in your installed version. Run `./bin/app --help` for the commands included in a built App.
 
 ## Project Commands
 
-| Command | Purpose |
+| Command | What it does |
 | --- | --- |
-| `forj new` | Create a new GoForj Project through the interactive wizard. |
-| `forj build` | Refresh stale configured SPAs, run generation, Wire, API indexing, then `go build`. |
-| `forj build:api-index` | Build the active App's API index, diagnostics, and OpenAPI artifacts. |
-| `forj run [<app-command>]` | Build an exact temporary App binary, start it with the optional command, then publish prepared API artifacts after the process-start boundary. |
-| `forj dev` | Run App development lifecycles and custom watches from `.goforj.yml`. |
-| `forj down` | Run the configured `dev.down` teardown tasks without starting a development session. |
-| `forj generate` | Refresh generated component code and derived files. |
-| `forj env:init` | Create a missing private `.env` from `.env.example` with fresh values for the framework signing and diagnostic keys present. |
-| `forj env:set <key>` | Set one private local value through a hidden prompt; the next generation refreshes safe committed contracts. |
-| `forj env:check` | Fail when `.env.example` or `.env.testing` is stale without rewriting either file. |
-| `forj make:app <name>` | Create an additional runnable app in the current Project. |
-| `forj make:controller <name>` | Generate an HTTP controller and wire it into HTTP. |
-| `forj make:command <name>` | Generate an application command and wire it into the App command tree. |
-| `forj make:migration <name>` | Generate migration files for supported database drivers. |
-| `forj project:describe --json` | Print the versioned static Project topology for tools and automation. |
+| `forj new` | Create a Project in the interactive wizard. Use `--allow-non-empty` for an existing non-empty destination. |
+| `forj dev` | Run the App development and watcher tasks from [`.goforj.yml`](/reference/configuration#app-development-lifecycles). |
+| `forj down` | Run the configured `dev.down` tasks. Like `dev`, it takes its behavior from the configuration file. |
+| `forj env:init` | Create a missing `.env` from `.env.example` with fresh local framework keys. |
+| `forj env:set <key>` | Set a private local value through a hidden prompt. |
+| `forj env:check` | Check the committed environment files for drift without rewriting them. |
+| `forj project:describe --json` | Print the versioned static Project topology for tools. The `--json` flag is required. |
 
-See the [Make Command Reference](/reference/make-commands#command-reference) for every generator, the files it touches, and representative generated code.
+See [Environment Files](/reference/configuration#environment-file-resolution) for automatic initialization and contract synchronization. Use the [Make Commands](/reference/make-commands#command-reference) for scaffolding, output paths, and removal.
 
-## Framework Command Options
+## Run App Commands
 
-Run `forj <command> --help` for the exact command metadata installed with your CLI version. The main framework options are:
-
-| Command | Options |
-| --- | --- |
-| `forj new` | `--allow-non-empty` permits creation in a non-empty destination. |
-| `forj build` | `--timings`, `--api-index-strict`, `--env-defaults`, `--env-overrides`, `--profile`, `--top`, and `--root`; remaining arguments pass through to `go build`. |
-| `forj build:api-index` | `--strict` rejects warnings and errors; `--tags` selects comma-separated Go build tags. |
-| `forj run` | `--timings`, `--api-index-strict`, and `--root`; remaining arguments pass to the compiled App. |
-| `forj generate` | `--storage`, `--cache`, `--mail`, `--queue`, `--events`, `--db`, and `--observability` select individual components. With no flags, all available generators run. |
-| `forj make:app` | `--components`, `--without`, `--starter-kit`, `--component-library`, `--help-format`, `--dev-run`, `--skip-wire`, and `--remove`. |
-| `forj project:describe` | `--json` is required and prints the versioned machine contract. |
-
-`forj dev` and `forj down` take their behavior from `.goforj.yml` and do not accept command-specific flags.
-
-Inside a generated Project, `forj build`, `forj generate`, `forj dev`, and `forj run` create `.env` when it is missing and `.env.example` is available. `build --root` and `run --root` initialize the selected Project rather than the caller directory. Help, version, invalid commands, and environment checks do not create it. Generation is the single synchronization owner; normal build, development, and rendering paths receive the same `.env.example` and `.env.testing` behavior through generation. The `env:*` commands expose optional explicit initialization, hidden local value entry, and read-only CI consistency checking rather than a separate environment build workflow.
-
-Inside a GoForj Project, `forj <command>` is the normal default-app development surface. Native GoForj commands take precedence. If no native command matches, GoForj delegates to the default app through the same source-aware path as `forj run <command>`.
-
-Select an additional app by prefixing the command with its app name:
-
-```bash
-forj admin route:list
-forj admin build
-forj admin worker
-```
-
-The prefix is part of the ergonomics. It selects the active app for App commands and app-aware native commands without forcing you to change directories or pass an `--app` flag.
-
-Use `forj run <command>` when you want to force App command execution explicitly, especially for scripts or command names that collide with native GoForj commands.
-
-The command surface communicates intent:
-
-| Intent | Default App | Additional App |
+| Task | Default App | Additional App |
 | --- | --- | --- |
-| Develop from current source | `forj <command>` | `forj admin <command>` |
-| Run the built artifact | `./bin/app <command>` | `./bin/admin <command>` |
-| Develop the combined Runtime | `forj app` | `forj admin app` |
-| Run the combined artifact | `./bin/app` | `./bin/admin` |
+| Run against current source | `forj route:list` | `forj admin route:list` |
+| Run against a built artifact | `./bin/app route:list` | `./bin/admin route:list` |
+| Start all enabled roles from source | `forj app` | `forj admin app` |
+| Start all enabled roles from a built artifact | `./bin/app` | `./bin/admin` |
 
-`forj` uses the source-aware App path so current source does not silently run through a stale binary. Direct binary commands run exactly the artifact on disk and are the deployment and process-supervision surface.
-
-When a source-aware root help request needs App command help but the selected conventional binary does not exist, GoForj first runs `forj build` for the default App or `forj <app> build` for an additional App. It reports that one-time build, then displays the App's current command help. Once the binary exists, root help does not rebuild it.
-
-`build:api-index --strict` rejects warnings as well as errors. Complete `build` and `run` commands use `--api-index-strict`. See [API Index](/applications/api-index) for build-tag and publication behavior.
+Inside a Project, a native `forj` command takes precedence over a same-named App command. Use `forj run <command>` to select the App command explicitly. Source-aware root help builds the selected App once if it needs App commands and the binary is missing. A CLI-only binary displays help when run without arguments.
 
 ## Common App Commands
 
-The command names below are shared by the source-aware development and built-artifact surfaces. Choose the surface from the intent table above.
-
-Prefer the short aliases in day-to-day commands. The canonical command names remain available.
-
-| Preferred | Canonical | Purpose |
+| Short command | Canonical command | Action |
 | --- | --- | --- |
-| `app` | `run` | Run enabled App runtimes together. |
-| `api` | `http:serve` | Run the HTTP runtime. |
-| `worker` | `queue:work` | Run queue workers. |
-| `scheduler` | `schedule:run` | Run the scheduler runtime. |
-| `route:list` | `route:list` | List registered HTTP routes. |
-| `migrate` | `migrate` | Run database migrations. |
-| `migrate:rollback` | `migrate:rollback` | Roll back recent migrations. |
-| `db` | `db:shell` | Open a database shell for a configured connection. |
-| `cache` | `cache:shell` | Open a Redis shell for a configured cache store. |
-| `make:event` | `make:event` | Generate an event type. |
-| `make:job` | `make:job` | Generate a queue job and wire it into jobs. |
-| `make:schedule` | `make:schedule` | Generate a scheduled task and wire it into the scheduler. |
-| `make:model` | `make:model` | Generate a model and repository when database support is enabled. |
+| `app` | `run` | Start the enabled runtime roles together. |
+| `api` | `http:serve` | Start HTTP. |
+| `worker` | `queue:work` | Start workers. |
+| `scheduler` | `schedule:run` | Start the scheduler. |
+| `db` | `db:shell` | Open a configured database connection. |
+| `cache` | `cache:shell` | Open a configured Redis cache store. |
+| `route:list` | | List registered routes. |
+| `migrate` | | Apply database migrations. |
+| `migrate:rollback` | | Roll back recent database migrations. |
 
-Development examples:
+Available commands depend on the App's components. The [database shell](/data/database-strategy#shell-options) and [cache shell](/data/cache-patterns#cache-shell) guides cover named resources, `--method compose`, `--print`, `--exec`, and native client arguments after `--`.
 
-```bash
-forj app
-forj api
-forj worker
-forj scheduler
-forj route:list
-forj db
-forj cache
-forj make:job reports:generate
-forj make:schedule reports:daily --every 24h
-forj admin route:list
-forj admin worker
-```
+<span id="full-build-pipeline"></span>
+<span id="framework-command-options"></span>
+<span id="focused-generation"></span>
 
-Built-artifact examples:
+## Build and Generate
 
-```bash
-./bin/app
-./bin/app run
-./bin/app api
-./bin/app worker
-./bin/app scheduler
-./bin/app db
-./bin/app cache
-./bin/admin route:list
-./bin/admin worker
-```
+| Command | Output and options |
+| --- | --- |
+| `forj build` | Refresh stale configured SPAs, generate component code, run Wire, build the API index, and compile the App. Options include `--timings`, `--api-index-strict`, `--env-defaults`, `--env-overrides`, `--profile`, `--top`, and `--root`. Remaining arguments pass to `go build`. |
+| `forj run [<app-command>]` | Run a temporary binary from current source. Publish the prepared API artifacts after the process starts. Options include `--timings`, `--api-index-strict`, and `--root`. Remaining arguments pass to the App. |
+| `forj build:api-index` | Publish the API index, diagnostics, and OpenAPI together. `--strict` fails on warnings and errors. `--tags` accepts comma-separated Go build tags. |
+| `forj generate` | Run the selected App's available generators. Use `--cache`, `--storage`, `--queue`, `--events`, `--db`, `--mail`, or `--observability` for a focused refresh. An explicit flag for a disabled component returns an error. |
 
-For runtime-capable Apps, bare `./bin/app` selects `run`; CLI-only binaries print root help when no command is supplied. Passing `--help` or an explicit command retains normal CLI behavior.
+Prefix app-aware commands for an additional App, such as `forj admin build:api-index --strict`. See [API Index and OpenAPI](/applications/api-index) for artifact paths and inference rules.
 
-These reach the App command surface. Short command names use Kong aliases.
+<span id="render"></span>
 
-Available commands depend on selected components.
+Use `forj render` to apply render settings or component selections from `.goforj.yml` to framework-owned Project files.
+
+<span id="render-plans"></span>
+
+Use the target CLI's `forj render --plan` for an experimental, read-only comparison. Add `--json` for structured output. With one renderer, `review-unversioned` means the Project file differs from the target. Use the release notes and Git history to review that difference.
+
+Pass `--from-renderer /path/to/previous/forj` if you have a compatible binary for the previous release. Use the CLI version recorded in Project history if available. The `render.goforj_version` setting records the scaffold version.
+
+Both renderers use current Project selections. Confirm local changes against Git history. Driver-dependent output uses component defaults, so check it against the drivers your Project uses. See [Upgrading](/getting-started/upgrading#inspect-the-upgrade).
+
+<span id="when-to-regenerate"></span>
+
+Run `forj build` after changing supported drivers, named resources, providers, or runtime configuration that affects generated code. Under `forj dev`, Apps listed in `dev.apps` rebuild automatically. Check [File Ownership](/reference/generated-files) before editing a derived file.
+
+<span id="creation-and-removal-workflows"></span>
+
+`forj make:app` accepts `--components`, `--without`, `--starter-kit`, `--component-library`, `--help-format`, `--dev-run`, `--skip-wire`, and `--remove`. See [App creation and removal](/reference/make-commands#make-app) for the files and registrations it changes.
 
 ## Backup Commands
 
-Backup commands are framework-owned operator commands. They use the selected App's resource contract and environment:
-
-| Command | Purpose |
+| Command | What it does |
 | --- | --- |
 | `forj backup:plan` | Show the database and storage backup plan. |
-| `forj backup:create` | Create a native manifest-backed backup set. |
-| `forj backup:list` | List completed local or configured remote backup sets. |
-| `forj backup:verify --from <source>` | Verify the manifest and every artifact checksum. |
-| `forj backup:restore --from <source> --dry-run` | Print the restore plan without changing data. |
-| `forj backup:restore --from <source> --confirm restore-production` | Perform an explicitly confirmed destructive restore. |
-| `forj backup:prune` | Remove completed sets outside the retention policy. |
+| `forj backup:create` | Create a backup set with a manifest and checksums. |
+| `forj backup:list` | List local sets or configured remote backup names. |
+| `forj backup:verify --from <source>` | Verify the manifest and each artifact checksum. |
+| `forj backup:restore --from <source> --dry-run` | Show the restore plan without changing data. |
+| `forj backup:restore --from <source> --confirm restore-production` | Restore data to the selected resources. |
+| `forj backup:prune` | Remove sets outside the retention policy. |
 | `forj backup:status` | Report the newest local backup and its age. |
 
-Prefix the command with the app name to operate on an additional app:
-
-```bash
-forj admin backup:plan
-forj admin backup:create
-```
-
-Use `--resource` to select one database or storage resource. `backup:create --portable` and `backup:restore --portable` provide database-neutral SQL transfer when a same-driver native restore is not appropriate.
-
-See [Backup and Restore](/operations/backups) before automating or performing a restore.
+Use `forj admin backup:plan` to select another App. Use `--resource` to select a connection or disk. See [Backup and Restore](/operations/backups) for destination checks and [portable database transfers](/operations/backups#native-and-portable-database-backups).
 
 ## Atlas Commands
 
-Atlas commands manage optional project-local agent guidance:
-
-| Command | Purpose |
+| Command | What it does |
 | --- | --- |
 | `forj atlas:install` | Install selected agent guidance, skills, and MCP configuration. |
-| `forj atlas:update` | Refresh Atlas-managed files and project-owned skills. |
-| `forj atlas:doctor` | Report installation health and stale managed surfaces. |
-| `forj atlas:list-skills` | List built-in and project-owned Atlas skills. |
-| `forj atlas:make-skill <name>` | Create a project-owned skill using a lowercase kebab-case name. |
+| `forj atlas:update` | Refresh Atlas-managed files and Project-owned skills. |
+| `forj atlas:doctor` | Check installation health and report stale files. |
+| `forj atlas:list-skills` | List built-in and Project-owned skills. |
+| `forj atlas:make-skill <name>` | Create a Project-owned skill with a lowercase kebab-case name. |
 
-`atlas:install` and `atlas:update` accept repeatable `--agent` selections, `--all-agents`, `--guidelines`, `--skills`, `--mcp`, `--no-interaction`, and `--dry-run`. `atlas:update --discover` deliberately replaces the committed agent selection with the preferred locally installed agent; an ordinary update keeps the selection in `.goforj/atlas.json`. See [Atlas](/developer-tools/atlas) for installation and workflow guidance.
-
-Database shell examples:
-
-```bash
-forj db
-forj db analytics
-forj db --method compose
-forj db --print
-forj db --exec "select count(*) from users"
-forj db -- --batch -e "select count(*) from users"
-forj db analytics -- -c "select count(*) from events"
-```
-
-Cache shell examples:
-
-```bash
-forj cache
-forj cache sessions
-forj cache --method compose
-forj cache --print
-forj cache --exec "PING"
-forj cache -- PING
-forj cache sessions -- GET user:1
-```
-
-App and resource generation are project-level `forj` commands:
-
-```bash
-forj make:app admin
-forj make:controller users
-forj make:command reports:reconcile
-forj make:migration create_users
-```
-
-Prefix a resource command when an additional app owns its registration:
-
-```bash
-forj admin make:controller users
-forj admin make:job reports:export --queue reports
-forj admin make:model audit-log
-```
-
-See [Apps](/core/apps#when-to-add-another-app) for the multi-app model. See the [Make Command Reference](/reference/make-commands#command-reference) for generated files, wiring changes, output overrides, opening files, and removal.
+Install and update accept repeatable `--agent`, plus `--all-agents`, `--guidelines`, `--skills`, `--mcp`, `--no-interaction`, and `--dry-run`. `atlas:update --discover` replaces the selection in `.goforj/atlas.json` with the preferred locally installed agent. See [Atlas](/developer-tools/atlas) for setup.
 
 ## Maintainer Commands
 
-These are mainly for framework contributors:
-
-| Command | Purpose |
+| Command | What it checks |
 | --- | --- |
-| `forj test:render -s` | Render a disposable App, build it, and run tests. |
-| `forj test:integration` | Run framework and rendered integration suites. |
+| `forj test:render -s` | Render, build, and test a disposable App. |
+| `forj test:integration` | Run the framework and rendered integration suites. |
 | `forj test:openapi` | Validate generated OpenAPI behavior. |
 
-## Related Pages
+<span id="related-pages"></span>
 
-- [Quickstart](/getting-started/quickstart)
-- [Make Command Reference](/reference/make-commands)
-- [Make Command Shared Options](/reference/make-commands#shared-options)
-- [Database Shell](/data/database-strategy#shell-options)
-- [Backup and Restore](/operations/backups)
-- [forj dev](/developer-tools/forj-dev)
-- [Generation Commands](/reference/generation-commands)
+See [Rendered App Smoke Tests](/testing/rendered-app-smoke-tests) for the test workflow.

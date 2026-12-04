@@ -159,7 +159,7 @@ The result should be a Go-native way to build applications that is approachable,
 
 ## Where to Start
 
-If you want to build a full app with GoForj, start with [Getting Started](/getting-started/).
+If you want to build a full app with GoForj, start with [Getting Started](/getting-started/quickstart).
 
 If you want to adopt one package in an existing Go project, start with [Libraries](/libraries/).
 

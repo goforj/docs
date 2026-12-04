@@ -65,6 +65,6 @@ Expected result: packages that exercise cache or storage report `ok` without req
 
 ## Next Steps
 
-- [Cache Patterns](/data/cache-patterns) explains cache usage.
-- [Storage Patterns](/data/storage-patterns) explains disk usage.
+- [Cache](/data/cache-patterns) explains cache usage.
+- [File Storage](/data/storage-patterns) explains disk usage.
 - [Cache](/cache) and [Storage](/storage) cover standalone package details.
