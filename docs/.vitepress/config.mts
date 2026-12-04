@@ -1566,7 +1566,8 @@ const gettingStartedSidebar = sectionSidebar('Getting Started', [
   { text: 'Local Development', link: '/developer-tools/forj-dev' },
   { text: 'Project Structure', link: '/getting-started/project-structure' },
   { text: 'Configuration', link: '/getting-started/configuration' },
-  { text: 'Choose a Starter Kit', link: '/getting-started/starter-kits' }
+  { text: 'Choose a Starter Kit', link: '/getting-started/starter-kits' },
+  { text: 'Upgrading', link: '/getting-started/upgrading' }
 ])
 
 const coreSidebar = sectionSidebar('Core Concepts', [

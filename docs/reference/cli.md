@@ -65,7 +65,7 @@ Prefix app-aware commands for an additional App, such as `forj admin build:api-i
 
 <span id="render"></span>
 
-Use `forj render` to apply render settings or component selections from `.goforj.yml` to framework-owned Project files.
+Use `forj render` to apply render settings or component selections from `.goforj.yml` to framework-owned Project files. For a read-only comparison with a target release, run its CLI with `render --plan`. See [Upgrading](/getting-started/upgrading#inspect-the-upgrade) for renderer selection and JSON output.
 
 <span id="when-to-regenerate"></span>
 
