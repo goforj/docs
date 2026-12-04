@@ -8,9 +8,20 @@ import { runInNewContext } from 'node:vm'
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist')
 
-test('the first paint defaults to light on the homepage and follows the system in docs', () => {
+test('the first paint defaults to light on marketing pages and follows the system in docs', () => {
   for (const [pathname, file, defaultsToDark] of [
     ['/', 'index.html', false],
+    ['/index.html', 'index.html', false],
+    ['/starter-kits', 'starter-kits.html', false],
+    ['/starter-kits.html', 'starter-kits.html', false],
+    ['/performance', 'performance.html', false],
+    ['/libraries', 'libraries/index.html', false],
+    ['/libraries/', 'libraries/index.html', false],
+    ['/libraries/index.html', 'libraries/index.html', false],
+    ['/blog/', 'blog/index.html', false],
+    ['/blog/the-composable-stack-for-building-with-go', 'blog/the-composable-stack-for-building-with-go.html', false],
+    ['/frontend/vue-starter-kit', 'frontend/vue-starter-kit.html', true],
+    ['/web', 'web.html', true],
     ['/getting-started/quickstart', 'getting-started/quickstart.html', true]
   ]) {
     const html = fs.readFileSync(path.join(dist, file), 'utf8')

@@ -21,7 +21,7 @@ For the latest landing and starter showcase decisions, screenshot capture workfl
 
 The public beta badge uses the `nav-bar-content-before` slot so its link is a sibling of the logo link. VitePress places both title slots inside its logo anchor; adding a link there creates invalid nested anchors and a visible position change during hydration. Verify navbar changes with JavaScript disabled as well as after hydration.
 
-The homepage opens in light mode when the reader has no saved theme. The docs follow the system color preference in that case. A choice made with the appearance switch or the D shortcut applies across the site.
+The homepage, Starter Kits, Performance, Library Catalog, and Blog open in light mode when the reader has no saved theme. Framework guides, reference pages, and individual library docs follow the system color preference. A choice made with the appearance switch or the D shortcut applies across the site. Update `docs/.vitepress/theme-preference.mjs` when adding a marketing section so the first paint and client-side navigation use the same default.
 
 Keep the primary sequence: forge hero, code explorer, starter kits, development and Lighthouse, capabilities and evidence, then getting started. The full first-run transcript is optional; multi-app guidance belongs alongside deployment. Use the same primary action label, `Get started`, throughout.
 

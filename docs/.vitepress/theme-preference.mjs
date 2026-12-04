@@ -3,7 +3,10 @@ export const darkThemeQuery = '(prefers-color-scheme: dark)'
 
 export function shouldUseDarkTheme(pathname, preference, systemDark) {
   if (preference === 'dark' || preference === 'light') return preference === 'dark'
-  return !['/', '/index', '/index.html'].includes(pathname) && systemDark
+  const route = pathname.replace(/\/$/, '').replace(/\.html$/, '').replace(/\/index$/, '')
+  const marketingPage = ['', '/starter-kits', '/performance', '/libraries', '/blog'].includes(route)
+    || route.startsWith('/blog/')
+  return systemDark && !marketingPage
 }
 
 // Use the same rule before hydration and during client-side navigation.
