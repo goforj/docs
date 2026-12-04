@@ -104,6 +104,18 @@ The JSON contains your saved records, so IDs and keys can differ. The storage ke
 
 The disk's private root does not create an HTTP download route. Add authentication and ownership checks when you expose an export or an uploaded file. URL generation depends on the driver's capabilities and configuration. Handle unsupported operations explicitly.
 
+### Read the export with a size limit
+
+When a handler or job needs the whole report in memory, use `storage.GetWithLimit` with its injected disk. This example caps the export at 8 MiB.
+
+<!-- go-example: illustrative-fragment -->
+```go
+const maxExportSize = 8 << 20
+contents, err := storage.GetWithLimit(ctx, disk, "reports/photos/latest.json", maxExportSize)
+```
+
+An oversized file returns `storage.ErrTooLarge`. Use `storage.ReadStream` for larger files that you can process incrementally.
+
 <span id="good-uses"></span>
 
 ## Choosing Storage Drivers
