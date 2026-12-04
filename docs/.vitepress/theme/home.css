@@ -556,7 +556,7 @@
     min-height: 160px;
     padding: 23px;
     border: 1px solid var(--gf-line);
-    border-radius: 14px;
+    border-radius: 0;
     background: transparent;
     box-shadow: none;
 }
