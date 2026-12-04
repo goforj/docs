@@ -14,6 +14,8 @@ test('the first paint defaults to light on marketing pages and follows the syste
     ['/index.html', 'index.html', false],
     ['/starter-kits', 'starter-kits.html', false],
     ['/starter-kits.html', 'starter-kits.html', false],
+    ['/observability', 'observability.html', false],
+    ['/observability.html', 'observability.html', false],
     ['/performance', 'performance.html', false],
     ['/libraries', 'libraries/index.html', false],
     ['/libraries/', 'libraries/index.html', false],

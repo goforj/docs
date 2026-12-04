@@ -45,6 +45,10 @@ The sample App uses SQLite, memory cache, local storage, a workerpool queue, in-
 
 `docs/starter-kits.md` follows the landing page frame: straight full-width rails, square orange intersection markers, and rounded app previews. Hero and component screenshots extend below their blocks and clip at the following rail. `StarterKitOptions.vue` lists rendering choices once and copies the documented `forj new` command. Keep account screenshots captioned as Vue previews, and preserve the distinction between Vue/React authentication and the templ account pages.
 
+`docs/observability.md` uses the same frame. Capture the 13 Grafana dashboard previews in `docs/assets/grafana/` as matching light and dark WebP pairs at 2160 by 1290 pixels, with a pinned 15-minute range. Use that range for the walkthrough. Expand a database span in Tempo, open the matching application log in Loki, and widen the Query Shape column in the Database dashboard to show readable SQL.
+
+Refresh the captures from an isolated Uptime Gopher project with the Grafana profile, MariaDB, and Redis queues. Seed 1,000 monitor targets on a local HTTP fixture. Vary probe latency and status in two windows, and use the app's monitoring, favicon, sign-in, and password recovery routes to generate traffic. Keep a Lighthouse console connected for Inspect publishing metrics. Use the log mail driver with a disposable account. Check the captured range in each backend before refreshing the images.
+
 ## Social Artwork
 
 Read [Foundry Social Artwork](social-artwork.md) before updating link previews or profile banners. It owns the source/export map, capture commands, resolution and transparency requirements, preserved originals, and metadata consumers. `SitePreview.vue` and `public/twitter-banner.html` compose the current Foundry artwork; `/social-preview-comparison.html` shows it beside the originals.

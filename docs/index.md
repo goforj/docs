@@ -656,9 +656,9 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <div class="gf-home-workflow__lighthouse">
 <div class="gf-home-workflow__lighthouse-copy" data-reveal>
 <p class="gf-home-eyebrow">Lighthouse</p>
-<h3>Follow a request</h3>
-<p>See which cache calls and database queries ran before the response. Lighthouse also shows jobs, schedules, logs, and connected resources.</p>
-<div class="gf-home-links"><a href="/operations/lighthouse">Explore Lighthouse →</a></div>
+<h3>See what your app is doing</h3>
+<p>Check live logs, queues, schedules, and connected resources in one dashboard. Trace slow requests down to individual queries and cache calls, retry failed jobs, or trigger a scheduled task.</p>
+<div class="gf-home-links"><a href="/operations/lighthouse">Explore Lighthouse →</a><a href="/observability">See Grafana dashboards →</a></div>
 </div>
 <div class="gf-home-workflow__screen" data-reveal>
 <LighthouseImage name="requests" />
