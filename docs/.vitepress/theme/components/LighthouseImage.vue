@@ -1,14 +1,12 @@
 <script setup>
 import { computed } from 'vue'
-import { useData } from 'vitepress'
+import { VPImage } from 'vitepress/theme'
 import overviewDark from '../../../assets/lighthouse/overview.png'
 import overviewLight from '../../../assets/lighthouse/overview-light.png'
 import requestsDark from '../../../assets/lighthouse/request-inspect.png'
 import requestsLight from '../../../assets/lighthouse/request-inspect-light.png'
 
 const props = defineProps({ name: { type: String, required: true } })
-const { isDark } = useData()
-
 const images = {
   overview: {
     dark: overviewDark,
@@ -28,12 +26,12 @@ const image = computed(() => images[props.name])
 </script>
 
 <template>
-  <img
-    :src="isDark ? image.dark : image.light"
+  <VPImage
+    :image="image"
     :alt="image.alt"
     width="2560"
     :height="image.height"
     loading="lazy"
     decoding="async"
-  >
+  />
 </template>

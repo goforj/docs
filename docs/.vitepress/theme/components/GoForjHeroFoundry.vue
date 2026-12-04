@@ -211,7 +211,7 @@ onBeforeUnmount(() => {
 .foundry__world { grid-row:2; position:relative; min-height:0; overflow:clip; isolation:isolate; opacity:0; transition:opacity .65s ease-out; }
 .foundry__world.is-ready { opacity:1; }
 .foundry--reduced .foundry__world { transition:none; }
-.foundry__world::before { content:''; position:absolute; z-index:-1; inset:5% 0; background:radial-gradient(ellipse,rgba(230,116,57,.08),transparent 68%); }
+.dark .foundry__world::before { content:''; position:absolute; z-index:-1; inset:5% 0; background:radial-gradient(ellipse,rgba(230,116,57,.08),transparent 68%); }
 .foundry__canvas,.foundry__labels { position:absolute; inset:0; }
 .foundry__canvas :deep(canvas) { display:block; width:100%; height:100%; touch-action:pan-y; }
 .foundry__labels { pointer-events:none; }

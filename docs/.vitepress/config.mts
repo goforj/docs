@@ -263,7 +263,7 @@ const siteUrl = (process.env.SITE_URL || 'https://goforj.dev').replace(/\/+$/, '
 const siteDescription = 'The composable stack for building with Go. Build Go applications with one cohesive application model, explicit wiring, local-first drivers, and production-ready primitives.'
 const docsVersion = 'Public beta'
 const faviconVersion = '20261201-white'
-const socialImage = process.env.SOCIAL_IMAGE_URL || `${siteUrl}/assets/goforj-og-20261016.png`
+const socialImage = process.env.SOCIAL_IMAGE_URL || `${siteUrl}/assets/goforj-og-20261204-light.png`
 const socialIcon = process.env.SOCIAL_ICON_URL || `${siteUrl}/apple-touch-icon.png?v=${faviconVersion}`
 const faviconHref = (path: string) => `${path}?v=${faviconVersion}`
 const analyticsHead = (isProd && gaMeasurementId)
@@ -346,6 +346,7 @@ const deriveDescription = (content: string) => {
 }
 
 const imageAltRegex = /alt=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i
+const imageClassRegex = /\sclass=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i
 const imageSrcRegex = /src=(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i
 const imageWidthRegex = /width=(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i
 const imageHeightRegex = /height=(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i
@@ -365,6 +366,8 @@ const deriveImage = (content: string, page: string) => {
   const imageMatches = content.matchAll(/<img\b[^>]*>/gi)
   for (const match of imageMatches) {
     const img = match[0]
+    const classes = img.match(imageClassRegex)?.slice(1).find(Boolean)?.split(/\s+/) ?? []
+    if (classes.includes('VPImage') && classes.includes('dark')) continue
     const rawSrc = img.match(imageSrcRegex)?.slice(1).find(Boolean)?.trim() || ''
     if (!rawSrc || rawSrc.startsWith('data:')) continue
     const src = decodeHtmlEntities(rawSrc)

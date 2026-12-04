@@ -19,7 +19,7 @@ import GrafanaScreenshot from './.vitepress/theme/components/GrafanaScreenshot.v
 <p class="gf-kits-lead">GoForj sets up the dashboards and data sources out of the box. Find slow routes, queue retries, cache misses, and query latency by SQL fingerprint. Follow a request through its OpenTelemetry spans and jump to the matching structured logs.</p>
 <div class="gf-kits-actions"><a class="gf-kits-primary" href="#dashboards">Explore dashboards ↓</a><a href="/operations/metrics#local-grafana-stack">Run it locally →</a></div>
 </div>
-<GrafanaScreenshot name="platform" eager alt="GoForj Platform Overview in Grafana with request throughput, queue completions, scheduler activity, database latency, and cache hit rate" />
+<GrafanaScreenshot name="platform" priority alt="GoForj Platform Overview in Grafana with request throughput, queue completions, scheduler activity, database latency, and cache hit rate" />
 </section>
 
 <section class="gf-kits-block" id="workload">

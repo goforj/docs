@@ -2,7 +2,7 @@
 layout: home
 title: GoForj - The composable stack for building with Go
 titleTemplate: false
-ogImage: /assets/goforj-og-20261016.png
+ogImage: /assets/goforj-og-20261204-light.png
 ogImageAlt: GoForj, the composable stack for building with Go
 ogImageWidth: 2400
 ogImageHeight: 1260

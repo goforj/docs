@@ -1,12 +1,12 @@
 <script setup>
 import { computed } from 'vue'
-import { useData } from 'vitepress'
+import { VPImage } from 'vitepress/theme'
 
 const props = defineProps({
   name: { type: String, required: true },
   alt: { type: String, required: true },
   height: { type: Number, default: 1290 },
-  eager: { type: Boolean, default: false },
+  priority: { type: Boolean, default: false },
 })
 
 const captures = import.meta.glob('../../../assets/grafana/*.webp', {
@@ -14,17 +14,16 @@ const captures = import.meta.glob('../../../assets/grafana/*.webp', {
   import: 'default',
   query: '?url',
 })
-const { isDark } = useData()
-const src = computed(() => {
-  const theme = isDark.value ? 'dark' : 'light'
-  return captures[`../../../assets/grafana/${props.name}-${theme}.webp`]
-})
+const image = computed(() => ({
+  light: captures[`../../../assets/grafana/${props.name}-light.webp`],
+  dark: captures[`../../../assets/grafana/${props.name}-dark.webp`],
+}))
 </script>
 
 <template>
   <figure class="gf-kits-panel grafana-screenshot">
-    <img
-      :src="src"
+    <VPImage
+      :image="image"
       :alt="alt"
       :aria-label="'Enlarge image. ' + alt"
       class="gf-lightboxable"
@@ -32,10 +31,10 @@ const src = computed(() => {
       tabindex="0"
       width="2160"
       :height="height"
-      :loading="eager ? 'eager' : 'lazy'"
-      :fetchpriority="eager ? 'high' : undefined"
+      loading="lazy"
+      :fetchpriority="priority ? 'high' : undefined"
       decoding="async"
-    >
+    />
   </figure>
 </template>
 

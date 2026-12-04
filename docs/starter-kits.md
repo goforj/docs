@@ -1,6 +1,6 @@
 ---
 title: Starter Kits
-ogImage: /assets/goforj-og-20261016.png
+ogImage: /assets/goforj-og-20261204-light.png
 ogImageAlt: GoForj, the composable stack for building with Go
 ogImageWidth: 2400
 ogImageHeight: 1260

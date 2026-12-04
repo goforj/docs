@@ -29,7 +29,7 @@ Keep the primary sequence: forge hero, code explorer, starter kits, development 
 
 The hero uses a static 48px background grid, masked toward the forge and away from the copy. Keep it low contrast in both color modes and behind the content.
 
-Keep section rails square. Use 14px outer corners on configuration panels, preview frames, grouped capability cards, frontend choices, and statistics. Selectors use inset pills with a visible keyboard focus ring. Configuration examples use a filename header and a single column of monospace lines, with the environment selector and startup explanation beside the panel. Avoid spreading code assignments into a dashboard-style grid.
+Keep section rails square. Use 14px outer corners on configuration panels, preview frames, grouped capability cards, frontend choices, and statistics. Give homepage example tabs square frames and mark the selected example with an accent along the bottom edge. Configuration selectors use inset pills with a visible keyboard focus ring. Configuration examples use a filename header and a single column of monospace lines, with the environment selector and startup explanation beside the panel. Avoid spreading code assignments into a dashboard-style grid.
 
 The runtime section uses `RuntimeTopology.vue` to switch between one process containing all runtimes and separate process boundaries for HTTP, workers, schedules, and an illustrative custom Runtime. Label the custom Runtime as wired by the user and leave its CLI command user-defined. Keep source commands inside their process boundaries. The shared service node represents code, not shared in-memory state between processes. `ProjectAppsDiagram.vue` shows shared Go packages feeding independent Apps, each with its own wiring, source command, build command, and standalone binary. Framework and runtime icons use original outlined blocks that echo the forge, with brand marks from the existing icon subset.
 
@@ -42,6 +42,10 @@ The homepage and Lighthouse guide use `LighthouseImage.vue` to select captures f
 The sample App uses SQLite, memory cache, local storage, a workerpool queue, in-process events, log mail, and the Metrics component. Populate the request inspector with actual traffic from a disposable account and select `GET /api/v1/auth/sessions`. Its timeline shows cache calls, a SQLite query, and the HTTP exchange. Capture the app with sample data and use the UI theme switch for each pair.
 
 ## Starter Showcase
+
+Use a flat white canvas for light-mode showcases. Rails and panel borders separate the sections.
+
+Render theme-dependent screenshots with VitePress's `VPImage` so the initial page theme selects the visible image before hydration. Use lazy loading for both variants and high fetch priority for the hero screenshot.
 
 `docs/starter-kits.md` follows the landing page frame: straight full-width rails, square orange intersection markers, and rounded app previews. Hero and component screenshots extend below their blocks and clip at the following rail. `StarterKitOptions.vue` lists rendering choices once and copies the documented `forj new` command. Keep account screenshots captioned as Vue previews, and preserve the distinction between Vue/React authentication and the templ account pages.
 

@@ -45,6 +45,25 @@ test('the first paint defaults to light on marketing pages and follows the syste
   }
 })
 
+test('theme-dependent previews include both variants in the server-rendered page', () => {
+  for (const [file, darkAsset, lightAsset] of [
+    ['index.html', 'request-inspect', 'request-inspect-light'],
+    ['starter-kits.html', 'account-login', 'account-login-light'],
+    ['observability.html', 'platform-dark', 'platform-light'],
+    ['operations/lighthouse.html', 'overview', 'overview-light']
+  ]) {
+    const html = fs.readFileSync(path.join(dist, file), 'utf8')
+    const tags = html.match(/<img\b[^>]*>/g) ?? []
+    for (const [theme, asset] of [['dark', darkAsset], ['light', lightAsset]]) {
+      const image = tags.find(tag => tag.includes(`src="/assets/${asset}.`))
+      assert.ok(image, `${file} is missing its ${theme} screenshot`)
+      const classes = image.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) ?? []
+      assert.ok(classes.includes('VPImage') && classes.includes(theme), image)
+      assert.match(image, /loading="lazy"/, file)
+    }
+  }
+})
+
 test('both homepage bundles contain valid JavaScript', () => {
   const assets = path.join(dist, 'assets')
   const bundles = fs.readdirSync(assets).filter((file) => /^index\.md\..+\.js$/.test(file))

@@ -86,7 +86,7 @@
 }
 
 /* Fade the aura in below the navbar to avoid a visible colour seam. */
-.VPDoc::before {
+.dark .VPDoc::before {
     content: "";
     position: absolute;
     top: 0;
@@ -3940,6 +3940,15 @@ html[data-gf-motion='reduced'] .VPSidebarItem .link:hover > .text {
     background: rgba(255, 94, 58, 0.05);
 }
 
+html:not(.dark) .VPDocFooter .pager-link {
+    border-color: var(--gf-line-strong);
+    background-color: var(--gf-surface);
+}
+
+html:not(.dark) .VPDocFooter .pager-link:hover {
+    border-color: var(--gf-ink-3);
+}
+
 .VPDocFooter .pager-link .desc {
     font-size: 0.68rem;
     font-weight: 600;
@@ -5121,9 +5130,8 @@ html:not(.dark) {
     --gf-nav-soft: rgba(143, 93, 0, 0.08);
     --gf-nav-line: rgba(143, 93, 0, 0.26);
 
-    /* Light-mode warmth stays close to the illustration and examples. */
-    --gf-hero-aura: radial-gradient(ellipse 32% 38% at 78% 30%, rgb(255 83 38 / 6%), transparent 78%);
-    --gf-example-aura: radial-gradient(ellipse 38% 240px at 78% 180px, rgb(255 83 38 / 3.5%), transparent 80%);
+    --gf-hero-aura: none;
+    --gf-example-aura: none;
 
     /* White page and code backgrounds use borders for separation. */
     --gf-ground-deep: var(--gf-ground);

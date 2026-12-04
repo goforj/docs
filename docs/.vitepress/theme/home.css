@@ -253,12 +253,11 @@
     flex: 1;
     min-height: 40px;
     padding-inline: 8px;
-    border: 1px solid transparent;
-    border-radius: 6px;
+    border: 1px solid var(--gf-line-strong);
+    border-radius: 0;
     font-size: 13px;
     color: var(--gf-ink-2);
-    background: color-mix(in srgb, var(--gf-code-chrome) 45%, transparent);
-    border-color: color-mix(in srgb, var(--gf-line) 55%, transparent);
+    background: var(--gf-code-well);
     transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
@@ -271,14 +270,15 @@
 .gf-home .gf-home-swap__code .gf-home-swap__tabs button:hover {
     color: var(--gf-ink);
     background: var(--gf-code-chrome);
-    border-color: var(--gf-line-strong);
+    border-color: var(--gf-ink-3);
 }
 
 .gf-home .gf-home-swap__code .gf-home-swap__tabs button.is-active {
-    border-color: transparent;
+    border-color: var(--gf-accent-line);
+    border-bottom-color: var(--gf-accent);
     background: var(--gf-accent-soft);
     color: var(--gf-accent-hi);
-    box-shadow: inset 0 -2px var(--gf-accent);
+    box-shadow: inset 0 -1px var(--gf-accent);
 }
 
 .gf-home .gf-home-swap__code .gf-home-swap__tabs button:focus-visible {
@@ -871,4 +871,8 @@
     .gf-home .gf-home-gallery__signin { grid-column: 1 / -1; grid-row: 1; }
     .gf-home .gf-home-gallery__dashboard { grid-column: 1; grid-row: 2; align-self: start; }
     .gf-home .gf-home-gallery__settings { grid-column: 2; grid-row: 2; align-self: start; }
+}
+
+@media (max-width: 360px) {
+    .gf-home .gf-home-swap__code .gf-home-swap__tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
