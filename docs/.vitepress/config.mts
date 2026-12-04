@@ -1602,6 +1602,7 @@ const diggingDeeperSidebar = sectionSidebar('Digging Deeper', [
   { text: 'Feature Flags', link: '/applications/feature-flags' },
   { text: 'File Storage', link: '/data/storage-patterns' },
   { text: 'HTTP Client', link: '/applications/http-clients' },
+  { text: 'Jobs, Events, and Schedules', link: '/async/events-vs-queues' },
   { text: 'Mail', link: '/applications/mail' },
   { text: 'Notifications', link: '/applications/notifications' },
   { text: 'Queues', link: '/async/queues' },
@@ -1721,7 +1722,9 @@ const referenceSidebar = sectionSidebar('Reference', [
   { text: 'Environment Variables', link: '/reference/env-vars' },
   { text: 'Project Configuration', link: '/reference/configuration' },
   { text: 'File Ownership', link: '/reference/generated-files' },
-  { text: 'API Index and OpenAPI', link: '/applications/api-index' }
+  { text: 'API Index and OpenAPI', link: '/applications/api-index' },
+  { text: 'Version Policy', link: '/versions/' },
+  { text: 'Changelog', link: '/versions/changelog' }
 ])
 
 const versionsSidebar = sectionSidebar('Versions', [
@@ -2074,63 +2077,15 @@ export default defineConfig({
     },
 
     nav: [
-      // Four documentation modes plus one product-discovery destination. The
-      // sidebar and search still expose the complete documentation tree.
-      //
-      // The navbar competes with the sidebar, which already shows the full
-      // tree for whatever section you are in. So the navbar's job is not to
-      // expose structure, it is to switch MODE: I'm new / I'm following a
-      // workflow / I need a package / I need to look something up.
-      //
-      // What changed and why:
-      //   Build + Runtime -> Guides. Neither was a destination anyone asks
-      //     for; they were shelves. "Build" also reads as `forj build`, and
-      //     "Runtime" collided with the App Lifecycle and Runtime
-      //     Topology pages inside Core Concepts. Merged into one dropdown,
-      //     grouped, so the labels people actually search for — Security,
-      //     Testing, Async — are visible at the top level instead of two
-      //     clicks down behind an abstraction.
-      //   Starter Kits -> top level until a broader Products showcase can
-      //     become the product-discovery destination.
-      //   Version menu -> Reference. The release badge already communicates
-      //     status, while policy and changelog are lookup destinations.
-      { text: 'Getting Started', link: '/getting-started/quickstart', activeMatch: '^/getting-started/' },
+      {
+        text: 'Docs',
+        link: '/getting-started/quickstart',
+        activeMatch: '^/(?:(?:getting-started|core|applications|frontend|async|data|security|testing|operations|developer-tools|reference|versions)(?:/|$)|cookbook$)'
+      },
       { text: 'Starter Kits', link: '/starter-kits' },
       { text: 'Observability', link: '/observability' },
       { text: 'Performance', link: '/performance' },
-      {
-        text: 'Guides',
-        items: [
-          {
-            text: 'Build',
-            items: [
-              { text: 'Core Concepts', link: '/core/' },
-              { text: 'The Basics', link: '/applications/routes' },
-              { text: 'Frontend', link: '/frontend/' },
-              { text: 'Background Work', link: '/async/events-vs-queues' },
-              { text: 'Database', link: '/data/migrations' },
-              { text: 'Security', link: '/security/auth' },
-              { text: 'Testing', link: '/testing/unit-tests' }
-            ]
-          },
-          {
-            text: 'Operate',
-            items: [
-              { text: 'Operations', link: '/operations/' },
-              { text: 'Developer Tools', link: '/developer-tools/wiring-recipes' }
-            ]
-          }
-        ]
-      },
-      { text: 'Libraries', link: '/libraries/' },
-      {
-        text: 'Reference',
-        items: [
-          { text: 'Reference home', link: '/reference/' },
-          { text: 'Version policy', link: '/versions/' },
-          { text: 'Changelog', link: '/versions/changelog' }
-        ]
-      }
+      { text: 'Libraries', link: '/libraries/' }
     ],
 
     outline: [2, 3],

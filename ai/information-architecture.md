@@ -15,6 +15,8 @@ Organize docs around two valid paths:
 
 The Libraries section is first-class. It should remain powerful for standalone package users while framework pages explain how those libraries project into generated Apps.
 
+The site's Docs link opens Quickstart. The documentation sidebar and search expose the framework guides and reference pages.
+
 ## Top-Level Sections
 
 Open each section on a task, a decision, or a reference the reader can use immediately. Use an index when the choices themselves need comparison or lookup. Put recurring link lists in navigation.
