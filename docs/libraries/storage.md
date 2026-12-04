@@ -130,8 +130,6 @@ go get github.com/goforj/storage github.com/goforj/storage/driver/s3storage
 
 ## Driver Matrix {#driver-matrix}
 
-The matrix and transfer notes describe `main`. On [Storage v0.17.1](https://github.com/goforj/storage/blob/v0.17.1/README.md#driver-matrix), `GetWithLimit` requires streaming reads, available with Local, S3, GCS, and Azure Blob.
-
 All drivers read and write byte slices and support [bounded reads](#getwithlimit). S3 and Azure Blob also support [streaming objects](#objects). Select a driver badge for its configuration reference.
 
 | Driver | Use it for | File copy | File or directory move | Access URL |
@@ -141,7 +139,7 @@ All drivers read and write byte slices and support [bounded reads](#getwithlimit
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/redisstorage"><img src="https://img.shields.io/badge/redis-CB3837?logo=redis&logoColor=white" alt="redis"></a> | Small blobs shared across processes | Whole value, transactional | Transactional for files. Directories use copy, then revision-checked delete. | Unsupported |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/ftpstorage"><img src="https://img.shields.io/badge/ftp-FF8C00?logo=filezilla&logoColor=white" alt="ftp"></a> | Existing FTP servers | Streamed, staged upload | Server rename | Unsupported |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/sftpstorage"><img src="https://img.shields.io/badge/sftp-1F6FEB?logo=gnu-bash&logoColor=white" alt="sftp"></a> | File transfers over SSH | Streamed, atomic replace | POSIX rename | Unsupported |
-| <a href="https://pkg.go.dev/github.com/goforj/storage/driver/s3storage"><img src="https://img.shields.io/badge/s3-569A31?logo=files&logoColor=white" alt="s3"></a> | Amazon S3 and compatible stores such as RustFS | Server-side, preserves metadata | Copy, then ETag-checked delete | Signed GET, 15 min |
+| <a href="https://pkg.go.dev/github.com/goforj/storage/driver/s3storage"><img src="https://img.shields.io/badge/s3-569A31?logo=files&logoColor=white" alt="s3"></a> | Amazon S3 and compatible stores such as RustFS | Server-side, including multipart | Copy, recheck source, then conditional delete | Signed GET, 15 min |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/gcsstorage"><img src="https://img.shields.io/badge/gcs-4285F4?logo=googlecloud&logoColor=white" alt="gcs"></a> | Google Cloud Storage buckets | Server-side, preserves metadata | Copy, then generation-checked delete | Signed GET, 15 min on GCS |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/azureblobstorage"><img src="https://img.shields.io/badge/azureblob-0078D4?logo=files&logoColor=white" alt="azureblob"></a> | Azure Blob Storage containers | Streamed, preserves portable metadata | Copy, then ETag-checked delete | Read SAS, 15 min with account key |
 | <a href="https://pkg.go.dev/github.com/goforj/storage/driver/smbstorage"><img src="https://img.shields.io/badge/smb-2563EB?logo=files&logoColor=white" alt="smb"></a> | Direct connections to Windows and NAS file shares | Streamed, staged replacement | Server rename | Unsupported |
@@ -173,13 +171,19 @@ Use `storage.WriteStream` to write from an `io.Reader` to a local, S3, GCS, or A
 
 The [CSV import example](https://github.com/goforj/storage/blob/main/examples/import_csv/main.go) streams an HTTP response into S3. To run it, start the RustFS service from the [backup example](https://github.com/goforj/storage/blob/main/examples/backup/README.md). Run `go run ./import_csv <export-url>` from `examples` with a working HTTP export URL. The command writes the response to `exports/orders.csv`.
 
-When the source is another disk, pass both disks to `storage.CopyFile`. The source must support streaming reads. The destination must support streaming writes. The copy transfers file contents, replaces an existing destination, and keeps the source.
+When the source is another disk, pass both disks to `storage.CopyFile`. For S3 disks on the same endpoint and region with matching credentials, a copy up to 5 GiB can stay on the provider. Other copies stream through the application and require a streaming reader and writer. The copy replaces an existing destination and keeps the source.
 
 ```go
 err := storage.CopyFile(ctx, local, "exports/orders.csv", archive, "orders.csv")
 ```
 
 S3 buffers small files in 64 KiB and uses 16 MiB parts for larger streams, up to 10,000 parts. GCS uses 4 MiB resumable chunks. Azure Blob uses 4 MiB blocks, up to 50,000 blocks. Use the sized object API on Azure Blob when you need larger blocks.
+
+## Copy large S3 objects {#copy-large-s3-objects}
+
+Copies within an S3 disk use provider-side multipart copy for objects larger than 5 GiB. Each part uses a source byte range, so the file does not pass through your app. The copy carries source tags and file metadata. The provider publishes the destination after all parts succeed.
+
+Allow the disk to read tags on the source and write them on the destination. For a versioned source, grant access to the source version and its tags. If a copy fails partway through, Storage attempts to abort the multipart upload.
 
 ## Move or delete a listed S3 entry {#move-or-delete-a-listed-s3-entry}
 
@@ -205,7 +209,7 @@ The upload request can replace an existing object at that path. Choose the path 
 
 ## Testing with fakes {#testing-with-fakes}
 
-Pass `storagetest.Fake(t)` to the code under test. Use `AssertExists`, `AssertMissing`, or `AssertContents` to check what it wrote. Use `storagetest.FakeManager` when the code selects a disk by name.
+Pass `storagetest.Fake(t)` to the code under test. Use `AssertExists`, `AssertMissing`, or `AssertContents` to check what it wrote. The fake buffers streamed writes in memory and replaces a file once the input reaches EOF. Use `storagetest.FakeManager` when the code selects a disk by name.
 
 ```go
 func TestWriteNote(t *testing.T) {
@@ -259,16 +263,11 @@ Pass a context to constructors and operations. Replace `storage.BuildContext(ctx
 
 ## Cursor pagination {#cursor-pagination}
 
-Use `storage.CursorStorage` on S3 or Google Cloud Storage (GCS) to list immediate children one backend page at a time. Start with an empty cursor. Pass `NextCursor` back with the same disk and path until it is empty.
+Use `storage.ListCursorPage` on S3 or Google Cloud Storage (GCS) to list immediate children one backend page at a time. Start with an empty cursor. Pass `NextCursor` back with the same disk and path until it is empty.
 
 ```go
-pager, ok := disk.(storage.CursorStorage)
-if !ok {
-	return storage.ErrUnsupported
-}
-
 for cursor := ""; ; {
-	page, err := pager.ListCursorPage(ctx, "reports", cursor, 50)
+	page, err := storage.ListCursorPage(ctx, disk, "reports", cursor, 50)
 	if err != nil {
 		return err
 	}
@@ -295,7 +294,7 @@ See the [package documentation](https://pkg.go.dev/github.com/goforj/storage) fo
 | Group | Functions |
 |------:|-----------|
 | **Files** | [Delete](#storage-delete) · [Get](#storage-get) · [Move](#storage-move) · [Put](#storage-put) · [URL](#storage-url) |
-| **Directories** | [CountFiles](#countfiles) · [PagedStorage.ListPage](#pagedstorage-listpage) · [PaginateEntries](#paginateentries) · [List](#storage-list) · [Walk](#storage-walk) |
+| **Directories** | [CountFiles](#countfiles) · [ListPage](#listpage) · [PaginateEntries](#paginateentries) · [List](#storage-list) · [Walk](#storage-walk) |
 | **Construction** | [Build](#build) |
 | **Manager** | [New](#new) |
 | **Streaming** | [GetWithLimit](#getwithlimit) · [Objects](#objects) |
@@ -358,6 +357,8 @@ Move moves the object or directory tree at src to dst.
 
 For directory moves implemented as copy and delete, reserve the destination
 for the move. If copying fails, the driver rolls back entries it copied. If source deletion fails, the complete destination and some source entries can both remain.
+
+S3 rechecks the copied source before requesting an ETag-conditional delete. Pause source metadata and tag edits during the move. On general-purpose buckets, metadata can change without changing the ETag used by the delete.
 
 Rclone uses a native rename for local files when available. If the rename is unavailable, the destination must be unused. For Rclone moves that copy and delete, reserve the destination and pause source writes until the move returns. Rclone verifies the copy before deleting the source. When verification detects a change, the move returns ErrConflict and keeps the source.
 
@@ -453,11 +454,12 @@ fmt.Println(total)
 // 2
 ```
 
-### PagedStorage.ListPage {#pagedstorage-listpage}
+### ListPage {#listpage}
 
-ListPage returns one page of immediate children under path.
-
-The limit bounds the returned entries. Most drivers fetch the full current listing on each call. Use [cursor pagination](#cursor-pagination) for immediate children on S3 and GCS, or WalkObjects on S3 and Azure Blob for a flat object listing.
+ListPage returns one offset-based page of immediate children under path.
+It uses the driver's paging method when available and otherwise pages the result of List.
+The limit bounds the returned entries. A driver may still fetch the full listing.
+Use [cursor pagination](#cursor-pagination) to fetch one provider page on S3 or GCS.
 
 ```go
 disk, err := storage.Build(context.Background(), memorystorage.Config{})
@@ -470,13 +472,9 @@ if err := disk.Put(context.Background(), "docs/a.txt", []byte("a")); err != nil 
 if err := disk.Put(context.Background(), "docs/b.txt", []byte("b")); err != nil {
 	log.Fatal(err)
 }
-paged, ok := disk.(storage.PagedStorage)
-if !ok {
-	log.Fatal("disk does not support pagination")
-}
 
 for offset := 0; ; {
-	page, err := paged.ListPage(context.Background(), "docs", offset, 1)
+	page, err := storage.ListPage(context.Background(), disk, "docs", offset, 1)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -485,6 +483,8 @@ for offset := 0; ; {
 		// docs/a.txt
 		// docs/b.txt
 	}
+
+	// A full page can also be the last page.
 	if !page.HasMore {
 		break
 	}
@@ -588,6 +588,7 @@ manager, err := storage.New(context.Background(), storage.Config{
 if err != nil {
 	log.Fatal(err)
 }
+
 uploads, err := manager.Disk("uploads")
 if err != nil {
 	log.Fatal(err)
@@ -596,7 +597,8 @@ if err != nil {
 if err := uploads.Put(context.Background(), "notes/hello.txt", []byte("hello")); err != nil {
 	log.Fatal(err)
 }
-// Both disks use the same path without sharing files.
+
+// Check the same path on the default disk to verify that the disks are independent.
 exists, err := manager.Default().Exists(context.Background(), "notes/hello.txt")
 if err != nil {
 	log.Fatal(err)
@@ -645,10 +647,13 @@ disk, err := storage.Build(ctx, s3storage.Config{
 if err != nil {
 	log.Fatalf("build S3 disk: %v", err)
 }
+
 objects, err := storage.Objects(disk)
 if err != nil {
 	log.Fatalf("open object streaming API: %v", err)
 }
+
+// A sized upload requires the exact byte count before the reader is consumed.
 body := strings.NewReader("hello from storage")
 info, err := objects.PutObject(ctx, "stream.txt", body, storagecore.PutObjectOptions{
 	Size: body.Size(),
