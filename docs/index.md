@@ -75,17 +75,30 @@ function setSwapMode(mode) {
 }
 
 const SWAP_TABS = [
-  { id: 'http', icon: 'globe', label: 'HTTP', file: 'internal/photos/controller.go', href: '/applications/controllers', guide: 'Write a controller' },
+  { id: 'http', icon: 'globe', label: 'HTTP', href: '/applications/controllers', guide: 'Write a controller' },
   { id: 'database', icon: 'database', label: 'Database', file: 'internal/photos/repository.go', env: 'DB_DRIVER', href: '/data/database-strategy', guide: 'Connect a database' },
   { id: 'cache', icon: 'zap', label: 'Cache', file: 'internal/photos/feed.go', env: 'CACHE_DRIVER', href: '/data/cache-patterns', guide: 'Cache a result' },
+  { id: 'storage', icon: 'hard-drive', label: 'Storage', file: 'internal/photos/service.go', env: 'STORAGE_PHOTOS_DRIVER', href: '/data/storage-patterns', guide: 'Store a file' },
   { id: 'queue', icon: 'rows-3', label: 'Jobs', file: 'internal/photos/thumbnail_job.go', env: 'QUEUE_DRIVER', href: '/async/jobs', guide: 'Write a queue job' },
-  { id: 'events', icon: 'radio', label: 'Events', file: 'internal/photos/uploaded_subscriber.go', env: 'EVENTS_DRIVER', href: '/async/events', guide: 'Handle an event' },
+  { id: 'events', icon: 'radio', label: 'Events', env: 'EVENTS_DRIVER', href: '/async/events', guide: 'Handle an event' },
   { id: 'schedule', icon: 'clock', label: 'Schedules', file: 'internal/photos/cleanup_schedule.go', href: '/async/scheduler', guide: 'Schedule recurring work' },
   { id: 'command', icon: 'terminal', label: 'Commands', file: 'internal/photos/show_cmd.go', href: '/applications/commands', guide: 'Write an app command' },
-  { id: 'storage', icon: 'hard-drive', label: 'Storage', file: 'internal/photos/service.go', env: 'STORAGE_PHOTOS_DRIVER', href: '/data/storage-patterns', guide: 'Store a file' },
+  { id: 'feature', icon: 'flag', label: 'Feature Flags', file: 'internal/photos/gallery.go', href: '/applications/feature-flags', guide: 'Roll out a feature' },
+  { id: 'search', icon: 'search', label: 'Search', file: 'internal/photos/catalog.go', href: '/applications/search', guide: 'Set up a search index' },
   { id: 'mail', icon: 'mail', label: 'Mail', file: 'internal/photos/welcome.go', env: 'MAIL_DRIVER', href: '/applications/mail', guide: 'Send a message' },
-  { id: 'testing', icon: 'shield-check', label: 'Testing', file: 'internal/photos/controller_test.go', href: '/testing/http-tests', guide: 'Test a controller' }
+  { id: 'notification', icon: 'bell', label: 'Notifications', file: 'internal/photos/ready_alert.go', href: '/applications/notifications', guide: 'Send a notification' }
 ]
+
+const EXAMPLE_FILES = {
+  http: [
+    { id: 'controller', name: 'controller.go' },
+    { id: 'test', name: 'controller_test.go', details: 'testing' }
+  ],
+  events: [
+    { id: 'event', name: 'uploaded_event.go' },
+    { id: 'subscriber', name: 'uploaded_subscriber.go' }
+  ]
+}
 
 const EXAMPLE_DETAILS = {
   http: {
@@ -136,7 +149,9 @@ const EXAMPLE_DETAILS = {
     lead: 'Test the behavior that matters. Call your controller directly with your photo service and test data.',
     points: ['No HTTP listener required', 'Standard Go tests with webtest request helpers'],
     label: 'Run the photo package tests',
-    commands: ['go test ./internal/photos']
+    commands: ['go test ./internal/photos'],
+    href: '/testing/http-tests',
+    guide: 'Test a controller'
   },
   storage: {
     lead: 'Store photos through a named disk with a configurable driver.',
@@ -151,9 +166,24 @@ const EXAMPLE_DETAILS = {
     label: 'Configure local mail',
     commands: ['MAIL_DRIVER=log'],
     note: 'Set in your .env file.'
+  },
+  feature: {
+    lead: 'Switch the photo gallery to a grid layout with a flag loaded from a JSON file.',
+    label: 'Select a flag source in .env',
+    commands: ['FEATURE_DRIVER=file', 'FEATURE_PATH=storage/flags/photos.json']
+  },
+  search: {
+    lead: 'Find photos by title in a named search index and decode the results into Go structs.',
+    label: 'Select the local search driver in .env',
+    commands: ['SEARCH_DRIVER=bleve']
+  },
+  notification: {
+    lead: 'Send an alert when a photo is ready. Capture it locally or deliver it to a configured webhook.',
+    label: 'Capture notifications locally in .env',
+    commands: ['NOTIFICATION_DRIVER=log']
   }
 }
-const eventFile = ref('event')
+const selectedFiles = ref({ http: 'controller', events: 'event' })
 const copiedMakeCommand = ref('')
 
 // copyMakeCommand confirms only successful clipboard writes.
@@ -168,8 +198,11 @@ async function copyMakeCommand(command) {
 
 const swapTab = ref('http')
 const activeSwapTab = computed(() => SWAP_TABS.find((tab) => tab.id === swapTab.value))
-const activeSwapDetails = computed(() => EXAMPLE_DETAILS[swapTab.value])
-const compactSwapExample = computed(() => !['queue', 'command', 'testing'].includes(swapTab.value))
+const exampleFiles = computed(() => EXAMPLE_FILES[swapTab.value])
+const activeFileId = computed(() => selectedFiles.value[swapTab.value])
+const detailId = computed(() => exampleFiles.value?.find((file) => file.id === activeFileId.value)?.details ?? swapTab.value)
+const activeSwapDetails = computed(() => EXAMPLE_DETAILS[detailId.value])
+const compactSwapExample = computed(() => !['queue', 'command', 'testing'].includes(detailId.value))
 const activeSwapEnvKey = computed(() => activeSwapTab.value.env)
 const activeConfigDriverOptions = computed(() => {
   const key = activeSwapEnvKey.value
@@ -180,6 +213,15 @@ const activeConfigDriverOptions = computed(() => {
 function setSwapTab(id) {
   if (swapTab.value !== id) track('swap_primitive', { primitive: id })
   swapTab.value = id
+  resetExamplePanel()
+}
+
+function setExampleFile(file) {
+  selectedFiles.value[swapTab.value] = file
+  resetExamplePanel()
+}
+
+function resetExamplePanel() {
   copiedMakeCommand.value = ''
   nextTick(() => {
     const panels = document.querySelector('.gf-home-swap__panels')
@@ -187,35 +229,17 @@ function setSwapTab(id) {
   })
 }
 
-// setEventFile switches between the two App-owned event files.
-function setEventFile(file) {
-  eventFile.value = file
-  nextTick(() => {
-    const panels = document.querySelector('.gf-home-swap__panels')
-    if (panels) panels.scrollTop = 0
-  })
-}
-
-// onEventFileKeydown follows the keyboard convention for file tabs.
-function onEventFileKeydown(event) {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-  event.preventDefault()
-  const file = event.key === 'Home' ? 'event' : event.key === 'End' ? 'subscriber' : eventFile.value === 'event' ? 'subscriber' : 'event'
-  setEventFile(file)
-  document.getElementById(`home-event-file-${file}`).focus()
-}
-
-// onSwapTabKeydown follows the keyboard convention for a horizontal tab list.
-function onSwapTabKeydown(event) {
-  const focusedId = event.target.closest('[role=tab]')?.id
-  const index = SWAP_TABS.findIndex((tab) => focusedId === `home-example-tab-${tab.id}`)
+// onExampleTabKeydown follows the keyboard convention for a horizontal tab list.
+function onExampleTabKeydown(event) {
+  const tabs = Array.from(event.currentTarget.querySelectorAll('[role=tab]'))
+  const index = tabs.indexOf(event.target.closest('[role=tab]'))
   if (index < 0) return
-  const targets = { ArrowRight: (index + 1) % SWAP_TABS.length, ArrowLeft: (index + SWAP_TABS.length - 1) % SWAP_TABS.length, Home: 0, End: SWAP_TABS.length - 1 }
-  if (!(event.key in targets)) return
+  const targets = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }
+  if (!Object.hasOwn(targets, event.key)) return
   event.preventDefault()
-  const id = SWAP_TABS[targets[event.key]].id
-  setSwapTab(id)
-  document.getElementById(`home-example-tab-${id}`).focus()
+  const tab = tabs[targets[event.key]]
+  tab.focus()
+  tab.click()
 }
 
 const STARTER_VIEWS = [
@@ -343,10 +367,10 @@ onBeforeUnmount(() => {
 <p v-if="activeConfigDriverOptions.length" class="gf-home-make__drivers"><span>Available drivers</span> {{ activeConfigDriverOptions.join(', ') }}</p>
 <span class="gf-home-make__status" role="status">{{ copiedMakeCommand ? 'Command copied to clipboard.' : '' }}</span>
 </div>
-<a class="gf-home-demo__guide" :href="activeSwapTab.href">{{ activeSwapTab.guide }} <span aria-hidden="true">→</span></a>
+<a class="gf-home-demo__guide" :href="activeSwapDetails.href ?? activeSwapTab.href">{{ activeSwapDetails.guide ?? activeSwapTab.guide }} <span aria-hidden="true">→</span></a>
 </div>
 <div class="gf-home-swap__code">
-<div class="gf-home-swap__tabs" role="tablist" aria-label="Explore GoForj code examples" @keydown="onSwapTabKeydown">
+<div class="gf-home-swap__tabs" role="tablist" aria-label="Explore GoForj code examples" @keydown="onExampleTabKeydown">
 <button
   v-for="tab in SWAP_TABS"
   :key="tab.id"
@@ -361,9 +385,9 @@ onBeforeUnmount(() => {
 ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="iconBody(tab.icon)"></svg><span>{{ tab.label }}</span></button>
 </div>
 <div class="gf-home-demo__window">
-<div v-if="swapTab === 'events'" class="gf-home-code-header gf-home-code-header--files" role="tablist" aria-label="Event example files" @keydown="onEventFileKeydown">
-<button v-for="file in ['event', 'subscriber']" :key="file" :id="`home-event-file-${file}`" type="button" role="tab" class="gf-home-code-file" :class="{ 'is-active': eventFile === file }" :title="`internal/photos/uploaded_${file}.go`" :aria-selected="eventFile === file" :aria-controls="`home-event-code-${file}`" :tabindex="eventFile === file ? 0 : -1" @click="setEventFile(file)">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="gf-home-code-file__name">uploaded_{{ file }}.go</span>
+<div v-if="exampleFiles" class="gf-home-code-header gf-home-code-header--files" role="tablist" :aria-label="`${activeSwapTab.label} example files`" @keydown="onExampleTabKeydown">
+<button v-for="file in exampleFiles" :key="file.id" :id="`home-${swapTab}-file-${file.id}`" type="button" role="tab" class="gf-home-code-file" :class="{ 'is-active': activeFileId === file.id }" :title="`internal/photos/${file.name}`" :aria-selected="activeFileId === file.id" :aria-controls="`home-${swapTab}-code-${file.id}`" :tabindex="activeFileId === file.id ? 0 : -1" @click="setExampleFile(file.id)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="gf-home-code-file__name">{{ file.name }}</span>
 </button>
 </div>
 <div v-else class="gf-home-code-header"><span class="gf-home-code-file" :title="activeSwapTab.file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="gf-home-code-file__name">{{ activeSwapTab.file }}</span></span></div>
@@ -371,6 +395,7 @@ onBeforeUnmount(() => {
 <div class="gf-home-swap__panels">
 
 <div id="home-example-panel-http" v-show="swapTab === 'http'" :aria-hidden="swapTab !== 'http'" role="tabpanel" aria-labelledby="home-example-tab-http" tabindex="0">
+<HomeExamplePanel :active="selectedFiles.http === 'controller'" id="home-http-code-controller" role="tabpanel" aria-labelledby="home-http-file-controller" tabindex="0">
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -384,6 +409,32 @@ func (c *Controller) Show(ctx web.Context) error {
 }
 ```
 
+</HomeExamplePanel>
+<HomeExamplePanel :active="selectedFiles.http === 'test'" id="home-http-code-test" role="tabpanel" aria-labelledby="home-http-file-test" tabindex="0">
+
+<!-- go-example: illustrative-fragment -->
+```go
+// TestControllerShow checks the status without a running server.
+func TestControllerShow(t *testing.T) {
+	service := newTestPhotoService(t) // Seeds photo 42 for this test.
+	controller := NewController(service)
+
+	req := httptest.NewRequest(http.MethodGet, "/photos/42", nil)
+	rec := httptest.NewRecorder()
+	params := webtest.PathParams{"id": "42"}
+	ctx := webtest.NewContext(req, rec, "/photos/:id", params)
+
+	if err := controller.Show(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusOK)
+	}
+}
+```
+
+</HomeExamplePanel>
 </div>
 
 
@@ -453,7 +504,7 @@ func (t *ThumbnailJob) HandleTask(ctx context.Context, msg queue.Message) error 
 </div>
 
 <div id="home-example-panel-events" v-show="swapTab === 'events'" :aria-hidden="swapTab !== 'events'" role="tabpanel" aria-labelledby="home-example-tab-events" tabindex="0">
-<HomeExamplePanel :active="eventFile === 'event'" id="home-event-code-event" role="tabpanel" aria-labelledby="home-event-file-event" tabindex="0">
+<HomeExamplePanel :active="selectedFiles.events === 'event'" id="home-events-code-event" role="tabpanel" aria-labelledby="home-events-file-event" tabindex="0">
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -472,7 +523,7 @@ func (UploadedEvent) Topic() string {
 ```
 
 </HomeExamplePanel>
-<HomeExamplePanel :active="eventFile === 'subscriber'" id="home-event-code-subscriber" role="tabpanel" aria-labelledby="home-event-file-subscriber" tabindex="0">
+<HomeExamplePanel :active="selectedFiles.events === 'subscriber'" id="home-events-code-subscriber" role="tabpanel" aria-labelledby="home-events-file-subscriber" tabindex="0">
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -531,27 +582,30 @@ func (c *ShowCmd) Run(ctx context.Context) error {
 
 </div>
 
-<div id="home-example-panel-testing" v-show="swapTab === 'testing'" :aria-hidden="swapTab !== 'testing'" role="tabpanel" aria-labelledby="home-example-tab-testing" tabindex="0">
+<div id="home-example-panel-feature" v-show="swapTab === 'feature'" :aria-hidden="swapTab !== 'feature'" role="tabpanel" aria-labelledby="home-example-tab-feature" tabindex="0">
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// TestControllerShow checks the status without a running server.
-func TestControllerShow(t *testing.T) {
-	service := newTestPhotoService(t) // Seeds photo 42 for this test.
-	controller := NewController(service)
-
-	req := httptest.NewRequest(http.MethodGet, "/photos/42", nil)
-	rec := httptest.NewRecorder()
-	params := webtest.PathParams{"id": "42"}
-	ctx := webtest.NewContext(req, rec, "/photos/:id", params)
-
-	if err := controller.Show(ctx); err != nil {
-		t.Fatal(err)
+// Layout selects the gallery layout from the configured evaluator.
+func (g *Gallery) Layout(ctx context.Context) string {
+	if g.flags.Enabled(ctx, "photo-grid") {
+		return "grid"
 	}
+	return "list"
+}
+```
 
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusOK)
-	}
+</div>
+
+<div id="home-example-panel-search" v-show="swapTab === 'search'" :aria-hidden="swapTab !== 'search'" role="tabpanel" aria-labelledby="home-example-tab-search" tabindex="0">
+
+<!-- go-example: illustrative-fragment -->
+```go
+// Find searches the photo catalog for matching titles.
+func (c *Catalog) Find(ctx context.Context, q string) (search.Page[Photo], error) {
+	return search.SearchAs[Photo](ctx, c.index, search.Query{
+		Text: q,
+	})
 }
 ```
 
@@ -568,6 +622,21 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 		Subject("Welcome to photodrop").
 		Text("Your photos have a home now.").
 		Send(ctx)
+}
+```
+
+</div>
+
+<div id="home-example-panel-notification" v-show="swapTab === 'notification'" :aria-hidden="swapTab !== 'notification'" role="tabpanel" aria-labelledby="home-example-tab-notification" tabindex="0">
+
+<!-- go-example: illustrative-fragment -->
+```go
+// Send alerts the configured destination when a photo is ready.
+func (a *ReadyAlert) Send(ctx context.Context, id string) error {
+	return a.sender.Send(ctx, notification.Message{
+		Title: "Photo ready",
+		Body:  fmt.Sprintf("Photo %s is ready to view.", id),
+	})
 }
 ```
 
@@ -700,6 +769,7 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 <span class="gf-home-card__more" aria-hidden="true">→</span>
 </a>
 </div>
+<a class="gf-home-demo__guide" href="/libraries/">Browse the Library Catalog <span aria-hidden="true">→</span></a>
 </div>
 </section>
 
