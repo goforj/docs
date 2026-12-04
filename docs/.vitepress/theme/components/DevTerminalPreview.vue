@@ -39,6 +39,12 @@
 .gf-dev-terminal .t-jobs { color: #b79be1; }
 .gf-dev-terminal .t-scheduler { color: #c49c54; }
 .gf-dev-terminal .t-http { color: #50b6cf; }
+
+html:not(.dark) .gf-dev-terminal .t-ok { color: var(--vp-c-tip-1); }
+html:not(.dark) .gf-dev-terminal .t-jobs { color: #6f4a94; }
+html:not(.dark) .gf-dev-terminal .t-scheduler { color: var(--gf-nav); }
+html:not(.dark) .gf-dev-terminal .t-http { color: #0f6e62; }
+
 @media (max-width: 640px) {
  .gf-dev-terminal__command { padding: 16px 16px 0; }
  .gf-dev-terminal__output { padding: 16px; font-size: 10px; }

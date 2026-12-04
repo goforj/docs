@@ -5255,8 +5255,7 @@ html:not(.dark) {
     --gf-hero-aura: radial-gradient(ellipse 32% 38% at 78% 30%, rgb(255 83 38 / 6%), transparent 78%);
     --gf-example-aura: radial-gradient(ellipse 38% 240px at 78% 180px, rgb(255 83 38 / 3.5%), transparent 80%);
 
-    /* Light surfaces use neutral grays so large panels stay quiet.
-       White chrome frames a flat code surface; borders provide separation. */
+    /* Neutral grays separate the page surfaces. Code uses white with a thin border. */
     --gf-ground-deep: #F6F8FA;
     --gf-ground: #FFFFFF;
     --gf-ground-alt: #F6F8FA;
@@ -5265,7 +5264,7 @@ html:not(.dark) {
     --gf-line: #DFE3E8;
     --gf-line-strong: #C8CFD7;
 
-    --gf-code-well: #F6F8FA;
+    --gf-code-well: var(--gf-surface);
     --gf-code-chrome: #FFFFFF;
 
     --gf-ink: #1F2328;
@@ -5275,9 +5274,10 @@ html:not(.dark) {
     --gf-code-bg: var(--gf-code-well);
     --gf-code-border: var(--gf-line);
     --gf-code-shadow: none;
+    --gf-code-overlay: none;
     --gf-code-lang: var(--gf-ink-2);
 
-    --vp-code-line-number-color: color-mix(in srgb, var(--gf-ink-2), var(--gf-ink-3));
+    --vp-code-line-number-color: color-mix(in srgb, var(--gf-ink-2) 70%, var(--gf-code-well));
 
     --gf-info-border: var(--gf-nav-line);
     --gf-info-accent: var(--gf-nav);
