@@ -37,6 +37,16 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.42.2
+
+Published December 4, 2026. This release updates Lighthouse.
+
+- The active sidebar link has a straight accent rail and square leading corners in both themes.
+- Lighthouse enforces preview and download size limits while reading files from storage.
+- Upgrade the CLI, then run `forj render` and `forj build` to update Lighthouse in an existing App.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.42.2)
+
 ## v0.42.1
 
 Published December 4, 2026. This release improves the local Grafana stack.
