@@ -227,22 +227,22 @@ const STARTER_VIEWS = [
 ]
 
 const CAPABILITIES = [
-  { title: 'HTTP services', icon: 'globe', copy: 'Build APIs with controllers, middleware, health endpoints, and OpenAPI.', href: '/operations/runtime-processes#http' },
-  { title: 'Commands', icon: 'terminal', copy: 'Run CLI commands with the same injected services your app uses elsewhere.', href: '/applications/commands' },
-  { title: 'Queues and jobs', icon: 'rows-3', copy: 'Run typed jobs on workers with durable queues, retries, and timeouts.', href: '/async/queues' },
-  { title: 'Scheduler', icon: 'clock', copy: 'Run named recurring tasks with overlap control and see when they last ran.', href: '/async/scheduler' },
-  { title: 'Database', icon: 'database', copy: 'Use named connections, migrations, and a built-in database shell.', href: '/data/database-strategy' },
-  { title: 'Cache', icon: 'database-zap', copy: 'Cache results with expiration, counters, locks, and rate limits.', href: '/data/cache-patterns' },
-  { title: 'Storage', icon: 'hard-drive', copy: 'Use named disks for local files and cloud object storage.', href: '/data/storage-patterns' },
-  { title: 'Search', icon: 'search', copy: 'Query typed indexes with local Bleve or a shared Meilisearch service.', href: '/applications/search' },
-  { title: 'Events', icon: 'radio', copy: 'Publish typed events in-process or through NATS, Kafka, and other brokers.', href: '/async/events' },
-  { title: 'Mail', icon: 'mail', copy: 'Compose email in Go and deliver it through SMTP, Resend, Postmark, or SES.', href: '/applications/mail' },
-  { title: 'Notifications', icon: 'bell', copy: 'Send app alerts through webhooks or wire in a native provider.', href: '/applications/notifications#use-a-native-provider' },
-  { title: 'Feature flags', icon: 'flag', copy: 'Roll out changes and refresh file-backed flags while your app runs.', href: '/applications/feature-flags' },
-  { title: 'HTTP client', icon: 'route', copy: 'Make typed outbound HTTP requests with retries and diagnostics.', href: '/applications/http-clients' },
-  { title: 'Auth', icon: 'shield-check', copy: 'Use server-managed sessions, HttpOnly cookies, and account recovery flows.', href: '/security/auth' },
-  { title: 'Metrics and inspects', icon: 'activity', copy: 'Scrape Prometheus metrics and inspect execution records across runtimes.', href: '/operations/metrics' },
-  { title: 'Lighthouse', icon: 'radar', copy: 'Inspect requests, logs, jobs, schedules, and connected resources in your app.', href: '/operations/lighthouse' }
+  { title: 'HTTP services', icon: 'globe', copy: 'Controllers, middleware, health checks, and OpenAPI', href: '/operations/runtime-processes#http' },
+  { title: 'Commands', icon: 'terminal', copy: 'CLI commands with injected app services', href: '/applications/commands' },
+  { title: 'Queues and jobs', icon: 'rows-3', copy: 'Typed jobs with durable queues and retries', href: '/async/queues' },
+  { title: 'Scheduler', icon: 'clock', copy: 'Recurring tasks with overlap control', href: '/async/scheduler' },
+  { title: 'Database', icon: 'database', copy: 'Named connections, migrations, and a database shell', href: '/data/database-strategy' },
+  { title: 'Cache', icon: 'database-zap', copy: 'Expiration, counters, locks, and rate limits', href: '/data/cache-patterns' },
+  { title: 'Storage', icon: 'hard-drive', copy: 'Named disks for local files and object storage', href: '/data/storage-patterns' },
+  { title: 'Search', icon: 'search', copy: 'Typed queries with Bleve or Meilisearch', href: '/applications/search' },
+  { title: 'Events', icon: 'radio', copy: 'Typed events with in-process or broker delivery', href: '/async/events' },
+  { title: 'Mail', icon: 'mail', copy: 'Email composition and configurable delivery', href: '/applications/mail' },
+  { title: 'Notifications', icon: 'bell', copy: 'Webhook delivery and native provider wiring', href: '/applications/notifications#use-a-native-provider' },
+  { title: 'Feature flags', icon: 'flag', copy: 'Live rollouts with file-backed flags', href: '/applications/feature-flags' },
+  { title: 'HTTP client', icon: 'route', copy: 'Typed outbound requests with retries and diagnostics', href: '/applications/http-clients' },
+  { title: 'Auth', icon: 'shield-check', copy: 'Server-side sessions and account recovery', href: '/security/auth' },
+  { title: 'Metrics and inspects', icon: 'activity', copy: 'Prometheus metrics and execution records', href: '/operations/metrics' },
+  { title: 'Lighthouse', icon: 'radar', copy: 'Inspect requests, jobs, logs, and connected resources', href: '/operations/lighthouse' }
 ]
 
 function iconBody(name) {
@@ -758,7 +758,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 
 <!-- ============ CAPABILITIES AND EVIDENCE ============ -->
 
-<section class="gf-home-section gf-home-stack">
+<section id="capabilities" class="gf-home-section gf-home-stack">
 <div class="gf-home-section__inner">
 <div class="gf-home-section__header" data-reveal>
 <p class="gf-home-eyebrow">The foundation</p>
