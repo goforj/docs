@@ -4,7 +4,7 @@ export const darkThemeQuery = '(prefers-color-scheme: dark)'
 export function shouldUseDarkTheme(pathname, preference, systemDark) {
   if (preference === 'dark' || preference === 'light') return preference === 'dark'
   const route = pathname.replace(/\/$/, '').replace(/\.html$/, '').replace(/\/index$/, '')
-  const marketingPage = ['', '/starter-kits', '/performance', '/libraries', '/blog'].includes(route)
+  const marketingPage = ['', '/starter-kits', '/observability', '/performance', '/libraries', '/blog'].includes(route)
     || route.startsWith('/blog/')
   return systemDark && !marketingPage
 }

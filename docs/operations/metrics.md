@@ -7,6 +7,21 @@ description: Scrape each GoForj runtime, find failing or slow routes, and inspec
 
 Scrape each App process to track request rates, errors, and latency. When a metric changes, use [logs](/operations/logging), [traces](/applications/tracing), or an inspect to find out what happened in one execution.
 
+## Run Grafana Locally {#local-grafana-stack}
+
+Select Docker, Metrics, Observability, and Grafana when you create the Project. In the Project's `.env`, use `APP_ENV=local` and keep `grafana` in `COMPOSE_PROFILES`. Start the services, then start the app in another terminal.
+
+```bash
+docker compose up -d --build
+forj dev
+```
+
+Open Grafana at `http://localhost:13001` with your local `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD`. Send a request to the app and check **Platform Overview** for traffic after vmagent scrapes `/metrics`. Open **Traces Overview** and **Logs Overview** to verify the same service exports through Alloy. Follow the generated `internal/observability/README.md` for the local ports and providers.
+
+If vmagent reports a permission error creating its remote-write directory, add `-remoteWrite.tmpDataPath=/tmp/vmagent-remotewrite-data` to its `command` in `docker-compose.yml`, then run `docker compose up -d vmagent`. If Logs Overview shows a query error with **All** selected, choose your service from the filter.
+
+See [the Grafana showcase](/observability) for every bundled dashboard with sample traffic.
+
 ## Scrape Metrics {#endpoints}
 
 With metrics enabled, check the HTTP listener on a running combined App.

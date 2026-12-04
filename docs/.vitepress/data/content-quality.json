@@ -6,6 +6,7 @@
       ["operations/index.md", "operations"],
       ["**/index.md", "landing"],
       ["starter-kits.md", "landing"],
+      ["observability.md", "landing"],
       ["performance.md", "landing"],
       ["performance-preview.md", "landing"],
       ["site-preview.md", "landing"],

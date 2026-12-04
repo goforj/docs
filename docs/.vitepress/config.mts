@@ -523,6 +523,7 @@ const llmsSectionOrder = [
   'security/',
   'frontend/',
   'starter-kits.md',
+  'observability.md',
   'performance.md',
   'testing/',
   'operations/',
@@ -544,6 +545,7 @@ const llmsSectionTitles: Record<string, string> = {
   'security/': 'Security',
   'frontend/': 'Frontend',
   'starter-kits.md': 'Starter Kits',
+  'observability.md': 'Observability',
   'performance.md': 'Performance',
   'testing/': 'Testing',
   'operations/': 'Operations',
@@ -2094,6 +2096,7 @@ export default defineConfig({
       //     status, while policy and changelog are lookup destinations.
       { text: 'Getting Started', link: '/getting-started/quickstart', activeMatch: '^/getting-started/' },
       { text: 'Starter Kits', link: '/starter-kits' },
+      { text: 'Observability', link: '/observability' },
       { text: 'Performance', link: '/performance' },
       {
         text: 'Guides',
