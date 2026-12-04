@@ -366,26 +366,6 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
         0 8px 24px rgba(0, 0, 0, 0.18);
     --gf-code-overlay: linear-gradient(180deg, rgba(255,255,255,0.001), transparent 10%);
     --gf-code-lang: rgba(225, 219, 231, 0.58);
-    --gf-info-border: rgba(255, 194, 77, 0.20);
-    --gf-info-accent: rgba(255, 194, 77);
-    --gf-info-text: rgba(237, 232, 242, 0.86);
-    --gf-info-title: rgba(250, 248, 252, 0.94);
-    --gf-info-bg:
-        linear-gradient(90deg, rgba(255, 94, 58, 0.095), rgba(255, 255, 255, 0.018) 38%, rgba(255, 255, 255, 0.010)),
-        rgba(34, 30, 38, 0.74);
-    --gf-info-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.040),
-        0 10px 24px rgba(0, 0, 0, 0.12);
-    --gf-warning-border: rgba(235, 177, 98, 0.22);
-    --gf-warning-accent: rgb(235, 177, 98);
-    --gf-warning-text: rgba(236, 229, 216, 0.88);
-    --gf-warning-title: rgba(255, 242, 222, 0.95);
-    --gf-warning-bg:
-        linear-gradient(90deg, rgba(235, 177, 98, 0.085), rgba(255, 255, 255, 0.016) 38%, rgba(255, 255, 255, 0.008)),
-        rgba(30, 29, 32, 0.74);
-    --gf-warning-shadow:
-        inset 0 1px 0 rgba(255, 248, 230, 0.040),
-        0 10px 24px rgba(0, 0, 0, 0.12);
 }
 
 .vp-doc div[class*='language-'] {
@@ -466,148 +446,6 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
     /*background-color: black;*/
     margin-top: 0;
     margin-bottom: 0;
-}
-
-.vp-doc .custom-block.info {
-    position: relative;
-    overflow: hidden;
-    margin: 22px 0;
-    padding: 16px 18px 16px 20px;
-    border: 1px solid var(--gf-info-border);
-    border-left: 4px solid var(--gf-info-accent);
-    border-radius: 12px;
-    background: var(--gf-info-bg);
-    box-shadow: var(--gf-info-shadow);
-}
-
-.vp-doc .custom-block.info::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    pointer-events: none;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 46%, rgba(255, 255, 255, 0.08));
-}
-
-.vp-doc .custom-block.info .custom-block-title {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 8px;
-    color: var(--gf-info-title);
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    line-height: 1.35;
-    text-transform: uppercase;
-}
-
-.vp-doc .custom-block.info .custom-block-title::before {
-    content: "";
-    display: inline-block;
-    width: 17px;
-    height: 17px;
-    flex: 0 0 17px;
-    background-color: var(--gf-info-accent);
-    opacity: 0.95;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 16v-4m0-4h.01M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 16v-4m0-4h.01M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-.vp-doc .custom-block.info p {
-    position: relative;
-    z-index: 1;
-    color: var(--gf-info-text);
-}
-
-.vp-doc .custom-block.info p:last-child {
-    margin-bottom: 0;
-}
-
-.vp-doc .custom-block.info code {
-    background: rgba(255, 94, 58, 0.095);
-    color: var(--gf-ink);
-}
-
-.vp-doc .custom-block.warning {
-    --vp-custom-block-warning-bg: transparent;
-    --vp-custom-block-warning-border: transparent;
-    --vp-custom-block-warning-text: var(--gf-warning-text);
-    --vp-custom-block-warning-code-bg: rgba(235, 177, 98, 0.10);
-    --vp-custom-block-warning-code-text: rgba(255, 230, 196, 0.96);
-    position: relative;
-    overflow: hidden;
-    margin: 22px 0;
-    padding: 16px 18px 18px 20px;
-    border: 1px solid var(--gf-warning-border);
-    border-left: 4px solid var(--gf-warning-accent);
-    border-radius: 12px;
-    background: var(--gf-warning-bg);
-    box-shadow: var(--gf-warning-shadow);
-}
-
-.vp-doc .custom-block.warning::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    pointer-events: none;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), transparent 46%, rgba(255, 255, 255, 0.07));
-}
-
-.vp-doc .custom-block.warning .custom-block-title {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    color: var(--gf-warning-title);
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.35;
-}
-
-.vp-doc .custom-block.warning .custom-block-title::before {
-    content: "";
-    display: inline-block;
-    width: 17px;
-    height: 17px;
-    flex: 0 0 17px;
-    background-color: var(--gf-warning-accent);
-    opacity: 0.95;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 3 4 6v5c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-3Zm0 6v4m0 4h.01'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 3 4 6v5c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-3Zm0 6v4m0 4h.01'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-.vp-doc .custom-block.warning ul {
-    position: relative;
-    z-index: 1;
-    margin: 10px 0 0;
-    padding-left: 1.15rem;
-}
-
-.vp-doc .custom-block.warning li {
-    color: var(--gf-warning-text);
-}
-
-.vp-doc .custom-block.warning li + li {
-    margin-top: 6px;
-}
-
-.vp-doc .custom-block.warning code {
-    background: rgba(235, 177, 98, 0.10);
-    color: var(--gf-ink);
-}
-
-@media (max-width: 640px) {
-    .vp-doc .custom-block.info,
-    .vp-doc .custom-block.warning {
-        padding: 15px 16px 15px 18px;
-    }
 }
 
 .vp-doc p[align="center"] {
@@ -4874,39 +4712,6 @@ body:has(.gf-home) {
     --gf-code-lang: var(--gf-ink-2);
 }
 
-/* Callouts: navigation gold for the rule, per the colour rules.
-   Status callouts keep their own system and are left alone. */
-.VPDoc .vp-doc .custom-block.info {
-    border-color: var(--gf-nav-line);
-    background-color: var(--gf-nav-soft);
-}
-.VPDoc .vp-doc .custom-block.info .custom-block-title {
-    color: var(--gf-nav);
-}
-
-/* --- Info callouts are navigation, not status ------------
-   The pre-overhaul theme drove info callouts from --gf-info-*
-   in a sky blue. Under Temper, "info" is not a status level —
-   tip / warning / danger are. An info block is an aside, so it
-   takes the NAVIGATION colour as a rule, never a fill.      */
-:root {
-    --gf-info-border: var(--gf-nav-line);
-    --gf-info-accent: var(--gf-nav);
-    --gf-info-title: var(--gf-nav);
-    --gf-info-text: var(--gf-ink-2);
-    --gf-info-bg:
-        linear-gradient(90deg, rgba(255, 194, 77, 0.075), rgba(255, 255, 255, 0.014) 40%, rgba(255, 255, 255, 0.008)),
-        var(--gf-ground-alt);
-    --gf-info-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.035),
-        0 10px 24px rgba(0, 0, 0, 0.14);
-
-    /* Warning keeps its own hue — comprehension outranks brand. */
-    --gf-warning-border: rgba(255, 180, 84, 0.30);
-    --gf-warning-accent: #FFB454;
-    --gf-warning-title: #FFD9A6;
-}
-
 /* ============================================================
    TEMPER — typography and form
    ------------------------------------------------------------
@@ -5125,27 +4930,81 @@ div[class*='language-'] .lang {
    TEMPER — content components
    ============================================================ */
 
-/* --- Callouts: a left rule, never a full frame -----------
-   Status keeps its own hue; info is navigation.          */
-.vp-doc .custom-block {
-    border: 1px solid var(--gf-line);
-    border-left-width: 3px;
-    background-color: var(--gf-ground-alt);
+/* A neutral frame holds the note. The icon carries the status color. */
+.VPDoc .vp-doc div.custom-block {
+    --gf-callout-accent: var(--gf-nav);
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 16v-4m0-4h.01'/%3E%3C/svg%3E");
+    position: relative;
+    margin: 20px 0;
+    padding: 14px 18px;
+    padding-inline-start: 52px;
+    border: 1px solid var(--gf-line-strong);
+    border-radius: 0;
+    background: var(--gf-ground-alt);
     color: var(--gf-ink-2);
+    font-size: 0.9375rem;
 }
-.vp-doc .custom-block-title {
+
+.VPDoc .vp-doc div.custom-block.tip {
+    --gf-callout-accent: var(--vp-c-tip-1);
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 2.5 2.5L16 9'/%3E%3C/svg%3E");
+}
+
+.VPDoc .vp-doc div.custom-block.warning {
+    --gf-callout-accent: var(--vp-c-warning-1);
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 6v5c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-3Zm0 6v4m0 4h.01'/%3E%3C/svg%3E");
+}
+
+.VPDoc .vp-doc div.custom-block:is(.danger, .caution, .important) {
+    --gf-callout-accent: var(--vp-c-danger-1);
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4m0 4h.01'/%3E%3C/svg%3E");
+}
+
+.VPDoc .vp-doc div.custom-block.important {
+    --gf-callout-accent: var(--gf-accent-hi);
+}
+
+.VPDoc .vp-doc div.custom-block::before,
+.VPDoc .vp-doc div.custom-block::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+}
+
+.VPDoc .vp-doc div.custom-block::before {
+    inset-block-start: 14px;
+    inset-inline-start: 16px;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--gf-callout-accent) 12%, transparent);
+}
+
+.VPDoc .vp-doc div.custom-block::after {
+    inset-block-start: 18px;
+    inset-inline-start: 20px;
+    width: 16px;
+    height: 16px;
+    background: var(--gf-callout-accent);
+    -webkit-mask: var(--gf-callout-icon) center / contain no-repeat;
+    mask: var(--gf-callout-icon) center / contain no-repeat;
+}
+
+.VPDoc .vp-doc div.custom-block > .custom-block-title {
+    margin: 0 0 4px;
+    color: var(--gf-ink);
     font-family: var(--gf-font-body);
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-weight: 650;
 }
-.vp-doc .custom-block.info { border-left-color: var(--gf-nav); }
-.vp-doc .custom-block.info .custom-block-title { color: var(--gf-nav); }
-.vp-doc .custom-block.tip { border-left-color: #5FCFA8; background-color: rgba(95, 207, 168, 0.055); }
-.vp-doc .custom-block.tip .custom-block-title { color: var(--gf-ink); }
-.vp-doc .custom-block.warning { border-left-color: #FFB454; background-color: rgba(255, 180, 84, 0.055); }
-.vp-doc .custom-block.warning .custom-block-title { color: var(--gf-nav); }
-.vp-doc .custom-block.danger { border-left-color: #FF6B85; background-color: rgba(255, 107, 133, 0.055); }
-.vp-doc .custom-block.danger .custom-block-title { color: #FF6B85; }
+
+.VPDoc .vp-doc div.custom-block > .custom-block-title + :is(p, ul, ol) {
+    margin-block-start: 4px;
+}
+
+.VPDoc .vp-doc div.custom-block > :last-child {
+    margin-block-end: 0;
+}
+
 .vp-doc .custom-block a { color: inherit; text-decoration-color: currentColor; }
 
 /* --- Blockquote: a line, and the line is navigation ------- */
@@ -5255,8 +5114,8 @@ html:not(.dark) {
     --gf-hero-aura: radial-gradient(ellipse 32% 38% at 78% 30%, rgb(255 83 38 / 6%), transparent 78%);
     --gf-example-aura: radial-gradient(ellipse 38% 240px at 78% 180px, rgb(255 83 38 / 3.5%), transparent 80%);
 
-    /* Neutral grays separate the page surfaces. Code uses white with a thin border. */
-    --gf-ground-deep: #F6F8FA;
+    /* White page and code backgrounds use borders for separation. */
+    --gf-ground-deep: var(--gf-ground);
     --gf-ground: #FFFFFF;
     --gf-ground-alt: #F6F8FA;
     --gf-surface: #FFFFFF;
@@ -5278,15 +5137,6 @@ html:not(.dark) {
     --gf-code-lang: var(--gf-ink-2);
 
     --vp-code-line-number-color: color-mix(in srgb, var(--gf-ink-2) 70%, var(--gf-code-well));
-
-    --gf-info-border: var(--gf-nav-line);
-    --gf-info-accent: var(--gf-nav);
-    --gf-info-title: var(--gf-nav);
-    --gf-info-text: var(--gf-ink-2);
-    --gf-info-bg: linear-gradient(90deg, rgba(143, 93, 0, 0.055), rgba(0, 0, 0, 0.008) 40%, transparent), var(--gf-ground-alt);
-    --gf-warning-accent: #8A5A00;
-    --gf-warning-border: rgba(138, 90, 0, 0.26);
-    --gf-warning-title: #6E4700;
 
     /* Status, light. Every one clears AA on white. */
     --vp-c-tip-1: #0F6E52;   --vp-c-tip-2: #0F6E52;   --vp-c-tip-3: #0F6E52;
@@ -5332,13 +5182,6 @@ html:not(.dark) .gf-api-index-jump__kbd {
     background: var(--gf-surface-2);
 }
 
-/* Status callouts, light. */
-html:not(.dark) .vp-doc .custom-block.tip     { border-left-color: #0F6E52; background-color: rgba(15, 110, 82, 0.05); }
-html:not(.dark) .vp-doc .custom-block.tip .custom-block-title { color: #0F6E52; }
-html:not(.dark) .vp-doc .custom-block.warning { border-left-color: #8A5A00; background-color: rgba(138, 90, 0, 0.05); }
-html:not(.dark) .vp-doc .custom-block.warning .custom-block-title { color: #8A5A00; }
-html:not(.dark) .vp-doc .custom-block.danger  { border-left-color: #B3213C; background-color: rgba(179, 33, 60, 0.05); }
-html:not(.dark) .vp-doc .custom-block.danger .custom-block-title { color: #B3213C; }
 html:not(.dark) .vp-doc div[class*='language-'] .highlighted {
     background-color: rgba(143, 93, 0, 0.09);
     box-shadow: inset 2px 0 0 var(--gf-nav);
@@ -6885,19 +6728,6 @@ body,
 .gf-blog-feature-card:nth-child(3n+3) .gf-blog-visual {
     background-position: -25% 0, 25% 0, 0 0, 0 0;
     filter: hue-rotate(6deg);
-}
-
-/* --- Info callout title ----------------------------------
-   Found while reviewing the design system page against its own
-   rules. Info callouts were given a gold RULE (correct — a line
-   is fine) and a gold TITLE (not correct — a title is a label,
-   and gold means "this takes you somewhere").
-
-   Status callout titles keep their colours, because for tip,
-   warning and danger the colour IS the meaning. Info is not a
-   status level, so its title is ink. */
-.VPDoc .vp-doc .custom-block.info .custom-block-title {
-    color: var(--gf-ink);
 }
 
 /* --- ink-3 used where AA applies -------------------------

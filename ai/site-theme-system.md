@@ -23,6 +23,8 @@ The public beta badge uses the `nav-bar-content-before` slot so its link is a si
 
 The homepage, Starter Kits, Performance, Library Catalog, and Blog open in light mode when the reader has no saved theme. Framework guides, reference pages, and individual library docs follow the system color preference. A choice made with the appearance switch or the D shortcut applies across the site. Update `docs/.vitepress/theme-preference.mjs` when adding a marketing section so the first paint and client-side navigation use the same default.
 
+In light mode, the page canvas, documentation sidebar, and code backgrounds are white. Use borders to separate cards and code blocks. Reserve pale gray for secondary surfaces such as callouts and hover states.
+
 Keep the primary sequence: forge hero, code explorer, starter kits, development and Lighthouse, capabilities and evidence, then getting started. The full first-run transcript is optional; multi-app guidance belongs alongside deployment. Use the same primary action label, `Get started`, throughout.
 
 The hero uses a static 48px background grid, masked toward the forge and away from the copy. Keep it low contrast in both color modes and behind the content.

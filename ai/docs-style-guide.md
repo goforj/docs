@@ -272,6 +272,8 @@ When this app is listed in `dev.apps`, its build lifecycle normally runs `forj b
 
 The current docs theme styles `info` blocks as the standard calm callout. Prefer this for workflow context such as automatic build behavior. Keep the title short and useful.
 
+Use a flat neutral fill, a thin square border, and a small status icon for notes, tips, and warnings. Keep the title and body text in the reading palette. Check that the icon and text stay legible in both themes.
+
 Place consequential warnings beside the command, configuration, or decision they affect. Do not add a templated `Common Mistakes` section to every page. Use a dedicated mistakes or troubleshooting section only when the items form a coherent reference that readers will intentionally seek.
 
 ## Conceptual Layering
