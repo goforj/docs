@@ -37,6 +37,17 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.42.1
+
+Published December 4, 2026. This release improves the local Grafana stack.
+
+- vmagent uses a writable directory for its remote-write queue.
+- Logs Overview can query all named services in Loki.
+- Mail failure rates show 0% when all recorded sends succeed.
+- New Projects include an upgrade skill for coding agents and link to the upgrade guide in the README.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.42.1) · [Upgrade guide](/getting-started/upgrading)
+
 ## v0.42.0
 
 Published December 4, 2026. Lighthouse has a redesigned dashboard and request inspector in light and dark mode.
