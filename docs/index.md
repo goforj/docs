@@ -32,36 +32,18 @@ const fmt = (n) => n.toLocaleString('en-US')
 
 const swapMode = ref('local')
 
-// Driver values follow goforj/project/resource_catalog.go and generated env scopes.
-const DRIVER_OPTIONS = {
-  STORAGE_PHOTOS_DRIVER: ['local', 'memory', 'redis', 'ftp', 'sftp', 's3', 'gcs', 'dropbox', 'rclone'],
-  DB_DRIVER: ['sqlite', 'mysql', 'postgres'],
-  CACHE_DRIVER: ['memory', 'file', 'null', 'redis', 'memcached', 'dynamodb', 'sqlite', 'postgres', 'mysql', 'nats'],
-  QUEUE_DRIVER: ['null', 'sync', 'workerpool', 'redis', 'nats', 'sqs', 'rabbitmq', 'sqlite', 'postgres', 'mysql'],
-  EVENTS_DRIVER: ['inproc', 'null', 'redis', 'nats', 'natsjetstream', 'kafka', 'gcppubsub', 'sns'],
-  MAIL_DRIVER: ['log', 'smtp', 'resend', 'postmark', 'mailgun', 'sendgrid', 'ses']
-}
-
-const SWAP_ENV = {
-  local: [
-    { key: 'STORAGE_PHOTOS_DRIVER', value: 'local' },
-    { key: 'DB_DRIVER', value: 'sqlite' },
-    { key: 'CACHE_DRIVER', value: 'memory' },
-    { key: 'QUEUE_DRIVER', value: 'workerpool' },
-    { key: 'EVENTS_DRIVER', value: 'inproc' },
-    { key: 'MAIL_DRIVER', value: 'log' }
-  ],
-  production: [
-    { key: 'STORAGE_PHOTOS_DRIVER', value: 's3' },
-    { key: 'DB_DRIVER', value: 'postgres' },
-    { key: 'CACHE_DRIVER', value: 'redis' },
-    { key: 'QUEUE_DRIVER', value: 'redis' },
-    { key: 'EVENTS_DRIVER', value: 'nats' },
-    { key: 'MAIL_DRIVER', value: 'smtp' }
-  ]
-}
-
-const swapEnv = computed(() => SWAP_ENV[swapMode.value])
+// The Environment Reference lists supported drivers and required settings.
+const SWAP_DRIVERS = [
+  { key: 'DB_DRIVER', local: 'sqlite', production: 'postgres', options: ['sqlite', 'mysql', 'postgres'] },
+  { key: 'CACHE_DRIVER', local: 'memory', production: 'redis', options: ['memory', 'file', 'null', 'redis', 'memcached', 'dynamodb', 'sqlite', 'postgres', 'mysql', 'nats'] },
+  { key: 'STORAGE_PHOTOS_DRIVER', local: 'local', production: 's3', options: ['local', 'memory', 'redis', 'ftp', 'sftp', 's3', 'gcs', 'dropbox', 'rclone'] },
+  { key: 'QUEUE_DRIVER', local: 'workerpool', production: 'redis', options: ['null', 'sync', 'workerpool', 'redis', 'nats', 'sqs', 'rabbitmq', 'sqlite', 'postgres', 'mysql'] },
+  { key: 'EVENTS_DRIVER', local: 'inproc', production: 'nats', options: ['inproc', 'null', 'redis', 'nats', 'natsjetstream', 'kafka', 'gcppubsub', 'sns'] },
+  { key: 'FEATURE_DRIVER', local: 'memory', production: 'file', options: ['memory', 'file'] },
+  { key: 'SEARCH_DRIVER', local: 'bleve', production: 'meilisearch', options: ['bleve', 'meilisearch'] },
+  { key: 'MAIL_DRIVER', local: 'log', production: 'smtp', options: ['log', 'smtp', 'resend', 'postmark', 'mailgun', 'sendgrid', 'ses'] },
+  { key: 'NOTIFICATION_DRIVER', local: 'log', production: 'webhook', options: ['log', 'webhook'], providers: '/notification#drivers' }
+]
 
 // GA4 helper: silent unless gtag is loaded (production only).
 function track(eventName, params) {
@@ -83,10 +65,10 @@ const SWAP_TABS = [
   { id: 'events', icon: 'radio', label: 'Events', env: 'EVENTS_DRIVER', href: '/async/events', guide: 'Handle an event' },
   { id: 'schedule', icon: 'clock', label: 'Schedules', file: 'internal/photos/cleanup_schedule.go', href: '/async/scheduler', guide: 'Schedule recurring work' },
   { id: 'command', icon: 'terminal', label: 'Commands', file: 'internal/photos/show_cmd.go', href: '/applications/commands', guide: 'Write an app command' },
-  { id: 'feature', icon: 'flag', label: 'Feature Flags', file: 'internal/photos/gallery.go', href: '/applications/feature-flags', guide: 'Roll out a feature' },
-  { id: 'search', icon: 'search', label: 'Search', file: 'internal/photos/catalog.go', href: '/applications/search', guide: 'Set up a search index' },
+  { id: 'feature', icon: 'flag', label: 'Feature Flags', file: 'internal/photos/gallery.go', env: 'FEATURE_DRIVER', href: '/applications/feature-flags', guide: 'Roll out a feature' },
+  { id: 'search', icon: 'search', label: 'Search', file: 'internal/photos/catalog.go', env: 'SEARCH_DRIVER', href: '/applications/search', guide: 'Set up a search index' },
   { id: 'mail', icon: 'mail', label: 'Mail', file: 'internal/photos/welcome.go', env: 'MAIL_DRIVER', href: '/applications/mail', guide: 'Send a message' },
-  { id: 'notification', icon: 'bell', label: 'Notifications', file: 'internal/photos/ready_alert.go', href: '/applications/notifications', guide: 'Send a notification' }
+  { id: 'notification', icon: 'bell', label: 'Notifications', file: 'internal/photos/ready_alert.go', env: 'NOTIFICATION_DRIVER', href: '/applications/notifications', guide: 'Send a notification' }
 ]
 
 const EXAMPLE_FILES = {
@@ -178,7 +160,7 @@ const EXAMPLE_DETAILS = {
     commands: ['SEARCH_DRIVER=bleve']
   },
   notification: {
-    lead: 'Send an alert when a photo is ready. Capture it locally or deliver it to a configured webhook.',
+    lead: 'Send a photo-ready alert through local log capture, a webhook, or a native Notification library sender such as Discord or Twilio.',
     label: 'Capture notifications locally in .env',
     commands: ['NOTIFICATION_DRIVER=log']
   }
@@ -203,11 +185,7 @@ const activeFileId = computed(() => selectedFiles.value[swapTab.value])
 const detailId = computed(() => exampleFiles.value?.find((file) => file.id === activeFileId.value)?.details ?? swapTab.value)
 const activeSwapDetails = computed(() => EXAMPLE_DETAILS[detailId.value])
 const compactSwapExample = computed(() => !['queue', 'command', 'testing'].includes(detailId.value))
-const activeSwapEnvKey = computed(() => activeSwapTab.value.env)
-const activeConfigDriverOptions = computed(() => {
-  const key = activeSwapEnvKey.value
-  return key ? DRIVER_OPTIONS[key] : []
-})
+const activeSwapDriver = computed(() => SWAP_DRIVERS.find((driver) => driver.key === activeSwapTab.value.env))
 
 // setSwapTab keeps example selection and its analytics event together.
 function setSwapTab(id) {
@@ -249,18 +227,22 @@ const STARTER_VIEWS = [
 ]
 
 const CAPABILITIES = [
-  { title: 'HTTP services', icon: 'globe', copy: 'Thin controllers, route groups, and middleware over the web abstraction. Health, readiness, and an OpenAPI reference included.', href: '/operations/runtime-processes#http' },
-  { title: 'Commands', icon: 'terminal', copy: 'First-class CLI entry points with injected dependencies, not shell scripts around your binary.', href: '/applications/commands' },
-  { title: 'Queues and jobs', icon: 'rows-3', copy: 'Named, durable background work with typed payloads, retries, timeouts, and worker processes.', href: '/async/queues' },
-  { title: 'Events', icon: 'radio', copy: 'Typed facts with local-first fan-out. In-process today, NATS or Kafka when you need it.', href: '/async/events' },
-  { title: 'Scheduler', icon: 'clock', copy: 'Declarative recurring work with stable names, overlap control, and operator visibility.', href: '/async/scheduler' },
-  { title: 'Database', icon: 'database', copy: 'Named database connections, migrations for each selected driver, and a built-in database shell.', href: '/data/database-strategy' },
-  { title: 'Cache', icon: 'database-zap', copy: 'Named accessors with explicit TTLs, locks, counters, and rate limits behind one contract.', href: '/data/cache-patterns' },
-  { title: 'Storage', icon: 'hard-drive', copy: 'Named disks for files and blobs. Local in development, object storage in production.', href: '/data/storage-patterns' },
-  { title: 'Mail', icon: 'mail', copy: 'Fluent message composition with pluggable delivery: SMTP, Resend, Postmark, SES, and more.', href: '/applications/mail' },
-  { title: 'Auth', icon: 'shield-check', copy: 'Server-authoritative sessions, HttpOnly cookies, refresh rotation, reset and verification flows.', href: '/security/auth' },
-  { title: 'Metrics and inspects', icon: 'activity', copy: 'Prometheus-compatible metrics with bounded labels, plus execution records for every runtime.', href: '/operations/metrics' },
-  { title: 'Lighthouse', icon: 'radar', copy: 'A first-party operator view over routes, inspects, schedules, queues, cache, and storage.', href: '/operations/lighthouse' }
+  { title: 'HTTP services', icon: 'globe', copy: 'Build APIs with controllers, middleware, health endpoints, and OpenAPI.', href: '/operations/runtime-processes#http' },
+  { title: 'Commands', icon: 'terminal', copy: 'Run CLI commands with the same injected services your app uses elsewhere.', href: '/applications/commands' },
+  { title: 'Queues and jobs', icon: 'rows-3', copy: 'Run typed jobs on workers with durable queues, retries, and timeouts.', href: '/async/queues' },
+  { title: 'Scheduler', icon: 'clock', copy: 'Run named recurring tasks with overlap control and see when they last ran.', href: '/async/scheduler' },
+  { title: 'Database', icon: 'database', copy: 'Use named connections, migrations, and a built-in database shell.', href: '/data/database-strategy' },
+  { title: 'Cache', icon: 'database-zap', copy: 'Cache results with expiration, counters, locks, and rate limits.', href: '/data/cache-patterns' },
+  { title: 'Storage', icon: 'hard-drive', copy: 'Use named disks for local files and cloud object storage.', href: '/data/storage-patterns' },
+  { title: 'Search', icon: 'search', copy: 'Query typed indexes with local Bleve or a shared Meilisearch service.', href: '/applications/search' },
+  { title: 'Events', icon: 'radio', copy: 'Publish typed events in-process or through NATS, Kafka, and other brokers.', href: '/async/events' },
+  { title: 'Mail', icon: 'mail', copy: 'Compose email in Go and deliver it through SMTP, Resend, Postmark, or SES.', href: '/applications/mail' },
+  { title: 'Notifications', icon: 'bell', copy: 'Send app alerts through webhooks or wire in a native provider.', href: '/applications/notifications#use-a-native-provider' },
+  { title: 'Feature flags', icon: 'flag', copy: 'Roll out changes and refresh file-backed flags while your app runs.', href: '/applications/feature-flags' },
+  { title: 'HTTP client', icon: 'route', copy: 'Make typed outbound HTTP requests with retries and diagnostics.', href: '/applications/http-clients' },
+  { title: 'Auth', icon: 'shield-check', copy: 'Use server-managed sessions, HttpOnly cookies, and account recovery flows.', href: '/security/auth' },
+  { title: 'Metrics and inspects', icon: 'activity', copy: 'Scrape Prometheus metrics and inspect execution records across runtimes.', href: '/operations/metrics' },
+  { title: 'Lighthouse', icon: 'radar', copy: 'Inspect requests, logs, jobs, schedules, and connected resources in your app.', href: '/operations/lighthouse' }
 ]
 
 function iconBody(name) {
@@ -364,7 +346,10 @@ onBeforeUnmount(() => {
 <button type="button" @click="copyMakeCommand(command)" :aria-label="`Copy ${command}`">{{ copiedMakeCommand === command ? 'Copied' : 'Copy' }}</button>
 </div>
 <p v-if="activeSwapDetails.note" class="gf-home-make__note">{{ activeSwapDetails.note }}</p>
-<p v-if="activeConfigDriverOptions.length" class="gf-home-make__drivers"><span>Available drivers</span> {{ activeConfigDriverOptions.join(', ') }}</p>
+<p v-if="activeSwapDriver" class="gf-home-make__drivers">
+<strong>.env driver options</strong> {{ activeSwapDriver.options.join(', ') }}
+<a v-if="activeSwapDriver.providers" :href="activeSwapDriver.providers">Native providers →</a>
+</p>
 <span class="gf-home-make__status" role="status">{{ copiedMakeCommand ? 'Command copied to clipboard.' : '' }}</span>
 </div>
 <a class="gf-home-demo__guide" :href="activeSwapDetails.href ?? activeSwapTab.href">{{ activeSwapDetails.guide ?? activeSwapTab.guide }} <span aria-hidden="true">→</span></a>
@@ -650,23 +635,26 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <div class="gf-home-swap__env-col" data-reveal>
 <div class="gf-home-demo__environment">
 <p class="gf-home-eyebrow">Local → production</p>
-<h3>Swap drivers. Keep your Go</h3>
+<h3>Switch drivers in .env</h3>
 <p class="gf-home-demo__driver-note">Choose local backends for development, then configure the drivers your deployment needs.</p>
 <div class="gf-home-swap__toggle" role="group" aria-label="Choose environment">
 <button type="button" :aria-pressed="swapMode === 'local'" :class="{ 'is-active': swapMode === 'local' }" @click="setSwapMode('local')">Local</button>
 <button type="button" :aria-pressed="swapMode === 'production'" :class="{ 'is-active': swapMode === 'production' }" @click="setSwapMode('production')">Production</button>
 </div>
-<p class="gf-home-demo__driver-note">Configuration selects a compiled-in driver at startup. <a href="/core/named-resources#drivers-and-http-adapters">How drivers work →</a></p>
+<p class="gf-home-demo__driver-note">The app selects a compiled-in driver at startup. <a href="/reference/env-vars#driver-options">Driver and connection settings →</a></p>
 </div>
 <div class="gf-home-env" :data-mode="swapMode">
-<div class="gf-home-code-header"><span class="gf-home-code-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>.env</span></div>
+<div class="gf-home-code-header"><span class="gf-home-code-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="iconBody('file')"></svg>.env</span></div>
 <div class="gf-home-env__body">
-<div class="gf-home-env__comment"># {{ swapMode === 'local' ? 'Default local drivers' : 'Example selections; all available values below' }}</div>
-<div v-for="line in swapEnv" :key="line.key" class="gf-home-env__setting">
-<div class="gf-home-env__line" :class="{ 'is-spotlit': line.key === activeSwapEnvKey }">
-<span class="gf-home-env__key">{{ line.key }}</span><span class="gf-home-env__eq">=</span><span class="gf-home-env__value" :key="line.key + ':' + line.value">{{ line.value }}</span>
+<div class="gf-home-env__comment"># {{ swapMode === 'production' ? 'Example production drivers and supported values' : 'Example local drivers' }}</div>
+<div v-for="driver in SWAP_DRIVERS" :key="driver.key" class="gf-home-env__setting">
+<div class="gf-home-env__line" :class="{ 'is-spotlit': driver === activeSwapDriver }">
+<span class="gf-home-env__key">{{ driver.key }}</span><span class="gf-home-env__eq">=</span><span class="gf-home-env__value" :key="driver[swapMode]">{{ driver[swapMode] }}</span>
 </div>
-<div v-if="swapMode === 'production'" class="gf-home-env__options"># {{ DRIVER_OPTIONS[line.key].join(' | ') }}</div>
+<div v-if="swapMode === 'production'" class="gf-home-env__options">
+<span># {{ driver.options.join(' | ') }}</span>
+<a v-if="driver.providers" :href="driver.providers">Native providers →</a>
+</div>
 </div>
 </div>
 </div>
@@ -774,8 +762,8 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <div class="gf-home-section__inner">
 <div class="gf-home-section__header" data-reveal>
 <p class="gf-home-eyebrow">The foundation</p>
-<h2 class="gf-home-h2">The building blocks.<br><em>Already connected</em></h2>
-<p class="gf-home-lead">Choose what your app needs. GoForj connects the pieces through shared configuration and explicit wiring.</p>
+<h2 class="gf-home-h2">What you can build with GoForj</h2>
+<p class="gf-home-lead">Choose the components you need and connect them through configuration and Go constructors.</p>
 </div>
 <div class="gf-home-grid">
 <a v-for="(cap, i) in CAPABILITIES" :key="cap.title" :href="cap.href" class="gf-home-card" data-reveal :style="{ '--reveal-delay': `${(i % 4) * 0.06}s` }">
