@@ -55,6 +55,7 @@ const simpleIconKeys = [
   'googlecloudstorage',
   'vuedotjs',
   'react',
+  'htmx',
   'openai',
   'anthropic',
   'claude',

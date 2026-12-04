@@ -12,8 +12,8 @@ description: Build APIs, workers, CLIs, and full web products in Go. Explicit wi
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
-import FrameworkBlockIcon from './.vitepress/theme/components/FrameworkBlockIcon.vue'
 import HomeExamplePanel from './.vitepress/theme/components/HomeExamplePanel.vue'
+import StarterKitLogos from './.vitepress/theme/components/StarterKitLogos.vue'
 import LighthouseImage from './.vitepress/theme/components/LighthouseImage.vue'
 import RuntimeTopology from './.vitepress/theme/components/RuntimeTopology.vue'
 import ProjectAppsDiagram from './.vitepress/theme/components/ProjectAppsDiagram.vue'
@@ -681,8 +681,8 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <div class="gf-home-frontend__grid">
 <div class="gf-home-frontend__copy" data-reveal>
 <p class="gf-home-eyebrow">Starter kits</p>
-<h2 class="gf-home-h2">Your next product.<br><em>Already taking shape</em></h2>
-<p class="gf-home-lead">Start with sign-in, account settings, and a dashboard. Choose Vue, React, or Go-rendered HTML with templ + htmx. Make the frontend your own.</p>
+<h2 class="gf-home-h2">Choose your frontend</h2>
+<p class="gf-home-lead">Start with sign-in, account settings, and a dashboard. Each starter kit includes the frontend source in your Go project.</p>
 <div class="gf-home-links"><a href="/starter-kits">Explore starter kits →</a></div>
 </div>
 <div class="gf-home-gallery" data-reveal>
@@ -691,11 +691,26 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 </figure>
 </div>
 </div>
-<div class="gf-home-frontend__choices" aria-label="Choose a frontend">
-<a class="gf-home-frontend__choice--vue" href="/frontend/vue-starter-kit"><span class="gf-home-frontend__brand" aria-hidden="true"><FrameworkBlockIcon framework="vue" /></span><strong>Vue</strong><span>Vue 3 + shadcn-vue</span><span aria-hidden="true">↗</span></a>
-<a class="gf-home-frontend__choice--react" href="/frontend/react-starter-kit"><span class="gf-home-frontend__brand" aria-hidden="true"><FrameworkBlockIcon framework="react" /></span><strong>React</strong><span>React + shadcn/ui</span><span aria-hidden="true">↗</span></a>
-<a class="gf-home-frontend__choice--templ" href="/frontend/templ-htmx-starter-kit"><span class="gf-home-frontend__brand" aria-hidden="true"><FrameworkBlockIcon framework="templ" /></span><strong>templ + htmx</strong><span>HTML rendered in Go</span><span aria-hidden="true">↗</span></a>
-</div>
+<nav class="gf-home-frontend__choices" aria-label="Frontend starter kits">
+<a href="/frontend/vue-starter-kit">
+<StarterKitLogos class="gf-home-frontend__brand" kit="vue" />
+<strong>Vue</strong>
+<span class="gf-home-frontend__stack">Vue 3 + shadcn-vue</span>
+<span class="gf-home-frontend__arrow" aria-hidden="true">↗</span>
+</a>
+<a href="/frontend/react-starter-kit">
+<StarterKitLogos class="gf-home-frontend__brand" kit="react" />
+<strong>React</strong>
+<span class="gf-home-frontend__stack">React + shadcn/ui</span>
+<span class="gf-home-frontend__arrow" aria-hidden="true">↗</span>
+</a>
+<a href="/frontend/templ-htmx-starter-kit">
+<StarterKitLogos class="gf-home-frontend__brand" kit="templ_htmx" />
+<strong>templ + htmx</strong>
+<span class="gf-home-frontend__stack">HTML rendered in Go</span>
+<span class="gf-home-frontend__arrow" aria-hidden="true">↗</span>
+</a>
+</nav>
 </div>
 </section>
 

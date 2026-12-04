@@ -1,6 +1,6 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
-import FrameworkBlockIcon from './FrameworkBlockIcon.vue'
+import StarterKitLogos from './StarterKitLogos.vue'
 
 const copied = ref('')
 let copyResetTimer
@@ -48,7 +48,7 @@ onBeforeUnmount(() => window.clearTimeout(copyResetTimer))
     <div class="gf-kits-choices">
       <a v-for="kit in kits" :key="kit.id" :href="kit.href" class="gf-kits-choice" :data-kit="kit.id">
         <div class="gf-kits-choice__heading">
-          <FrameworkBlockIcon :framework="kit.id === 'templ_htmx' ? 'templ' : kit.id" />
+          <StarterKitLogos :kit="kit.id" />
           <div><h3>{{ kit.name }}</h3><span class="gf-kits-choice__model">{{ kit.model }}</span></div>
         </div>
         <p>{{ kit.copy }}</p>
