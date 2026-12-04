@@ -99,7 +99,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
   </article>
 </template>
 <style scoped>
-.bench-chart { min-width: 0; padding: 16px 22px; border: 1px solid var(--gf-line); border-radius: 14px; background: var(--gf-ground); scroll-margin-top: 90px; }
+.bench-chart { min-width: 0; padding: 16px 22px; border: 1px solid var(--gf-line); background: var(--gf-ground); scroll-margin-top: 90px; }
 .bench-chart > header { display:flex; justify-content:space-between; align-items:start; gap:20px; margin-bottom:12px; }
 .bench-chart-heading { display:flex; align-items:center; gap:14px; min-width:0; }
 .bench-library-logo { width:64px; height:64px; object-fit:contain; flex-shrink:0; }

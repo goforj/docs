@@ -20,7 +20,7 @@
 </template>
 
 <style scoped>
-.gf-dev-terminal { min-width: 0; margin: 0; border: 1px solid var(--gf-line-strong); border-radius: 14px; background: var(--gf-code-bg); overflow: hidden; color: var(--gf-ink); font-family: var(--vp-font-family-mono); }
+.gf-dev-terminal { min-width: 0; margin: 0; border: 1px solid var(--gf-line-strong); background: var(--gf-code-bg); overflow: hidden; color: var(--gf-ink); font-family: var(--vp-font-family-mono); }
 .gf-dev-terminal__command { padding: 18px 22px 0; font-size: 14px; font-weight: 500; }
 .gf-dev-terminal__command > span { color: var(--gf-accent); margin-right: 5px; }
 .gf-dev-terminal__output { margin: 0; padding: 18px 22px; overflow-x: auto; font-size: 13px; line-height: 1.65; background: transparent; }

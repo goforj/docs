@@ -305,7 +305,6 @@ onBeforeUnmount(() => {
   padding: 12px;
   background: var(--gf-ground);
   border: 1px solid var(--gf-line);
-  border-radius: 10px;
   color: var(--gf-ink);
   text-decoration: none;
   transition: border-color .15s, background-color .15s;

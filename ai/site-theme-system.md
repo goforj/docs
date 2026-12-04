@@ -21,6 +21,8 @@ For the latest landing and starter showcase decisions, screenshot capture workfl
 
 The public beta badge uses the `nav-bar-content-before` slot so its link is a sibling of the logo link. VitePress places both title slots inside its logo anchor; adding a link there creates invalid nested anchors and a visible position change during hydration. Verify navbar changes with JavaScript disabled as well as after hydration.
 
+Use 4px corners on compact text badges. The Public Beta badge uses accent text and a thin neutral border on the navbar surface. Terminal previews use round status dots beside plain text labels.
+
 The homepage, Starter Kits, Performance, Library Catalog, and Blog open in light mode when the reader has no saved theme. Framework guides, reference pages, and individual library docs follow the system color preference. A choice made with the appearance switch or the D shortcut applies across the site. Update `docs/.vitepress/theme-preference.mjs` when adding a marketing section so the first paint and client-side navigation use the same default.
 
 In light mode, the page canvas, documentation sidebar, and code backgrounds are white. Use borders to separate cards and code blocks. Reserve pale gray for secondary surfaces such as callouts and hover states.
@@ -29,7 +31,7 @@ Keep the primary sequence: forge hero, code explorer, starter kits, development 
 
 The hero uses a static 48px background grid, masked toward the forge and away from the copy. Keep it low contrast in both color modes and behind the content.
 
-Keep section rails and product screenshot frames square. Use 14px outer corners on configuration panels, grouped capability cards, frontend choices, and statistics. Give homepage example tabs square frames and mark the selected example with an accent along the bottom edge. Configuration selectors use inset pills with a visible keyboard focus ring. Configuration examples use a filename header and a single column of monospace lines, with the environment selector and startup explanation beside the panel. Avoid spreading code assignments into a dashboard-style grid.
+Keep section rails and product screenshot frames square. Use thin, square borders for benchmark panels and category tiles. Use 14px outer corners on configuration panels, grouped capability cards, frontend choices, and statistics. Give homepage example tabs square frames and mark the selected example with an accent along the bottom edge. Configuration selectors use inset pills with a visible keyboard focus ring. Configuration examples use a filename header and a single column of monospace lines, with the environment selector and startup explanation beside the panel. Avoid spreading code assignments into a dashboard-style grid.
 
 The runtime section uses `RuntimeTopology.vue` to switch between one process containing all runtimes and separate process boundaries for HTTP, workers, schedules, and an illustrative custom Runtime. Label the custom Runtime as wired by the user and leave its CLI command user-defined. Keep source commands inside their process boundaries. The shared service node represents code, not shared in-memory state between processes. `ProjectAppsDiagram.vue` shows shared Go packages feeding independent Apps, each with its own wiring, source command, build command, and standalone binary. Framework and runtime icons use original outlined blocks that echo the forge, with brand marks from the existing icon subset.
 
