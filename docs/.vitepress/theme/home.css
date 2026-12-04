@@ -792,7 +792,7 @@
 
 .gf-home .gf-home-close__layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; text-align: left; }
 .gf-home .gf-home-close__actions { justify-content: flex-start; align-items: center; gap: 24px; }
-.gf-home .gf-home-close__cmd { width: 100%; max-width: none; margin: 26px 0 12px; padding: 18px 20px; border: 1px solid var(--gf-line); border-radius: 12px; box-shadow: none; overflow-x: auto; font-size: 12px; text-align: left; }
+.gf-home .gf-home-close__cmd { width: 100%; max-width: none; margin: 26px 0 12px; padding: 18px 20px; }
 .gf-home .gf-home-close__version { text-align: left; font-size: 11px; }
 .gf-home .gf-home-close__version a { color: var(--gf-ink-2); font-weight: 500; }
 .gf-home .gf-home-close__github { color: var(--gf-ink-2); font-size: 12px; }
@@ -862,7 +862,7 @@
     .gf-home .gf-home-proof__stat { padding: 16px; }
     .gf-home .gf-home-proof__stat:nth-child(3) { border-left: 0; }
     .gf-home .gf-home-proof__stat:nth-child(n+3) { border-top: 1px solid var(--gf-line); }
-    .gf-home .gf-home-close__cmd { padding: 16px; font-size: 10px; }
+    .gf-home .gf-home-close__cmd { padding: 16px; }
     .gf-home .gf-home-close__step { gap: 10px; }
 }
 

@@ -201,10 +201,11 @@ onBeforeUnmount(() => {
 .foundry__actions { display:flex; gap:12px; }
 .foundry__actions a { display:flex; align-items:center; gap:22px; padding:13px 18px; font-size:13px; font-weight:550; border:1px solid var(--gf-line); border-radius:5px; white-space:nowrap; }
 .foundry__actions .foundry__primary { background:var(--gf-accent); color:var(--gf-on-accent,#fff); border-color:transparent; }
-.foundry__install { position:relative; z-index:1; display:flex; align-items:center; gap:8px; width:max-content; max-width:calc(100vw - 96px); padding:12px; margin-top:17px; border:1px solid var(--gf-line); border-radius:5px; background:color-mix(in srgb,var(--gf-line) 20%,transparent); font:14px/1.5 var(--gf-font-mono,monospace); }
+.foundry__install { position:relative; z-index:1; display:flex; align-items:center; gap:8px; width:max-content; max-width:calc(100vw - 96px); padding:12px; margin-top:17px; font:15px/1.5 var(--gf-font-mono,monospace); }
 .foundry__install > span { flex-shrink:0; color:var(--gf-accent); }
 .foundry__install code { min-width:0; white-space:nowrap; overflow-x:auto; color:var(--gf-ink); font:inherit; }
-.foundry__install button { flex-shrink:0; margin-left:auto; padding-left:10px; border-left:1px solid var(--gf-line); font-size:11px; color:var(--gf-ink-2); text-transform:uppercase; }
+.foundry__install button { flex-shrink:0; margin-left:auto; padding-left:10px; border-left:1px solid var(--gf-line); font-size:12px; font-weight:500; color:var(--gf-ink-2); text-transform:uppercase; }
+.foundry__install button:hover { color:var(--gf-ink); }
 .foundry__sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .foundry__art { grid-column:2; position:relative; min-height:0; min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; padding-top:0; }
 .foundry__world { grid-row:2; position:relative; min-height:0; overflow:clip; isolation:isolate; opacity:0; transition:opacity .65s ease-out; }
