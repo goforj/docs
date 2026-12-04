@@ -76,15 +76,15 @@ test('both homepage bundles contain valid JavaScript', () => {
 
 test('every homepage example includes code for lean-bundle hydration', () => {
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
-  for (const name of ['http', 'storage', 'database', 'cache', 'queue', 'events', 'schedule', 'command', 'testing', 'mail']) {
+  for (const name of ['http', 'database', 'cache', 'storage', 'queue', 'events', 'schedule', 'command', 'feature', 'search', 'mail', 'notification']) {
     const start = html.indexOf(`id="home-example-panel-${name}"`)
     assert.ok(start >= 0, `missing ${name} panel`)
     const next = html.indexOf('id="home-example-panel-', start + 1)
     const panel = html.slice(start, next < 0 ? undefined : next)
     assert.match(panel, /<pre\b/, `${name} panel is missing its rendered example`)
   }
-  for (const name of ['event', 'subscriber']) {
-    const start = html.indexOf(`id="home-event-code-${name}"`)
+  for (const name of ['http-code-controller', 'http-code-test', 'events-code-event', 'events-code-subscriber']) {
+    const start = html.indexOf(`id="home-${name}"`)
     assert.ok(start >= 0, `missing ${name} example`)
     const next = html.indexOf('id="home-', start + 1)
     const panel = html.slice(start, next < 0 ? undefined : next)
