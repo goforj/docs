@@ -85,4 +85,4 @@ Confirm that the app starts and that `/` serves the new frontend. Then run the f
 
 Edit starter-kit source like normal application code. Keep your changes in version control so you can restore files that a later render refreshes. Keep credentials out of browser-visible environment variables and test frontend changes in the selected framework.
 
-The [Frontend overview](/frontend/) explains how source becomes an embedded deployment artifact. The individual kit guides document their files, development commands, and backend integration.
+[Build Frontend Assets](/frontend/) covers building and verifying the embedded deployment artifact. The individual kit guides document their files, development commands, and backend integration.

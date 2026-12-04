@@ -58,7 +58,7 @@ for (const relativePath of taskPages) {
   const body = stripFrontmatter(source)
   const checks = [
     ['an outcome statement', firstProseParagraph(body).length >= 40],
-    ['prerequisite or process context', /^## (Prerequisites|Before You Start|Process Model|Safe Workflow)/im.test(body)],
+    ['prerequisite or process context', /^## (Prerequisites|Before You Start|Process Model|Safe Workflow|Plan and Create)\b/im.test(body)],
     ['an executable command or program', /^```(?:bash|go)\b/m.test(body)],
     ['a verification section', /^## .*\b(Verify|Verification|Try|Test)\b/im.test(body)],
     ['a likely-failure section or warning', /^## (Troubleshooting|Common Mistakes|Failure Modes)/im.test(body) || /^::: warning\b/m.test(body)],

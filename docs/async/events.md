@@ -34,7 +34,7 @@ type SavedEvent struct {
 }
 ```
 
-Use [stable topics](/reference/naming-conventions#events) so subscribers and transport configuration can depend on them.
+Use [stable topics](/reference/make-commands#naming-events) so subscribers and transport configuration can depend on them.
 
 ## Publishing
 
@@ -79,7 +79,7 @@ When you use a distributed bus, send a test event through the publisher process 
 
 ## Regeneration
 
-Run `forj build` after changing supported drivers or named event buses. The build configured for an App in `dev.apps` runs automatically under `forj dev`. See [Generation Commands](/reference/generation-commands) for focused generators.
+Run `forj build` after changing supported drivers or named event buses. The build configured for an App in `dev.apps` runs automatically under `forj dev`. See [Build and Generate](/reference/cli#build-and-generate) for focused generators.
 
 ## Next Steps
 

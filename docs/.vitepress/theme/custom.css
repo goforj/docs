@@ -390,8 +390,8 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
 
 .vp-doc div[class*='language-'] {
     position: relative;
-    border-radius: var(--gf-code-radius) !important;
-    border: 1px solid var(--gf-code-border);
+    border-radius: 0 !important;
+    border: 1px solid var(--gf-line-strong);
     background: var(--gf-code-bg) !important;
     box-shadow:
         inset 0 1px 0 rgba(255,255,255,0.05),
@@ -433,11 +433,6 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
     padding-left: 0 !important;
 }
 
-.vp-doc div[class*='language-'].line-numbers-mode {
-    border-color: var(--gf-line-strong);
-    border-radius: 0 !important;
-}
-
 .vp-doc .line-numbers-mode:not(.vp-code-group .blocks > div),
 .vp-doc .vp-code-group .blocks > .line-numbers-mode.active {
     display: grid;
@@ -467,7 +462,7 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
     pointer-events: none;
 }
 
-.vp-doc div[class*='language-'], .vp-block {
+.vp-block {
     /*background-color: black;*/
     margin-top: 0;
     margin-bottom: 0;
@@ -4836,10 +4831,12 @@ body:has(.gf-home) {
 .VPDoc div[class*='language-'],
 .VPDoc .vp-block {
     background-color: var(--gf-code-well);
-    border: 1px solid var(--gf-line);
     box-shadow:
         inset 0 2px 5px -3px rgba(0, 0, 0, 0.7),
         inset 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+.VPDoc .vp-block {
+    border: 1px solid var(--gf-line);
 }
 .VPDoc div[class*='language-'] pre,
 .VPDoc div[class*='language-'] code {

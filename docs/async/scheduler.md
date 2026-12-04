@@ -13,7 +13,7 @@ Use an interval for elapsed time and a cron or calendar schedule for work tied t
 
 ## Default Recommendation
 
-Call a service directly for short recurring work. When work needs a retry policy or an independently scaled worker, have the schedule dispatch a [job](/async/jobs). Use [Events versus Queues](/async/events-vs-queues) to choose where work begins.
+Call a service directly for short recurring work. When work needs a retry policy or an independently scaled worker, have the schedule dispatch a [job](/async/jobs). Use [Jobs, Events, and Schedules](/async/events-vs-queues) to choose where work begins.
 
 ## Generate a Schedule
 
@@ -55,7 +55,7 @@ Wire supplies `*Service` from the provider you added in [Save Photo Metadata](/d
 
 ## Naming Schedules
 
-Choose a stable name that describes the action, such as `photos:audit` or `sessions:cleanup`. A name like `reports:daily` can describe the cadence when that distinction matters. See [Naming Conventions](/reference/naming-conventions#schedules).
+Choose a stable name that describes the action, such as `photos:audit` or `sessions:cleanup`. A name like `reports:daily` can describe the cadence when that distinction matters. See [Naming Conventions](/reference/make-commands#naming-schedules).
 
 ## Start Scheduler
 

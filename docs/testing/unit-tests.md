@@ -33,10 +33,32 @@ For a fake dependency, assert the meaningful interaction, such as the ID passed 
 
 ## Avoid Full Runtime Boot
 
+<span id="keep-domain-behavior-direct"></span>
+
 Construct the service or function directly. Starting HTTP, a worker, or the scheduler adds lifecycle and registration concerns to a test of business behavior. Add those checks when the boundary itself is what you need to prove.
+
+## Choose a Test Layer
+
+Use the guide for the boundary your change needs to prove:
+
+| Boundary | Guide | What to check |
+| --- | --- | --- |
+| HTTP | [HTTP Tests](/testing/http-tests) | Request handling, responses, and middleware |
+| Console commands | [Command Tests](/testing/command-tests) | Flags, output, and service delegation |
+| Jobs and queues | [Job and Queue Tests](/testing/job-queue-tests) | Payloads, dispatch, and handler execution |
+| Events | [Event Tests](/testing/event-tests) | Publication, delivery, and subscriber reactions |
+| Cache and storage | [Cache and Storage Tests](/testing/cache-storage-tests) | Cache behavior and file operations |
+| Databases and external backends | [Integration Tests](/testing/integration-tests) | Persistence, driver semantics, and runtime setup |
+
+For local delivery tests, use [`inproc` for events](/testing/event-tests#local-driver) or a compiled [`sync` or `workerpool` queue driver](/async/queues#driver-configuration). The [`null` queue driver](/testing/job-queue-tests#dispatch-tests) skips execution. Use it only when no-op behavior is the contract under test. Test the selected production backend when you need to verify its delivery or durability guarantees.
+
+## Maintainer Workflows
+
+When you change GoForj templates or generators, use [Rendered Project Smoke Tests](/testing/rendered-app-smoke-tests) to validate a disposable Project's generated code and wiring.
 
 ## Next Steps
 
-- [HTTP Tests](/testing/http-tests) covers controllers and registered routes.
-- [Job and Queue Tests](/testing/job-queue-tests) tests the photo job's payload and dispatch.
-- [Integration Tests](/testing/integration-tests) checks persistence and real backends.
+<span id="related-sections"></span>
+
+- [Your First Route](/getting-started/first-route) contains the service tests used here.
+- [Run the App](/operations/) explains runtime behavior that broader tests should verify.

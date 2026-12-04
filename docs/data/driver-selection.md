@@ -132,7 +132,7 @@ The normal path is:
 forj build
 ```
 
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. The [Generation Commands](/reference/generation-commands) reference covers focused commands for maintainers who need to refresh only one component.
+During `forj dev`, an app listed in `dev.apps` rebuilds automatically. The [Build and Generate](/reference/cli#build-and-generate) reference covers focused commands for maintainers who need to refresh only one component.
 
 ## Verify the Boundary
 

@@ -27,7 +27,7 @@ forj make:job reports:generate
 
 This creates `internal/reports/generate_job.go` and adds the constructor and handler registration to `app/wire/inject_jobs_app.go`. For an additional app, use `forj admin make:job reports:generate`; its registration lives in `app/admin/wire/inject_jobs_app.go`.
 
-The generated payload is empty, `Queue` accepts that payload type, and `HandleTask` only decodes it. Generation alone does not implement report generation. The [Make Command Reference](/reference/make-commands#make-job) shows the complete scaffold, queue selection, and removal options. [Naming Conventions](/reference/naming-conventions) explains names such as `reports:generate`.
+The generated payload is empty, `Queue` accepts that payload type, and `HandleTask` only decodes it. Generation alone does not implement report generation. The [Make Command Reference](/reference/make-commands#make-job) lists the files, queue selection, and removal options. [Naming Conventions](/reference/make-commands#naming-conventions) explains names such as `reports:generate`.
 
 ## Implement the Job
 
@@ -198,5 +198,5 @@ Do not register handlers after workers are already running.
 - [Queues](/async/queues) explains queue configuration.
 - [Workers](/async/workers) explains execution lifecycle.
 - [Retries and Idempotency](/async/retries-idempotency) explains safe retry behavior.
-- [Naming Conventions](/reference/naming-conventions) defines stable job names.
+- [Naming Conventions](/reference/make-commands#naming-conventions) defines stable job names.
 - [`make:job` Reference](/reference/make-commands#make-job) lists generation, queue selection, removal, and shared options.

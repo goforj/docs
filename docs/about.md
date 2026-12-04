@@ -61,7 +61,7 @@ Today, GoForj includes the `forj` CLI, project templates, runtime conventions, o
 
 The documentation has two paths:
 
-- [Getting Started](/getting-started/) for building an app with GoForj.
+- [Getting Started](/getting-started/quickstart) for building an app with GoForj.
 - [Libraries](/libraries/) for standalone first-party Go packages.
 
 ## What GoForj Is Not
@@ -83,6 +83,6 @@ If you prefer readable Go over clever Go, GoForj is built for you.
 
 ## Start Exploring
 
-Start with [Getting Started](/getting-started/) if you want to build an app with GoForj.
+Start with [Getting Started](/getting-started/quickstart) if you want to build an app with GoForj.
 
 Start with [Libraries](/libraries/) if you want to use a standalone package in an existing Go project.

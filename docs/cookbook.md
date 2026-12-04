@@ -38,7 +38,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - Add a second named queue. [Queues](/async/queues)
 - Run something every night: `forj make:schedule reports:daily --every 24h`. [Scheduler](/async/scheduler)
 - Announce a fact other code reacts to. [Events](/async/events) and [Event Subscribers](/async/event-subscribers)
-- Decide between an event and a job. [Events versus Queues](/async/events-vs-queues)
+- Choose how background work runs. [Jobs, Events, and Schedules](/async/events-vs-queues)
 
 ## Data
 
@@ -62,7 +62,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - Decode a Wire build failure. [Reading Wire Errors](/developer-tools/reading-wire-errors)
 - See every generator, or undo one with `--remove`. [Make Command Reference](/reference/make-commands)
 - Keep a feature's files together. [Organizing Generated Code](/reference/make-commands#organize-by-package-ownership)
-- Name things the way the framework expects. [Naming Conventions](/reference/naming-conventions)
+- Name things the way the framework expects. [Naming Conventions](/reference/make-commands#naming-conventions)
 
 ## Email and Security
 
@@ -85,7 +85,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 
 ## Testing
 
-- Decide what kind of test to write. [Testing Overview](/testing/#choose-a-test-layer)
+- Decide what kind of test to write. [Choose a Test Layer](/testing/unit-tests#choose-a-test-layer)
 - Test a route without starting a browser. [HTTP Tests](/testing/http-tests)
 - Test jobs and queues. [Job and Queue Tests](/testing/job-queue-tests)
 - Test event publish and subscribe. [Event Tests](/testing/event-tests)

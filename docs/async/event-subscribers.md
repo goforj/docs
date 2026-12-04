@@ -15,7 +15,7 @@ First generate `SavedEvent` in the `photos` package and add its payload as shown
 forj make:subscriber photos:saved --no-open
 ```
 
-GoForj creates `internal/photos/saved_subscriber.go` and registers the constructor and its handler in `app/wire/inject_subscribers_app.go`. For an additional App, the App-owned injector lives under `app/<name>/wire/`. See [`make:subscriber`](/reference/make-commands#make-subscriber) for the complete generated registration and removal options.
+GoForj creates `internal/photos/saved_subscriber.go` and registers the constructor and its handler in `app/wire/inject_subscribers_app.go`. For an additional App, the App-owned injector lives under `app/<name>/wire/`. See [`make:subscriber`](/reference/make-commands#make-subscriber) for registration paths and removal options.
 
 The generator subscribes on the default bus. Use `--bus audit` for a configured named bus such as `audit`, and publish to that same bus.
 

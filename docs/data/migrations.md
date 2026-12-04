@@ -5,11 +5,29 @@ description: How GoForj Apps create, run, rollback, and organize database migrat
 
 # Migrations
 
-Migrations record database changes as ordered SQL files. The following example adds a table for photo metadata to an App with SQLite enabled.
+Migrations record database changes as ordered SQL files. Add a `photos` table to the App from [Your First Route](/getting-started/first-route), then generate a repository from the resulting schema.
+
+## Enable SQLite
+
+If the Quickstart App already has SQLite, go to [Create a Migration](#create-a-migration). Otherwise, stop `forj dev` and add `database_sqlite` to the existing `render.components` list in `.goforj.yml`.
+
+```yaml
+render:
+  components: [cli, web_api, database_sqlite]
+```
+
+From the Project root, render the database support and check the default connection.
+
+```bash
+forj render &&
+  forj db --method local --print
+```
+
+With the default SQLite settings, the second command prints `sqlite3 _data/sqlite/app.db`. For a new Project, select **Database (SQLite)** in `forj new`. See [Database Connections](/data/database-strategy#default-connection) to change the database path or use another driver.
 
 ## Create a Migration
 
-After [enabling SQLite](/data/#enable-sqlite), run this from the Project root.
+From the Project root, generate the migration files.
 
 ```bash
 forj make:migration create_photos
@@ -136,5 +154,5 @@ Do not use rollback as the first production recovery test. Exercise each new dow
 
 - [Database Connections](/data/database-strategy) explains connection configuration.
 - [Repositories](/data/repositories) explains where query code should live.
-- [Testing Overview](/testing/#choose-a-test-layer) explains GoForj App testing direction.
+- [Choose a Test Layer](/testing/unit-tests#choose-a-test-layer) explains GoForj App testing direction.
 - [`make:migration` Reference](/reference/make-commands#make-migration) lists connection selection, removal, and shared options.

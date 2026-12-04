@@ -4,8 +4,33 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist')
+
+test('the first paint defaults to light on the homepage and follows the system in docs', () => {
+  for (const [pathname, file, defaultsToDark] of [
+    ['/', 'index.html', false],
+    ['/getting-started/quickstart', 'getting-started/quickstart.html', true]
+  ]) {
+    const html = fs.readFileSync(path.join(dist, file), 'utf8')
+    const scripts = [...html.matchAll(/<script id="check-dark-mode">([\s\S]*?)<\/script>/g)]
+    assert.equal(scripts.length, 1, file)
+    for (const [saved, systemDark, expected] of [
+      [null, true, defaultsToDark], ['auto', true, defaultsToDark],
+      [null, false, false], ['dark', false, true], ['light', true, false]
+    ]) {
+      let dark = false
+      runInNewContext(scripts[0][1], {
+        location: { pathname },
+        localStorage: { getItem: () => saved },
+        matchMedia: () => ({ matches: systemDark }),
+        document: { documentElement: { classList: { toggle: (name, value) => { if (name === 'dark') dark = value } } } }
+      })
+      assert.equal(dark, expected, `${pathname}, saved ${saved}, system dark ${systemDark}`)
+    }
+  }
+})
 
 test('both homepage bundles contain valid JavaScript', () => {
   const assets = path.join(dist, 'assets')

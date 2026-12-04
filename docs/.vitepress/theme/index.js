@@ -1,7 +1,8 @@
 import DefaultTheme from 'vitepress/theme'
 import { createLibraryPagePreparer, createLibraryNavigationGuard } from '../library-navigation.mjs'
+import { darkThemeQuery, shouldUseDarkTheme, themePreferenceKey } from '../theme-preference.mjs'
 import { useData, useRoute } from 'vitepress'
-import { h, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
+import { h, nextTick, onBeforeUnmount, onMounted, provide, watch } from 'vue'
 import LibraryRepoHeader from './components/LibraryRepoHeader.vue'
 import PageActions from './components/PageActions.vue'
 import ApiIndexJump from './components/ApiIndexJump.vue'
@@ -765,6 +766,29 @@ export default {
   setup() {
     const route = useRoute()
     const { theme, isDark } = useData()
+    const systemTheme = typeof window === 'undefined' ? null : window.matchMedia(darkThemeQuery)
+    let preference = null
+    if (systemTheme) {
+      try { preference = localStorage.getItem(themePreferenceKey) } catch {}
+    }
+    const applyTheme = () => {
+      if (!systemTheme) return
+      const dark = shouldUseDarkTheme(route.path, preference, systemTheme.matches)
+      document.documentElement.classList.toggle('dark', dark)
+      isDark.value = dark
+    }
+    const toggleAppearance = () => {
+      preference = isDark.value ? 'light' : 'dark'
+      try { localStorage.setItem(themePreferenceKey, preference) } catch {}
+      applyTheme()
+    }
+    const onThemeStorage = (event) => {
+      if (event.key !== themePreferenceKey && event.key !== null) return
+      preference = event.newValue
+      applyTheme()
+    }
+    provide('toggle-appearance', toggleAppearance)
+    watch(() => route.path, applyTheme, { flush: 'sync' })
     const onThemeKeydown = (event) => {
       if (event.key.toLowerCase() !== 'd' || event.defaultPrevented || event.repeat || event.isComposing ||
           event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
@@ -774,7 +798,7 @@ export default {
       )
       if (editing) return
       event.preventDefault()
-      isDark.value = !isDark.value
+      toggleAppearance()
     }
     let routeHashTimers = []
     let onHashChange = null
@@ -855,6 +879,9 @@ export default {
     let onBannerResize = null
 
     onMounted(() => {
+      applyTheme()
+      systemTheme?.addEventListener('change', applyTheme)
+      window.addEventListener('storage', onThemeStorage)
       document.addEventListener('keydown', onThemeKeydown)
       if (import.meta.env.DEV) window.addEventListener('popstate', cancelLibraryNavigation)
       revealNavbarSearch()
@@ -920,6 +947,8 @@ export default {
     })
 
     onBeforeUnmount(() => {
+      systemTheme?.removeEventListener('change', applyTheme)
+      window.removeEventListener('storage', onThemeStorage)
       document.removeEventListener('keydown', onThemeKeydown)
       if (import.meta.env.DEV) window.removeEventListener('popstate', cancelLibraryNavigation)
       libraryPageObserver?.disconnect()

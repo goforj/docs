@@ -114,6 +114,17 @@ Use fields such as App identity, runtime, route pattern, status, and latency. A 
 
 Never log authorization headers, cookies, credentials, raw queue payloads, or unredacted request bodies by default. Local HTTP error-response capture is intentionally local-environment behavior; do not rely on it as a production payload-dump mechanism.
 
+## Export Application Logs
+
+To send logs to a remote HTTP/protobuf collector, set the endpoint and enable log export in the App's environment.
+
+```dotenv
+OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com:4318
+OTEL_LOGS_EXPORTER=otlp
+```
+
+Restart the App, then request a route with access logging enabled. Check the collector for the request log. When traces are exported too, correlate the log with the request span using its trace ID. See [OpenTelemetry settings](/reference/env-vars#opentelemetry) for authentication, TLS, and log-specific overrides.
+
 ## Failure Modes
 
 | Symptom | Likely meaning | Operator action |

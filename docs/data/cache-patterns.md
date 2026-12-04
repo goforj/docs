@@ -105,7 +105,7 @@ CACHE_DRIVER=memory
 CACHE_SESSIONS_DRIVER=redis
 ```
 
-This creates `app.Caches().Sessions()`. Configure its connection using the [cache environment reference](/reference/env-vars#cache). During `forj dev`, an app listed in `dev.apps` rebuilds after environment changes. See [Generation Commands](/reference/generation-commands) for focused generation workflows.
+This creates `app.Caches().Sessions()`. Configure its connection using the [cache environment reference](/reference/env-vars#cache). During `forj dev`, an app listed in `dev.apps` rebuilds after environment changes. See [Build and Generate](/reference/cli#build-and-generate) for focused generation workflows.
 
 ## Cache Shell
 
