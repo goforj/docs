@@ -44,7 +44,7 @@ See [Driver Selection](/data/driver-selection) to compare local and shared backe
 | `APP_KEY` | Generated `base64:` key | Application encryption key read by `crypt.NewFromEnv`. Cache-backed maintenance also uses it with `APP_ENV` and the App name to derive its cache namespace. Keep it secret and stable. |
 | `APP_PREVIOUS_KEYS` | Empty | Comma-separated older `APP_KEY` values used by the Crypt library during key rotation. |
 | `APP_ENV` | `local` | Environment name, such as `local`, `staging`, or `production`. |
-| `APP_TZ` | Empty | [App timezone](#app-timezone) for local dates, log timestamps, schedules, and generated local Compose services. |
+| `APP_TZ` | `UTC` | [App timezone](#app-timezone) for local dates, log timestamps, schedules, and generated local Compose services. |
 | `APP_DEBUG` | `0` | Numeric log verbosity from `0` through `3`. |
 | `APP_URL` | `http://localhost:3000` when Web API is rendered | Public base URL used by generated browser and runtime features. |
 | `APP_MAINTENANCE_ENABLED` | `false` | Force HTTP maintenance mode from process startup while keeping operational routes available. Queue workers and scheduled tasks continue normally. Prefer the live `./bin/<app> maintenance:enable` and `maintenance:disable` commands for planned work; they connect to the App's configured HTTP port over loopback. Restart after changing this environment policy. |
@@ -67,7 +67,7 @@ Set `APP_TZ` in `.env` or in the deployment environment using an IANA timezone n
 APP_TZ=America/Chicago
 ```
 
-GoForj uses `APP_TZ` first, then falls back to `TZ` for compatibility. If both are empty or unset, it uses UTC. The resolved timezone sets Go's `time.Local` and log timestamps. Child processes inherit it through `TZ`. Generated local Compose services resolve their container `TZ` in the same order. Database sessions and automatic persistence use UTC.
+New projects leave `APP_TZ` blank. GoForj uses `APP_TZ` first, then falls back to `TZ` for compatibility. If both are empty or unset, it uses UTC. The resolved timezone sets Go's `time.Local` and log timestamps. Child processes inherit it through `TZ`. Generated local Compose services resolve their container `TZ` in the same order. Database sessions and automatic persistence use UTC.
 
 ## HTTP and OpenAPI
 
