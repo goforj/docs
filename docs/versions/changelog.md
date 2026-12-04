@@ -37,6 +37,16 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.42.0
+
+Published December 4, 2026. Lighthouse has a redesigned dashboard and request inspector in light and dark mode.
+
+- The request inspector puts duration, status, and trace identifiers alongside the event timeline. The Request and Response tabs show captured HTTP data.
+- GoForj requires Go 1.27 or newer. Generated health checks and demo monitoring use [httpclient v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0).
+- After upgrading the CLI, run `forj render` and `forj build` to update an existing App.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.42.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.42.0/UPGRADING.md)
+
 ## v0.41.0
 
 Published December 3, 2026. GoForj pins Storage v0.15.0. Storage operations accept the caller's context directly.

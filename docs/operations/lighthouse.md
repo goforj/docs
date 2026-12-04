@@ -3,6 +3,10 @@ title: Lighthouse
 description: Connect runtime agents, investigate an incident, and verify operator actions in Lighthouse.
 ---
 
+<script setup>
+import LighthouseImage from '../.vitepress/theme/components/LighthouseImage.vue'
+</script>
+
 # Lighthouse
 
 Use Lighthouse to investigate a running app and operate its connected resources. Select the app and process instance, inspect recent execution evidence, and confirm the affected resource before taking action.
@@ -54,11 +58,17 @@ curl --silent --output /dev/null --write-out '%{http_code}\n' \
 
 Then sign in through the browser and confirm that the intended app and instance appear. Route registration alone does not prove authentication or agent connectivity.
 
+<LighthouseImage name="overview" />
+
 ## Inspects
 
 Keep the browser console connected while reproducing a safe request, job, or schedule execution. Capture must also be enabled in the source process. Confirm that a recent row has the expected app, source, status, and duration, then open its timeline.
 
 The recent inspect store is bounded in-memory history. A Lighthouse restart clears it, and capacity eviction removes older records. Use [capture and retention controls](/operations/metrics#retention-model) to size this browsing window. Use the [inspect correlation fields](/operations/metrics#reading-an-inspect) to follow exported spans and contextual logs.
+
+For an HTTP request, open **Requests** under **Inspect**. Search by path or inspect ID, then select the request. The timeline shows the cache calls and SQLite query for this sample session request. Open **Request** or **Response** to see the captured headers and body.
+
+<LighthouseImage name="requests" />
 
 ## Operator Actions
 

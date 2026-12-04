@@ -9,7 +9,7 @@ Create a small HTTP app, send it a request, and run its tests. GoForj is availab
 
 ## Prerequisites
 
-You need [Go 1.26 or newer](https://go.dev/doc/install) and a shell. The CLI and Web API components run directly on your machine.
+You need [Go 1.27 or newer](https://go.dev/doc/install) and a shell. The CLI and Web API components run directly on your machine.
 
 ## Install GoForj
 
