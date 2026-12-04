@@ -15,7 +15,7 @@ import GrafanaScreenshot from './.vitepress/theme/components/GrafanaScreenshot.v
 <section class="gf-kits-block gf-kits-hero">
 <div class="gf-kits-copy">
 <p class="gf-kits-eyebrow">Observability</p>
-<h1>13 Grafana dashboards,<br><em>ready to run</em></h1>
+<h1>A full suite of<br><em>Grafana dashboards</em></h1>
 <p class="gf-kits-lead">Find slow routes, queue retries, cache misses, and query latency by SQL fingerprint. Follow a request through its OpenTelemetry spans and jump to the matching structured logs.</p>
 <div class="gf-kits-actions"><a class="gf-kits-primary" href="#dashboards">Explore dashboards ↓</a><a href="/operations/metrics#local-grafana-stack">Run it locally →</a></div>
 </div>
@@ -54,7 +54,7 @@ import GrafanaScreenshot from './.vitepress/theme/components/GrafanaScreenshot.v
 <section class="gf-kits-block" id="dashboards">
 <div class="gf-kits-heading">
 <div><p class="gf-kits-eyebrow">Bundled dashboards</p><h2>Find the signal you need</h2></div>
-<p class="gf-kits-lead">Browse all 13 dashboards here. The local Grafana stack provisions the dashboards for the components enabled in your app.</p>
+<p class="gf-kits-lead">The local Grafana stack provisions dashboards for the components enabled in your app.</p>
 </div>
 <GrafanaDashboards />
 </section>
