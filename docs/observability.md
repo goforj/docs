@@ -12,14 +12,11 @@ import GrafanaScreenshot from './.vitepress/theme/components/GrafanaScreenshot.v
 </script>
 
 <div class="gf-starter-page gf-kits gf-observability">
-<section class="gf-kits-block gf-kits-hero">
-<div class="gf-kits-copy">
-<p class="gf-kits-eyebrow">Observability</p>
-<h1>A full suite of<br><em>Grafana dashboards</em></h1>
-<p class="gf-kits-lead">GoForj sets up the dashboards and data sources out of the box. Find slow routes, queue retries, cache misses, and query latency by SQL fingerprint. Follow a request through its OpenTelemetry spans and jump to the matching structured logs.</p>
-<div class="gf-kits-actions"><a class="gf-kits-primary" href="#dashboards">Explore dashboards ↓</a><a href="/operations/metrics#local-grafana-stack">Run it locally →</a></div>
-</div>
-<GrafanaScreenshot name="platform" priority alt="GoForj Platform Overview in Grafana with request throughput, queue completions, scheduler activity, database latency, and cache hit rate" />
+<section class="gf-kits-block" id="dashboards" aria-labelledby="observability-title">
+<h1 id="observability-title" class="gf-observability-title">Full observability <em>out of the box</em></h1>
+<GrafanaDashboards />
+<p class="gf-kits-lead">GoForj provisions a full suite of ready-to-use Grafana dashboards. Spot slow routes, queue retries, and cache misses, or drill into query latency by SQL fingerprint. Use the bundled Grafana stack or connect your own backends for metrics, traces, and logs.</p>
+<div class="gf-kits-actions"><a class="gf-kits-primary" href="/operations/metrics#local-grafana-stack">Run it locally →</a></div>
 </section>
 
 <section class="gf-kits-block" id="workload">
@@ -51,17 +48,20 @@ import GrafanaScreenshot from './.vitepress/theme/components/GrafanaScreenshot.v
 <div class="gf-kits-actions"><a href="/operations/lighthouse#inspects">See statement text in Lighthouse →</a></div>
 </section>
 
-<section class="gf-kits-block" id="dashboards">
-<div class="gf-kits-heading">
-<div><p class="gf-kits-eyebrow">Bundled dashboards</p><h2>Find the signal you need</h2></div>
-<p class="gf-kits-lead">The local Grafana stack provisions dashboards for the components enabled in your app.</p>
-</div>
-<GrafanaDashboards />
-</section>
-
 <section class="gf-kits-block gf-kits-closing">
 <h2>Run the stack locally</h2>
 <p class="gf-kits-lead">Select Docker, Metrics, Observability, and Grafana for your project. The stack runs on your machine with no hosted subscription. vmagent scrapes your app's metrics into VictoriaMetrics. Alloy receives OpenTelemetry traces and logs and forwards them to Tempo and Loki.</p>
 <div class="gf-kits-actions"><a class="gf-kits-primary" href="/operations/metrics#local-grafana-stack">Set up Grafana →</a><a href="/operations/lighthouse">Explore Lighthouse →</a></div>
 </section>
 </div>
+
+<style scoped>
+.gf-observability .gf-observability-title {
+  margin-bottom: 24px;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+#dashboards > .gf-kits-lead {
+  max-width: 72ch;
+}
+</style>

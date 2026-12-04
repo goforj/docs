@@ -84,7 +84,7 @@ watchEffect((onCleanup) => {
   if (!rotating.value) return
   const timer = window.setInterval(() => {
     selected.value = dashboards[(activeIndex.value + 1) % dashboards.length].id
-  }, 3000)
+  }, 2000)
   onCleanup(() => window.clearInterval(timer))
 })
 
@@ -105,7 +105,7 @@ async function selectDashboard(dashboard, fromPicker = false) {
 <template>
   <div class="grafana-gallery" @focusin="pauseOnKeyboardFocus">
     <div class="grafana-gallery-sidebar" role="group" aria-labelledby="grafana-dashboard-picker">
-      <h3 id="grafana-dashboard-picker" tabindex="-1">Choose a dashboard</h3>
+      <h2 id="grafana-dashboard-picker" tabindex="-1">Choose a dashboard</h2>
       <button class="grafana-gallery-rotation" type="button" aria-controls="grafana-dashboard-preview" @click="playing = !playing">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[playing ? 'pause' : 'play']" />
         {{ playing ? 'Pause preview' : 'Play preview' }}
@@ -136,12 +136,12 @@ async function selectDashboard(dashboard, fromPicker = false) {
       @mouseleave="hoveringPreview = false"
       @pointerdown="playing = false"
     >
-      <a class="grafana-gallery-return" href="#grafana-dashboard-picker">↑ Dashboard list</a>
+      <a class="grafana-gallery-jump" href="#grafana-dashboard-picker">Choose a dashboard ↓</a>
       <div class="grafana-gallery-caption" :aria-live="rotating ? 'off' : 'polite'">
-        <h3 id="grafana-dashboard-title" ref="previewTitle" tabindex="-1">{{ active.title }}</h3>
+        <h2 id="grafana-dashboard-title" ref="previewTitle" tabindex="-1">{{ active.title }}</h2>
         <p>{{ active.detail }}</p>
       </div>
-      <GrafanaScreenshot :key="active.id" :name="active.id" :alt="active.title + ' in Grafana. ' + active.detail" />
+      <GrafanaScreenshot :key="active.id" :name="active.id" :alt="active.title + ' in Grafana. ' + active.detail" priority />
       <div class="grafana-gallery-pagination" role="group" aria-label="Browse adjacent dashboards">
         <button v-if="previous" type="button" @click="selectDashboard(previous)">
           <span aria-hidden="true">←</span> Previous <strong>{{ previous.name }}</strong>
@@ -158,20 +158,24 @@ async function selectDashboard(dashboard, fromPicker = false) {
 .grafana-gallery {
   display: grid;
   grid-template-columns: minmax(176px, 202px) minmax(0, 1fr);
+  grid-template-areas: 'picker preview';
+  reading-flow: grid-rows;
   align-items: start;
   gap: 24px;
 }
 
 .grafana-gallery-sidebar {
+  grid-area: picker;
   padding: 16px 14px;
   border: 1px solid var(--gf-line-strong);
   border-radius: 14px;
   background: var(--gf-ground-alt);
 }
 
-.gf-kits .grafana-gallery-sidebar h3 {
+.gf-kits .grafana-gallery-sidebar h2 {
   font-size: 16px;
   letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .grafana-gallery-group {
@@ -254,6 +258,7 @@ async function selectDashboard(dashboard, fromPicker = false) {
 }
 
 .grafana-gallery-preview {
+  grid-area: preview;
   padding: 16px;
   border: 1px solid var(--gf-line);
   border-radius: 14px;
@@ -268,12 +273,17 @@ async function selectDashboard(dashboard, fromPicker = false) {
   margin-top: 6px;
 }
 
-.grafana-gallery-caption h3,
-.grafana-gallery-sidebar h3 {
+.gf-kits .grafana-gallery-caption h2 {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.grafana-gallery-caption h2,
+.grafana-gallery-sidebar h2 {
   scroll-margin-top: calc(var(--vp-nav-height) + 24px);
 }
 
-.grafana-gallery-return {
+.grafana-gallery-jump {
   display: none;
 }
 
@@ -302,6 +312,7 @@ async function selectDashboard(dashboard, fromPicker = false) {
 @media (max-width: 900px) {
   .grafana-gallery {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'preview' 'picker';
   }
 
   .grafana-gallery-picker {
@@ -318,7 +329,7 @@ async function selectDashboard(dashboard, fromPicker = false) {
     padding: 14px;
   }
 
-  .gf-kits .grafana-gallery-return {
+  .gf-kits .grafana-gallery-jump {
     display: inline-flex;
     align-items: center;
     min-height: 32px;
