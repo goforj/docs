@@ -7,7 +7,7 @@ description: How GoForj Apps model database connections, driver support, and dur
 
 Database connections are the source-of-truth path for durable relational data in a GoForj App.
 
-The `internal/database` connection registry opens and caches connections on first access. Follow [Enable SQLite](/data/#enable-sqlite) to add database support to the Quickstart App.
+The `internal/database` connection registry opens and caches connections on first access. Follow [Enable SQLite](/data/migrations#enable-sqlite) to add database support to the Quickstart App.
 
 ## Open the Default Connection
 
@@ -86,7 +86,7 @@ After changing named connections or supported drivers, use the normal build path
 forj build
 ```
 
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Generation Commands](/reference/generation-commands) covers focused maintainer workflows.
+During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Build and Generate](/reference/cli#build-and-generate) covers focused maintainer workflows.
 
 ## Accessing Connections
 

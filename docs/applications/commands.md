@@ -213,9 +213,9 @@ Use `context.Background()` only at a boundary that genuinely has no caller conte
 ## Next Steps
 
 - [`make:command` Reference](/reference/make-commands#make-command) shows generation, placement, and wiring.
-- [Naming Conventions](/reference/naming-conventions) defines stable command names.
+- [Naming Conventions](/reference/make-commands#naming-conventions) defines stable command names.
 - [Application Services](/applications/services) explains where command behavior should delegate.
 - [Wiring Recipes](/developer-tools/wiring-recipes) shows the command wiring flow.
 - [App Lifecycle](/core/app-lifecycle) explains command startup and shutdown.
-- [Testing](/testing/) explains how command tests fit the broader test strategy.
+- [Testing](/testing/unit-tests#choose-a-test-layer) explains how command tests fit the broader test strategy.
 - [Console](/console) provides standalone messages, ANSI-aware layout, tables, prompts, loaders, and progress for command output.

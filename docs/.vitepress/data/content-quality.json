@@ -96,7 +96,7 @@
   },
   "canonicalPaths": {
     "core/make-commands": "reference/make-commands",
-    "core/naming-conventions": "reference/naming-conventions",
+    "core/naming-conventions": "reference/make-commands#naming-conventions",
     "core/reading-wire-errors": "developer-tools/reading-wire-errors",
     "core/runtime-lifecycle": "core/app-lifecycle",
     "core/wiring-recipes": "developer-tools/wiring-recipes"

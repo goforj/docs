@@ -46,6 +46,8 @@ return []web.RouteGroup{
 
 Put shared prefixes and [middleware](/applications/middleware#route-group-middleware) on the group.
 
+For browser routes, configure [sessions](/security/sessions-cookies), [cookies](/applications/cookies), and [CSRF protection](/applications/csrf-protection) together.
+
 ## Route Naming
 
 Use REST-ish paths that describe resources. Let HTTP methods carry the action:
@@ -55,7 +57,7 @@ GET  /api/v1/users/:id
 POST /api/v1/reports
 ```
 
-Avoid RPC-style paths such as `/api/v1/get-user` for normal resource operations. See [Naming Conventions](/reference/naming-conventions) for the full naming map.
+Avoid RPC-style paths such as `/api/v1/get-user` for normal resource operations. See [Naming Conventions](/reference/make-commands#naming-conventions) for the full naming map.
 
 ## Listing Routes
 
@@ -66,6 +68,8 @@ forj route:list
 ```
 
 Use `forj admin route:list` to inspect the `admin` app. The table includes route registration details that startup logs may omit.
+
+If the route is registered but the request fails, check its [error response](/applications/error-handling), [logs](/operations/logging), and [trace](/applications/tracing).
 
 ## Framework Routes
 
@@ -88,6 +92,6 @@ Keep application route registration in the owning App's route file and reserve f
 - [Middleware](/applications/middleware) explains route and group policy.
 - [WebSockets](/applications/websockets) shows how to register and test an upgraded connection.
 - [API Index and OpenAPI](/applications/api-index) covers the generated route contract.
-- [Naming Conventions](/reference/naming-conventions) defines route naming.
+- [Naming Conventions](/reference/make-commands#naming-conventions) defines route naming.
 - [`make:controller` Reference](/reference/make-commands#make-controller) lists generation, removal, and shared options.
 - [Web](/web) covers standalone route primitives.

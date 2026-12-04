@@ -32,11 +32,11 @@ Enabled components determine which files exist. Edit [App-owned files](/referenc
 
 Run `forj build` from the Project root to refresh component code, run Wire and API indexing, and compile `bin/app`. In [Local Development](/developer-tools/forj-dev), `forj dev` runs that build as needed.
 
-- Render after changing the selected components or starter kit in `.goforj.yml`, then build. See the [SQLite setup](/data/#enable-sqlite) for an example.
+- Render after changing the selected components or starter kit in `.goforj.yml`, then build. See the [SQLite setup](/data/migrations#enable-sqlite) for an example.
 - Build after changing Go source, provider sets, supported drivers, or named resources. These changes can affect constructor calls, generated accessors, or API artifacts.
 - Restart after changing startup settings such as a port or the active driver when the binary already supports it.
 
-See [Generation Commands](/reference/generation-commands) for individual generators and [Configuration](/getting-started/configuration#choose-the-right-layer) for setting ownership. If a generated file needs to change for every Project, update its framework template or generator and [verify the rendered output](/testing/rendered-app-smoke-tests).
+See [Build and Generate](/reference/cli#build-and-generate) for individual generators and [Configuration](/getting-started/configuration#choose-the-right-layer) for setting ownership. If a generated file needs to change for every Project, update its framework template or generator and [verify the rendered output](/testing/rendered-app-smoke-tests).
 
 <span id="work-with-the-app-model"></span>
 <span id="add-a-named-app"></span>

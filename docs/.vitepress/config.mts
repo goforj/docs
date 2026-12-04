@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import release from './data/release.json'
 import { pageMarkdown, markdownPath } from './page-markdown.mjs'
 import { libraryArtworkURL, reserveLibraryLogoSpace } from './library-logo-layout.mjs'
+import { themePreferencePlugin } from './theme-preference.mjs'
 import libraryArtwork from '../public/assets/library-marks/sources.json'
 
 const lucideIconKeys = [
@@ -691,7 +692,122 @@ type ConsolidatedPageRedirect = {
   fragments: Record<string, string>
 }
 
+const namingConventionsRedirect: ConsolidatedPageRedirect = {
+  to: '/reference/make-commands',
+  fragments: {
+    '': 'naming-conventions',
+    'naming-conventions': 'naming-conventions',
+    'convention-map': 'naming-conventions',
+    commands: 'naming-commands',
+    jobs: 'naming-jobs',
+    schedules: 'naming-schedules',
+    events: 'naming-events',
+    routes: 'naming-routes',
+    'named-resources': 'naming-resources',
+    'common-mistakes': 'naming-mistakes',
+    'next-steps': 'next-steps'
+  }
+}
+
+const sectionRedirects: Record<string, ConsolidatedPageRedirect> = {
+  'getting-started': {
+    to: '/getting-started/quickstart',
+    fragments: {
+      'getting-started': 'quickstart',
+      'recommended-path': 'quickstart',
+      'next-practical-steps': 'next-steps',
+      'related-sections': 'next-steps'
+    }
+  },
+  applications: {
+    to: '/applications/routes',
+    fragments: {
+      applications: 'routes',
+      'choose-a-task': 'follow-the-complete-users-route',
+      'manage-browser-state': 'route-groups',
+      'diagnose-requests': 'listing-routes',
+      'digging-deeper': 'next-steps',
+      'related-sections': 'next-steps'
+    }
+  },
+  async: {
+    to: '/async/events-vs-queues',
+    fragments: {
+      'async-and-workflows': 'events-versus-queues',
+      'recommended-path': 'default-recommendation',
+      'all-async-pages': 'operational-differences',
+      'related-sections': 'next-steps'
+    }
+  },
+  data: {
+    to: '/data/migrations',
+    fragments: {
+      'data-and-persistence': 'migrations',
+      'enable-sqlite': 'enable-sqlite',
+      'choose-a-data-task': 'create-a-migration',
+      'related-sections': 'next-steps'
+    }
+  },
+  security: {
+    to: '/security/auth',
+    fragments: {
+      security: 'auth',
+      pages: 'what-auth-provides',
+      'assurance-and-review': 'next-steps',
+      'related-sections': 'operations'
+    }
+  },
+  testing: {
+    to: '/testing/unit-tests',
+    fragments: {
+      testing: 'unit-tests',
+      'choose-a-test-layer': 'choose-a-test-layer',
+      'keep-domain-behavior-direct': 'keep-domain-behavior-direct',
+      'maintainer-workflows': 'maintainer-workflows',
+      'related-sections': 'related-sections'
+    }
+  },
+  'developer-tools': {
+    to: '/developer-tools/wiring-recipes',
+    fragments: {
+      'developer-tools': 'wiring-recipes',
+      pages: 'quick-map',
+      'related-sections': 'next-steps'
+    }
+  }
+}
+
 const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
+  ...sectionRedirects,
+  ...Object.fromEntries(Object.entries(sectionRedirects).map(([route, redirect]) => [`${route}/index`, redirect])),
+  'core/naming-conventions': namingConventionsRedirect,
+  'reference/naming-conventions': namingConventionsRedirect,
+  'reference/generation-commands': {
+    to: '/reference/cli',
+    fragments: {
+      '': 'build-and-generate',
+      'generation-commands': 'build-and-generate',
+      'full-build-pipeline': 'build-and-generate',
+      'focused-generation': 'focused-generation',
+      'creation-and-removal-workflows': 'creation-and-removal-workflows',
+      render: 'render',
+      'when-to-regenerate': 'when-to-regenerate',
+      'related-pages': 'related-pages'
+    }
+  },
+  'reference/errors': {
+    to: '/reference/',
+    fragments: {
+      '': 'diagnose-an-error',
+      errors: 'diagnose-an-error',
+      'generation-errors': 'generation-errors',
+      'wire-errors': 'wire-errors',
+      'runtime-readiness-errors': 'runtime-readiness-errors',
+      'api-index-and-openapi-errors': 'api-index-and-openapi-errors',
+      'backup-and-restore-errors': 'backup-and-restore-errors',
+      'dev-watcher-errors': 'dev-watcher-errors'
+    }
+  },
   httpx: {
     to: '/httpclient',
     fragments: {
@@ -1242,7 +1358,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'testing/overview': {
-    to: '/testing/',
+    to: '/testing/unit-tests',
     fragments: {
       'testing-layers': 'choose-a-test-layer',
       'local-test-command': 'choose-a-test-layer',
@@ -1450,8 +1566,7 @@ const gettingStartedSidebar = sectionSidebar('Getting Started', [
   { text: 'Local Development', link: '/developer-tools/forj-dev' },
   { text: 'Project Structure', link: '/getting-started/project-structure' },
   { text: 'Configuration', link: '/getting-started/configuration' },
-  { text: 'Choose a Starter Kit', link: '/getting-started/starter-kits' },
-  { text: 'Overview', link: '/getting-started/' }
+  { text: 'Choose a Starter Kit', link: '/getting-started/starter-kits' }
 ])
 
 const coreSidebar = sectionSidebar('Core Concepts', [
@@ -1494,7 +1609,6 @@ const diggingDeeperSidebar = sectionSidebar('Digging Deeper', [
 ])
 
 const securitySidebar = sectionSidebar('Security', [
-  { text: 'Overview', link: '/security/' },
   { text: 'Auth', link: '/security/auth' },
   { text: 'OAuth', link: '/security/oauth' },
   { text: 'Production Hardening', link: '/security/production-hardening' },
@@ -1508,16 +1622,15 @@ const securitySidebar = sectionSidebar('Security', [
 ])
 
 const frontendSidebar = sectionSidebar('Frontend', [
-  { text: 'Overview', link: '/frontend/' },
+  { text: 'Build Frontend Assets', link: '/frontend/' },
   { text: 'Vue Starter Kit', link: '/frontend/vue-starter-kit' },
   { text: 'React Starter Kit', link: '/frontend/react-starter-kit' },
   { text: 'templ + htmx Starter Kit', link: '/frontend/templ-htmx-starter-kit' }
 ])
 
 const dataSidebar = sectionSidebar('Database', [
-  { text: 'Overview', link: '/data/' },
-  { text: 'Database Connections', link: '/data/database-strategy' },
   { text: 'Migrations', link: '/data/migrations' },
+  { text: 'Database Connections', link: '/data/database-strategy' },
   { text: 'Repositories', link: '/data/repositories' },
   { text: 'Save and List Photos', link: '/data/save-photos' },
   { text: 'Transactions', link: '/data/transactions' },
@@ -1525,7 +1638,6 @@ const dataSidebar = sectionSidebar('Database', [
 ])
 
 const testingSidebar = sectionSidebar('Testing', [
-  { text: 'Overview', link: '/testing/' },
   { text: 'Unit Tests', link: '/testing/unit-tests' },
   { text: 'HTTP Tests', link: '/testing/http-tests' },
   { text: 'Command Tests', link: '/testing/command-tests' },
@@ -1540,13 +1652,12 @@ const operationsSidebar = sectionSidebar('Operations', [
   { text: 'Deploy an App', link: '/operations/' },
   { text: 'Run the App', link: '/operations/runtime-processes' },
   { text: 'Health Checks', link: '/operations/health-readiness' },
-  { text: 'Metrics and Inspects', link: '/operations/metrics' },
+  { text: 'Monitoring', link: '/operations/metrics' },
   { text: 'Lighthouse', link: '/operations/lighthouse' },
   { text: 'Backup and Restore', link: '/operations/backups' }
 ])
 
 const developerToolsSidebar = sectionSidebar('Developer Tools', [
-  { text: 'Overview', link: '/developer-tools/' },
   { text: 'Wiring Recipes', link: '/developer-tools/wiring-recipes' },
   { text: 'Reading Wire Errors', link: '/developer-tools/reading-wire-errors' },
   { text: 'Cookbook', link: '/cookbook' },
@@ -1601,16 +1712,13 @@ const librariesSidebar = sectionSidebar('Libraries', groupLibrarySidebar
   : flatLibrarySidebarItems)
 
 const referenceSidebar = sectionSidebar('Reference', [
-  { text: 'Overview', link: '/reference/' },
-  { text: 'CLI Reference', link: '/reference/cli' },
-  { text: 'Environment Reference', link: '/reference/env-vars' },
-  { text: 'Configuration Reference', link: '/reference/configuration' },
-  { text: 'File Ownership', link: '/reference/generated-files' },
-  { text: 'Generation Commands', link: '/reference/generation-commands' },
+  { text: 'Reference Home', link: '/reference/' },
+  { text: 'CLI', link: '/reference/cli' },
   { text: 'Make Commands', link: '/reference/make-commands' },
-  { text: 'Naming Conventions', link: '/reference/naming-conventions' },
-  { text: 'API Index and OpenAPI', link: '/applications/api-index' },
-  { text: 'Errors', link: '/reference/errors' }
+  { text: 'Environment Variables', link: '/reference/env-vars' },
+  { text: 'Project Configuration', link: '/reference/configuration' },
+  { text: 'File Ownership', link: '/reference/generated-files' },
+  { text: 'API Index and OpenAPI', link: '/applications/api-index' }
 ])
 
 const versionsSidebar = sectionSidebar('Versions', [
@@ -1711,10 +1819,8 @@ export default defineConfig({
   description: siteDescription,
   cleanUrls: true,
   srcExclude: ['scenarios/**/*.md'],
-  // 'dark' — dark is the default and what a first visit gets, but the reader
-  // can switch. 'force-dark' pinned .dark on <html> permanently, which meant
-  // the entire html:not(.dark) token layer was dead code.
-  appearance: 'dark',
+  // Give the switch the same initial state on the server and during hydration.
+  appearance: { initialValue: 'dark', storageKey: null, attribute: 'data-vitepress-appearance' },
   transformPageData(pageData) {
     const relativePath = pageRewrites[pageData.filePath] || pageData.filePath
     const robots = pageData.frontmatter.head?.filter((entry: any[]) => entry[0] === 'meta' && entry[1]?.name?.toLowerCase() === 'robots') || []
@@ -1729,7 +1835,7 @@ export default defineConfig({
       // Built Markdown exports must not enter the development search watcher.
       watch: { ignored: ['**/.vitepress/dist/**'] }
     },
-    plugins: [iconSubsetPlugin, devDependencyCachePlugin, archivedScenariosPlugin, consolidatedRedirectPlugin, pageMarkdownPlugin],
+    plugins: [iconSubsetPlugin, devDependencyCachePlugin, archivedScenariosPlugin, consolidatedRedirectPlugin, pageMarkdownPlugin, themePreferencePlugin],
     build: {
       // The generated local-search index is intentionally the largest chunk; this budget still flags growth beyond the current corpus.
       chunkSizeWarningLimit: 1600
@@ -1995,19 +2101,19 @@ export default defineConfig({
             text: 'Build',
             items: [
               { text: 'Core Concepts', link: '/core/' },
-              { text: 'The Basics', link: '/applications/' },
+              { text: 'The Basics', link: '/applications/routes' },
               { text: 'Frontend', link: '/frontend/' },
-              { text: 'Background Work', link: '/async/' },
-              { text: 'Database', link: '/data/' },
-              { text: 'Security', link: '/security/' },
-              { text: 'Testing', link: '/testing/' }
+              { text: 'Background Work', link: '/async/events-vs-queues' },
+              { text: 'Database', link: '/data/migrations' },
+              { text: 'Security', link: '/security/auth' },
+              { text: 'Testing', link: '/testing/unit-tests' }
             ]
           },
           {
             text: 'Operate',
             items: [
               { text: 'Operations', link: '/operations/' },
-              { text: 'Developer Tools', link: '/developer-tools/' }
+              { text: 'Developer Tools', link: '/developer-tools/wiring-recipes' }
             ]
           }
         ]

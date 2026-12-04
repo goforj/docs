@@ -1,9 +1,9 @@
 ---
-title: Events versus Queues
+title: Jobs, Events, and Schedules
 description: Choose an event, queued job, or schedule for work that follows a GoForj request.
 ---
 
-# Events versus Queues
+# Jobs, Events, and Schedules {#events-versus-queues}
 
 Start with what needs to happen. Saving a photo is a fact other features can observe. Checking a saved photo is a unit of work a worker can perform. Checking the saved photo count every day is a schedule.
 
@@ -46,3 +46,4 @@ The backend determines persistence, delivery, and retry behavior. A job must use
 - [Events](/async/events) publishes `photos.saved` from the existing photo feature.
 - [Run a Photo Job](/async/photo-job) shows dispatch and retry with a local worker.
 - [Task Scheduling](/async/scheduler) adds a recurring task to the same App.
+- [Verify background work in production](/operations/runtime-processes#verify-runtime-work) checks that workers and schedules execute as expected.

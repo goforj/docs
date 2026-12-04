@@ -66,19 +66,9 @@ Task pages should avoid side quests. Link out for optional variants.
 
 ### Reference Page
 
-Use a reference page to describe APIs, commands, env vars, drivers, or configuration.
+Start with the lookup the reader needs. Put exact names, forms, defaults, and output paths in tables or consistent sections. Show one minimal example when it clarifies syntax. Link to the guide for full workflows and generated-code examples.
 
-Structure:
-
-1. `# Reference Title`
-2. short scope statement
-3. quick usage
-4. reference table or API groups
-5. examples
-6. edge cases
-7. related pages
-
-Reference pages may be dense, but they should still include a minimal working example.
+Keep compatibility rules and precedence next to the setting or command they affect. Preserve published URLs and section links when consolidating pages.
 
 ### Library Page
 
@@ -102,21 +92,9 @@ Library pages may show direct package constructors and driver imports. Framework
 
 ### Operations Page
 
-Use an operations page for runtime behavior that matters in production.
+Organize each Operations guide around a job the reader needs to do. Put prerequisites before commands, then show the expected result and what to check if the result differs. Add alternatives where the reader faces a choice, such as running one process or several, or keeping local and off-host backups.
 
-Structure:
-
-1. `# Operations Topic`
-2. what process or runtime boundary is involved
-3. command or deployment layout
-4. startup behavior
-5. shutdown behavior
-6. health, readiness, logs, metrics, and inspects
-7. failure modes
-8. production checklist
-9. troubleshooting
-
-Lead with the operator's action and how to verify the result. Keep shared process behavior in Run the App. Link to the relevant role or setting when another guide needs that detail.
+Keep shared process and shutdown behavior in Run the App. Link to the relevant role or environment setting when another guide needs that detail. Put recovery steps next to the operation they protect so a checklist does not repeat the whole guide.
 
 ### Decision Page
 
@@ -212,6 +190,8 @@ cache.Remember(c, key, ttl, load)
 Write examples as fenced Markdown so VitePress can add line numbers and syntax highlighting. Keep line numbers out of the example text so readers can copy the code directly.
 
 Use one thin, square outer border in the GoForj theme's strong border color. Right-align muted line numbers in a borderless gutter on the same background as the code. Keep the gutter fixed when long lines scroll horizontally. Check alignment and contrast in both light and dark mode.
+
+Use `text:no-line-numbers` for file trees. These blocks use the same frame as numbered examples.
 
 Use a subtle outer border with the theme's standard corner radius for tabbed cards that group instructions and examples. Give each code example inside the card its own square border. For a standalone example, the code block's border is enough.
 

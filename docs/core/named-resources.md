@@ -23,7 +23,7 @@ forj make:queue photos --workers 2 &&
 
 The command writes `QUEUE_PHOTOS_NAME=photos` and `QUEUE_PHOTOS_WORKERS=2` in `.env`. The build adds `Photos()` to `internal/queues/accessors_gen.go`. The queue now has its own two-worker allocation. Its driver follows `QUEUE_DRIVER` unless `QUEUE_PHOTOS_DRIVER` overrides it.
 
-GoForj also generates named caches, storage disks, event buses, mailers, and database connections when their components are enabled. [Named Resource Conventions](/reference/naming-conventions#named-resources) lists their prefixes and naming rules.
+GoForj also generates named caches, storage disks, event buses, mailers, and database connections when their components are enabled. [Named Resource Conventions](/reference/make-commands#naming-resources) lists their prefixes and naming rules.
 
 <span id="generated-accessors"></span>
 <span id="use-a-named-resource-in-a-service"></span>
@@ -51,7 +51,7 @@ Selecting a driver already compiled into the app requires runtime settings and a
 
 ## Keep Names Stable
 
-Use names such as `photos`, `sessions`, and `uploads` for a bounded purpose across configuration, accessors, and operational tools. Jobs, schedules, and routes have their own registration names. [Naming Conventions](/reference/naming-conventions#convention-map) distinguishes those identifiers.
+Use names such as `photos`, `sessions`, and `uploads` for a bounded purpose across configuration, accessors, and operational tools. Jobs, schedules, and routes have their own registration names. [Naming Conventions](/reference/make-commands#naming-conventions) distinguishes those identifiers.
 
 Resource names can be [metric labels](/operations/metrics#labels). Keep user IDs, email addresses, and payload values out of names and labels so each new request does not create another resource or metric series.
 

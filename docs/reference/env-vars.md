@@ -1,31 +1,22 @@
 ---
 title: Environment Reference (.env)
-description: Complete GoForj environment reference covering environment variables, env vars, config vars, .env files, dotenv configuration, drivers, runtime, and local services.
+description: Look up GoForj environment variables, defaults, driver options, and App-specific overrides.
 pageClass: env-vars-reference
 ---
 
 # Environment Reference (.env)
 
-Generated .env files are intentionally compact. They contain the values a new App needs to start locally, not every optional override supported by the generated runtime.
-
-Use this page as the complete environment reference when you need to add an override, configure a production driver, or understand a value already present in an .env file. Feature guides explain behavior and deployment tradeoffs; this page owns the exhaustive public variable contract.
-
-::: tip Keep .env Intentional
-Add a variable only when the App needs a value different from its runtime fallback or rendered local default. Keep secrets in the deployment environment or secret manager outside local development.
-:::
+Look up a key's default, supported values, and when a change takes effect. Set overrides in the [environment layer](/reference/configuration#environment-file-resolution) that applies to your App.
 
 ## Resolution and Naming
 
-GoForj Apps load .env files before their Wire graph is initialized. See [Configuration Reference](/reference/configuration#environment-file-resolution) for file precedence, app overlays, compiled defaults, and compiled overrides.
+| Pattern | Example |
+| --- | --- |
+| `<APP>_<KEY>` overrides a key for one App. | `ADMIN_APP_URL` overrides `APP_URL` for `admin`. |
+| `<FAMILY>_<NAME>_<SUFFIX>` configures a named resource. | `CACHE_SESSIONS_DRIVER` selects the `sessions` cache driver. |
+| Omit `<NAME>` for the default resource. | `CACHE_DRIVER` selects the default cache driver. |
 
-GoForj uses two reusable naming patterns:
-
-- App overlay: `<APP>_<KEY>` overrides `<KEY>` for one selected App. For example, `ADMIN_APP_URL` overlays `APP_URL`, and `ADMIN_CACHE_SESSIONS_DRIVER` overlays `CACHE_SESSIONS_DRIVER` while the `admin` App runs.
-- Named resource: `<FAMILY>_<NAME>_<SUFFIX>` configures one generated resource. For example, `CACHE_SESSIONS_DRIVER` selects the `sessions` cache driver and `STORAGE_UPLOADS_BUCKET` configures the `uploads` disk.
-
-The default resource omits `<NAME>`. Unless a section says otherwise, each default variable below also accepts a named form by inserting `<NAME>` after its family prefix.
-
-Variables for components that are not selected are not rendered and have no generated owner. Compatibility aliases are identified explicitly. Internal process handoff variables, test-only controls, and accepted settings with no runtime behavior are not configuration options and are not listed as public variables.
+Unless a section says otherwise, its default resource keys accept a corresponding named form. App prefixes can apply to those keys too, such as `ADMIN_CACHE_SESSIONS_DRIVER`. Only enabled components have generated settings.
 
 ## Driver Options
 
@@ -562,26 +553,17 @@ Framework-owned instrumentation toggles all default to `true` when their compone
 | `METRICS_SCHEDULER_ENABLED` | Scheduler operations. |
 | `METRICS_MONITORING_ENABLED` | Monitoring metrics in the demo App. |
 
-See [Metrics](/operations/metrics) for endpoints, labels, and scrape topology.
+See [Monitoring](/operations/metrics) for scrape endpoints and labels.
 
 ## OpenTelemetry
 
-These app-wide settings configure trace and application log export and do not use the named-resource pattern above. New `.env` files show only the common overrides; add the settings below when you need to change a default. [Metrics](/operations/metrics) use the app's Prometheus-compatible endpoints independently.
+These App-wide keys control trace and log export. See [Tracing](/applications/tracing) and [Export Application Logs](/operations/logging#export-application-logs) for setup. Metrics use [separate scrape endpoints](/operations/metrics#endpoints).
 
 ### Local Defaults and Remote Export
 
-Projects with Grafana, Observability, and Docker export traces and logs through Alloy to Tempo and Loki automatically when `APP_ENV=local` and the `grafana` Compose profile is active. Host processes use `http://127.0.0.1:14318` for HTTP/protobuf or port `14317` for gRPC. Containers use `http://alloy:4318` or `http://alloy:4317`. The host address follows `IP_ADDRESS`, with wildcard bind addresses resolved to loopback; the published ports follow `TEMPO_OTLP_HTTP_PORT` and `TEMPO_OTLP_GRPC_PORT`.
+With Grafana, Observability, and Docker enabled, `APP_ENV=local` and the `grafana` Compose profile enable trace and log export through Alloy. Host processes use `IP_ADDRESS` (loopback for a wildcard) with `TEMPO_OTLP_HTTP_PORT` or `TEMPO_OTLP_GRPC_PORT`. The defaults are `http://127.0.0.1:14318` for HTTP and port `14317` for gRPC. Containers use `http://alloy:4318` or `http://alloy:4317`.
 
-Staging, production, and test processes have no automatic destination. To send traces and logs to an external HTTP/protobuf collector, add:
-
-```dotenv
-OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com:4318
-OTEL_LOGS_EXPORTER=otlp
-```
-
-A generic endpoint enables trace export, but does not enable remote application logs by itself. Logs require `OTEL_LOGS_EXPORTER=otlp` or a log-specific endpoint. Explicit endpoints override the local receiver for their signal. Set `OTEL_TRACES_EXPORTER=none` or `OTEL_LOGS_EXPORTER=none` to disable that signal's export.
-
-Restart the app after changing these settings. Request an HTTP route with access logging enabled, then check the collector for a request span and a request log carrying the same trace ID. Application logs use the active execution's identity when written through `appLogger.WithContext(ctx)`.
+Other environments require an explicit destination. Signal-specific endpoints override the generic or local destination. A generic endpoint enables traces. Set `OTEL_LOGS_EXPORTER=otlp` or a log-specific endpoint to enable remote log export. Restart the App after changing export settings.
 
 ### Identity and Signal Selection
 
@@ -607,7 +589,7 @@ Restart the app after changing these settings. Request an HTTP route with access
 | `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | `OTEL_EXPORTER_OTLP_HEADERS` | Replace the generic headers for trace export. |
 | `OTEL_EXPORTER_OTLP_LOGS_HEADERS` | `OTEL_EXPORTER_OTLP_HEADERS` | Replace the generic headers for log export. |
 
-Use absolute `http://` or `https://` endpoint URLs. For gRPC, use the collector's gRPC port without an HTTP signal path. For example, `https://collector.example.com:4317` with `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` selects gRPC for both enabled signals. Invalid endpoints, headers, exporter selections, and unsupported protocols fail during app construction. Keep credentials in the deployment environment or secret manager, and use HTTPS for remote collectors.
+Use absolute HTTP or HTTPS URLs. For gRPC, use the collector port without a signal path. Invalid endpoints, headers, exporters, and protocols fail App construction. Use HTTPS for remote collectors and supply credentials through the deployment secret store.
 
 ### Export Transport Overrides
 

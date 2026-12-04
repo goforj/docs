@@ -1,199 +1,109 @@
 ---
 title: Deploy an App
-description: Build a GoForj release, prepare its data, supervise its processes, and verify or roll back the deployment.
+description: Build a GoForj release, run its migrations, and check the new instance before sending traffic.
 ---
 
 <span id="operations"></span>
 
 # Deploy an App
 
-Deploy a compiled app binary with production configuration, run its migrations once, and verify the running release before sending traffic. Keep the previous artifact available until those checks pass.
+Build the App binary, migrate from the staged release, and verify a new instance before sending it traffic. Keep the previous binary available until the new release passes its checks.
 
 ## Before You Start
 
-Start with a working app, such as [Save and List Photos](/data/save-photos). Provision its production database, queue, cache, and storage. Your deployment platform must provide secret delivery, DNS, TLS, network policy, and process supervision.
-
-Choose a build environment compatible with the production operating system and architecture. Test native dependencies on that platform.
+Have a working App and the production services it uses. Your deployment platform supplies secrets, TLS, traffic routing, and process supervision. The examples use the default App and the [photo API](/data/save-photos).
 
 ## Build the Release
 
-From the Project root, build the default app.
+From the Project root, build for the operating system and architecture of your production host.
 
 ```bash
 forj build
 ```
 
-The command creates executable `bin/app`. It refreshes Project files, builds stale configured SPAs, runs Wire, prepares the API index, and compiles the app.
+Expect an executable at `bin/app`. The build refreshes generated Project files, runs Wire, and prepares the API index before compiling.
 
 <span id="apps-with-web-ui"></span>
 
-SPAs must be configured under `dev.apps` to participate in the build. The binary embeds the app's frontend output. Keep the tested artifact immutable and verify its checksum or image digest after transfer.
+For a web UI, configure the SPA under `dev.apps` so the build can refresh stale assets and embed them in the binary. If it embeds an old build, check the SPA configuration and whether external tooling preserved source modification times.
 
 <span id="additional-apps"></span>
 
-For an additional app named `admin`, run `forj admin build`. Expect executable `bin/admin`. Build every app included in the release.
+Build each additional App separately. For example, `forj admin build` creates `bin/admin`. Transfer the tested artifact and verify its checksum or image digest.
 
 <span id="keep-configuration-outside-the-artifact"></span>
 
 ## Configure Production
 
-Supply configuration through the process environment or your platform's secret store. An HTTP deployment behind a controlled container network can start with these settings.
+Set `APP_ENV=production`, `APP_DEBUG=0`, and `APP_URL` to the public URL. Supply `APP_DIAG_TOKEN` and driver credentials through your secret store. For a reverse proxy on the same host, set `API_HTTP_HOST=127.0.0.1`. For a proxy on a separate container, use a listener the proxy can reach on the private network. See [HTTP settings](/reference/env-vars#http-and-openapi), [driver options](/reference/env-vars#driver-options), [App timezone](/reference/env-vars#app-timezone), and [production hardening](/security/production-hardening).
 
-```text
-APP_ENV=production
-APP_DEBUG=0
-APP_URL=https://api.example.com
-API_HTTP_HOST=0.0.0.0
-API_HTTP_PORT=3000
-APP_SHUTDOWN_TIMEOUT=30s
-APP_DIAG_TOKEN=<value-from-your-secret-store>
-```
-
-Use `API_HTTP_HOST=127.0.0.1` when a reverse proxy on the same host owns public traffic. See the Environment Reference for [driver settings](/reference/env-vars#driver-options) and the [App timezone](/reference/env-vars#app-timezone). Apply [Production Hardening](/security/production-hardening).
-
-Place SQLite databases, uploads, and other durable files outside the release directory. Configure absolute paths so process replacement opens the same data. Keep backup output outside the release directory too.
-
-The photo app's `workerpool` queue keeps pending work in memory and requires the HTTP producer and worker to share a process. Configure a [shared queue backend](/async/queues#driver-configuration) before splitting workers or requiring pending jobs to survive restarts. A driver change leaves existing queued work in its original backend.
-
-<span id="choose-the-processes-to-run"></span>
-<span id="give-the-process-to-a-supervisor"></span>
-
-## Start Supervised Processes
-
-For the combined runtime, supervise the built binary.
-
-```bash
-./bin/app
-```
-
-A runtime-capable binary selects `run` and starts its enabled HTTP, worker, and scheduler runtimes. [Run the App](/operations/runtime-processes) covers split processes and shutdown budgets.
-
-Run the process as an unprivileged identity. Collect standard output and standard error, define a restart policy, and deliver `SIGTERM` during shutdown. Remove an instance from traffic before stopping it. Test the supervisor's stop grace period with in-flight work and allow time for the complete shutdown path.
-
-Keep one scheduler owner unless schedules use deliberate cross-process locking. Split processes need shared drivers for the work and state they exchange.
+Keep configuration, SQLite databases, uploads, and backup sets outside the release directory. Use absolute paths for durable data so each release opens the same files. For example, your supervisor might run `/srv/example/current/bin/app` with configuration from `/etc/example/app.env` and data under `/var/lib/example/`.
 
 <span id="prepare-data-before-traffic-moves"></span>
+<span id="prepare-the-data"></span>
 
-## Prepare the Data
+## Back Up and Migrate
 
-Runtime startup leaves database migrations to an explicit command. Create and [verify a recovery point](/operations/backups#verify-a-backup) before running migrations from the staged release.
+[Verify a backup](/operations/backups#verify-a-backup), then run migrations once for each App that owns a migration stream. Use the staged binary with its production environment loaded.
 
 ```bash
 /srv/example/releases/2026-12-03/bin/app migrate
 ```
 
-Expect the command to exit successfully before that release receives traffic. Run it once per migration-owning app. Use additive schema changes that support both binaries during a rolling deployment.
+Wait for exit status zero before replacing any instances. During a rolling release, use schema changes both versions can read and write.
 
-## Activate the Release
+<span id="activate-the-release"></span>
+<span id="choose-the-processes-to-run"></span>
+<span id="give-the-process-to-a-supervisor"></span>
+<span id="start-supervised-processes"></span>
+<span id="production-checklist"></span>
 
-Separate the release artifact, configuration, and mutable state.
+## Verify the Release {#verify-before-sending-traffic}
 
-```text
-/srv/example/releases/2026-12-03/   immutable release
-/srv/example/current               active release reference
-/etc/example/app.env               configuration and secrets
-/var/lib/example/                  durable local data
-/var/backups/example/              backup sets
-```
+1. Point your supervisor at the new binary or image. The default command, `./bin/app`, starts the enabled runtime roles. Use an unprivileged service account, capture standard output and standard error, and configure restarts. See [Run the App](/operations/runtime-processes) for split services and graceful shutdown.
+2. For each HTTP instance, take it out of traffic, replace it, and check readiness at its listener. If worker contracts changed, drain running jobs first and keep queued payloads readable. Preserve a single scheduler owner unless you use [shared locking](/operations/runtime-processes#scheduler).
+3. Check that a real application request succeeds before returning the instance to traffic.
 
-Update the active release reference or deploy the image through your platform. Ask the supervisor to replace each process. For each HTTP replica, remove it from traffic, start the release, complete the checks below, and return it to traffic.
-
-Drain workers before changing queued payload or handler contracts. Keep scheduler ownership singular throughout the rollout.
-
-## Verify Before Sending Traffic
-
-Check the staged binary's routes before starting its listener.
+On the new instance, run the following from a terminal with the App's environment loaded. This example uses the default HTTP port.
 
 ```bash
-./bin/app route:list
+./bin/app health --url http://127.0.0.1:3000 --timeout-ms 10000 --fail &&
+  curl --fail http://127.0.0.1:3000/api/v1/photos
 ```
 
-Expect the routes registered by this release. After the supervisor starts the process, run these checks from another terminal with the operator environment loaded.
+Expect `ready` and the photo records saved before deployment. If the response is unexpectedly empty, verify the configured database path before accepting writes. Use `./bin/app route:list` if the route is missing. If readiness fails, [inspect the failed dependency](/operations/health-readiness#authorized-readiness).
 
-```bash
-./bin/app health --url http://127.0.0.1:3000 --timeout-ms 10000 --fail
-```
-
-Expect `ready`, HTTP 200, and exit status zero. [Health Checks](/operations/health-readiness) covers liveness, dependency diagnostics, and probe timeouts.
-
-When metrics are enabled on the combined HTTP runtime, check its scrape endpoint.
-
-```bash
-curl --fail http://127.0.0.1:3000/metrics
-```
-
-Expect Prometheus text output. [Metrics](/operations/metrics) lists endpoints for split processes.
-
-Complete an application smoke check that reads existing data and exercises required dependencies. For the photo app, request its saved metadata.
-
-```bash
-curl --fail http://127.0.0.1:3000/api/v1/photos
-```
-
-Expect the JSON array to contain records saved before deployment. An unexpected empty array can mean the process opened a different SQLite file. If you added the photo worker, [verify dispatch and execution](/async/photo-job#verify-the-worker) with a saved ID.
+<span id="failure-modes"></span>
 
 ## Roll Back Safely
 
-If a check fails, remove the release from traffic. Restore the previous artifact, restart its processes, and repeat the probes and application smoke check. Preserve the failed release's logs and diagnostics.
+Take the failing release out of traffic, restart the previous binary, and repeat the readiness and application checks. Save the failing instance's logs for investigation.
 
 ::: warning
-A binary rollback leaves database migrations in place. Preserve schema compatibility and ensure the previous worker understands queued payloads before relying on artifact rollback.
+A binary rollback leaves database migrations in place. Check that the previous version can read the deployed schema and handle any jobs already queued.
 :::
 
 ## Use Maintenance Mode
 
-Run maintenance commands in the HTTP runtime's host or container network namespace, with its environment and `APP_DIAG_TOKEN` available.
+Run maintenance commands in the HTTP instance's host or container network namespace with `APP_DIAG_TOKEN` loaded.
 
 ```bash
 ./bin/app maintenance:enable
 ```
 
-The command calls the running app over loopback without booting its dependency graph. New application requests return HTTP 503. Browser navigation receives a maintenance page, while API and explicit JSON clients receive a JSON error. In-flight handlers can finish. Workers and scheduled tasks continue.
+Check that a new application request returns HTTP 503. Browsers receive a maintenance page and API clients receive JSON. In-flight requests can finish. Workers, schedules, and enabled operational routes keep running. Take the instance out of traffic explicitly because readiness can still pass.
 
-Health, readiness, metrics, and Lighthouse remain available when enabled. Readiness can pass during maintenance, so remove maintenance instances from traffic through your deployment policy.
+When the work is complete, run `./bin/app maintenance:disable` and repeat the application request. Target additional Apps through their own binaries, such as `./bin/admin maintenance:enable`.
 
-Verify an application request returns HTTP 503. After the operation, restore service without rebuilding the binary or frontend.
-
-```bash
-./bin/app maintenance:disable
-```
-
-Expect application requests to resume. Additional apps own separate state and commands, such as `./bin/admin maintenance:enable`.
-
-Use `APP_MAINTENANCE_DRIVER=cache` with a shared, persistent cache backend in production. `APP_MAINTENANCE_STORE` selects an existing generated resource and defaults to `default`. For example, `operations` reuses `CACHE_OPERATIONS_*` settings and connections. The local `memory` default affects one process and loses its state on exit.
-
-Cache state is isolated by a one-way namespace derived from `APP_KEY`, `APP_ENV`, and the app name. If you rotate `APP_KEY` or change `APP_ENV` while maintenance is active, enable maintenance again in the new namespace.
-
-`APP_MAINTENANCE_ENABLED=true` forces maintenance at startup. To resume service, clear that setting and restart the affected processes.
+With several HTTP replicas, use the [shared maintenance cache settings](/reference/env-vars#app-and-runtime). The namespace depends on `APP_KEY`, `APP_ENV`, and the App name. After changing the key or environment, enable maintenance again in the new namespace. If `APP_MAINTENANCE_ENABLED=true` forces maintenance on startup, clear the setting and restart to resume traffic.
 
 ::: warning
-The control route requires the diagnostic token and accepts only loopback peers. Other peers receive an empty HTTP 404. If a proxy or sidecar connects over loopback, deny `/-/maintenance/*` at that proxy so public clients cannot reach the control route through it.
+Maintenance control requires the diagnostic token and a loopback peer. Deny `/-/maintenance/*` at any proxy that connects over loopback.
 :::
-
-## Failure Modes
-
-| Symptom | Operator action |
-| --- | --- |
-| The release serves an old frontend | Check `dev.apps`, refresh source modification times if external tooling preserved them, and rebuild. |
-| Health passes and readiness fails | Inspect the authorized probe's failed dependency check. |
-| A migration is missing | Run `migrate` from the staged release for the owning app. |
-| Saved data disappears | Check the absolute database and storage paths before accepting writes. |
-| Shutdown ends in a forced kill | Measure in-flight work and increase the supervisor's stop grace period. |
-
-## Production Checklist
-
-Before sending traffic, confirm the release meets these conditions.
-
-- Every deployed app and configured frontend uses the tested artifact.
-- Production drivers and stable data paths are configured.
-- A verified backup exists and compatible migrations have completed once.
-- Required processes have supervisors, tested shutdown budgets, and one scheduler owner.
-- Readiness, metrics, and an application smoke check pass.
-- The previous artifact supports the deployed schema and queued payloads.
 
 <span id="choose-an-operational-task"></span>
 <span id="related-sections"></span>
 
 ## Next Steps
 
-Use [Run the App](/operations/runtime-processes) for process ownership and shutdown. Use [Health Checks](/operations/health-readiness) and [Metrics](/operations/metrics) to configure deployment checks. [Backup and Restore](/operations/backups) covers recovery. For investigations, use [Logging](/operations/logging), [Inspects](/operations/metrics#inspects), and [Lighthouse](/operations/lighthouse).
+[Verify workers and schedules](/operations/runtime-processes#verify-runtime-work) if you deploy them separately. Set up a [scrape for each process](/operations/metrics#endpoints) to monitor the release.

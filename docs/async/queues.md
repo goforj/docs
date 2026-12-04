@@ -159,7 +159,7 @@ After changing supported drivers or named queues, use the normal build path:
 forj build
 ```
 
-During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Generation Commands](/reference/generation-commands) covers focused maintainer workflows.
+During `forj dev`, an app listed in `dev.apps` rebuilds automatically. [Build and Generate](/reference/cli#build-and-generate) covers focused maintainer workflows.
 
 ## Next Steps
 

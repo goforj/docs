@@ -17,6 +17,8 @@ The Libraries section is first-class. It should remain powerful for standalone p
 
 ## Top-Level Sections
 
+Open each section on a task, a decision, or a reference the reader can use immediately. Use an index when the choices themselves need comparison or lookup. Put recurring link lists in navigation.
+
 ### Getting Started
 
 Goal: get the reader to a running App with a basic mental model.
@@ -95,7 +97,7 @@ Link Application Services from the request path. Link browser security basics fr
 
 ### Frontend
 
-Cover the generated Vue, React, and templ + htmx integrations for readers building a web UI.
+Open on Build Frontend Assets. Keep shared build and deployment behavior there, and put framework-specific files and commands in the Vue, React, and templ + htmx guides.
 
 ### Digging Deeper
 
@@ -115,14 +117,14 @@ List capabilities readers can add to a working App. Give each capability one ent
 - Task Scheduling
 - WebSockets
 
-Link supporting guides from their capability pages. Queues leads to the photo walkthrough, jobs, workers, and retries. Events leads to subscribers. Readers comparing queues, events, and schedules can use the Background Work overview. The generated server's configuration lives in Operations. API Index and OpenAPI lives in Reference.
+Link supporting guides from their capability pages. Queues leads to the photo walkthrough, jobs, workers, and retries. Events leads to subscribers. The Background Work menu opens Jobs, Events, and Schedules so readers can choose how work runs. The generated server's configuration lives in Operations. API Index and OpenAPI lives in Reference.
 
 ### Database
 
-Start with a connection, apply the schema, then use the generated repository from application code.
+Open on Migrations. Enable SQLite, apply the schema, then use the generated repository from application code.
 
-- Database Connections
 - Migrations
+- Database Connections
 - Repositories
 - Save and List Photos
 - Transactions
@@ -134,11 +136,10 @@ Lead with Auth, Sessions and Cookies, OAuth, and Production Hardening. Follow wi
 
 ### Testing
 
-Goal: make testing part of the normal GoForj workflow.
+Open on Unit Tests. Start with the first service test, then use the test-layer links to choose the boundary to verify.
 
 Pages:
 
-- Testing Overview
 - Unit Tests
 - HTTP Tests
 - Command Tests
@@ -157,11 +158,11 @@ Pages:
 - Deploy an App
 - Run the App
 - Health Checks
-- Metrics and Inspects
+- Monitoring
 - Lighthouse
 - Backup and Restore
 
-Link benchmark workflows from Lighthouse. Keep request logging in The Basics and deployment configuration in the Environment Reference.
+Use Monitoring for scrape setup, Prometheus queries, and inspect capture. Use Lighthouse for agent setup and operator actions, and link benchmarks from there. Keep request logging in The Basics and settings in the Environment Reference.
 
 ### Developer Tools
 
@@ -177,20 +178,16 @@ Pages:
 
 ### Reference
 
-Goal: provide framework-level lookup material after the reader understands the model.
+The Reference home maps lookup questions to the right page and points developers to the first check for common failures.
 
-Pages:
+- CLI covers framework commands, App command aliases, build, and focused generation.
+- Make Commands covers scaffolding flags, output and registration, and naming conventions.
+- Environment Variables owns runtime keys, defaults, and generated App driver options.
+- Project Configuration owns `.goforj.yml` and environment precedence.
+- File Ownership shows what developers can edit and what tools regenerate.
+- API Index and OpenAPI covers index output, diagnostics, and the generated contract.
 
-- CLI Reference
-- Environment Variables
-- Configuration Reference
-- Generated Files
-- Generation Commands
-- Make Commands
-- Naming Conventions
-- Errors
-
-Driver matrices and package API reference usually belong in Libraries unless the material is specifically about generated App configuration.
+Keep standalone driver capabilities and package APIs in Libraries.
 
 ### Internals and Maintainers
 
@@ -223,7 +220,7 @@ Good cross-links:
 - Routing -> Controllers -> HTTP Tests
 - Migrations -> Repositories -> Transactions
 - Jobs -> Queues -> Workers -> Queue Workers
-- Events -> Events versus Queues -> Event Tests -> Libraries: Events
+- Events -> Jobs, Events, and Schedules -> Event Tests -> Libraries: Events
 - Scheduler -> Scheduler Processes -> Lighthouse -> Libraries: Scheduler
 - Storage Patterns -> Driver Selection -> Storage Tests -> Libraries: Storage
 - Cache Patterns -> Driver Selection -> Cache Tests -> Libraries: Cache

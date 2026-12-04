@@ -130,7 +130,7 @@ STORAGE_UPLOADS_BUCKET=my-app-uploads
 STORAGE_UPLOADS_REGION=us-east-1
 ```
 
-Complete the [driver credentials and endpoint settings](/reference/env-vars#file-storage), then run `forj build`. The uploads disk becomes available as `app.Storage().Uploads()` or `manager.Uploads()` in an injected service. During `forj dev`, an app listed in `dev.apps` rebuilds after environment changes. See [Generation Commands](/reference/generation-commands) for focused generation workflows.
+Complete the [driver credentials and endpoint settings](/reference/env-vars#file-storage), then run `forj build`. The uploads disk becomes available as `app.Storage().Uploads()` or `manager.Uploads()` in an injected service. During `forj dev`, an app listed in `dev.apps` rebuilds after environment changes. See [Build and Generate](/reference/cli#build-and-generate) for focused generation workflows.
 
 ## Path Discipline
 

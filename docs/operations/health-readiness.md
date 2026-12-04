@@ -5,11 +5,11 @@ description: Check whether the GoForj HTTP process is alive and ready for traffi
 
 # Health Checks {#health-and-readiness}
 
-Use liveness to detect an HTTP process that has stopped responding. Use readiness to decide whether to send it traffic.
+Point your load balancer at `/-/ready` so it sends traffic only to instances that pass their dependency checks. Use `/-/health` to check whether the HTTP listener responds.
 
 <span id="health"></span>
 
-## HTTP Probes {#readiness}
+## Check a Running Instance {#readiness}
 
 Send a `GET` request to the App's HTTP listener. Both endpoints accept `HEAD` when you need only the status code.
 
@@ -24,11 +24,11 @@ For a local listener on port 3000, check readiness with this command.
 curl --fail-with-body http://127.0.0.1:3000/-/ready
 ```
 
-Liveness skips dependency checks. Readiness checks run sequentially, with a two-second timeout per check. Give the load balancer enough time for the configured checks. GoForj logs failed checks on the server.
+Expect `{"status":"ready","app":"app"}` for the default App. If you receive HTTP 503, keep this instance out of traffic and look up the failed check. Readiness runs checks sequentially with a two-second timeout per check, so allow time for all configured dependencies in your load balancer.
 
 ## Inspect a Failed Dependency {#authorized-readiness}
 
-Public readiness returns the status and App name. Send the HTTP process's `APP_DIAG_TOKEN` in the `Authorization` header to include the individual checks.
+GoForj logs failed checks on the server. To include individual checks in the readiness response, use the command below with `APP_DIAG_TOKEN` loaded, or send the HTTP process's token as a Bearer credential.
 
 ```text
 Authorization: Bearer $APP_DIAG_TOKEN

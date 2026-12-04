@@ -5,16 +5,9 @@ description: Lookup reference for GoForj project configuration and runtime confi
 
 # Configuration Reference
 
-GoForj has two main configuration layers:
-
-- `.goforj.yml` for project rendering and development workflow.
-- environment variables for runtime behavior.
-
-This page is a lookup for accepted keys and values. It does not replace the task-oriented setup guides or define production runtime policy. Start with [Configuration](/getting-started/configuration) for the first working change, or [forj dev](/developer-tools/forj-dev) for the build, SPA, and runtime loop. The lifecycle examples below illustrate configuration shapes rather than a second development tutorial.
+Project render and development settings live in `.goforj.yml`. Runtime settings use the [environment variables](/reference/env-vars). For a first change, see [Configuration](/getting-started/configuration).
 
 ## `.goforj.yml`
-
-The project file records render-time choices and local development workflow.
 
 | Key | Purpose |
 | --- | --- |
@@ -37,9 +30,7 @@ The project file records render-time choices and local development workflow.
 | `dev.sound_on_watch_error` | Optional local feedback when a watcher command fails. |
 | `dev.wire_paths` | Wire paths used by development tooling. |
 
-Driver configuration is environment-backed rather than stored in `.goforj.yml`. `forj new` derives active and supported drivers from the selected components without adding a separate driver screen. When Background Jobs is selected, it starts with `QUEUE_DRIVER=workerpool` and compiles workerpool and Redis support. Change those environment variables after Project creation.
-
-The legacy `render.queue_driver` key remains accepted as migration input and is removed when GoForj next rewrites the Project configuration.
+`forj new` derives [driver defaults](/reference/env-vars#driver-options) from the selected components. With Background Jobs, it selects `workerpool` and compiles workerpool and Redis support. Change drivers in the environment after creation. The renderer accepts the old `render.queue_driver` key as migration input and drops it on rewrite.
 
 ## Environment File Resolution
 
@@ -54,42 +45,28 @@ Later files override earlier file values. Values already present in the process 
 
 Each filename is discovered independently by searching the current directory and its ancestors. This lets a nested command find the Project's `.env` while still using a nearer layer when one is intentionally present.
 
-The default app uses unprefixed keys. An additional app promotes its `<APP>_<KEY>` values over the corresponding base keys after file loading. For example, `ADMIN_API_HTTP_PORT` becomes the effective `API_HTTP_PORT` for the `admin` app. The [Environment Reference](/reference/env-vars#resolution-and-naming) defines this overlay and every public variable.
+After file loading, a named App uses its `<APP>_<KEY>` overrides, such as `ADMIN_API_HTTP_PORT`. See [environment naming](/reference/env-vars#resolution-and-naming).
 
-Generated `.env`, `.env.local`, and `.env.host` files are ignored by Git. Commit `.env.example` as the safe key inventory and `.env.testing` as the safe deterministic test profile. Generation owns synchronization of both committed contracts; rendering, build, and development receive that behavior through their generation phase. Process environment variables remain authoritative for CI and deployment secrets.
+| File | Purpose |
+| --- | --- |
+| `.env`, `.env.local`, `.env.host` | Private local files. Generated Projects ignore them in Git. |
+| `.env.example` | Committed key inventory and safe defaults. |
+| `.env.testing` | Committed deterministic test profile. GoForj manages profiles with its ownership marker and leaves unmarked files alone. |
 
-`forj build`, `forj generate`, `forj dev`, and `forj run` initialize a missing `.env` from `.env.example`, generating fresh local values for framework-owned signing and diagnostic keys that are present without replacing an existing file. `forj env:set KEY` accepts a value through a hidden terminal prompt and updates only `.env`; the next generation adds a blank committed entry for a newly discovered application key. Put a safe public default in `.env.example` explicitly when `.env.testing` should inherit it.
+`forj build`, `forj generate`, `forj dev`, and `forj run` create a missing `.env` from `.env.example` with fresh values for the listed framework signing and diagnostic keys. `forj env:set KEY` updates the private file through a hidden prompt. On the next generation, a newly discovered key appears blank in the committed contract. Set a safe default in `.env.example` if tests should inherit it.
 
-`forj env:check` verifies contract consistency without writing files. Locally it derives expected output from `.env` when present; on a clean CI checkout it derives from `.env.example`. It cannot infer a key omitted from both committed files. GoForj uses `.env.testing`, not `.env.test`, and refuses to overwrite or make stageable an existing profile without its managed marker.
+`forj env:check` compares the expected committed files without writing. It reads `.env` when available and derives expectations from `.env.example` in clean CI. It can check only keys visible in those inputs. Generation synchronizes the shared root contract for every App, including during render, build, and development.
 
-Initialization and synchronization operate on the shared root contract. Additional Apps receive deterministic framework test values through their `<APP>_<KEY>` overlays and otherwise inherit base signing values unless an explicit process or file overlay supplies a prefixed value.
-
-The generated `.env.testing` contract forces `APP_MAINTENANCE_ENABLED=false`, `APP_MAINTENANCE_DRIVER=memory`, and `APP_MAINTENANCE_STORE=default`, including named-App forms. Shared deployment state therefore cannot unexpectedly gate HTTP requests in tests.
+The test profile supplies deterministic framework keys and disables maintenance through `APP_MAINTENANCE_ENABLED=false`, `APP_MAINTENANCE_DRIVER=memory`, and `APP_MAINTENANCE_STORE=default` for the default and named Apps. Named Apps otherwise inherit base signing values unless there is a prefixed override.
 
 ## Compiled Environment Values
 
-`forj build` can package unset-only defaults or forced overrides into an app binary:
+| Build option | Precedence |
+| --- | --- |
+| `--env-defaults KEY=value` | Fill a value missing from the process and environment files. An `APP_ENV` default selects its matching file when the process has no value. |
+| `--env-overrides KEY=value` | Apply a fixed value after file loading. An `APP_ENV` override selects its matching file and takes precedence over other layers. Rebuild to change the override. |
 
-```bash
-forj build --env-defaults APP_ENV=local
-forj build --env-overrides APP_ENV=production
-```
-
-Compiled defaults fill values that remain unset after normal file-backed loading. A compiled `APP_ENV` default selects its matching `.env.<APP_ENV>` file when no process value already selected an environment.
-
-Compiled overrides take precedence over process and file-backed values. A compiled `APP_ENV` override selects its matching environment file and remains authoritative after loading.
-
-These values become part of the artifact contract:
-
-| Build input | Runtime can replace it? | Appropriate use |
-| --- | --- | --- |
-| `--env-defaults KEY=value` | Yes, with a process or file-backed value | A non-secret fallback that should travel with this artifact. |
-| `--env-overrides KEY=value` | No; rebuild the artifact to change it | A non-secret packaging constraint that must remain fixed for every process using this artifact. |
-| Process environment or deployment configuration | Yes, when the deployment changes it | Environment-specific endpoints, credentials, ports, scaling, retention, and operational policy. |
-
-Do not compile secrets into either channel. Compiled values can be recovered from or observed with the artifact, and an override prevents the deployment platform from correcting that key at startup. Treat a change to a compiled default or override like any other artifact change: rebuild, identify, test, and promote the new binary or image.
-
-Most production configuration remains deployment-owned. Use the deployment platform's environment, configuration, and secret delivery mechanisms for values that differ by environment or must rotate independently of a build. Prefer environment files and process environment for normal local development. See [CLI Reference](/reference/cli#framework-command-options) for the complete `forj build` option list and [Deploy an App](/operations/#keep-configuration-outside-the-artifact) for the production handoff.
+Use the deployment environment for credentials. Both build options embed their values in the artifact. See [build options](/reference/cli#build-and-generate) and [production configuration](/operations/#configure-production).
 
 ## Development Tasks
 
@@ -107,29 +84,7 @@ dev:
 
 ## App Development Lifecycles
 
-`dev.apps` is the modern allowlist for App-aware local development. Each listed App can own a build, a runtime process, and one or more frontend SPA builds:
-
-```yaml
-dev:
-  apps:
-    app:
-      build:
-        exec: forj build -o ./bin/app
-        watch: [.go, .env, .env.*]
-        ignore: [forj, _data, wire_gen.go, .git, .hg, .svn, .idea, .vscode, .settings, node_modules]
-        root: .
-        postpone: true
-      run:
-        exec: ./bin/app
-      spas:
-        frontend:
-          path: ./cmd/app/frontend
-          build: npm run build -s -- --logLevel error
-          watch: [.ts, .tsx, .js, .jsx, .vue, .css, .html, package.json, package-lock.json]
-          ignore: [_data, node_modules, dist]
-```
-
-These are lifecycle graphs rather than flat watcher entries. The conventional SPA command stays quiet on success but retains compiler and bundler diagnostics on failure. A successful SPA build requests its owning App build, and a successful App build requests runtime replacement. Failures do not traverse those success edges. The generated bare-binary runtime uses validated executable snapshots so a failed build cannot replace a healthy process.
+`dev.apps` selects the Apps managed by [`forj dev`](/developer-tools/forj-dev). Each App can have a build, a runtime, and one or more SPAs. Successful SPA builds request an App build, and successful App builds replace the runtime. The default runtime uses executable snapshots so a failed build leaves the current process running.
 
 ### App Participation
 
@@ -174,41 +129,19 @@ Expanded command fields are:
 
 Structured App build and run commands always receive the correct `FORJ_APP` and `FORJ_COMMAND_PREFIX`, overriding configured values for those reserved keys.
 
-Only a run mapping containing the exact generated `exec: ./bin/<app>` and no other controls retains managed binary snapshot behavior. Adding environment, matcher, path, or timing controls makes it a complete process override. A scalar run command remains the concise App-command form:
+A mapping with only `exec: ./bin/<app>` retains managed binary snapshots. Add other controls to replace that process policy. For an App command, use the scalar form `run: worker --queue reports`, which runs `./bin/app worker --queue reports` for the default App.
 
-```yaml
-dev:
-  apps:
-    app:
-      run: worker --queue reports
-```
-
-This runs `./bin/app worker --queue reports`.
-
-A mapped runtime gets a direct filesystem subscription only when `run.watch` is non-empty. Without it, `run.root`, `run.ignore`, `run.debounce`, and `run.poll` have no watcher effect, although `workdir`, `env`, and `postpone` still affect the process lifecycle. When the App has a managed build, a matcher equal to `./bin/<app>` is removed because successful build publication already owns that restart edge.
+A non-empty `run.watch` enables a direct filesystem subscription and its root, ignore, and timing controls. `workdir`, `env`, and `postpone` affect the process independently. Managed builds already restart the runtime when publishing `./bin/<app>`, so that exact matcher is removed from a managed runtime watch.
 
 ### SPA Fields
 
-An SPA can be a conventional path string or an expanded mapping:
+Use a path string such as `frontend: ./cmd/app/frontend`, or a mapping with `path`, `build`, `watch`, and `ignore`. The required `path` supplies both the watch root and working directory. Empty or omitted build commands and matcher lists use conventional defaults. Non-empty lists replace their corresponding defaults.
 
-```yaml
-dev:
-  apps:
-    app:
-      spas:
-        frontend: ./cmd/app/frontend
-        admin:
-          path: ./cmd/app/admin
-          build: npm run build
-          watch: [.ts, .css]
-          ignore: [node_modules, dist]
-```
+Use safe lowercase slugs for SPA keys. Remove the key to exclude a SPA. Boolean values are invalid.
 
-SPA map keys must be safe lowercase slugs. An SPA value accepts a path string or mapping; `false` is invalid. Remove the SPA key to exclude it from the lifecycle.
+`forj build` checks every configured SPA for changes to source metadata, `dist` output, or the build command. It skips `node_modules` and installs dependencies automatically for commands beginning with `npm`. Successful dev builds record the same freshness information.
 
-Expanded SPAs support only `path`, `build`, `watch`, and `ignore`. `path` is required and is both the watch root and command working directory. An empty or omitted `build` selects the conventional build command. Empty or omitted `watch` and `ignore` lists use conventional SPA defaults; non-empty lists replace their respective defaults.
-
-`forj build` checks every SPA in this map, not only the SPA owned by the App binary being compiled. It skips `node_modules`, checks `dist` as build output, and runs the configured build command only when source metadata, output metadata, or the command has changed. A build command beginning with `npm` also receives automatic npm dependency installation. Successful `forj dev` builds update the same freshness receipt, so switching from the development loop to `forj build` does not normally rebuild an unchanged SPA.
+Each SPA stores a metadata receipt under `bin/.forj-build-cache/spas/`. A missing or invalid receipt triggers a fresh build.
 
 ## Custom Watches
 
@@ -292,21 +225,7 @@ During render, GoForj conservatively migrates a complete, recognized, unmodified
 
 ## Render Metadata for Apps
 
-Top-level `apps` and `dev.apps` have different responsibilities:
-
-| Key | Responsibility |
-| --- | --- |
-| `apps` | Per-App render components, starter kit, starter-kit options, and help-format metadata. |
-| `dev.apps` | Participation and lifecycle behavior under `forj dev`, plus SPA discovery for `forj build`. |
-
-Additional apps are discovered from layout:
-
-```text
-cmd/admin/main.go
-app/admin/
-```
-
-When an additional app has app-specific render choices, `.goforj.yml` records them under `apps`:
+The renderer discovers additional Apps from `cmd/<name>/main.go` and `app/<name>/`. Use top-level `apps.<name>` for the App's render choices, and `dev.apps.<name>` for its development lifecycle and SPA builds.
 
 ```yaml
 apps:
@@ -316,33 +235,13 @@ apps:
     help_format: guided
 ```
 
-Starter-kit component libraries are enabled when their option is omitted. To create the smaller shell for a first-party kit, disable the option for the owning App:
+Set `starter_kit_options.component_library: false` under `render` or the owning `apps.<name>` entry to omit the first-party showcase and preserve the working starter shell. The option defaults to enabled. See [Starter Kits](/getting-started/starter-kits).
 
-```yaml
-render:
-  starter_kit: vue
-  starter_kit_options:
-    component_library: false
+`render.components` lists the default App and Project tooling. App-specific selections stay under `apps.<name>.components`. List each supported key once. An empty list records no selections. Additional Apps still receive mandatory `cli` at render time. The renderer computes shared dependencies without rewriting the saved lists.
 
-apps:
-  admin:
-    components: [web_api, web_ui]
-    starter_kit: react
-    starter_kit_options:
-      component_library: false
-```
+`forj new` selects Cache, Events, File Storage, Background Jobs, and MySQL by default. Legacy boolean maps and the retired `component_contract` marker migrate to the component list. A versionless boolean map keeps the previously implicit Cache, Events, and File Storage.
 
-The option controls the generated component showcase, not whether the App has Web UI. `false` retains a working starter shell and omits showcase navigation and pages. See [Choose a Starter Kit](/getting-started/starter-kits) for the resulting frontend behavior.
-
-`render.components` describes the default App and Project-owned tooling. Additional app selections stay under `apps`; when shared generated packages need the combined capability set, the renderer derives that union in memory without rewriting the default App selection.
-
-Component lists contain explicitly enabled component names. Each name must match a supported component key and may appear only once. Short lists use compact sequence syntax; long lists are written as multiline YAML. At Project render scope, an empty list enables no components. At additional app scope, it records no raw selections, but effective App normalization still adds mandatory `cli`. Dependencies are resolved for the effective render without expanding the persisted raw selection.
-
-Modern configuration does not need or write `component_contract`. GoForj still reads the retired marker and legacy boolean component maps long enough to migrate them, then writes only the component sequence. Migrating a versionless boolean map enables Cache, Events, and File Storage to preserve resources that were implicit before those components became optional.
-
-`forj new` starts with Cache, Events, File Storage, and Background Jobs selected. It also starts with MySQL as the one selected database engine. These are saved as ordinary component names, so deselecting one has the same meaning as omitting it from the list.
-
-Adding a component and rerendering creates its framework-owned support. Removing a component is conservative: the renderer deletes only verified framework output, refuses unsafe transitions before mutation, and does not delete runtime or resource data. Reconcile the path named by the error before retrying. Active and supported drivers remain environment configuration rather than component names.
+Changing components requires a render. On removal, the renderer verifies ownership before deleting generated files. App resource data stays in place. If a transition fails, check the path named in the error. Configure active drivers through [environment variables](/reference/env-vars#driver-options).
 
 ## Component Names
 

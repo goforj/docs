@@ -93,13 +93,52 @@ test('Operations opens on deployment and retired guides redirect outside the ind
   }
 })
 
+test('consolidated reference pages keep their redirects out of the indexes', () => {
+  const retired = {
+    'reference/errors': '/reference/#diagnose-an-error',
+    'reference/generation-commands': '/reference/cli#build-and-generate',
+    'reference/naming-conventions': '/reference/make-commands#naming-conventions'
+  }
+  const indexed = new Set(urls.map(url => new URL(url).pathname))
+  for (const [route, destination] of Object.entries(retired)) {
+    const redirect = fs.readFileSync(path.join(root, `${route}.html`), 'utf8')
+    assert.ok(redirect.includes(`content="0; url=${destination}"`), route)
+    assert.match(redirect, /<meta name="robots" content="noindex">/, route)
+    assert.ok(!indexed.has(`/${route}`), route)
+    assert.equal(fs.existsSync(path.join(root, `markdown/${route}.md`)), false, route)
+  }
+})
+
+test('retired section overviews redirect to the first useful guide', () => {
+  const sections = {
+    'getting-started': '/getting-started/quickstart',
+    applications: '/applications/routes',
+    async: '/async/events-vs-queues',
+    data: '/data/migrations',
+    security: '/security/auth',
+    testing: '/testing/unit-tests',
+    'developer-tools': '/developer-tools/wiring-recipes'
+  }
+  const indexed = new Set(urls.map(url => new URL(url).pathname))
+  for (const [section, guide] of Object.entries(sections)) {
+    assert.ok(indexed.has(guide), guide)
+    assert.ok(!indexed.has(`/${section}`), section)
+    assert.equal(fs.existsSync(path.join(root, `markdown/${section}/index.md`)), false, section)
+    for (const filename of [`${section}.html`, `${section}/index.html`]) {
+      const redirect = fs.readFileSync(path.join(root, filename), 'utf8')
+      assert.ok(redirect.includes(`content="0; url=${guide}"`), filename)
+      assert.match(redirect, /<meta name="robots" content="noindex">/, filename)
+    }
+  }
+})
+
 test('each onboarding lesson links to the next action in the article', () => {
   const steps = [
     ['getting-started/quickstart', '/getting-started/first-route'],
     ['getting-started/first-route', '/applications/requests'],
     ['applications/requests', '/applications/requests-validation'],
-    ['applications/requests-validation', '/data/#enable-sqlite'],
-    ['data/index', '/data/migrations#create-a-migration'],
+    ['applications/requests-validation', '/data/migrations#enable-sqlite'],
+    ['data/migrations', '#create-a-migration'],
     ['data/migrations', '/data/repositories#generate-a-repository'],
     ['data/repositories', '/data/save-photos'],
     ['data/save-photos', '/async/photo-job'],

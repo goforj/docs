@@ -181,6 +181,6 @@ Check required fields, field formats, and path or query parameters at the HTTP b
 
 ## Next Steps
 
-Next, [enable SQLite](/data/#enable-sqlite) in the same Project. You'll create a `photos` table and add endpoints that save and list records.
+Next, [enable SQLite](/data/migrations#enable-sqlite) in the same Project. You'll create a `photos` table and add endpoints that save and list records.
 
 See [Responses](/applications/responses-errors) and [Error Handling](/applications/error-handling) for how `Store` and `Show` turn service results into HTTP responses.

@@ -237,4 +237,4 @@ Operational notes:
 ## Next Steps
 
 - Continue with [Requests](/applications/requests) to read query values from the same route, then add a POST endpoint in [Validation](/applications/requests-validation).
-- See [The Basics](/applications/) for routing and controllers, and [Dependency Injection](/core/dependency-injection) for how Wire connects the controller to the service.
+- See [Routing](/applications/routes) to see how requests reach controllers, and [Dependency Injection](/core/dependency-injection) for how Wire connects the controller to the service.

@@ -1,871 +1,233 @@
 ---
 title: Make Command Reference
-description: Lookup reference for GoForj make commands, generated files, registration changes, and shared options.
+description: Lookup reference for GoForj make commands, generated files, registration changes, shared options, and naming conventions.
 ---
 
 # Make Command Reference
 
-This page is the exhaustive lookup for commands that create controllers, commands, jobs, schedules, events, models, migrations, and named queues. Each entry records the files and registration points the command changes.
+This reference lists make commands, output paths, registration changes, removal behavior, and shared options. Linked feature guides cover implementation and testing.
 
-Use the linked feature guide when you need to implement the generated resource. Use this reference when you need exact placement, wiring, removal, or shared-option behavior.
-
-In a multi-app Project, run make commands through the app that owns the resource:
-
-```bash
-forj admin make:controller users
-forj admin make:job reports:export
-forj admin make:schedule audit:cleanup
-```
-
-The app prefix chooses the registration point. `forj admin make:*` creates the generated resource under `internal/...` and writes the registration and Wire changes into `app/admin/...`; unprefixed `forj make:*` creates the resource under `internal/...` and writes registration changes to the default app under `app/...`.
-
-This keeps app composition in the owning app while shared domain code can still live under `internal/...`.
+In a multi-app Project, prefix the command with the owning app, such as `forj admin make:controller users`. The command writes source under `internal/...` and registers it in `app/admin/...`.
 
 ## Choose a Command or Workflow
 
-- [`make:controller`](#make-controller) creates an HTTP controller and registers its routes.
-- [`make:app`](#make-app) creates an additional runnable app.
-- [`make:command`](#make-command) creates an App command and exposes it to Kong.
-- [`make:job`](#make-job) creates a queue job and registers its handler.
-- [`make:queue`](#make-queue) creates named queue configuration and a generated accessor.
-- [`make:schedule`](#make-schedule) creates and registers a recurring task.
-- [`make:event`](#make-event) creates a typed application event.
-- [`make:subscriber`](#make-subscriber) creates and registers an event subscriber.
-- [`make:model`](#make-model) derives a model and repository from a database table.
-- [`make:migration`](#make-migration) creates timestamped up and down SQL files.
+| Command | Creates | Implementation guide |
+| --- | --- | --- |
+| [`make:app`](#make-app) | An additional runnable app | [Apps](/core/) |
+| [`make:controller`](#make-controller) | A controller and route registration | [Handlers](/applications/controllers) |
+| [`make:command`](#make-command) | An App command exposed to Kong | [Console Commands](/applications/commands#create-a-command) |
+| [`make:job`](#make-job) | A queue job and handler registration | [Jobs](/async/jobs#implement-the-job) |
+| [`make:queue`](#make-queue) | Named queue configuration | [Queues](/async/queues#generate-a-named-queue) |
+| [`make:schedule`](#make-schedule) | A recurring task and registration | [Task Scheduling](/async/scheduler#generate-a-schedule) |
+| [`make:event`](#make-event) | A typed event | [Events](/async/events#generate-an-event) |
+| [`make:subscriber`](#make-subscriber) | A subscriber and subscription | [Event Subscribers](/async/event-subscribers#generate-a-subscriber) |
+| [`make:model`](#make-model) | A model and repository from a table | [Repositories](/data/repositories#generate-a-repository) |
+| [`make:migration`](#make-migration) | Up and down SQL files | [Migrations](/data/migrations#create-a-migration) |
 
-Shared workflows apply across those generators:
-
-- [Package placement](#how-package-placement-works) explains grouped names and feature ownership.
-- [Removing generated resources](#removing-generated-resources) previews and reverses managed changes.
-- [Opening generated files](#opening-generated-files) opens the primary generated source in your editor.
-- [Output overrides](#output-overrides) selects a non-default package directory.
-- [Ownership and verification](#ownership-and-verification) separates generated scaffolding from App behavior and proves the result.
+See [package placement](#how-package-placement-works), [shared options](#shared-options), [ownership and verification](#ownership-and-verification), and [naming conventions](#naming-conventions) for rules across commands.
 
 <span id="command-map"></span>
 
 ## Command Reference
 
-Some make commands are native GoForj commands and some are App commands. During development, use the same `forj` prefix for both. Native GoForj commands win on name collisions; otherwise GoForj delegates to the active app through the same source-aware path as `forj run`.
-
-For an additional app, prefix the command with the app name. The generated resource stays under `internal/...`, while registration changes go to the owning app under `app/<name>/...`.
+Use the `forj` prefix for native GoForj and App commands. Native commands win on name collisions. Otherwise, GoForj delegates to the active app through the same source-aware path as `forj run`.
 
 <span id="examples"></span>
 <span id="what-gets-wired"></span>
 
 ### `make:app`
 
-Create an additional app:
-
-```bash
-forj make:app admin
-```
-
-Without selection flags in an interactive terminal, the command opens the app wizard. In non-interactive use, or when scripting an exact selection, pass flags:
-
-```bash
-forj make:app admin --components web-api,jobs
-forj make:app statuspage --components web-api,web-ui --starter-kit vue
-forj make:app statuspage --components web-api,web-ui --starter-kit vue --component-library off
-```
-
-Use `--without` to remove components from the project-derived default selection. Use `--component-library on` or `--component-library off` to include or omit the selected first-party starter kit's component showcase; omission uses the Project-derived, default-on selection. Use `--help-format framework`, `--help-format external_cli`, or `--help-format guided` to choose the App command-help style. `--skip-wire` renders the App files without regenerating Wire; it is intended for generator debugging or a workflow that deliberately runs Wire separately.
-
-The command creates the conventional binary entrypoint under `cmd/admin/`, app-owned composition under `app/admin/`, and app-specific Wire graph under `app/admin/wire/`. Exact files depend on the selected components; a CLI-only app does not receive HTTP, scheduler, or worker files merely because another app has them.
-
-It also records the app's render metadata under top-level `apps` in `.goforj.yml`:
-
-```yaml
-apps:
-  admin:
-    components: [web_api, jobs]
-    starter_kit: none
-```
-
-When explicitly disabled for a selected starter kit, the App metadata also records:
-
-```yaml
-apps:
-  statuspage:
-    components: [web_api, web_ui]
-    starter_kit: vue
-    starter_kit_options:
-      component_library: false
-```
-
-The interactive wizard enrolls an app with HTTP, jobs, or schedules in `forj dev` and proposes the combined `run` command. A CLI-only app remains unenrolled. Review the Dev Run step when the app needs a narrower long-running command.
-
-Flag-driven and non-interactive creation do not enroll the app unless `--dev-run` is explicit:
-
 ```bash
 forj make:app admin --components web-api,jobs --dev-run run
 ```
 
-`--dev-run run` selects the development supervisor command; it does not add runtime capabilities. A runtime-capable binary already defaults to `run` when launched without arguments.
+Without selection flags in an interactive terminal, the command opens the app wizard. Flag-driven and non-interactive creation use explicit selections or Project-derived defaults.
 
-Remove only the conventional App files and metadata created by `make:app` with:
+| Option | Behavior |
+| --- | --- |
+| `--components` | Select comma-separated components, such as `web-api,jobs`. |
+| `--without` | Remove components from the Project-derived default selection. |
+| `--starter-kit` | Select a frontend starter kit for an app with Web UI. |
+| `--component-library on` or `off` | Include or omit the selected first-party starter kit's component showcase. Omission uses the Project-derived, default-on selection. |
+| `--help-format` | Select `framework`, `external_cli`, or `guided` App command help. |
+| `--dev-run` | Enroll the app in `forj dev` with the specified command. Select its runtime components through `--components`. |
+| `--skip-wire` | Render without regenerating Wire, for workflows that run Wire separately. |
+| `--remove` | Remove conventional App files and metadata. Preserve unknown app-owned files and migration history. |
 
-```bash
-forj make:app admin --remove
-```
+The command creates `cmd/admin/`, `app/admin/`, and `app/admin/wire/`, with files determined by selected components. It records `components` and `starter_kit` under `apps.admin` in `.goforj.yml`. An explicitly disabled component showcase is recorded as `starter_kit_options.component_library: false`.
 
-Removal is conservative and does not delete unknown app-owned files or migration history. See [Apps](/core/) for the ownership model and [forj dev](/developer-tools/forj-dev#choose-which-apps-participate) for normal lifecycle configuration.
+The wizard enrolls apps with HTTP, jobs, or schedules in `forj dev` and proposes `run`. CLI-only apps remain unenrolled. Flag-driven creation requires explicit `--dev-run` enrollment. A runtime-capable binary already defaults to `run` without arguments.
+
+See [Apps](/core/) for ownership and [development app selection](/developer-tools/forj-dev#choose-which-apps-participate) for lifecycle configuration.
 
 ### `make:controller`
 
-Generate an HTTP controller for the package that owns the route.
-
-<MakeCommandTabs name="controller">
-<template #usage>
+<span id="make-controller-card"></span><span id="make-controller-usage-tab"></span><span id="make-controller-usage-panel"></span>
 
 ```bash
 forj make:controller reports
 ```
 
-The name controls both the package path and the starter route, `/reports`.
+The name selects the package and starter route, `/reports`.
 
-Prefix the command when an additional app owns the route:
+<span id="make-controller-files"></span><span id="make-controller-card-files"></span><span id="make-controller-files-tab"></span><span id="make-controller-files-panel"></span>
 
-```bash
-forj admin make:controller users
-```
+| File | Change |
+| --- | --- |
+| `internal/reports/controller.go` | Create `Controller`, its constructor, `Routes`, and a starter handler. |
+| `app/wire/inject_http_controllers_app.go` | Add the constructor provider. |
+| `app/routes.go` | Add the controller dependency and its routes. |
 
-Remove the generated controller and its managed registrations with:
+<span id="make-controller-generated"></span><span id="make-controller-card-generated"></span><span id="make-controller-generated-tab"></span><span id="make-controller-generated-panel"></span>
 
-```bash
-forj make:controller reports --remove
-```
-
-</template>
-<template #files>
-
-```text
-internal/reports/controller.go               created
-app/wire/inject_http_controllers_app.go      provider added
-app/routes.go                                routes registered
-```
-
-For an additional app, the generated controller stays under `internal/...`; the two registration files live under the owning app's `app/<name>/...`.
-
-</template>
-<template #generated>
-
-The generated controller includes a constructor, starter route, and replaceable handler:
-
-<CodeFile path="internal/reports/controller.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Controller handles HTTP requests.
-type Controller struct {
-	logger *logger.AppLogger
-}
-
-// NewController creates a Controller.
-func NewController(logger *logger.AppLogger) *Controller {
-	return &Controller{logger: logger}
-}
-
-// Routes returns the HTTP routes handled by Controller.
-func (c *Controller) Routes() []web.Route {
-	return []web.Route{
-		web.NewRoute(http.MethodGet, "/reports", c.Get),
-	}
-}
-
-// Get handles the controller's GET route.
-func (c *Controller) Get(r web.Context) error {
-	c.logger.Info().Msg("Hello from reports controller")
-	return r.Text(http.StatusOK, "Hello from reports controller")
-}
-```
-</CodeFile>
-
-The HTTP controller Wire set gains the constructor:
-
-<CodeFile path="app/wire/inject_http_controllers_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appHttpControllerSet provides all HTTP route controllers.
-var appHttpControllerSet = wire.NewSet(
-	reports.NewController, // [!code highlight]
-)
-```
-</CodeFile>
-
-The App route registry receives the controller and appends its routes:
-
-<CodeFile path="app/routes.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// ProvideRoutes provides route groups for the HTTP server.
-func ProvideRoutes(
-	reportsController *reports.Controller, // [!code highlight]
-) []web.RouteGroup {
-	publicRoutes := slices.Concat(
-		reportsController.Routes(), // [!code highlight]
-	)
-	return []web.RouteGroup{
-		web.NewRouteGroup("/api/v1", publicRoutes),
-	}
-}
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
+`--remove` deletes the controller and managed registrations. [Handlers](/applications/controllers#generate-a-controller) shows the generated controller, service injection, and route verification.
 
 ### `make:command`
 
-Generate an App command.
-
-<MakeCommandTabs name="command">
-<template #usage>
+<span id="make-command-card"></span><span id="make-command-usage-tab"></span><span id="make-command-usage-panel"></span>
 
 ```bash
 forj make:command reports:sync
 ```
 
-Use `--name` to override the exposed command signature independently from the generated type and file:
+`--name` (`-n`, alias `--signature`) overrides the exposed signature independently of the generated type and filename.
 
-```bash
-forj make:command Sync -d ./internal/billing/reports --name reports:sync
-```
+<span id="make-command-files"></span><span id="make-command-card-files"></span><span id="make-command-files-tab"></span><span id="make-command-files-panel"></span>
 
-```bash
-forj make:command reports:sync --remove
-```
+| File | Change |
+| --- | --- |
+| `internal/reports/sync_cmd.go` | Create `SyncCmd` with `Signature` and `Run`. |
+| `app/wire/inject_cmd_app.go` | Add the constructor provider. |
+| `app/commands.go` | Expose the command to Kong. |
 
-</template>
-<template #files>
+<span id="make-command-generated"></span><span id="make-command-card-generated"></span><span id="make-command-generated-tab"></span><span id="make-command-generated-panel"></span>
 
-```text
-internal/reports/sync_cmd.go      created
-app/wire/inject_cmd_app.go        provider added
-app/commands.go                   command exposed
-```
-
-</template>
-<template #generated>
-
-The command keeps its CLI metadata with its implementation:
-
-<CodeFile path="internal/reports/sync_cmd.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// SyncCmd handles the reports:sync app command.
-type SyncCmd struct {
-	logger *logger.AppLogger
-}
-
-// Signature keeps command metadata with the implementation so generated wiring stays package-local.
-func (*SyncCmd) Signature() string {
-	return `name:"reports:sync" help:"Sync command"`
-}
-
-// Run is the entrypoint Kong calls after parsing reports:sync.
-func (c *SyncCmd) Run(ctx context.Context) error {
-	_ = ctx
-	c.logger.Info().Msg("SyncCmd executed!")
-	return nil
-}
-```
-</CodeFile>
-
-The App Wire set gains the provider:
-
-<CodeFile path="app/wire/inject_cmd_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appCommandSet provides app-owned command providers.
-var appCommandSet = wire.NewSet(
-	reports.NewSyncCmd, // [!code highlight]
-)
-```
-</CodeFile>
-
-The App command collection exposes it to Kong:
-
-<CodeFile path="app/commands.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Commands wires application-specific commands into the CLI.
-type Commands struct {
-	ReportsSyncCmd reports.SyncCmd `cmd:""` // [!code highlight]
-}
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
+`--remove` deletes the command and both managed registrations. [Console Commands](/applications/commands#create-a-command) shows the generated code and wiring.
 
 ### `make:job`
 
-Generate a queue job and select its default queue.
-
-<MakeCommandTabs name="job">
-<template #usage>
+<span id="make-job-card"></span><span id="make-job-usage-tab"></span><span id="make-job-usage-panel"></span>
 
 ```bash
 forj make:job billing:sync-reports --queue billing
 ```
 
-```bash
-forj make:job billing:sync-reports --remove
-```
+`--queue` (`-q`) selects the generated `Queue` helper's destination. The default is `default`.
 
-</template>
-<template #files>
+<span id="make-job-files"></span><span id="make-job-card-files"></span><span id="make-job-files-tab"></span><span id="make-job-files-panel"></span>
 
-```text
-internal/billing/sync_reports_job.go    created
-app/wire/inject_jobs_app.go             provider and handler added
-```
+| File | Change |
+| --- | --- |
+| `internal/billing/sync_reports_job.go` | Create `SyncReportsJob`, its payload, `Queue`, and `HandleTask`. |
+| `app/wire/inject_jobs_app.go` | Add the constructor and handler registration through `queueManager.Register`. |
 
-</template>
-<template #generated>
+<span id="make-job-generated"></span><span id="make-job-card-generated"></span><span id="make-job-generated-tab"></span><span id="make-job-generated-panel"></span>
 
-The generated dispatch helper targets the selected queue:
-
-<CodeFile path="internal/billing/sync_reports_job.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// SyncReportsJobTypeName identifies the job during dispatch and handler registration.
-const SyncReportsJobTypeName = "billing:sync-reports"
-
-// SyncReportsJobPayload is the payload for the SyncReportsJob job.
-type SyncReportsJobPayload struct {
-	// add your payload fields here
-}
-
-// SyncReportsJob dispatches and handles its queue workflow.
-type SyncReportsJob struct {
-	queues *queues.Manager
-}
-
-// NewSyncReportsJob constructs the job with the configured queue manager.
-func NewSyncReportsJob(queues *queues.Manager) *SyncReportsJob {
-	return &SyncReportsJob{queues: queues}
-}
-
-// Queue dispatches the typed payload to the selected queue.
-func (t *SyncReportsJob) Queue(ctx context.Context, payload SyncReportsJobPayload) error {
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	_, err = t.queues.WithContext(ctx).Dispatch(
-		queue.NewJob(SyncReportsJobTypeName).Payload(data).OnQueue("billing"),
-	)
-	return err
-}
-
-// HandleTask processes queue payloads.
-func (t *SyncReportsJob) HandleTask(_ context.Context, msg queue.Message) error {
-	var p SyncReportsJobPayload
-	if err := msg.Bind(&p); err != nil {
-		return fmt.Errorf("json.Unmarshal failed: %w", err)
-	}
-	return nil
-}
-```
-</CodeFile>
-
-The job Wire file gains both construction and runtime registration:
-
-<CodeFile path="app/wire/inject_jobs_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appJobSet provides app-owned jobs and their runtime registration.
-var appJobSet = wire.NewSet(
-	registerJobHandlers,
-	billing.NewSyncReportsJob, // [!code highlight]
-)
-
-// registerJobHandlers binds every application job to each configured queue runtime.
-func registerJobHandlers(
-	queueManager *queues.Manager,
-	billingSyncReportsJob *billing.SyncReportsJob, // [!code highlight]
-) *jobHandlerRegistration {
-	queueManager.Register( // [!code highlight]
-		billing.SyncReportsJobTypeName, // [!code highlight]
-		billingSyncReportsJob.HandleTask, // [!code highlight]
-	) // [!code highlight]
-	return &jobHandlerRegistration{}
-}
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
+The job identity is `SyncReportsJobTypeName = "billing:sync-reports"`. `--remove` deletes the file, provider, and handler registration. [Jobs](/async/jobs#implement-the-job) covers payloads, dispatch, handling, and tests. See [identifier compatibility](#naming-jobs) before regenerating older jobs.
 
 ### `make:queue`
 
-Add a named queue resource.
-
-<MakeCommandTabs name="queue">
-<template #usage>
+<span id="make-queue-card"></span><span id="make-queue-usage-tab"></span><span id="make-queue-usage-panel"></span>
 
 ```bash
 forj make:queue reports --workers 2
 ```
 
-Run `forj make:queue` without a name in an interactive terminal to use the resource wizard.
+Without a name in an interactive terminal, the command opens the resource wizard. `--workers` sets worker allocation. `--name production-report-jobs` changes the backend name while the logical resource remains `reports`. `--env-file` selects the file to update and defaults to `.env`.
 
-Use `--name production-report-jobs` when the backend queue name should differ from the `reports` resource name. Use `--env-file` to update a file other than `.env`.
+<span id="make-queue-files"></span><span id="make-queue-card-files"></span><span id="make-queue-files-tab"></span><span id="make-queue-files-panel"></span>
 
-```bash
-forj make:queue reports --remove
-```
+The command adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. The next `forj build` or `forj generate --queue` regenerates `internal/queues/accessors_gen.go`, including `Reports()`. No Wire file changes.
 
-Pass the same `--env-file` during removal when creation did not update `.env`.
+<span id="make-queue-generated"></span><span id="make-queue-card-generated"></span><span id="make-queue-generated-tab"></span><span id="make-queue-generated-panel"></span>
 
-</template>
-<template #files>
-
-```text
-.env                               named queue keys added
-internal/queues/accessors_gen.go   regenerated on build
-```
-
-With `--env-file`, the specified file replaces `.env`. No Wire file changes.
-
-</template>
-<template #generated>
-
-The queue resource is environment configuration:
-
-<CodeFile path=".env">
-
-```dotenv
-QUEUE_REPORTS_NAME=reports
-QUEUE_REPORTS_WORKERS=2
-```
-</CodeFile>
-
-Using `--name production-report-jobs` changes the first value while the stable resource key remains `REPORTS`.
-
-The next `forj build` or `forj generate --queue` derives a typed accessor from that resource key:
-
-<CodeFile path="internal/queues/accessors_gen.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Reports returns the "reports" queue instance.
-func (m *Manager) Reports() *queue.Queue {
-	return m.reports
-}
-```
-</CodeFile>
-
-That is the complete `make:queue` output: environment configuration plus the accessor produced by the next build or queue generation pass. The following application-owned example shows how a generated job can use that named queue; `make:queue` does not write the job, service, Wire registration, or controller.
-
-Keep the payload beside the generated job and its handler:
-
-<CodeFile path="internal/reports/generate_job.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// GenerateJobTypeName identifies the job during dispatch and handler registration.
-const GenerateJobTypeName = "reports:generate"
-
-// GenerateJobPayload is the durable contract passed to the report worker.
-type GenerateJobPayload struct {
-	ReportID string `json:"report_id"`
-}
-
-// GenerateJob handles queued report generation through the application service.
-type GenerateJob struct {
-	service *Service
-}
-
-// NewGenerateJob constructs the worker with the service that owns report generation.
-func NewGenerateJob(service *Service) *GenerateJob {
-	return &GenerateJob{service: service}
-}
-
-// HandleTask decodes the queue message and delegates report generation to the service.
-func (j *GenerateJob) HandleTask(ctx context.Context, msg queue.Message) error {
-	var payload GenerateJobPayload
-	if err := msg.Bind(&payload); err != nil {
-		return fmt.Errorf("bind generate report payload: %w", err)
-	}
-	return j.service.Generate(ctx, payload.ReportID)
-}
-```
-</CodeFile>
-
-This example carries an ID because the worker should load the report's current state. That is a good default for mutable records, not a rule for every workload. For high-throughput work, use a bounded batch of IDs or a compact immutable snapshot DTO when avoiding another read matters. Avoid placing persistence models directly on the queue: they tend to create large payloads, stale state, and a queue contract coupled to the database model.
-
-`make:queue` does not create an application service. Inject the queue manager into the service that dispatches the job:
-
-<CodeFile path="internal/reports/service.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Service coordinates report persistence, rendering, and asynchronous dispatch.
-type Service struct {
-	queues   *queues.Manager
-	reports  *Repository
-	renderer *Renderer
-}
-
-// NewService constructs the report service with its queue and domain dependencies.
-func NewService(
-	queues *queues.Manager,
-	reports *Repository,
-	renderer *Renderer,
-) *Service {
-	return &Service{
-		queues:   queues,
-		reports:  reports,
-		renderer: renderer,
-	}
-}
-
-// QueueGeneration dispatches report work through the named reports queue.
-func (s *Service) QueueGeneration(ctx context.Context, reportID string) error {
-	payload, err := json.Marshal(GenerateJobPayload{ReportID: reportID})
-	if err != nil {
-		return err
-	}
-
-	reports := s.queues.Reports()
-	_, err = reports.WithContext(ctx).Dispatch(
-		queue.NewJob(GenerateJobTypeName).Payload(payload),
-	)
-	return err
-}
-
-// Generate reloads the report before rendering so the worker uses current state.
-func (s *Service) Generate(ctx context.Context, reportID string) error {
-	report, err := s.reports.Find(ctx, reportID)
-	if err != nil {
-		return err
-	}
-	return s.renderer.Render(ctx, report)
-}
-```
-</CodeFile>
-
-Register that constructor with the application service set:
-
-<CodeFile path="app/wire/inject_services_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appSet provides application services to Wire.
-var appSet = wire.NewSet(
-	reports.NewRenderer,
-	reports.NewService,
-)
-```
-</CodeFile>
-
-Wire can then inject the service into a controller, command, job, or other application entry point:
-
-<CodeFile path="internal/reports/controller.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Controller exposes report operations over HTTP.
-type Controller struct {
-	service *Service
-}
-
-// NewController constructs the HTTP adapter with the report service.
-func NewController(service *Service) *Controller {
-	return &Controller{service: service}
-}
-
-// Generate queues report generation and returns without waiting for the worker.
-func (c *Controller) Generate(r web.Context) error {
-	if err := c.service.QueueGeneration(r.Context(), r.Param("reportID")); err != nil {
-		return err
-	}
-	return r.NoContent(http.StatusAccepted)
-}
-```
-</CodeFile>
-
-The dependency direction stays one-way: the reports package imports `internal/queues`, while the App's Wire package imports reports and assembles the graph.
-
-Omit `OnQueue` when dispatching through the direct handle. When application code needs GoForj to translate the logical queue name to an App-prefixed backend name, dispatch through the injected manager and use `.OnQueue("reports")` instead.
-
-</template>
-</MakeCommandTabs>
+`--remove` deletes the queue's environment keys. Pass the same `--env-file` used for creation. Use [Queues](/async/queues#generate-a-named-queue) to dispatch to the new queue and [Jobs](/async/jobs#payload-and-dependencies) to implement the work.
 
 ### `make:schedule`
 
-Generate a recurring task.
-
-<MakeCommandTabs name="schedule">
-<template #usage>
+<span id="make-schedule-card"></span><span id="make-schedule-usage-tab"></span><span id="make-schedule-usage-panel"></span>
 
 ```bash
 forj make:schedule reports:daily --every 24h
 ```
 
-```bash
-forj make:schedule reports:daily --remove
-```
+`--every` accepts a Go duration. The default starter interval is `1h`.
 
-If `--every` is omitted, the generated starter interval is `1h`.
+<span id="make-schedule-files"></span><span id="make-schedule-card-files"></span><span id="make-schedule-files-tab"></span><span id="make-schedule-files-panel"></span>
 
-</template>
-<template #files>
+| File | Change |
+| --- | --- |
+| `internal/reports/daily_schedule.go` | Create `DailySchedule` with `Name`, `Interval`, and `Handle`. |
+| `app/wire/inject_schedules_app.go` | Add the constructor and `AppSchedules` collection entry. |
 
-```text
-internal/reports/daily_schedule.go      created
-app/wire/inject_schedules_app.go        provider and AppSchedules entry added
-```
+<span id="make-schedule-generated"></span><span id="make-schedule-card-generated"></span><span id="make-schedule-generated-tab"></span><span id="make-schedule-generated-panel"></span>
 
-</template>
-<template #generated>
+`app/schedules.go` already calls `AppSchedules.Register`; the generator does not modify it. Registration uses each task's `Name`, `Interval`, and `Handle`. Manual fluent schedules can follow that call for cron or calendar rules.
 
-The generated task keeps the schedule identity, interval, and work together:
-
-<CodeFile path="internal/reports/daily_schedule.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// DailySchedule is a scheduled task.
-type DailySchedule struct{}
-
-// NewDailySchedule creates a new DailySchedule.
-func NewDailySchedule() *DailySchedule {
-	return &DailySchedule{}
-}
-
-// Name returns the operational schedule name.
-func (s *DailySchedule) Name() string {
-	return "reports:daily"
-}
-
-// Interval returns how often the schedule should run.
-func (s *DailySchedule) Interval() (time.Duration, error) {
-	return time.ParseDuration("24h")
-}
-
-// Handle runs the scheduled task.
-func (s *DailySchedule) Handle(ctx context.Context) error {
-	return nil
-}
-```
-</CodeFile>
-
-Wire constructs the schedule and adds it to the App's schedule collection. The highlighted lines are injected:
-
-<CodeFile path="app/wire/inject_schedules_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appScheduleSet contains application-owned schedule providers.
-var appScheduleSet = wire.NewSet(
-	ProvideAppSchedules,
-	app.NewScheduleRegistry,
-	wire.Bind(
-		new(schedules.ScheduleRegistry),
-		new(*app.ScheduleRegistry),
-	),
-	reports.NewDailySchedule, // [!code highlight]
-)
-
-func ProvideAppSchedules(
-	dailySchedule *reports.DailySchedule, // [!code highlight]
-) *schedules.AppSchedules {
-	return schedules.NewAppSchedules(
-		dailySchedule, // [!code highlight]
-	)
-}
-```
-</CodeFile>
-
-The App already contains the handoff that makes those entries automatic. `make:schedule` does not modify this file:
-
-<CodeFile path="app/schedules.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Register attaches app schedules to the scheduler.
-func (r *ScheduleRegistry) Register(s *schedules.Scheduler) error {
-	if err := r.appSchedules.Register(s); err != nil {
-		return err
-	}
-	return nil
-}
-```
-</CodeFile>
-
-`AppSchedules.Register` iterates the collection and registers each task using its `Name`, `Interval`, and `Handle` methods. Manually defined fluent schedules can still follow that call when they need cron expressions, calendar helpers, or other custom registration.
-
-</template>
-</MakeCommandTabs>
+`--remove` deletes the schedule and managed Wire entries. [Task Scheduling](/async/scheduler#generate-a-schedule) shows the task implementation and scheduler lifecycle.
 
 ### `make:event`
 
-Generate an application event type.
-
-<MakeCommandTabs name="event">
-<template #usage>
+<span id="make-event-card"></span><span id="make-event-usage-tab"></span><span id="make-event-usage-panel"></span>
 
 ```bash
 forj make:event billing:invoice-paid
 ```
 
-```bash
-forj make:event billing:invoice-paid --remove
-```
+<span id="make-event-files"></span><span id="make-event-card-files"></span><span id="make-event-files-tab"></span><span id="make-event-files-panel"></span>
 
-Removal deletes the generated type, but it does not remove application code that refers to it.
+The command creates `internal/billing/invoice_paid_event.go` with `InvoicePaidEvent`, `InvoicePaidEventTopic = "billing.invoice-paid"`, and `Topic()`. Events are plain application types, so no Wire or registration file changes.
 
-</template>
-<template #files>
+<span id="make-event-generated"></span><span id="make-event-card-generated"></span><span id="make-event-generated-tab"></span><span id="make-event-generated-panel"></span>
 
-```text
-internal/billing/invoice_paid_event.go    created
-```
-
-Events are plain application types, so no Wire or registration file changes.
-
-</template>
-<template #generated>
-
-The generated event converts the grouped name to a dotted stable topic and provides a place for the payload:
-
-<CodeFile path="internal/billing/invoice_paid_event.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// InvoicePaidEventTopic is the stable routing key for InvoicePaidEvent.
-const InvoicePaidEventTopic = "billing.invoice-paid"
-
-// InvoicePaidEvent is the event payload for InvoicePaidEventTopic.
-type InvoicePaidEvent struct {
-	// Add event fields.
-}
-
-// Topic returns the event bus topic for InvoicePaidEvent.
-func (InvoicePaidEvent) Topic() string {
-	return InvoicePaidEventTopic
-}
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
+`--remove` deletes the type file but leaves application references. [Events](/async/events#add-the-payload) shows payloads and publishing. See [event naming](#naming-events) and the [older identifier warning](#naming-jobs) before regenerating published contracts.
 
 ### `make:subscriber`
 
-Generate a subscriber for an application event.
-
-<MakeCommandTabs name="subscriber">
-<template #usage>
+<span id="make-subscriber-card"></span><span id="make-subscriber-usage-tab"></span><span id="make-subscriber-usage-panel"></span>
 
 ```bash
-forj make:subscriber billing:invoice-paid
+forj make:subscriber billing:invoice-paid --bus audit
 ```
 
-Use `--bus audit` to target a named event bus configured by `EVENTS_AUDIT_DRIVER`.
+Generate the matching event type first. `--bus` defaults to `default`. A named bus such as `audit` must be configured, for example with `EVENTS_AUDIT_DRIVER`.
 
-```bash
-forj make:subscriber billing:invoice-paid --remove
-```
+<span id="make-subscriber-files"></span><span id="make-subscriber-card-files"></span><span id="make-subscriber-files-tab"></span><span id="make-subscriber-files-panel"></span>
 
-Pass the same `--bus` value used during creation. Removal deletes the generated subscriber, its provider, and its subscription block.
+| File | Change |
+| --- | --- |
+| `internal/billing/invoice_paid_subscriber.go` | Create the typed `InvoicePaidSubscriber.Handle` handler and constructor. |
+| `app/wire/inject_subscribers_app.go` | Add the provider and subscription through `ProvideEventSubscribers`. |
 
-</template>
-<template #files>
+<span id="make-subscriber-generated"></span><span id="make-subscriber-card-generated"></span><span id="make-subscriber-generated-tab"></span><span id="make-subscriber-generated-panel"></span>
 
-```text
-internal/billing/invoice_paid_subscriber.go    created
-app/wire/inject_subscribers_app.go             provider and subscription added
-```
+The provider resolves `eventManager.Named("audit")`, returns an error if the bus is missing, and subscribes the handler before the event runtime starts. `--remove` deletes the subscriber, provider, and subscription block. Pass the same `--bus` used for creation.
 
-</template>
-<template #generated>
-
-The generated subscriber starts with a typed handler:
-
-<CodeFile path="internal/billing/invoice_paid_subscriber.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// InvoicePaidSubscriber handles InvoicePaidEvent messages from the configured event bus.
-type InvoicePaidSubscriber struct{}
-
-// NewInvoicePaidSubscriber constructs an InvoicePaidEvent subscriber.
-func NewInvoicePaidSubscriber() *InvoicePaidSubscriber {
-	return &InvoicePaidSubscriber{}
-}
-
-// Handle processes InvoicePaidEvent messages.
-func (s *InvoicePaidSubscriber) Handle(
-	ctx context.Context,
-	event InvoicePaidEvent,
-) error {
-	_ = ctx
-	_ = event
-	return nil
-}
-```
-</CodeFile>
-
-The App Wire file constructs it and performs the subscription:
-
-<CodeFile path="app/wire/inject_subscribers_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appSubscriberSet contains application-owned event subscriber providers.
-var appSubscriberSet = wire.NewSet(
-	ProvideEventSubscribers,
-	billing.NewInvoicePaidSubscriber, // [!code highlight]
-)
-
-// ProvideEventSubscribers registers application subscribers with configured event buses.
-func ProvideEventSubscribers(
-	eventManager *events.Manager,
-	billingInvoicePaidSubscriber *billing.InvoicePaidSubscriber, // [!code highlight]
-) (*EventSubscribersReady, error) {
-	billingInvoicePaidSubscriberBus := eventManager.Named("default") // [!code highlight]
-	if billingInvoicePaidSubscriberBus == nil { // [!code highlight]
-		return nil, fmt.Errorf("event bus %q is not configured", "default") // [!code highlight]
-	} // [!code highlight]
-	if _, err := billingInvoicePaidSubscriberBus.Subscribe( // [!code highlight]
-		billingInvoicePaidSubscriber.Handle, // [!code highlight]
-	); err != nil { // [!code highlight]
-		return nil, err // [!code highlight]
-	} // [!code highlight]
-	return &EventSubscribersReady{}, nil
-}
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
+[Event Subscribers](/async/event-subscribers#generate-a-subscriber) shows handler implementation, registration timing, and verification.
 
 ### `make:model`
 
-Generate a model and repository helpers in an explicit package.
-
-<MakeCommandTabs name="model">
-<template #usage>
+<span id="make-model-card"></span><span id="make-model-usage-tab"></span><span id="make-model-usage-panel"></span>
 
 ```bash
 forj make:model invoices --package billing
 ```
 
-The positional argument is the exact name of an existing table. The generator inspects `invoices` through the default database connection, so that connection must be available. It does not create or migrate the table, and `make:model` does not select a named connection. The generated Go type and filename are singularized from the inspected table name; when an exact table is missing, the command may suggest an existing singular or plural variant. Models use `--package` rather than `-d` because their placement follows database table ownership.
+The positional argument is the exact name of an existing table in the default database connection. The connection must be available. The command neither creates nor migrates tables and cannot select a named connection. If the table is missing, it may suggest an existing singular or plural variant.
 
-By default, `make:model` reads relationship declarations from `.db-relationships.yaml`. Use `--config <path>` to read a different file. The generator validates the referenced table columns and join keys against the database schema before writing the model.
+<span id="make-model-files"></span><span id="make-model-card-files"></span><span id="make-model-files-tab"></span><span id="make-model-files-panel"></span>
+
+The command singularizes the table name to create or update `internal/billing/invoice.go`, containing `Invoice` and `InvoiceRepo`. It adds `billing.NewInvoiceRepo` to `app/wire/inject_repositories_app.go`.
+
+| Option | Behavior |
+| --- | --- |
+| `--package` (`-p`) | Select a package under `internal`. Models use this instead of `-d`. |
+| `--output` | Set the output directory when `--package` is absent. Default: `./internal/models`. |
+| `--config` | Select relationship YAML. Default: `.db-relationships.yaml`. |
+| `--encrypt` | Add generated field encryption for comma-separated or repeated column names. |
+| `--compress` | Add generated field compression for comma-separated or repeated column names. |
+
+Relationships add model fields after validating columns and join keys against the database. These entries belong in `.db-relationships.yaml`:
 
 ```yaml
 users:
@@ -873,336 +235,150 @@ users:
   - "many-many id->roles:id via user_roles:user_id:role_id"
 ```
 
-These declarations add relationship fields to the generated model. Generate the referenced models in the same package so their Go types are available.
+Generate referenced models in the same package so their types are available.
 
-```bash
-forj make:model invoices --package billing --remove
-```
+<span id="make-model-generated"></span><span id="make-model-card-generated"></span><span id="make-model-generated-tab"></span><span id="make-model-generated-panel"></span>
 
-If the model already exists, the command updates its schema-derived model definition while preserving the repository section.
-
-By default, an ungrouped model is written under `./internal/models`. Use `--encrypt column_name` or `--compress column_name` to add the corresponding generated field handling; repeat the option or pass comma-separated names for multiple fields.
-
-</template>
-<template #files>
-
-```text
-internal/billing/invoice.go                 created or updated
-app/wire/inject_repositories_app.go         repository provider added
-```
-
-Removal deletes the model file, including its repository helpers, and removes the provider.
-
-</template>
-<template #generated>
-
-Model fields reflect the columns discovered in the `invoices` table. The schema-independent repository portion of the same file starts with:
-
-<CodeFile path="internal/billing/invoice.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// InvoiceRepo provides persistence helpers for Invoice.
-type InvoiceRepo struct {
-	db  *database.Connections
-	ctx context.Context
-}
-
-// NewInvoiceRepo creates a new Invoice repository.
-func NewInvoiceRepo(db *database.Connections) *InvoiceRepo {
-	return &InvoiceRepo{db: db}
-}
-```
-</CodeFile>
-
-The repository Wire set gains:
-
-<CodeFile path="app/wire/inject_repositories_app.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-// repositorySet is a wire set for generated repositories.
-var repositorySet = wire.NewSet(
-	billing.NewInvoiceRepo, // [!code highlight]
-)
-```
-</CodeFile>
-
-</template>
-</MakeCommandTabs>
+Regeneration updates the schema-derived model while preserving its repository section. `--remove` deletes the whole model file, including repository helpers, and removes the provider. [Repositories](/data/repositories#generate-a-repository) shows model generation, queries, and tests.
 
 ### `make:migration`
 
-Generate SQL migration files.
-
-<MakeCommandTabs name="migration">
-<template #usage>
+<span id="make-migration-card"></span><span id="make-migration-usage-tab"></span><span id="make-migration-usage-panel"></span>
 
 ```bash
 forj make:migration create_invoice_tables
 ```
 
-Use `--connection` for a non-default migration stream. Drivers come from `DB_SUPPORTED_DRIVERS`, falling back to `DB_DRIVER`.
+`--connection` selects a migration stream and defaults to `default`. Drivers come from `DB_SUPPORTED_DRIVERS`, falling back to `DB_DRIVER`.
 
-```bash
-forj make:migration create_invoice_tables --remove
-```
+<span id="make-migration-files"></span><span id="make-migration-card-files"></span><span id="make-migration-files-tab"></span><span id="make-migration-files-panel"></span>
 
-Removal deletes timestamped up and down files matching the migration name.
-
-</template>
-<template #files>
-
-A single-driver App using the default connection creates:
+A single-driver app on the default connection creates:
 
 ```text
 migrations/<timestamp>_create_invoice_tables.up.sql
 migrations/<timestamp>_create_invoice_tables.down.sql
 ```
 
-Expanded App layouts write under `migrations/<app>/<connection>/`. Multi-driver Apps add the driver before `.up.sql` and `.down.sql`. No Wire files change.
+Expanded app layouts use `migrations/<app>/<connection>/`. Multi-driver apps add the driver before `.up.sql` and `.down.sql`. The UTC timestamp format is `YYYY_MM_DD_HHMMSS`. No Wire files change.
 
-</template>
-<template #generated>
+<span id="make-migration-generated"></span><span id="make-migration-card-generated"></span><span id="make-migration-generated-tab"></span><span id="make-migration-generated-panel"></span>
 
-For SQLite, the two starter files contain:
-
-<CodeFile path="migrations/&lt;timestamp&gt;_create_invoice_tables.up.sql">
-
-```sql
--- Up migration (sqlite)
-```
-</CodeFile>
-
-<CodeFile path="migrations/&lt;timestamp&gt;_create_invoice_tables.down.sql">
-
-```sql
--- Down migration (sqlite)
-```
-</CodeFile>
-
-The timestamp is UTC in `YYYY_MM_DD_HHMMSS` format. Replace the starter comments with the forward and rollback SQL.
-
-</template>
-</MakeCommandTabs>
+The files contain starter comments such as `-- Up migration (sqlite)` and `-- Down migration (sqlite)`. Replace them with forward and rollback SQL. `--remove` deletes timestamped up and down files matching the migration name. [Migrations](/data/migrations#create-a-migration) shows SQL, application, and verification.
 
 <span id="package-placement"></span>
 
 ## How Package Placement Works
 
-Make commands prefer colocated packages, but command names should stay operationally short.
-
-Use `category:action` for application command names:
-
-```bash
-forj make:command reports:sync
-```
-
-This creates `internal/reports/sync_cmd.go`. Use two segments unless the extra segment is truly part of the operator-facing command. When the command belongs in a deeper package, keep the command name short and use `-d` to control file placement.
-
-See [Naming Conventions](/reference/naming-conventions) for command, job, event, schedule, route, and named resource names.
+Grouped names use leading segments for package placement and the final segment for the entry point. `reports:sync` creates `internal/reports/sync_cmd.go`; `reports:daily` creates `internal/reports/daily_schedule.go`. Controllers use the full grouped name as their package path.
 
 ### Bare commands
 
-A bare application command is App-wide:
-
-```bash
-forj make:command sync
-```
-
-It creates `internal/cmd/sync_cmd.go`. Use a grouped name when a feature package owns the command:
-
-```bash
-forj make:command reports:sync
-```
-
-This creates `internal/reports/sync_cmd.go` and exposes `reports:sync`. If operator naming and package placement differ, keep the command name short and use `-d`:
-
-```bash
-forj make:command reports:sync -d ./internal/ops
-```
-
-The file moves to `internal/ops/sync_cmd.go`, but the exposed command remains `reports:sync`.
+An ungrouped command such as `sync` creates `internal/cmd/sync_cmd.go`. A grouped command such as `reports:sync` belongs to `internal/reports`. Keep the operator-facing name short. Use `-d ./internal/billing/reports` for deeper placement without changing its exposed identity.
 
 ### Go package names
 
-Generated package declarations use compact lowercase Go names. For example:
-
-```bash
-forj make:controller BillingPortal
-```
-
-This creates a `billingportal` package, not `billing_portal`. File names can use underscores, but package names should remain short lowercase identifiers.
+Package declarations use compact lowercase identifiers. `BillingPortal` becomes `billingportal`. Filenames can contain underscores.
 
 ### Organize by package ownership
 
-Make commands organize code around the package that owns the behavior, not around global `controllers`, `jobs`, `models`, or `commands` directories.
-
-```text
-internal/reports/
-  controller.go
-  sync_cmd.go
-  generate_job.go
-  daily_schedule.go
-  report_generated_event.go
-  report_generated_subscriber.go
-  report.go
-  service.go
-```
-
-Every `.go` file in that directory declares `package reports`, so the package name provides the scope. `Controller`, `SyncCmd`, `GenerateJob`, `DailySchedule`, `Report`, and `Service` are different entry points and collaborators inside one ownership boundary.
-
-Read grouped generator names from left to right:
-
-- `forj make:controller reports` creates `internal/reports/controller.go`.
-- `forj make:job reports:generate` creates `internal/reports/generate_job.go`.
-- `forj make:schedule reports:daily` creates `internal/reports/daily_schedule.go`.
-
-Controllers are package anchors, so the full grouped name becomes the controller package. For jobs and schedules, the leading segments select the package and the final segment names the generated entry point. Start with a flat package such as `internal/reports`; add nesting only when another package boundary clarifies ownership.
-
-The generated entry points should stay thin:
-
-```text
-HTTP request      -> reports.Controller                -> reports.Service
-CLI command       -> reports.SyncCmd                   -> reports.Service
-Queue worker      -> reports.GenerateJob               -> reports.Service
-Scheduler process -> reports.DailySchedule             -> reports.Service
-Event bus         -> reports.ReportGeneratedSubscriber
-```
-
-They translate input, call package services, and return output. Services own workflows and receive repositories, clients, caches, queues, storage, and events through explicit constructor dependencies. Keeping related entry points together makes imports reveal ownership, keeps Wire constructors close to what they construct, and lets a feature move or shrink as one visible unit.
+Colocate related entry points and services under their owning package, such as `internal/reports`. A controller, command, job, and schedule translate input and call application services. Services own workflows and receive dependencies through constructors. [Application Services](/applications/services) and [Wiring Recipes](/developer-tools/wiring-recipes) show this organization.
 
 ## Shared Options
 
 ### Removing Generated Resources
 
-Removal uses the same name, package, connection, bus, output, and env-file flags as creation. Pass the same options so the generator resolves the same file and registration entries.
+Use `--remove` with the same name, package, connection, bus, output, and environment-file options used during creation. The resource generators support `--dry-run` to preview removal. `make:app` has its own conservative removal behavior and does not offer `--dry-run`.
 
-Use `--dry-run` to preview file and wiring cleanup:
-
-```bash
-forj make:controller reports --remove --dry-run
-```
-
-`--remove` resolves the conventional generated path and removes the file at that path; it does not distinguish an untouched generated file from one you later edited. It also removes the matching generated registration entries. Migration removal deletes matching timestamped up/down files by migration name.
-
-Commit or preserve application changes before removal, and inspect `--dry-run` output carefully. Removal does not search for tests, manually added references, or business code elsewhere, so the following build is what exposes remaining dependencies.
-
-After removing a wired resource, rebuild the graph:
-
-```bash
-forj build
-```
-
-The build exposes application code that still refers to the removed type, route, command, repository, job, schedule, or subscriber.
+Removal deletes the file at the conventional path even if you edited it, plus matching managed registration entries. Preserve application changes and inspect the preview first. Removal does not search for tests, manual references, or business code elsewhere. After removing a wired resource, run `forj build` to regenerate the graph and expose remaining dependencies.
 
 ### Opening Generated Files
 
-Source-generating make commands can open their primary generated file after a successful run:
+Controllers, commands, jobs, schedules, events, subscribers, models, and migrations support `--open` (`-o`) and `--no-open`. A migration opens its first up file. `make:queue` has no source file to open.
 
-```bash
-forj make:controller reports -o
-forj make:job billing:sync-reports --open
-```
-
-This applies to controllers, commands, events, subscribers, jobs, schedules, models, and migrations. A migration opens its first generated up migration. `make:queue` only updates configuration, so it has no source file to open.
-
-Use `--no-open` to suppress opening for one run. Apps can set:
-
-```dotenv
-FORJ_MAKE_OPEN=auto
-FORJ_EDITOR=
-```
-
-`FORJ_MAKE_OPEN` accepts:
-
-| Value | Behavior |
+| `FORJ_MAKE_OPEN` | Behavior |
 | --- | --- |
-| `auto` | Open only in an interactive terminal when CI is not active. |
-| `always` | Try to open after every successful generator run. |
-| `never` | Open only when the command explicitly uses `--open` or `-o`. |
+| `auto` (default) | Open only in an interactive terminal outside CI. |
+| `always` | Try to open after every successful run. |
+| `never` | Open only with explicit `--open` or `-o`. |
 
-Automatic opening stays quiet when it cannot resolve an editor. An explicit `--open`, or `FORJ_MAKE_OPEN=always`, prints a warning instead.
+Automatic opening stays quiet if no editor is found. Explicit `--open` or `always` prints a warning instead.
 
-Set `FORJ_EDITOR` to pin the command when automatic detection is not what you want:
+`FORJ_EDITOR` selects an editor command, such as `code --reuse-window --goto {location}` or `goland --line {line} {file}`. Placeholders are `{file}` for the absolute path, `{line}` for the line number, and `{location}` for `path:line`.
 
-```dotenv
-FORJ_EDITOR="code --reuse-window --goto {location}"
-FORJ_EDITOR="goland --line {line} {file}"
-```
-
-The command supports `{file}` for the absolute generated path, `{line}` for the line number, and `{location}` for both as `path:line`. Without `FORJ_EDITOR`, GoForj checks terminal editor hints, then running GUI editors, then commands on `PATH`. Its editor preference is GoLand, Cursor, VS Code, Zed, then IntelliJ IDEA, while preferring an already-running editor over launching a different one.
+Without `FORJ_EDITOR`, detection checks terminal hints, running GUI editors, then `PATH`. It prefers an already-running editor. The editor preference is GoLand, Cursor, VS Code, Zed, then IntelliJ IDEA.
 
 ### Output Overrides
 
-Ungrouped resources use these source-owned defaults:
+`-d` controls the output directory and package for controllers, commands, jobs, schedules, events, and subscribers. It does not change the grouped runtime identity. Models use `--package` or `--output` instead.
 
-| Command | Default output |
+| Command | Ungrouped default output |
 | --- | --- |
+| `make:controller` | `./internal` |
 | `make:command` | `./internal/cmd` |
 | `make:job` | `./internal/jobs` |
 | `make:schedule` | `./internal/schedules` |
-| `make:event` | `./internal/events` |
-| `make:subscriber` | `./internal/events` |
+| `make:event`, `make:subscriber` | `./internal/events` |
 | `make:model` | `./internal/models` |
-
-Use `-d` when the default grouped package path is not the package you want:
-
-```bash
-forj make:command reports:sync -d ./internal/billing/reports
-forj make:job billing:sync-reports -d ./internal/ops
-forj make:schedule reports:daily -d ./internal/billing/reports
-forj make:event billing:invoice-paid -d ./internal/billing/events
-forj make:subscriber billing:invoice-paid -d ./internal/billing/events
-```
-
-The override controls the file location and package name. The grouped command name can still express the command, job, or event identity.
-
-`make:model` uses `--package` instead of `-d` because models and repositories are generated around database table ownership.
 
 ## Ownership and Verification
 
 ### What Belongs to You
 
-Generated files are starting points. Your App still owns:
-
-- business logic and service methods
-- constructor parameters for application services
-- route behavior, validation, and response shape
-- command input parsing and console output
-- job payloads and handler behavior
-- schedule intervals and handler behavior
-- event payloads and subscribers
-- migration SQL
-- model relationships and repository options
-
-Keep dependencies explicit. If a generated controller, command, or job needs an application service, add that service constructor to the right provider set and let Wire pass it in.
+Generated files are application-owned starting points. You own business logic, constructor dependencies, route behavior, command parsing and output, job payloads, schedule intervals, event contracts, subscribers, migration SQL, model relationships, and repository options. Add service constructors to the appropriate provider set so Wire can pass dependencies explicitly.
 
 ### Verify
 
-After generating a controller, list its routes.
-
-```bash
-forj route:list
-```
-
-For an App command, run `forj <command>`. Use `forj run <command>` only when you want to force App command execution explicitly.
+Run `forj build` after changing wiring. Use `forj route:list` to confirm controller registration. Run an App command with `forj <command>` or force App execution with `forj run <command>`. The linked feature guides cover behavior tests for each resource.
 
 ### Common Mistakes
 
-::: warning Common mistakes
-- Do not create one package per generated file.
-- Do not collect every controller, job, command, and service in one global package.
-- Do not make operator-facing command names longer merely to mirror package depth.
-- Do not use snake case package names.
-- Do not put business workflows directly in generated entry points.
-- Do not hand-edit generated wiring before using the make command path.
-:::
+Avoid one package per generated file, global packages that collect unrelated entry points, snake case package names, and business workflows inside handlers. Keep operator names independent of package depth. Use make commands for managed registration changes before editing wiring manually.
 
 ## Next Steps
 
-- [Controllers](/applications/controllers) shows the HTTP boundary around services.
-- [Console Commands](/applications/commands) shows App-owned CLI entry points.
-- [Naming Conventions](/reference/naming-conventions) defines stable operational names.
-- [Wiring Recipes](/developer-tools/wiring-recipes) shows where generated and hand-written providers belong.
-- [CLI Reference](/reference/cli) lists project-level commands and App command patterns.
+Use [Wiring Recipes](/developer-tools/wiring-recipes) for provider changes and [CLI Reference](/reference/cli) for project commands and App execution. The command table above links to each feature workflow.
+
+## Naming Conventions
+
+Names appear in logs, metrics, inspects, queue state, route lists, environment variables, and Lighthouse. Choose stable, bounded, lowercase runtime identifiers. Go types, constructors, and accessors use Go naming conventions.
+
+| Resource | Convention | Examples |
+| --- | --- | --- |
+| Commands and jobs | `category:action` | `reports:sync`, `emails:send` |
+| Schedules | `category:cadence` or `category:action` | `reports:daily`, `sessions:cleanup` |
+| Events | `domain.past-tense` | `users.created`, `billing.invoice-paid` |
+| Routes | Resource paths with HTTP methods | `GET /api/v1/users/:id`, `POST /api/v1/reports` |
+| Named resources | Bounded nouns | `profiles`, `uploads`, `critical`, `audit` |
+
+<span id="naming-commands"></span>
+
+Commands name operator actions. Use extra segments only when operators need them. Select deeper packages with `-d`.
+
+<span id="naming-jobs"></span>
+
+Jobs name units of work rather than queues or handler types. `reports:generate` produces `GenerateJobTypeName = "reports:generate"`. Ungrouped names retain compact identities for compatibility, such as `SyncReports` becoming `syncreports`.
+
+::: warning Regenerating older grouped resources
+Older generators compacted grouped job and event names too. Regeneration now adopts the grouped identity documented here. Coordinate queued job names, subscriber topics, broker state, dashboards, and external publishers before replacing an older file.
+:::
+
+<span id="naming-schedules"></span>
+
+Schedules use names that describe the action or cadence. Configure [overlap protection](/async/scheduler#production) when concurrent runs are unsafe.
+
+<span id="naming-events"></span>
+
+Events name facts that happened. `users:created` produces `CreatedEventTopic = "users.created"`. Grouped names use kebab-case within segments and dots between segments. Ungrouped names retain older compact topics. Review topic constants before publication and treat published topics as contracts. Use commands or jobs for imperative work such as `users:create`.
+
+<span id="naming-routes"></span>
+
+Routes name resources. Prefer `POST /api/v1/users` to `/api/v1/create-user`. Use bounded path parameter names such as `:id`, `:user_id`, or `:report_id`.
+
+<span id="naming-resources"></span>
+
+Named resource keys become environment variables and accessors: `CACHE_PROFILES_DRIVER` becomes `Caches().Profiles()`, `STORAGE_UPLOADS_DRIVER` becomes `Storage().Uploads()`, `QUEUE_CRITICAL_DRIVER` becomes `Queues().Critical()`, and `EVENTS_AUDIT_DRIVER` becomes `Events().Audit()`. See [Named Resources](/core/named-resources).
+
+<span id="naming-mistakes"></span>
+
+Do not derive operational names from users, tenants, emails, request IDs, filenames, or payload values. Use the same name for the same behavior in code, metrics, and documentation. Keep published job identities and event topics stable.
