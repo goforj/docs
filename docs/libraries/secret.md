@@ -65,7 +65,7 @@ if err != nil {
 // Pass the password to your database client and keep it out of logs.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 Bind a name to an encrypted file and see how to write and delete it in the [encrypted-file example](#encrypted-files). Use the same `Get` call with any [driver](#drivers).
@@ -196,14 +196,14 @@ if err != nil {
 // Pass the password to your database client and keep it out of logs.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 
 // Remove the example credential once it is no longer needed.
 if err := store.Delete(ctx, "DATABASE_PASSWORD"); err != nil {
 	return fmt.Errorf("delete credential: %w", err)
 }
 fmt.Println("credential deleted")
-// Output: credential deleted
+// credential deleted
 return nil
 ```
 
@@ -236,7 +236,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded from persistent key")
-// Output: credential loaded from persistent key
+// credential loaded from persistent key
 ```
 
 <a id="rotate-files"></a>
@@ -255,13 +255,13 @@ if _, err := store.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	panic(err)
 }
 fmt.Println("old-key credential readable")
-// Output: old-key credential readable
+// old-key credential readable
 
 if err := store.Rotate(ctx); err != nil {
 	panic(err)
 }
 fmt.Println("files rotated")
-// Output: files rotated
+// files rotated
 
 currentOnly, err := filesecret.NewStore(root, currentKey, bindings)
 if err != nil {
@@ -271,7 +271,7 @@ if _, err := currentOnly.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	panic(err)
 }
 fmt.Println("credential readable without previous key")
-// Output: credential readable without previous key
+// credential readable without previous key
 ```
 
 <a id="mounted-files"></a>
@@ -307,7 +307,7 @@ if err != nil {
 // Pass both values directly to your database client. Keep them out of logs.
 _, _ = username, password
 fmt.Println("database credentials loaded")
-// Output: database credentials loaded
+// database credentials loaded
 ```
 
 <a id="aws-secrets"></a>
@@ -337,7 +337,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="google-secrets"></a>
@@ -367,7 +367,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="azure-secrets"></a>
@@ -400,7 +400,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="vault-secrets"></a>
@@ -429,7 +429,7 @@ if err != nil {
 // Pass password to your database client instead of logging it.
 _ = password
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 ```
 
 <a id="reader-adapter"></a>
@@ -451,13 +451,13 @@ if _, err := reader.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	panic(err)
 }
 fmt.Println("credential loaded")
-// Output: credential loaded
+// credential loaded
 
 if _, err := reader.Get(ctx, "UNKNOWN"); !errors.Is(err, secret.ErrNotFound) {
 	panic("expected an unknown name to return ErrNotFound")
 }
 fmt.Println("unknown name rejected")
-// Output: unknown name rejected
+// unknown name rejected
 ```
 
 <a id="mutation-errors"></a>
@@ -471,12 +471,12 @@ err := writer.Set(context.Background(), "DATABASE_PASSWORD", "public-replacement
 if errors.Is(err, secret.ErrIndeterminate) {
 	// Read back or reconcile through provider tooling before attempting another write.
 	fmt.Println("check provider state before retrying")
-	// Output: check provider state before retrying
+	// check provider state before retrying
 } else if err != nil {
 	panic(err)
 }
 fmt.Println("deadline still detectable:", errors.Is(err, context.DeadlineExceeded))
-// Output: deadline still detectable: true
+// deadline still detectable: true
 ```
 
 <a id="application-testing"></a>
@@ -498,7 +498,7 @@ if _, err := store.Get(ctx, "DATABASE_PASSWORD"); err != nil {
 	t.Fatal(err)
 }
 fmt.Println("replacement readable")
-// Output: replacement readable
+// replacement readable
 
 if err := store.Delete(ctx, "DATABASE_PASSWORD"); err != nil {
 	t.Fatal(err)
@@ -507,7 +507,7 @@ if _, err := store.Get(ctx, "DATABASE_PASSWORD"); !errors.Is(err, secret.ErrNotF
 	t.Fatal("deleted fixture remains readable")
 }
 fmt.Println("removed")
-// Output: removed
+// removed
 ```
 
 

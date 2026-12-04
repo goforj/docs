@@ -393,7 +393,7 @@ func (c *Controller) Show(ctx web.Context) error {
 ```go
 // Store writes photo bytes to an application-owned path.
 func (s *Service) Store(ctx context.Context, path string, body []byte) error {
-	return s.disk.WithContext(ctx).Put(path, body)
+	return s.disk.Put(ctx, path, body)
 }
 ```
 

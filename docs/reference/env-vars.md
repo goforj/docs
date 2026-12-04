@@ -41,7 +41,7 @@ See [Driver Selection](/data/driver-selection) to compare local and shared backe
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `APP_NAME` | Project name when rendered | App display and service name. |
-| `APP_KEY` | Generated `base64:` key | Application encryption key. The standalone Crypt library consumes it through `crypt.NewFromEnv`; generated subsystems do not consume it automatically. Keep it secret and stable. |
+| `APP_KEY` | Generated `base64:` key | Application encryption key read by `crypt.NewFromEnv`. Cache-backed maintenance also uses it with `APP_ENV` and the App name to derive its cache namespace. Keep it secret and stable. |
 | `APP_PREVIOUS_KEYS` | Empty | Comma-separated older `APP_KEY` values used by the Crypt library during key rotation. |
 | `APP_ENV` | `local` | Environment name, such as `local`, `staging`, or `production`. |
 | `APP_TZ` | `UTC` | [App timezone](#app-timezone) for local dates, log timestamps, and schedules. |
@@ -817,7 +817,7 @@ These controls exist only when the demo monitoring and Lighthouse benchmark surf
 
 | Variable | Purpose |
 | --- | --- |
-| `HTTP_TRACE` | Enables `httpx` request and response dump output for clients created with `httpx.New()` when the variable is present. Treat output as sensitive. |
+| `HTTP_TRACE` | Enables request and response dumps for clients created with `httpclient.New()` whenever the variable is present. Dumps can contain sensitive data. See [Environment-Enabled Dumps](/applications/http-clients#environment-enabled-dumps). |
 
 ## Related Pages
 

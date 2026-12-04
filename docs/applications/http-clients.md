@@ -9,7 +9,7 @@ Outbound HTTP clients call services outside your App.
 
 Use `httpclient` when application code needs typed request helpers, retries, request options, or diagnostic dumps around outbound HTTP calls.
 
-These examples use [httpclient v0.2.0](/httpclient) and require Go 1.27 or newer. If your Project does not already depend on httpclient, run `go get github.com/goforj/httpclient@v0.2.0` from the Project root. Existing Httpx callers can follow the [migration guide](https://github.com/goforj/httpclient/blob/main/docs/migration/from-httpx.md).
+These examples use [httpclient v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0), the version in GoForj v0.42.0. You need Go 1.27 or newer. If your Project needs the dependency, run `go get github.com/goforj/httpclient@v0.2.0` from its root. See the [migration guide](https://github.com/goforj/httpclient/blob/v0.2.0/docs/migration/from-httpx.md) when upgrading from Httpx.
 
 ## Where Clients Live
 
@@ -210,19 +210,13 @@ Typed calls return the decoded body and an error. Use [`Client.Send`](/httpclien
 
 `httpclient.New()` checks `HTTP_TRACE`. When the variable is present, the client enables request and response dump output for all requests made through that client.
 
-Run a command with dumps enabled:
+Set `HTTP_TRACE` for a command that uses the client. For example, if your App registers `sync:billing`, run:
 
 ```bash
 HTTP_TRACE=1 forj sync:billing
 ```
 
-Unset the variable to disable this behavior:
-
-```bash
-forj sync:billing
-```
-
-`HTTP_TRACE` is useful for local diagnosis and temporary operator debugging. It should not be a normal production setting.
+If you exported `HTTP_TRACE` in your shell, run `unset HTTP_TRACE` before starting the next command. Use dumps for local diagnosis and temporary operator debugging.
 
 ## Request-Scoped Diagnostics
 

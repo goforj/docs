@@ -82,7 +82,7 @@ func (c *ExportCmd) Run(ctx context.Context) error {
 		return err
 	}
 	const key = "reports/photos/latest.json"
-	if err := c.disk.WithContext(ctx).Put(key, contents); err != nil {
+	if err := c.disk.Put(ctx, key, contents); err != nil {
 		return err
 	}
 	fmt.Println(key)

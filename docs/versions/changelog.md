@@ -245,7 +245,7 @@ Released July 22, 2026.
 
 ## First-Party Library Ecosystem
 
-GoForj's libraries are versioned independently and can be used outside the framework. The history below covers all 19 libraries, including the `null` compatibility fork, through November 2, 2026.
+GoForj's libraries are versioned independently and can be used outside the framework. This section records their release history, including the `null` compatibility fork. For current installation instructions and examples, see the [Library Catalog](/libraries/).
 
 ### Library Release Lines
 

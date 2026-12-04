@@ -93,6 +93,20 @@ internal/logger/dedupe_test.go
 
 Do not edit generated event or logger files by hand.
 
+## Starting State
+
+The scenario prepares and verifies this fixture state before the target workflow begins.
+
+The starting state is checked with:
+
+```bash
+forj build
+```
+
+```bash
+go test ./...
+```
+
 ## Step 1: Refresh Event Resources
 
 The generated environment already selects the in-process event driver for local development. Run the build pipeline so your App exposes `app.Bus()` and `app.Events()`.
@@ -119,7 +133,6 @@ const UserCreatedTopic = "users.created"
 // UserCreated carries only the identity needed by downstream reactions so the event remains portable across drivers.
 type UserCreated struct {
 	UserID string `json:"user_id"`
-	Email  string `json:"email"`
 }
 
 // Topic binds UserCreated to its routing key without adding transport metadata to the payload.
@@ -301,7 +314,6 @@ func NewUserEventPublisher(bus events.Bus) *UserEventPublisher {
 func (p *UserEventPublisher) PublishCreated(ctx context.Context, user User) error {
 	return p.bus.WithContext(ctx).Publish(events.UserCreated{
 		UserID: user.ID,
-		Email:  user.Email,
 	})
 }
 ```
@@ -421,7 +433,7 @@ func NewService() *Service {
 }
 
 // HandleUserCreated keeps the subscriber thin while leaving background execution to a queue-backed implementation.
-func (s *Service) HandleUserCreated(_ context.Context, _ string, _ string) error {
+func (s *Service) HandleUserCreated(_ context.Context, _ string) error {
 	return nil
 }
 ```
@@ -447,7 +459,7 @@ import (
 // UserCreatedHandler keeps event delivery independent from the reaction's concrete implementation.
 type UserCreatedHandler interface {
 	// HandleUserCreated receives the stable identity carried by the application event.
-	HandleUserCreated(ctx context.Context, userID string, email string) error
+	HandleUserCreated(ctx context.Context, userID string) error
 }
 
 // Subscribers owns event registration so subscription lifetime remains part of the App lifecycle.
@@ -463,7 +475,7 @@ func NewSubscribers(handler UserCreatedHandler) *Subscribers {
 // Register translates the typed event into the application-facing user-created reaction.
 func (s *Subscribers) Register(ctx context.Context, bus events.Bus) (events.Subscription, error) {
 	return bus.WithContext(ctx).Subscribe(func(ctx context.Context, event events.UserCreated) error {
-		return s.handler.HandleUserCreated(ctx, event.UserID, event.Email)
+		return s.handler.HandleUserCreated(ctx, event.UserID)
 	})
 }
 ```
@@ -491,14 +503,12 @@ import (
 type recordingUserCreatedHandler struct {
 	calls  int
 	userID string
-	email  string
 }
 
 // HandleUserCreated captures one delivery without introducing notification behavior into the subscriber test.
-func (handler *recordingUserCreatedHandler) HandleUserCreated(_ context.Context, userID string, email string) error {
+func (handler *recordingUserCreatedHandler) HandleUserCreated(_ context.Context, userID string) error {
 	handler.calls++
 	handler.userID = userID
-	handler.email = email
 	return nil
 }
 
@@ -534,7 +544,6 @@ func TestSubscribersDeliverUserCreated(t *testing.T) {
 
 	if err := bus.WithContext(ctx).Publish(events.UserCreated{
 		UserID: "43",
-		Email:  "grace@example.test",
 	}); err != nil {
 		t.Fatalf("publish user created: %v", err)
 	}
@@ -544,9 +553,6 @@ func TestSubscribersDeliverUserCreated(t *testing.T) {
 	}
 	if received.userID != "43" {
 		t.Fatalf("handler user id = %q, want %q", received.userID, "43")
-	}
-	if received.email != "grace@example.test" {
-		t.Fatalf("handler email = %q, want %q", received.email, "grace@example.test")
 	}
 }
 ```

@@ -65,7 +65,7 @@ err := notifier.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("message captured")
 // message captured
@@ -218,7 +218,7 @@ driver, err := webhook.New(webhook.Config{
 	AllowPrivate: true,
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer driver.Close()
 
@@ -228,7 +228,7 @@ err = notifier.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("message accepted")
 // message accepted
@@ -255,7 +255,7 @@ driver, err := slack.New(slack.Config{
 	},
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer driver.Close()
 
@@ -264,7 +264,7 @@ err = driver.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("accepted through custom transport")
 // accepted through custom transport
@@ -289,7 +289,7 @@ message := notification.Message{
 	Body:  "API health check failed.",
 }
 if err := sender.Send(context.Background(), message); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("captured targets:", len(chat.Messages())+len(push.Messages()))
 // captured targets: 2
@@ -297,7 +297,7 @@ fmt.Println("captured targets:", len(chat.Messages())+len(push.Messages()))
 chat.Respond(notification.ErrPermanent)
 backup := notification.Fallback(chat, push)
 if err := backup.Send(context.Background(), message); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("backup captures:", len(push.Messages()))
 // backup captures: 2
@@ -342,7 +342,7 @@ err := notifier.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("attempted sends:", attempts.Load())
 // attempted sends: 1
@@ -369,16 +369,16 @@ err = driver.Trigger(ctx, notification.Incident{
 	Severity: notification.SeverityCritical,
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("trigger accepted by local fixture")
 // trigger accepted by local fixture
 
 if err := driver.Acknowledge(ctx, key); err != nil {
-	panic(err)
+	return err
 }
 if err := driver.Resolve(ctx, key); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("acknowledge and resolve use the same stable key")
 // acknowledge and resolve use the same stable key
@@ -395,7 +395,7 @@ transport, err := mailresend.New(mailresend.Config{
 	HTTPClient: provider.Client(),
 })
 if err != nil {
-	panic(err)
+	return err
 }
 mailer := mail.New(transport, mail.WithDefaultFrom("sender@example.com", "Helpdesk"))
 email := notificationmail.New(mailer, "recipient@example.com")
@@ -406,7 +406,7 @@ chat, err := slack.New(slack.Config{
 	},
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer chat.Close()
 sender := notification.Fanout(email, chat)
@@ -415,7 +415,7 @@ err = sender.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("accepted email and chat:", emails.Load(), chats.Load())
 // accepted email and chat: 1 1
@@ -438,7 +438,7 @@ mobile, err := pushover.New(pushover.Config{
 	HTTP:    connection,
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer mobile.Close()
 room, err := mattermost.New(mattermost.Config{
@@ -446,7 +446,7 @@ room, err := mattermost.New(mattermost.Config{
 	HTTP: connection,
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer room.Close()
 sender := notification.Fanout(mobile, room)
@@ -455,7 +455,7 @@ err = sender.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("accepted through push and chat:", accepted.Load())
 // accepted through push and chat: 2
@@ -480,7 +480,7 @@ driver, err := apns.New(apns.Config{
 	},
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer driver.Close()
 err = driver.Send(context.Background(), notification.Message{
@@ -488,7 +488,7 @@ err = driver.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("APNs accepted over HTTP/2")
 // APNs accepted over HTTP/2
@@ -513,14 +513,14 @@ driver, err := notificationsns.New(notificationsns.Config{
 	TopicARN: "arn:aws:sns:us-east-1:123456789012:alerts",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 err = driver.Send(context.Background(), notification.Message{
 	Title: "Ticket updated",
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("SNS accepted through the borrowed AWS client")
 // SNS accepted through the borrowed AWS client
@@ -541,7 +541,7 @@ driver, err := webpush.New(webpush.Config{
 	},
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer driver.Close()
 err = driver.Send(context.Background(), notification.Message{
@@ -549,7 +549,7 @@ err = driver.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("encrypted browser push accepted")
 // encrypted browser push accepted
@@ -573,7 +573,7 @@ driver, err := whatsapp.New(whatsapp.Config{
 	},
 })
 if err != nil {
-	panic(err)
+	return err
 }
 defer driver.Close()
 err = driver.SendTemplate(context.Background(), whatsapp.Template{
@@ -584,7 +584,7 @@ err = driver.SendTemplate(context.Background(), whatsapp.Template{
 	},
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("accepted WhatsApp template:", accepted.Load())
 // accepted WhatsApp template: 1
@@ -603,7 +603,7 @@ err := sender.Send(context.Background(), notification.Message{
 	Body:  "Ticket T-42 has a new owner.",
 })
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("captured messages:", len(fake.Messages()))
 // captured messages: 1
