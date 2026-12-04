@@ -5,74 +5,52 @@ description: Inspect a GoForj upgrade, preserve Project changes, and verify each
 
 # Upgrading
 
-Use the target release's CLI to preview changes to your Project before adopting a new GoForj release. The experimental render plan compares the framework files in your Project with the incoming scaffold. Release notes cover changes to APIs, dependencies, and configuration that need separate review.
+Use `forj render --plan` to preview generated file changes before upgrading a GoForj Project.
 
 ## Upgrade with a Coding Agent
 
-From the Project root, ask your coding agent to use the `upgrading-goforj` skill.
+Ask your coding agent to use the `upgrading-goforj` skill.
 
 ```text
-Upgrade this GoForj Project to the latest stable release. Inspect the render plan first, preserve Project customizations, and verify each affected App.
+Upgrade this GoForj Project to the latest stable release. Review the render plan first and test each affected App.
 ```
 
-You can give the agent an exact release tag instead. A CLI that ships the skill adds it to new Projects at `.ai/skills/upgrading-goforj/SKILL.md`. When Atlas skills are enabled, [Atlas](/developer-tools/atlas#project-owned-skills) copies it to the selected agents' skill locations. You can also give an agent this guide directly.
-
-## Before You Start
-
-Check the Project's Git history, tooling pins, and dependency versions to identify the last renderer that updated it. The `render.goforj_version` value in `.goforj.yml` is a scaffold version. The CLI on `PATH` can belong to a different release.
-
-Read the [release notes](https://github.com/goforj/goforj/releases) for the versions you are crossing, in order. Follow the migration instructions that apply to your enabled components. Check `UPGRADING.md` at the corresponding release tags and check which Go version the target release requires.
+You can give the agent a release tag instead. If the skill is missing, [add it to your Project](#add-the-skill-to-an-existing-project).
 
 ## Inspect the Upgrade
 
-Run these commands from the Project root. Replace `v0.42.0` with the release you intend to adopt. The temporary `GOBIN` gives the target CLI its own path so you can keep using your existing CLI.
+<span id="before-you-start"></span>
+
+Read the [release notes](https://github.com/goforj/goforj/releases) and tagged `UPGRADING.md` for each release you are adopting. Check which Go version the target release requires.
+
+Install the CLI for the release you want, then run the plan from the Project root. This example uses `v0.42.0`.
 
 ```bash
-git status --short
-target_tag=v0.42.0
-renderer_dir=$(mktemp -d)
-GOBIN="$renderer_dir" go install "github.com/goforj/goforj/cmd/forj@$target_tag"
-"$renderer_dir/forj" render --plan
+go install github.com/goforj/goforj/cmd/forj@v0.42.0
+forj render --plan
 ```
 
-The inspection prints each path, its ownership, and an action to review. It leaves the Project untouched. Add `--json` for a structured plan. When you have a compatible binary for the previous renderer, pass `--from-renderer /path/to/previous/forj` to compare local and upstream changes. Both renderers use today's Project selections, so the supplied baseline cannot establish historical settings or prove which files the Project adopted.
-
-| Plan entry | What to review |
-| --- | --- |
-| `review-unversioned` | The Project file differs from the target. Use Git history and the release notes to identify customizations and incoming changes. |
-| `reconcile` | Review changes on both sides before merging. Declaration overlaps can point you to the relevant Go code. |
-| `review-semantic` | Check dependency pins and Project settings against the release notes. |
-| `regenerate-after-reconciliation` | Regenerate this output after the Project's source and settings are ready. |
-
-Use the target-only plan when the previous binary is unavailable or the snapshot contracts are incompatible. The inspection uses component defaults for driver-dependent output. Review that output against the drivers you actually use.
+The plan lists each file, who owns it, and what to review. It leaves the Project untouched. For JSON output or a comparison with an earlier release, see [Render Plans](/reference/cli#render-plans).
 
 ## Apply the Changes
 
-Use a targeted command when the release notes provide one. If the upgrade needs a full `forj render`, run the target CLI in a disposable copy of the Project and review the diff before bringing changes back. [File Ownership](/reference/generated-files) explains which files are refreshed and which are yours to edit. Pay particular attention to customized starter-kit files, App registrations, private settings, and existing migrations.
+Follow the migration instructions for the components you use. Use a targeted command when the release notes provide one.
 
-Apply the dependency, configuration, and source changes required by the releases you are adopting. Review deployment defaults and data migrations separately from the generated file diff.
+If you need a full `forj render`, try it in a disposable copy of the Project. Review the diff before bringing changes back. Check your starter-kit edits, App registrations, private settings, and existing migrations. See [File Ownership](/reference/generated-files).
 
 ## Verify the Upgrade
 
-From the upgraded Project root, build with the same target CLI and run the tests under the target Go toolchain.
+From the Project root, rebuild the default App and run the tests.
 
 ```bash
-"$renderer_dir/forj" build
+forj build
 go test ./...
-git status --short
-git diff
 ```
 
-Check that the build succeeds, the tests pass, and the diff contains the intended upgrade. Build each affected additional App with `"$renderer_dir/forj" <app> build`. For HTTP Apps, use `route:list` with the same CLI and App prefix to check route registration. Run the Project's integration checks for any changed runtime behavior.
+Build affected additional Apps with `forj <app> build`. For HTTP Apps, confirm your routes appear in `forj route:list` or `forj <app> route:list`. Run integration tests for behavior the upgrade changes, then review the Git diff.
 
 ## Add the Skill to an Existing Project
 
-Copy the [GoForj upgrade skill](https://github.com/goforj/goforj/blob/main/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) into `.ai/skills/upgrading-goforj/SKILL.md` in your Project. Use your Project's copy if the file already exists.
+When a CLI release includes the skill, `forj new` adds it automatically. To add it to an existing Project, save the [upgrade skill source](https://github.com/goforj/goforj/blob/main/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) as `.ai/skills/upgrading-goforj/SKILL.md`.
 
-If Atlas is already installed, sync the skill from the Project root.
-
-```bash
-forj atlas:update --skills
-```
-
-Commit the source skill and the Atlas files your team tracks. If you use a different agent setup, point it to the Project skill in your repository instructions.
+Point your agent to the skill file. If you use Atlas, run `forj atlas:update --skills` from the Project root to copy it to your selected agents.
