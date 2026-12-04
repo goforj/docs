@@ -483,6 +483,8 @@ See [Mail](/applications/mail) for local delivery and named mailers. The standal
 
 Enable `notification` in the owning App. The manager supports synchronous `log` capture and `webhook` delivery. Follow [Notifications](/applications/notifications) to send an alert and configure delivery or retries.
 
+For native providers, choose a [Notification library driver](/notification#drivers) and [wire its sender in Go](/applications/notifications#use-a-native-provider).
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `NOTIFICATION_DRIVER` | `log` | Active sender: `log` for redacted local capture or `webhook` for a configured destination. |
