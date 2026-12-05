@@ -37,6 +37,12 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.44.1
+
+Published December 5, 2026. GoForj adopts Web v0.8.0. Render to refresh framework-owned HTTP files. In application-owned code, update `github.com/goforj/web/webmiddleware` imports to `github.com/goforj/web/middleware` and use the `middleware` qualifier.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.44.1)
+
 ## v0.44.0
 
 Published December 5, 2026. Supported Web API Apps generate an `app.New(t)` helper for in-process HTTP tests. Each test gets its own cookie jar, and SQLite Apps run migrations in a temporary database.
