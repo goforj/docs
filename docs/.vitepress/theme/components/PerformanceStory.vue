@@ -76,18 +76,33 @@ const charts = computed(() =>
   })),
 )
 const workloads = {
-  path_param_json: 'Read an ID from the URL',
-  static_text: 'Return a text response',
-  middleware_chain: 'Run request middleware',
+  path_param_json: {
+    tab: 'JSON response',
+    title: 'Read an ID from the URL',
+    operation: 'Return the ID in a JSON response',
+  },
+  static_text: {
+    tab: 'Plain text',
+    title: 'Return a text response',
+    operation: 'Return fixed text without middleware',
+  },
+  middleware_chain: {
+    tab: 'Middleware',
+    title: 'Run request middleware',
+    operation: 'Set request state, add a header, validate the request',
+  },
 }
-const httpCharts = computed(() => Object.entries(workloads).map(([id, title]) => ({
+const httpCharts = Object.entries(workloads).map(([id, workload]) => ({
   id: `http-${id}`,
-  title: `HTTP: ${title}`,
-  operation: { path_param_json: 'Return the ID in a JSON response', static_text: 'Return fixed text without middleware', middleware_chain: 'Set request state, add a header, validate the request' }[id],
+  tab: workload.tab,
+  title: `HTTP: ${workload.title}`,
+  operation: workload.operation,
   rows: evidence.web.scenarios.find(s => s.id === id).rows.map(row => ({...row, driver: row.framework, value: row.nsOp, kind: 'router'})),
   note: 'The same in-process router workload, without a socket, network, or application business logic.',
   environment: environmentFor('web'),
-})))
+}))
+const selectedHttpId = ref(httpCharts[0].id)
+const selectedHttpChart = computed(() => httpCharts.find(chart => chart.id === selectedHttpId.value))
 const source = (id, reproduce = false) => performanceSourceLink(evidence, id, reproduce)
 const activeBenchmark = ref('')
 let scrollFrame = 0
@@ -95,13 +110,48 @@ let benchmarkSections = []
 let disposed = false
 let benchmarkPath = ''
 
+function selectHttpWorkload(id) {
+  selectedHttpId.value = id
+  const url = new URL(window.location.href)
+  url.hash = `bench-${id}`
+  window.history.replaceState(window.history.state, '', url)
+}
+
+function syncHttpWorkload(hash) {
+  if (hash === '#bench-http') {
+    selectedHttpId.value = httpCharts[0].id
+    return
+  }
+  const chart = httpCharts.find(chart => hash === `#bench-${chart.id}`)
+  if (chart) selectedHttpId.value = chart.id
+}
+
+const onBenchmarkHashChange = () => syncHttpWorkload(window.location.hash)
+
+function onHttpTabKeydown(event, index) {
+  const targets = {
+    ArrowRight: (index + 1) % httpCharts.length,
+    ArrowLeft: (index + httpCharts.length - 1) % httpCharts.length,
+    Home: 0,
+    End: httpCharts.length - 1,
+  }
+  if (!Object.hasOwn(targets, event.key)) return
+  event.preventDefault()
+  const nextIndex = targets[event.key]
+  selectHttpWorkload(httpCharts[nextIndex].id)
+  event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[nextIndex].focus({ preventScroll: true })
+}
+
 // updateBenchmarkLink replaces the current URL so scrolling does not fill browser history.
 const updateBenchmarkLink = () => {
   scrollFrame = 0
   if (disposed || window.location.pathname !== benchmarkPath) return
   const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
   const current = atBottom ? benchmarkSections.at(-1) : benchmarkSections.filter(section => section.getBoundingClientRect().top <= 110).at(-1)
-  const id = current?.id || ''
+  let id = current?.id || ''
+  if (id === 'bench-http' && window.location.hash !== '#bench-http') {
+    id = `bench-${selectedHttpId.value}`
+  }
   activeBenchmark.value = id
   if (window.location.hash === (id ? `#${id}` : '')) return
   if (!id && !window.location.hash.startsWith('#bench-')) return
@@ -117,14 +167,16 @@ const scheduleBenchmarkLink = () => {
 
 onMounted(async () => {
   benchmarkPath = window.location.pathname
+  window.addEventListener('hashchange', onBenchmarkHashChange)
   // Let VitePress restore its route and fonts settle before tracking the first position.
   await document.fonts.ready
   await new Promise(window.requestAnimationFrame)
   await new Promise(window.requestAnimationFrame)
   if (disposed) return
   const initialHash = window.location.hash
-  benchmarkSections = [...document.querySelectorAll('.bench-chart[id], #bench-http')]
-  const initial = benchmarkSections.find(section => `#${section.id}` === initialHash)
+  syncHttpWorkload(initialHash)
+  benchmarkSections = [...document.querySelectorAll('#bench-http, .bench-gallery > .bench-chart[id]')]
+  const initial = initialHash.startsWith('#bench-') ? document.getElementById(initialHash.slice(1)) : null
   if (initial) initial.scrollIntoView({ behavior: 'instant', block: 'start' })
   window.addEventListener('scroll', scheduleBenchmarkLink, { passive: true })
   window.addEventListener('resize', scheduleBenchmarkLink)
@@ -133,6 +185,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   disposed = true
+  window.removeEventListener('hashchange', onBenchmarkHashChange)
   window.removeEventListener('scroll', scheduleBenchmarkLink)
   window.removeEventListener('resize', scheduleBenchmarkLink)
   window.cancelAnimationFrame(scrollFrame)
@@ -174,14 +227,42 @@ onBeforeUnmount(() => {
           <h2><a class="bench-section-link" href="#bench-http">Compare HTTP routers.<span aria-hidden="true">#</span></a></h2>
           <p>Same endpoint workload, different request pipelines. httprouter focuses on routing; GoForj Web includes Echo's context and response handling plus a bridge for Web middleware.</p>
         </div>
-        <div class="bench-gallery">
-          <PerformanceChart
+        <div class="bench-http-card">
+          <span
             v-for="chart in httpCharts"
+            :id="`bench-${chart.id}`"
             :key="chart.id"
-            v-bind="chart"
+            class="bench-http-anchor"
+            aria-hidden="true"
+          ></span>
+          <div class="bench-http-tabs" role="tablist" aria-label="HTTP workloads">
+            <button
+              v-for="(chart, index) in httpCharts"
+              :id="`bench-tab-${chart.id}`"
+              :key="chart.id"
+              type="button"
+              role="tab"
+              aria-controls="bench-http-results"
+              :aria-selected="selectedHttpId === chart.id"
+              :tabindex="selectedHttpId === chart.id ? 0 : -1"
+              @click="selectHttpWorkload(chart.id)"
+              @keydown="onHttpTabKeydown($event, index)"
+            >{{ chart.tab }}</button>
+          </div>
+          <PerformanceChart
+            id="http-results"
+            role="tabpanel"
+            :aria-labelledby="`bench-tab-${selectedHttpId}`"
+            tabindex="0"
+            :title="selectedHttpChart.title"
+            :operation="selectedHttpChart.operation"
+            :rows="selectedHttpChart.rows"
+            :note="selectedHttpChart.note"
+            :environment="selectedHttpChart.environment"
             :logo="webLogo"
             :source="source('web')"
             :reproduce="source('web', true)"
+            embedded
             http
           />
         </div>
@@ -355,6 +436,36 @@ onBeforeUnmount(() => {
   border: 0;
 }
 
+.bench-http-card {
+  position: relative;
+  border: 1px solid var(--gf-line);
+  background: var(--gf-ground);
+}
+.bench-http-card :deep(.bench-chart) { border: 0; }
+.bench-http-anchor {
+  position: absolute;
+  top: 0;
+  scroll-margin-top: 90px;
+}
+.bench-http-tabs {
+  display: flex;
+  padding-inline: 22px;
+  border-bottom: 1px solid var(--gf-line);
+}
+.bench-http-tabs button {
+  padding: 9px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--gf-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.bench-http-tabs button:hover { background: var(--gf-code-chrome); }
+.bench-http-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--gf-accent);
+  background: var(--gf-accent-soft);
+  color: var(--gf-accent-hi);
+}
+.bench-page .bench-http-tabs button:focus-visible { outline-offset: -2px; }
 
 .bench-page-footer {
   border-top: 1px solid var(--gf-line-strong);
@@ -442,6 +553,8 @@ onBeforeUnmount(() => {
   .bench-http-heading h2 {
     font-size: 25px;
   }
+  .bench-http-tabs { padding-inline: 12px; }
+  .bench-http-tabs button { padding-inline: 10px; }
 
 
   .bench-page-footer {
