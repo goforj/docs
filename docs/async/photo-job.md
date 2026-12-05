@@ -68,7 +68,7 @@ func (j *CheckJob) Queue(ctx context.Context, payload CheckJobPayload) error {
 	if err != nil {
 		return err
 	}
-	_, err = j.queues.WithContext(ctx).Dispatch(
+	_, err = j.queues.Dispatch(ctx,
 		queue.NewJob(CheckJobTypeName).Payload(data).OnQueue("default").
 			Retry(1).Backoff(time.Second).Timeout(10*time.Second),
 	)

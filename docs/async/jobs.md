@@ -78,7 +78,7 @@ func (j *GenerateJob) Queue(ctx context.Context, payload GenerateJobPayload) err
 		return err
 	}
 
-	_, err = j.queues.WithContext(ctx).Dispatch(
+	_, err = j.queues.Dispatch(ctx,
 		queue.NewJob(GenerateJobTypeName).
 			Payload(data).
 			OnQueue("default").
@@ -164,7 +164,7 @@ func TestGenerateJobHandlesReport(t *testing.T) {
 	if err := runtime.StartWorkers(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	_, err = runtime.Dispatch(queue.NewJob(GenerateJobTypeName).
+	_, err = runtime.Dispatch(t.Context(), queue.NewJob(GenerateJobTypeName).
 		Payload(GenerateJobPayload{ReportID: "report-42"}))
 	if err != nil {
 		t.Fatal(err)
