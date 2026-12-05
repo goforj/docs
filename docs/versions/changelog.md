@@ -43,11 +43,11 @@ Published December 5, 2026. Supported Web API Apps generate an `app.New(t)` help
 
 Run `forj build:api-index --strict` and `forj openapi:validate` to validate the App's OpenAPI document. The release also updates GoForj Web to v0.7.0, which adds `webtest.NewOpenAPIContract` for checking HTTP responses against an OpenAPI document.
 
-[Release notes](https://github.com/goforj/goforj/releases/tag/v0.44.0)
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.44.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.44.0/UPGRADING.md)
 
 ## v0.43.1
 
-Published December 5, 2026. Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.1)
+Published December 5, 2026. Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.1) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.43.1/UPGRADING.md)
 
 ## v0.43.0
 
