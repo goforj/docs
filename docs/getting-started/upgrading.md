@@ -44,7 +44,9 @@ If your target predates `forj render --plan` or requires a full `forj render`, r
 
 ## Migrate Resource Packages
 
-If your Project still has generated resource packages directly under `internal/`, run `forj resources:migrate` before rendering or generating with the new CLI. Follow the migration steps for your target release. [Resource package migration](/versions/changelog#internal-resource-packages)
+Check your target release notes for the resource layout migration. GoForj v0.44.1 is the last release that renders the flat layout and can refresh older generated files before you upgrade.
+
+When upgrading to a release with the new layout, use the target CLI to run `forj resources:migrate --diff` and review the source changes. Then run `forj resources:migrate --apply` before running the new CLI's `forj build`, `forj dev`, `forj render`, or `forj generate`. [Resource package migration](/versions/changelog#internal-resource-packages)
 
 ## Verify the Upgrade
 

@@ -15,7 +15,7 @@ The current documentation follows `main`. Changes remain in this section until t
 
 ### Internal resource packages
 
-GoForj generates configured resource packages under `internal/resources/`. Run `forj resources:migrate` to move legacy resource packages before rendering or generating. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/main/UPGRADING.md#internal-resource-packages)
+The development CLI generates configured resource packages under `internal/resources/`. Before upgrading a Project that uses the flat layout, review and apply the resource migration. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/main/UPGRADING.md#internal-resource-packages)
 
 ### Maintenance Mode
 
@@ -40,6 +40,12 @@ GoForj generates configured resource packages under `internal/resources/`. Run `
 - Added a default-on component-library choice for Vue, React, and templ + htmx starter kits, with a smaller working shell when the showcase is disabled.
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
+
+## v0.44.1
+
+Published December 5, 2026. GoForj adopts Web v0.8.0. Render to refresh framework-owned HTTP files. In application-owned code, update `github.com/goforj/web/webmiddleware` imports to `github.com/goforj/web/middleware` and use the `middleware` qualifier.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.44.1)
 
 ## v0.44.0
 
