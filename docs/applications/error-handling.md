@@ -75,9 +75,9 @@ Local capture does not enable error exposure in Echo's default client response. 
 
 ## Panics
 
-Return errors for expected failures. The generated HTTP middleware does not install `webmiddleware.Recover()` automatically. A panic is not the same path as returning an error, and you should not promise a JSON `500` body for it.
+Return errors for expected failures. The generated HTTP middleware does not install `middleware.Recover()` automatically. A panic is not the same path as returning an error, and you should not promise a JSON `500` body for it.
 
-If the App needs panic recovery, install [Web middleware](/applications/middleware) with `webmiddleware.Recover()` at the intended route-group or route boundary and test the resulting response. Recovery converts the panic into a returned error for the adapter to handle. It does not make the failed operation safe to retry.
+If the App needs panic recovery, install [Web middleware](/applications/middleware) with `middleware.Recover()` at the intended route-group or route boundary and test the resulting response. Recovery converts the panic into a returned error for the adapter to handle. It does not make the failed operation safe to retry.
 
 ## Custom Error Responses
 

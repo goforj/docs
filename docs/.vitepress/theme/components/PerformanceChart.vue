@@ -20,9 +20,9 @@ const props = defineProps({
 })
 const metrics = [
   { id: 'time', icon: 'clock', title: 'Time / op', direction: 'Lower is faster', log: true },
-  { id: 'ops', icon: 'activity', title: 'Operations / sec', direction: 'Higher is faster', log: true },
+  { id: 'ops', icon: 'activity', title: 'Operations / sec', shortTitle: 'Ops / sec', direction: 'Higher is faster', log: true },
   { id: 'allocs', icon: 'blocks', title: 'Allocs / op', direction: 'Lower uses less', log: false },
-  { id: 'bytes', icon: 'hard-drive', title: 'Bytes / op', direction: 'Lower uses less', log: false },
+  { id: 'bytes', icon: 'hard-drive', title: 'Bytes / op', shortTitle: 'B / op', direction: 'Lower uses less', log: false },
 ]
 const sampled = computed(() => props.rows.some(row => row.latencySamples))
 const active = computed(() => props.rows.filter(r => r.kind !== 'noop').sort((a,b) => a.value - b.value))
@@ -33,6 +33,10 @@ const position = (value, metric) => axes.value[metric].position(value)
 const number = n => Number(n.toFixed(2)).toLocaleString('en-US')
 const rate = n => n >= 1e9 ? `${number(n / 1e9)}B` : n >= 1e6 ? `${number(n / 1e6)}M` : n >= 1000 ? `${number(n / 1000)}K` : number(n)
 const format = (n, metric) => metric === 'time' ? formatBenchmarkTime(n) : metric === 'ops' ? rate(n) : metric === 'bytes' ? `${number(n)} B` : number(n)
+const valueWidths = computed(() => Object.fromEntries(metrics.map(({ id }) => {
+  const lengths = active.value.map(row => format(metricValue(row, id), id).length)
+  return [id, `${Math.max(0, ...lengths)}ch`]
+})))
 const color = row => performanceColors[row.driver] || '#B3AEC0'
 </script>
 <template>
@@ -59,21 +63,23 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         <th scope="col"><span class="bench-column-title"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[http ? 'route' : 'server']"></svg>{{ http ? 'Router' : 'Driver' }}</span></th>
         <th v-for="metric in metrics" :key="metric.id" scope="col">
           <strong class="bench-column-title"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[metric.icon]"></svg>{{ metric.title }}</strong><span>{{ metric.direction }}</span>
-          <div class="bench-axis"><span>{{ format(axes[metric.id].ticks[0], metric.id) }}</span><span>{{ format(axes[metric.id].ticks.at(-1), metric.id) }}</span></div>
+          <div class="bench-axis" :style="{ '--bench-value-width': valueWidths[metric.id] }"><span>{{ format(axes[metric.id].ticks[0], metric.id) }}</span><span>{{ format(axes[metric.id].ticks.at(-1), metric.id) }}</span></div>
         </th>
       </tr></thead>
       <tbody>
         <tr v-for="row in active" :key="row.label" class="bench-row" :class="{'is-forj': row.driver === 'goforj_web'}" :style="{'--driver-color': color(row)}">
           <th scope="row"><PerformanceLogo :id="row.driver" /><span>{{ row.label }}</span></th>
           <td v-for="metric in metrics" :key="metric.id">
-            <span class="bench-mobile-label"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[metric.icon]"></svg>{{ metric.title }}</span>
-            <strong>{{ format(metricValue(row, metric.id), metric.id) }}</strong>
-            <span class="bench-track" aria-hidden="true">
-              <i v-for="tick in axes[metric.id].ticks" :key="tick" class="bench-gridline" :style="{left: `${position(tick, metric.id)}%`}"></i>
-              <b class="bench-bar" :style="{width: `${position(metricValue(row, metric.id), metric.id)}%`}"></b>
-              <span v-if="samples(row, metric.id)" class="bench-range" :style="{left: `${position(Math.min(...samples(row, metric.id)), metric.id)}%`, width: `${position(Math.max(...samples(row, metric.id)), metric.id) - position(Math.min(...samples(row, metric.id)), metric.id)}%`}"></span>
-              <i class="bench-dot" :style="{left: `${position(metricValue(row, metric.id), metric.id)}%`}"></i>
-            </span>
+            <div class="bench-measurement" :style="{ '--bench-value-width': valueWidths[metric.id] }">
+              <span class="bench-mobile-label" aria-hidden="true">{{ metric.shortTitle || metric.title }}</span>
+              <strong class="bench-value">{{ format(metricValue(row, metric.id), metric.id) }}</strong>
+              <span class="bench-track" aria-hidden="true">
+                <i v-for="tick in axes[metric.id].ticks" :key="tick" class="bench-gridline" :style="{left: `${position(tick, metric.id)}%`}"></i>
+                <b class="bench-bar" :style="{width: `${position(metricValue(row, metric.id), metric.id)}%`}"></b>
+                <span v-if="samples(row, metric.id)" class="bench-range" :style="{left: `${position(Math.min(...samples(row, metric.id)), metric.id)}%`, width: `${position(Math.max(...samples(row, metric.id)), metric.id) - position(Math.min(...samples(row, metric.id)), metric.id)}%`}"></span>
+                <i class="bench-dot" :style="{left: `${position(metricValue(row, metric.id), metric.id)}%`}"></i>
+              </span>
+            </div>
           </td>
         </tr>
       </tbody>
@@ -99,7 +105,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
   </article>
 </template>
 <style scoped>
-.bench-chart { min-width: 0; padding: 16px 22px; border: 1px solid var(--gf-line); background: var(--gf-ground); scroll-margin-top: 90px; }
+.bench-chart { container: benchmark-chart / inline-size; min-width: 0; padding: 16px 22px; border: 1px solid var(--gf-line); background: var(--gf-ground); scroll-margin-top: 90px; }
 .bench-chart > header { display:flex; justify-content:space-between; align-items:start; gap:20px; margin-bottom:12px; }
 .bench-chart-heading { display:flex; align-items:center; gap:14px; min-width:0; }
 .bench-library-logo { width:64px; height:64px; object-fit:contain; flex-shrink:0; }
@@ -112,28 +118,32 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
 .bench-chart-meta a { color:var(--gf-nav); text-decoration:none; }
 .bench-chart-links { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px 12px; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table { display:table; width:100%; margin:0; border-collapse:collapse; table-layout:fixed; font-size:12px; overflow:visible; border:0; border-radius:0; box-shadow:none; background:transparent; }
-:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td { text-transform:none; letter-spacing:normal; background:transparent; border:0; border-radius:0; box-shadow:none; font-size:12px; font-weight:400; text-align:left; padding:5px 16px; }
-:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:first-child { width:190px; padding-left:0; }
+:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td { text-transform:none; letter-spacing:normal; background:transparent; border:0; border-radius:0; box-shadow:none; font-size:12px; font-weight:400; text-align:left; padding:3px 12px; }
+:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:first-child { width:160px; padding-left:0; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:last-child,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td:last-child { padding-right:0; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead th { vertical-align:top; color:var(--gf-ink-2); font-weight:400; padding-top:0; padding-bottom:8px; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead strong { display:block; color:var(--gf-ink); font-size:12px; font-weight:500; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead th > span:not(.bench-column-title) { display:block; margin-top:3px; font-size:10px; }
 .bench-metric-icon { width:16px; height:16px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; color:var(--gf-ink-2); }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead .bench-column-title { display:flex; align-items:center; gap:8px; }
-.bench-axis { display:flex; justify-content:space-between; gap:8px; font:8px var(--gf-font-mono); margin-top:6px; color:var(--gf-ink-2); }
+.bench-axis, .bench-measurement { font:11px/1.3 var(--gf-font-mono); }
+.bench-axis { display:flex; justify-content:space-between; gap:8px; margin-top:6px; color:var(--gf-ink-2); }
+.bench-axis span { font-size:9px; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table tbody tr { background:transparent; border:0; border-top:1px solid var(--gf-line); }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table tbody tr:nth-child(2n) td { background:transparent; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead tr { border:0; background:transparent; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table tbody tr:hover { background:color-mix(in srgb,var(--driver-color) 5%,transparent); }
 .bench-row th > span { vertical-align:middle; }
 .bench-row th { color:var(--gf-ink); font-weight:400; }
-.bench-row th .bench-logo { margin-right:9px; vertical-align:middle; }
-.bench-row td > strong { display:block; font:11px var(--gf-font-mono); color:var(--gf-ink); margin-bottom:3px; }
+.bench-row th .bench-logo { width:20px; height:20px; margin-right:7px; vertical-align:middle; }
+.bench-row th :deep(.bench-logo > :is(img, svg)) { width:18px; height:18px; }
+.bench-measurement { display:grid; gap:2px; }
+.bench-value { font-weight:400; color:var(--gf-ink); white-space:nowrap; }
 .bench-row.is-forj th { color:var(--gf-accent-hi); font-weight:600; }
-.bench-track { height:16px; position:relative; display:block; }
+.bench-track { height:12px; position:relative; display:block; }
 .bench-gridline { position:absolute; inset-block:1px; border-left:1px solid var(--gf-line-strong); opacity:.7; }
-.bench-bar { position:absolute; left:0; inset-block:4px; background:linear-gradient(90deg,color-mix(in srgb,var(--driver-color) 50%,transparent),var(--driver-color)); border-radius:3px; box-shadow:inset 0 1px 0 color-mix(in srgb,var(--driver-color) 70%,white 30%); }
-.bench-dot { position:absolute; inset-block:4px; width:3px; border-radius:2px; background:var(--driver-color); transform:translateX(-50%); }
+.bench-bar { position:absolute; left:0; inset-block:3px; background:linear-gradient(90deg,color-mix(in srgb,var(--driver-color) 50%,transparent),var(--driver-color)); border-radius:3px; box-shadow:inset 0 1px 0 color-mix(in srgb,var(--driver-color) 70%,white 30%); }
+.bench-dot { position:absolute; inset-block:3px; width:3px; border-radius:2px; background:var(--driver-color); transform:translateX(-50%); }
 .bench-range { position:absolute; inset-block:0; border-left:1px solid var(--driver-color); border-right:1px solid var(--driver-color); background:color-mix(in srgb,var(--driver-color) 10%,transparent); }
 .bench-mobile-label { display:none; }
 .bench-chart footer { border-top:1px solid var(--gf-line); padding-top:8px; margin-top:0; }
@@ -144,14 +154,25 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
 .bench-missing-driver { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; }
 .bench-missing-driver > span { display:flex; align-items:center; gap:5px; white-space:nowrap; }
 .bench-chart footer .bench-missing-driver p { margin:0; font-size:10px; max-width:80ch; }
-.bench-noop { border-top:1px dashed var(--gf-line-strong); margin-top:12px; padding-top:12px; }
-.bench-noop p { font:9px var(--gf-font-mono); color:var(--gf-ink-2); margin:0 0 12px; }
-.bench-noop-row { display:grid; grid-template-columns:190px repeat(4,minmax(0,1fr)); gap:0; align-items:center; }
-.bench-noop-row > span { padding:0 16px; display:flex; flex-direction:column; gap:4px; }
+.bench-noop { border-top:1px dashed var(--gf-line-strong); margin-top:8px; padding-top:8px; }
+.bench-noop p { font:9px var(--gf-font-mono); color:var(--gf-ink-2); margin:0 0 8px; }
+.bench-noop-row { display:grid; grid-template-columns:160px repeat(4,minmax(0,1fr)); gap:0; align-items:center; }
+.bench-noop-row > span { padding:0 12px; display:flex; flex-direction:column; gap:2px; }
 .bench-noop-row > span:first-child { padding-left:0; flex-direction:row; align-items:center; font-size:12px; }
 .bench-noop-row small { font-size:9px; color:var(--gf-ink-2); }
 .bench-noop-row strong { font:11px var(--gf-font-mono); color:var(--gf-ink); }
-@media(max-width:1000px) { :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:first-child { width:160px; } :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td { padding-right:10px; padding-left:10px; } .bench-noop-row { grid-template-columns:160px repeat(4,minmax(0,1fr)); } .bench-noop-row > span { padding:0 10px; } }
+@container benchmark-chart (width >= 840px) {
+ .bench-axis { padding-right:calc(var(--bench-value-width) + 8px); }
+ .bench-measurement { grid-template-columns:minmax(0, 1fr) var(--bench-value-width); align-items:center; gap:8px; }
+ .bench-measurement .bench-track { grid-area:1 / 1; }
+ .bench-value { grid-area:1 / 2; text-align:right; }
+}
+@container benchmark-chart (width < 840px) {
+ :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:first-child { width:130px; }
+ :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td { padding-right:8px; padding-left:8px; }
+ .bench-noop-row { grid-template-columns:130px repeat(4,minmax(0,1fr)); }
+ .bench-noop-row > span { padding:0 8px; }
+}
 @media(max-width:650px) {
  .bench-chart { padding:14px 18px; }
  .bench-library-logo { width:56px; height:56px; }
@@ -160,15 +181,17 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
  .bench-chart-heading p { font-size:9px; }
  .bench-chart-meta { font-size:8px; gap:8px; }
  .bench-chart > header { gap:8px; margin-bottom:10px; }
+}
+@container benchmark-chart (width < 550px) {
  :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table tbody { display:block; }
  :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
- :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table .bench-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 22px; padding:10px 0; }
+ :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table .bench-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px; padding:6px 0; }
  :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table .bench-row th { grid-column:1/-1; width:auto; padding:0; font-size:12px; }
  :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table .bench-row td { padding:0; }
- .bench-mobile-label { display:flex; align-items:center; gap:5px; font-size:9px; color:var(--gf-ink-2); margin-bottom:2px; }
- .bench-mobile-label .bench-metric-icon { width:12px; height:12px; }
- .bench-row td > strong { font-size:11px; }
- .bench-noop-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 22px; }
+ .bench-measurement { grid-template-columns:minmax(0,1fr) auto; align-items:baseline; column-gap:4px; }
+ .bench-mobile-label { display:block; font:10px/1.2 var(--gf-font-body); color:var(--gf-ink-2); }
+ .bench-track { grid-column:1/-1; }
+ .bench-noop-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px; }
  .bench-noop-row > span { padding:0; }
  .bench-noop-row > span:first-child { grid-column:1/-1; }
  .bench-chart footer p { font-size:10px; }

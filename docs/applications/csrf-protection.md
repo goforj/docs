@@ -5,7 +5,7 @@ description: Protect GoForj browser routes with explicit CSRF middleware and sen
 
 # CSRF Protection
 
-Browsers attach cookies to requests automatically. A hostile page can submit a request with those credentials. Protect state-changing browser routes with `webmiddleware.CSRFWithConfig`, including login and logout. Authentication checks who the user is. CSRF checks require a token that the calling page can read.
+Browsers attach cookies to requests automatically. A hostile page can submit a request with those credentials. Protect state-changing browser routes with `middleware.CSRFWithConfig`, including login and logout. Authentication checks who the user is. CSRF checks require a token that the calling page can read.
 
 Auth and the templ + htmx starter UI do not automatically install this middleware. Apply it explicitly in `app/routes.go` and update your client together. `SameSite` cookies and CORS are additional policies, not replacements for the token check.
 
@@ -21,12 +21,12 @@ import (
 	"net/http"
 
 	"github.com/goforj/web"
-	"github.com/goforj/web/webmiddleware"
+	"github.com/goforj/web/middleware"
 )
 
 // browserRoutes keeps token issuance and validation under the same cookie policy.
 func browserRoutes(secureCookies bool) web.RouteGroup {
-	csrf := webmiddleware.CSRFWithConfig(webmiddleware.CSRFConfig{
+	csrf := middleware.CSRFWithConfig(middleware.CSRFConfig{
 		TokenLookup:    "header:X-CSRF-Token",
 		ContextKey:     "csrf",
 		CookieName:     "_csrf",
