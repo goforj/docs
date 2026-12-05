@@ -85,8 +85,8 @@ app/wire/inject_services_app.go
 The event generator updates manager files, and the rendered App includes the tested concurrent logger implementation.
 
 ```text
-internal/resources/events/accessors_gen.go
-internal/resources/events/manager_gen.go
+internal/resources/eventbus/accessors_gen.go
+internal/resources/eventbus/manager_gen.go
 internal/logger/app.go
 internal/logger/dedupe_test.go
 ```
@@ -292,7 +292,7 @@ import (
 	"context"
 
 	"your/module/internal/events"
-	eventbus "your/module/internal/resources/events"
+	"your/module/internal/resources/eventbus"
 )
 
 // UserEvents keeps user workflows independent of App state and generated event drivers.
@@ -455,7 +455,7 @@ import (
 	"context"
 
 	"your/module/internal/events"
-	eventbus "your/module/internal/resources/events"
+	"your/module/internal/resources/eventbus"
 )
 
 // UserCreatedHandler keeps event delivery independent from the reaction's concrete implementation.
@@ -499,7 +499,7 @@ import (
 	"testing"
 
 	"your/module/internal/events"
-	eventbus "your/module/internal/resources/events"
+	"your/module/internal/resources/eventbus"
 )
 
 // recordingUserCreatedHandler records the application-facing values delivered by the subscriber.
@@ -576,20 +576,20 @@ import (
 	"context"
 
 	"your/module/internal/notifications"
-	"your/module/internal/resources/events"
+	"your/module/internal/resources/eventbus"
 	"your/module/internal/runtime"
 )
 
 // LifecycleRegistry keeps subscription ownership aligned with App startup and shutdown ordering.
 type LifecycleRegistry struct {
-	eventManager             *events.Manager
+	eventManager             *eventbus.Manager
 	notificationSubscribers  *notifications.Subscribers
-	notificationSubscription events.Subscription
+	notificationSubscription eventbus.Subscription
 }
 
 // NewLifecycleRegistry requires the generated event manager and the App's subscriber collection.
 func NewLifecycleRegistry(
-	eventManager *events.Manager,
+	eventManager *eventbus.Manager,
 	notificationSubscribers *notifications.Subscribers,
 ) *LifecycleRegistry {
 	return &LifecycleRegistry{
@@ -709,7 +709,7 @@ Add the event publisher and notification subscriber providers.
 Update `app/wire/inject_services_app.go` so it includes:
 
 ```go
-"your/module/internal/resources/events"
+"your/module/internal/resources/eventbus"
 "your/module/internal/notifications"
 "your/module/internal/runtime"
 ```
@@ -738,7 +738,7 @@ Update `app/wire/inject_services_app.go` so it includes:
 
 ```go
 // provideEventBus exposes the default generated bus without coupling the publisher to its manager.
-func provideEventBus(manager *events.Manager) events.Bus {
+func provideEventBus(manager *eventbus.Manager) eventbus.Bus {
         return manager.Default()
 }
 

@@ -46,7 +46,7 @@ These filenames are the concrete outputs readers will encounter; they are not wi
 | Cache | `internal/resources/caches/manager_gen.go`, `internal/resources/caches/accessors_gen.go` | Cache generation during `forj build` | No |
 | Storage | `internal/resources/storages/manager_gen.go`, `internal/resources/storages/accessors_gen.go` | Storage generation during `forj build` | No |
 | Queues | `internal/resources/queues/manager_gen.go`, `internal/resources/queues/accessors_gen.go` | Queue generation during `forj build` | No |
-| Events | `internal/resources/events/manager_gen.go`, `internal/resources/events/accessors_gen.go` | Event generation during `forj build` | No |
+| Events | `internal/resources/eventbus/manager_gen.go`, `internal/resources/eventbus/accessors_gen.go` | Event generation during `forj build` | No |
 | Feature flags | `internal/resources/features/manager_gen.go`, `internal/resources/features/accessors_gen.go` | Feature generation during `forj build` | No |
 | Notifications | `internal/resources/notifications/manager_gen.go`, `internal/resources/notifications/accessors_gen.go` | Notification generation during `forj build` | No |
 | Search | `internal/resources/searches/manager_gen.go`, `internal/resources/searches/accessors_gen.go` | Search generation during `forj build` | No |

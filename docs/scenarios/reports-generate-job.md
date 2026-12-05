@@ -378,20 +378,20 @@ import (
 	"context"
 
 	"your/module/internal/notifications"
-	"your/module/internal/resources/events"
+	"your/module/internal/resources/eventbus"
 	"your/module/internal/runtime"
 )
 
 // LifecycleRegistry keeps subscription ownership aligned with App startup and shutdown ordering.
 type LifecycleRegistry struct {
-	eventManager             *events.Manager
+	eventManager             *eventbus.Manager
 	notificationSubscribers  *notifications.Subscribers
-	notificationSubscription events.Subscription
+	notificationSubscription eventbus.Subscription
 }
 
 // NewLifecycleRegistry requires the generated event manager and the App's subscriber collection.
 func NewLifecycleRegistry(
-	eventManager *events.Manager,
+	eventManager *eventbus.Manager,
 	notificationSubscribers *notifications.Subscribers,
 ) *LifecycleRegistry {
 	return &LifecycleRegistry{
@@ -459,7 +459,7 @@ func provideReportService(userRepository users.UserRepository, manager *storages
 }
 
 // provideEventBus exposes the default generated bus without coupling the publisher to its manager.
-func provideEventBus(manager *events.Manager) events.Bus {
+func provideEventBus(manager *eventbus.Manager) eventbus.Bus {
 ```
 
 ## Step 13: Add a Report Service Test
