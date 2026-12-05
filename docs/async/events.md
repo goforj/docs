@@ -38,7 +38,7 @@ Use [stable topics](/reference/make-commands#naming-events) so subscribers and t
 
 ## Publishing
 
-Add `"log"` and `"your/module/internal/events"` to the imports in `internal/photos/service.go`. Use the module path in `go.mod`. Add the bus field and constructor argument so Wire supplies the default event bus. Keep any other dependencies you added to `Service`.
+Add `"log"` and `"your/module/internal/resources/events"` to the imports in `internal/photos/service.go`. Use the module path in `go.mod`. Add the bus field and constructor argument so Wire supplies the default event bus. Keep any other dependencies you added to `Service`.
 
 <!-- go-example: illustrative-fragment -->
 ```go

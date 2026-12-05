@@ -7,7 +7,7 @@ description: How GoForj Apps model database connections, driver support, and dur
 
 Database connections are the source-of-truth path for durable relational data in a GoForj App.
 
-The `internal/database` connection registry opens and caches connections on first access. Follow [Enable SQLite](/data/migrations#enable-sqlite) to add database support to the Quickstart App.
+The `internal/resources/database` connection registry opens and caches connections on first access. Follow [Enable SQLite](/data/migrations#enable-sqlite) to add database support to the Quickstart App.
 
 ## Open the Default Connection
 
@@ -41,7 +41,7 @@ The connection opens on first access and is then cached by name.
 Database connection behavior lives in:
 
 ```text
-internal/database
+internal/resources/database
 ```
 
 The database package owns:

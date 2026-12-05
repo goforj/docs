@@ -49,9 +49,9 @@ import (
 	"context"
 	"time"
 
-	"your/module/internal/database"
+	"your/module/internal/resources/database"
 	"your/module/internal/inspects"
-	"your/module/internal/queues"
+	"your/module/internal/resources/queues"
 )
 
 // TestCheckJobDispatch verifies the real Queue method reaches the generated default queue.

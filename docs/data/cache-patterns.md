@@ -29,11 +29,11 @@ CACHE_SUPPORTED_DRIVERS=memory
 CACHE_DRIVER=memory
 ```
 
-`internal/caches` owns the default and named stores. Inject its manager into a service, then select the store in the constructor. The root app also exposes `app.Cache()` and `app.Caches()` for app-level composition.
+`internal/resources/caches` owns the default and named stores. Inject its manager into a service, then select the store in the constructor. The root app also exposes `app.Cache()` and `app.Caches()` for app-level composition.
 
 ## Cache-Aside Shape
 
-In `internal/photos/service.go`, import `github.com/goforj/cache` and your generated `internal/caches` package. Add the cache field and constructor argument. If you added other dependencies to `Service`, keep them alongside the cache.
+In `internal/photos/service.go`, import `github.com/goforj/cache` and your generated `internal/resources/caches` package. Add the cache field and constructor argument. If you added other dependencies to `Service`, keep them alongside the cache.
 
 <!-- go-example: illustrative-fragment -->
 ```go

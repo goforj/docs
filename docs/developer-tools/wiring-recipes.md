@@ -89,7 +89,7 @@ import (
 	"github.com/goforj/storage"
 	"github.com/goforj/wire"
 
-	"myapp/internal/storages"
+	"myapp/internal/resources/storages"
 	"myapp/internal/uploads"
 )
 

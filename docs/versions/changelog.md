@@ -37,6 +37,10 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.43.1
+
+Published December 5, 2026. Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.1)
+
 ## v0.43.0
 
 Published December 5, 2026. Typed HTTP handlers, job handlers, and commands can access the resources configured for the App that runs them.

@@ -29,7 +29,7 @@ STORAGE_DRIVER=local
 STORAGE_ROOT=storage/app/private
 ```
 
-The manager in `internal/storages` exposes `Default()` and named disks such as `Public()`. The root app exposes the manager through `app.Storage()`. Inject the manager into application code and select the disk in its constructor.
+The manager in `internal/resources/storages` exposes `Default()` and named disks such as `Public()`. The root app exposes the manager through `app.Storage()`. Inject the manager into application code and select the disk in its constructor.
 
 ### Export the Photo List
 
@@ -52,7 +52,7 @@ import (
 
 	"github.com/goforj/storage"
 
-	"your/module/internal/storages"
+	"your/module/internal/resources/storages"
 )
 
 // ExportCmd writes a snapshot of the saved photo metadata.

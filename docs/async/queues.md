@@ -41,7 +41,7 @@ Add a named queue only when reports need separate capacity:
 forj make:queue reports --workers 2
 ```
 
-This adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. The next `forj build` generates `Manager.Reports()` in `internal/queues/accessors_gen.go`. No Wire registration changes are needed for the resource itself.
+This adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. The next `forj build` generates `Manager.Reports()` in `internal/resources/queues/accessors_gen.go`. No Wire registration changes are needed for the resource itself.
 
 Run `forj make:queue` without arguments for the resource wizard. Use `--name production-report-jobs` only when the physical backend name should differ from the logical `reports` name. The [Make Command Reference](/reference/make-commands#make-queue) owns full output, custom env-file, and removal options.
 

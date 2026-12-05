@@ -38,6 +38,24 @@ Follow the migration instructions for the components you use. Use a targeted com
 
 If you need a full `forj render`, try it in a disposable copy of the Project. Review the diff before bringing changes back. Check your starter-kit edits, App registrations, private settings, and existing migrations. See [File Ownership](/reference/generated-files).
 
+## Migrate Resource Packages
+
+Projects with flat resource packages keep their import paths on upgrade. To adopt `internal/resources/`, stop the development watcher and run the migration plan from the Project root.
+
+```bash
+forj resources:migrate
+```
+
+Review the added, updated, and removed paths. Resolve any reported source conflicts, then apply the migration.
+
+```bash
+forj resources:migrate --apply
+```
+
+The command compiles the staged Project before updating your source. Check that `.goforj.yml` contains `resource_layout: resources-v1` and review the import changes in your App and domain packages. Database schemas, object paths, and other persisted resource data keep their existing locations.
+
+If publication stops unexpectedly, wait for the applying process to exit, then run `forj resources:migrate --recover` to restore the previous layout.
+
 ## Verify the Upgrade
 
 From the Project root, rebuild the default App and run the tests.

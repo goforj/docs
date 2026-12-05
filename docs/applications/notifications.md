@@ -5,7 +5,7 @@ description: Send alerts through configured notification senders, starting with 
 
 # Notifications
 
-Send an alert when a photo is ready or an operator needs to act. GoForj provides configured senders through `internal/notifications`, with a `log` driver for local capture and a `webhook` driver for delivery to a configured endpoint.
+Send an alert when a photo is ready or an operator needs to act. GoForj provides configured senders through `internal/resources/notifications`, with a `log` driver for local capture and a `webhook` driver for delivery to a configured endpoint.
 
 Each send runs synchronously in the caller. Use [Mail](/applications/mail) for email composition. Use a [durable queue](/async/queues#driver-configuration) when an alert needs deferred execution or retries.
 
@@ -45,7 +45,7 @@ package alerts
 import (
 	"context"
 
-	"example.com/photodrop/internal/notifications"
+	"example.com/photodrop/internal/resources/notifications"
 	"github.com/goforj/notification"
 )
 
@@ -129,7 +129,7 @@ func providePhotoAlerts() (notification.Sender, func(), error) {
 }
 ```
 
-In `internal/alerts/send_cmd.go`, remove the `internal/notifications` import and let the constructor receive the sender directly.
+In `internal/alerts/send_cmd.go`, remove the `internal/resources/notifications` import and let the constructor receive the sender directly.
 
 <!-- go-example: illustrative-fragment -->
 ```go
