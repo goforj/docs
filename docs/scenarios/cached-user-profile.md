@@ -180,9 +180,8 @@ func NewCachedUserRepository(source UserRepository, profileCache *cache.Cache) *
 // Find applies one cache-aside policy regardless of the configured cache driver.
 func (r *CachedUserRepository) Find(ctx context.Context, id string) (User, error) {
 	key := profileCacheKey(id)
-	cacheForRequest := r.profileCache.WithContext(ctx)
 
-	user, ok, err := cache.Get[User](cacheForRequest, key)
+	user, ok, err := r.profileCache.Get[User](ctx, key)
 	if err != nil {
 		return User{}, fmt.Errorf("read user profile cache: %w", err)
 	}
@@ -195,7 +194,7 @@ func (r *CachedUserRepository) Find(ctx context.Context, id string) (User, error
 		return User{}, err
 	}
 
-	if err := cache.Set(cacheForRequest, key, user, profileCacheTTL); err != nil {
+	if err := r.profileCache.Set(ctx, key, user, profileCacheTTL); err != nil {
 		return User{}, fmt.Errorf("write user profile cache: %w", err)
 	}
 
@@ -344,7 +343,7 @@ func TestCachedUserRepositoryFindsAndCachesUser(t *testing.T) {
 		t.Fatalf("user = %+v, want %+v", user, want)
 	}
 
-	cached, ok, err := cache.Get[User](profileCache.WithContext(ctx), cacheKey)
+	cached, ok, err := profileCache.Get[User](ctx, cacheKey)
 	if err != nil {
 		t.Fatalf("read cache: %v", err)
 	}

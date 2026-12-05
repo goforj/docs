@@ -87,7 +87,7 @@ func TestGenerateReportRetriesTwice(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = q.Shutdown(context.Background()) })
 
-	_, err = q.Dispatch(
+	_, err = q.Dispatch(t.Context(),
 		queue.NewJob("reports:generate").
 			Retry(2).
 			Backoff(time.Millisecond).

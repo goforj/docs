@@ -55,7 +55,7 @@ Rename the existing `ListNewest` method and its comment to `listNewest`. Add thi
 ```go
 // ListNewest permits a cached list to remain stale for up to 30 seconds.
 func (s *Service) ListNewest(ctx context.Context) ([]Summary, error) {
-	return cache.Remember(s.cache.WithContext(ctx), "photos:list:v1", 30*time.Second,
+	return s.cache.Remember(ctx, "photos:list:v1", 30*time.Second,
 		func() ([]Summary, error) {
 			return s.listNewest(ctx)
 		})
@@ -68,11 +68,11 @@ The first `GET /api/v1/photos` loads SQLite and caches the result. Later request
 
 ### Expiration and Invalidation
 
-If your workflow needs a fresher list, delete `photos:list:v1` after a successful database commit with `s.cache.WithContext(ctx).Delete("photos:list:v1")`. Handle deletion errors separately from the committed write so clients do not retry a successful save as though it failed.
+If your workflow needs a fresher list, delete `photos:list:v1` after a successful database commit with `s.cache.Delete(ctx, "photos:list:v1")`. Handle deletion errors separately from the committed write so clients do not retry a successful save as though it failed.
 
 Deletion and the database commit are separate operations. A concurrent reader can load old rows before the commit and refill the cache after deletion. Use a stronger coordination strategy when stale results are unacceptable. Keep the TTL as a limit on staleness, and change the key version when the cached representation changes.
 
-The example returns cache read and write errors to the caller through `cache.Remember`. If you choose to serve database results during cache outages, implement and test that fallback explicitly.
+The example returns cache read and write errors to the caller through `Remember`. If you choose to serve database results during cache outages, implement and test that fallback explicitly.
 
 ## Verify Cache Behavior
 

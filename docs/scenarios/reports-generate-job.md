@@ -291,12 +291,12 @@ func (j *GenerateJob) Queue(ctx context.Context, userID string) error {
 		return fmt.Errorf("encode generate report payload: %w", err)
 	}
 
-	_, err = j.queues.WithContext(ctx).Dispatch(
+	_, err = j.queues.Dispatch(ctx,
 		queue.NewJob(GenerateJobTypeName).
 			Payload(payload).
 			OnQueue("default").
 			Retry(3).
-			Timeout(2 * time.Minute),
+			Timeout(2*time.Minute),
 	)
 	if err != nil {
 		return fmt.Errorf("dispatch %s job: %w", GenerateJobTypeName, err)
@@ -623,7 +623,7 @@ func TestGenerateJobHandlesPayload(t *testing.T) {
 		t.Fatalf("start queue workers: %v", err)
 	}
 
-	_, err = queueManager.WithContext(ctx).Dispatch(
+	_, err = queueManager.Dispatch(ctx,
 		queue.NewJob(GenerateJobTypeName).
 			Payload([]byte(`{"user_id":"42"}`)).
 			OnQueue("default"),

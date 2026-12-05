@@ -456,7 +456,7 @@ func (r *Repository) Recent(ctx context.Context, limit int) ([]Photo, error) {
 ```go
 // Recent caches the ten newest photos for five minutes.
 func (f *Feed) Recent(ctx context.Context) ([]Photo, error) {
-	return f.cache.WithContext(ctx).Remember("photos:recent", 5*time.Minute, func() ([]Photo, error) {
+	return f.cache.Remember(ctx, "photos:recent", 5*time.Minute, func() ([]Photo, error) {
 		return f.photos.Recent(ctx, 10)
 	})
 }
@@ -470,7 +470,7 @@ func (f *Feed) Recent(ctx context.Context) ([]Photo, error) {
 ```go
 // Queue dispatches the payload to the media queue.
 func (t *ThumbnailJob) Queue(ctx context.Context, p ThumbnailJobPayload) error {
-	_, err := t.queues.WithContext(ctx).Dispatch(
+	_, err := t.queues.Dispatch(ctx,
 		queue.NewJob(ThumbnailJobTypeName).Payload(p).OnQueue("media"),
 	)
 	return err
