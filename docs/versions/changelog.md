@@ -13,6 +13,10 @@ GoForj is in public beta. Some early framework versions were assigned retrospect
 
 The current documentation follows `main`. Changes remain in this section until they are included in a tagged framework release.
 
+### Internal resource packages
+
+New Projects place configured resources under `internal/resources/`. Existing Projects can adopt the layout with the optional `forj resources:migrate` command when it ships. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/main/UPGRADING.md#internal-resource-packages)
+
 ### Maintenance Mode
 
 - Added live `maintenance:enable` and `maintenance:disable` commands that use an authenticated, loopback-only control endpoint to gate HTTP traffic while queue workers and scheduled tasks continue normally.
@@ -43,11 +47,11 @@ Published December 5, 2026. Supported Web API Apps generate an `app.New(t)` help
 
 Run `forj build:api-index --strict` and `forj openapi:validate` to validate the App's OpenAPI document. The release also updates GoForj Web to v0.7.0, which adds `webtest.NewOpenAPIContract` for checking HTTP responses against an OpenAPI document.
 
-[Release notes](https://github.com/goforj/goforj/releases/tag/v0.44.0)
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.44.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.44.0/UPGRADING.md)
 
 ## v0.43.1
 
-Published December 5, 2026. Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.1)
+Published December 5, 2026. Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.1) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.43.1/UPGRADING.md)
 
 ## v0.43.0
 
@@ -57,7 +61,7 @@ Published December 5, 2026. Typed HTTP handlers, job handlers, and commands can 
 - Queue dispatch preserves producer-to-worker traces and uses legacy job envelopes during the upgrade. Replace old SQL workers before starting new ones.
 - Requires Go 1.27 or newer. Review `forj render --plan` before regenerating and rebuilding an existing Project.
 
-[Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.0) · [Upgrade guide](/getting-started/upgrading)
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.43.0/UPGRADING.md)
 
 ## v0.42.2
 
@@ -98,7 +102,7 @@ Published December 3, 2026. GoForj pins Storage v0.15.0. Storage operations acce
 - Regenerate and rebuild existing Apps to pick up the Storage providers and Lighthouse updates. If your app pins Storage modules directly, upgrade those pins together and follow the [Storage upgrade guide](https://github.com/goforj/storage/blob/v0.15.0/README.md#upgrading-to-v013).
 - Requires Go 1.26 or newer.
 
-[Release notes](https://github.com/goforj/goforj/releases/tag/v0.41.0) · [Changes since v0.40.0](https://github.com/goforj/goforj/compare/v0.40.0...v0.41.0)
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.41.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.41.0/UPGRADING.md) · [Changes since v0.40.0](https://github.com/goforj/goforj/compare/v0.40.0...v0.41.0)
 
 ## v0.40.0
 
@@ -160,7 +164,7 @@ Released November 12, 2026.
 - Added experimental read-only upgrade inspection with `forj render --plan`.
 - Preserved Go 1.26 support and existing `.env` files. Redis event deployments should upgrade subscribers before enabling publisher context propagation.
 
-See the [release notes](https://github.com/goforj/goforj/releases/tag/v0.37.0) for the example, local export defaults, and event rollout guidance.
+See the [release notes](https://github.com/goforj/goforj/releases/tag/v0.37.0) for the example, local export defaults, and event rollout guidance. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.37.0/UPGRADING.md)
 
 ## v0.36.0
 
@@ -170,7 +174,7 @@ Released November 10, 2026.
 - Kept framework-captured request bodies, raw SQL, cache keys, and job payloads local to Lighthouse.
 - Preserved Go 1.26 support. Existing apps retain their `.env` files and can enable export with a collector endpoint after reviewing the upgrade notes.
 
-See the [release notes](https://github.com/goforj/goforj/releases/tag/v0.36.0) for configuration, sampling behavior, and upgrade instructions.
+See the [release notes](https://github.com/goforj/goforj/releases/tag/v0.36.0) for configuration, sampling behavior, and upgrade instructions. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.36.0/UPGRADING.md)
 
 ## v0.35.5
 
