@@ -44,7 +44,7 @@ If your target predates `forj render --plan` or requires a full `forj render`, r
 
 ## Migrate Resource Packages
 
-Projects with flat resource packages keep their import paths on upgrade. To adopt `internal/resources/`, use a release that includes `forj resources:migrate` and follow that release's migration steps. [Resource package migration](/versions/changelog#internal-resource-packages)
+If your Project still has generated resource packages directly under `internal/`, run `forj resources:migrate` before rendering or generating with the new CLI. Follow the migration steps for your target release. [Resource package migration](/versions/changelog#internal-resource-packages)
 
 ## Verify the Upgrade
 

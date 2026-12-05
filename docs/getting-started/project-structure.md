@@ -50,7 +50,7 @@ Enabled resources add packages under `internal/resources/`. For example, Wire su
 
 Application events and subscribers can use `internal/events/` or their owning domain. They use the bus from `internal/resources/eventbus/`. [Database migrations](/data/migrations#create-a-migration) start in `migrations/`, and the [HTTP server](/operations/runtime-processes#http) lives under `internal/http/`.
 
-Projects created with the earlier flat layout keep their existing import paths. See [Migrate Resource Packages](/getting-started/upgrading#migrate-resource-packages) to adopt the namespace.
+If your Project still has generated resource packages directly under `internal/`, follow the [migration steps](/getting-started/upgrading#migrate-resource-packages) before rendering or generating.
 
 ## Files You Can Edit {#which-files-can-i-edit}
 

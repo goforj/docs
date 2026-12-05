@@ -30,7 +30,7 @@ Complete [JSON API Route](/scenarios/json-api-route) first.
 Your App should have cache support enabled. Verify that the default cache manager exists:
 
 ```text
-internal/caches
+internal/resources/caches
 ```
 
 ## Golden Path State

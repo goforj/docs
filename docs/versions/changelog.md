@@ -15,7 +15,7 @@ The current documentation follows `main`. Changes remain in this section until t
 
 ### Internal resource packages
 
-New Projects place configured resources under `internal/resources/`. Existing Projects can adopt the layout with the optional `forj resources:migrate` command when it ships. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/main/UPGRADING.md#internal-resource-packages)
+GoForj generates configured resource packages under `internal/resources/`. Run `forj resources:migrate` to move legacy resource packages before rendering or generating. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/main/UPGRADING.md#internal-resource-packages)
 
 ### Maintenance Mode
 
