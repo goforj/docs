@@ -238,7 +238,7 @@ func NewCachedUserRepository(source UserRepository, profileCache *cache.Cache) *
 func (r *CachedUserRepository) Find(ctx context.Context, id string) (User, error) {
 	key := profileCacheKey(id)
 
-	user, ok, err := cache.Get[User](r.profileCache.WithContext(ctx), key)
+	user, ok, err := r.profileCache.Get[User](ctx, key)
 	if err != nil {
 		return User{}, fmt.Errorf("read user profile cache: %w", err)
 	}
@@ -251,7 +251,7 @@ func (r *CachedUserRepository) Find(ctx context.Context, id string) (User, error
 		return User{}, err
 	}
 
-	if err := cache.Set(r.profileCache.WithContext(ctx), key, user, profileCacheTTL); err != nil {
+	if err := r.profileCache.Set(ctx, key, user, profileCacheTTL); err != nil {
 		return User{}, fmt.Errorf("write user profile cache: %w", err)
 	}
 
@@ -264,7 +264,7 @@ func (r *CachedUserRepository) Save(ctx context.Context, user User) (User, error
 	if err != nil {
 		return User{}, err
 	}
-	if err := cache.Set(r.profileCache.WithContext(ctx), profileCacheKey(user.ID), user, profileCacheTTL); err != nil {
+	if err := r.profileCache.Set(ctx, profileCacheKey(user.ID), user, profileCacheTTL); err != nil {
 		return User{}, fmt.Errorf("write user profile cache: %w", err)
 	}
 	return user, nil
@@ -312,7 +312,7 @@ func NewUserEventPublisher(bus events.Bus) *UserEventPublisher {
 
 // PublishCreated keeps the event payload small so subscribers do not depend on the full User model.
 func (p *UserEventPublisher) PublishCreated(ctx context.Context, user User) error {
-	return p.bus.WithContext(ctx).Publish(events.UserCreated{
+	return p.bus.Publish(ctx, events.UserCreated{
 		UserID: user.ID,
 	})
 }
@@ -474,7 +474,7 @@ func NewSubscribers(handler UserCreatedHandler) *Subscribers {
 
 // Register translates the typed event into the application-facing user-created reaction.
 func (s *Subscribers) Register(ctx context.Context, bus events.Bus) (events.Subscription, error) {
-	return bus.WithContext(ctx).Subscribe(func(ctx context.Context, event events.UserCreated) error {
+	return bus.Subscribe(ctx, func(ctx context.Context, event events.UserCreated) error {
 		return s.handler.HandleUserCreated(ctx, event.UserID)
 	})
 }
@@ -542,7 +542,7 @@ func TestSubscribersDeliverUserCreated(t *testing.T) {
 		}
 	})
 
-	if err := bus.WithContext(ctx).Publish(events.UserCreated{
+	if err := bus.Publish(ctx, events.UserCreated{
 		UserID: "43",
 	}); err != nil {
 		t.Fatalf("publish user created: %v", err)

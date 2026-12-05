@@ -42,7 +42,7 @@ func TestInprocPublishAndSubscribe(t *testing.T) {
 	defer func() { _ = bus.Close(ctx) }()
 
 	received := make(chan SavedEvent, 1)
-	sub, err := bus.WithContext(ctx).Subscribe(func(event SavedEvent) {
+	sub, err := bus.Subscribe(ctx, func(event SavedEvent) {
 		received <- event
 	})
 	if err != nil {
@@ -51,7 +51,7 @@ func TestInprocPublishAndSubscribe(t *testing.T) {
 	defer func() { _ = sub.Close() }()
 
 	want := SavedEvent{PhotoID: 42}
-	if err := bus.WithContext(ctx).Publish(want); err != nil {
+	if err := bus.Publish(ctx, want); err != nil {
 		t.Fatalf("publish: %v", err)
 	}
 
