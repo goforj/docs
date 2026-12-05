@@ -37,6 +37,16 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.43.0
+
+Published December 5, 2026. Typed HTTP handlers, job handlers, and commands can access the resources configured for the App that runs them.
+
+- Cache v0.6.0, Events v0.3.0, and Queue v0.4.1 take the caller's context directly. Update application-owned calls and custom event transports after regenerating.
+- Queue dispatch preserves producer-to-worker traces and uses legacy job envelopes during the upgrade. Replace old SQL workers before starting new ones.
+- Requires Go 1.27 or newer. Review `forj render --plan` before regenerating and rebuilding an existing Project.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.0) · [Upgrade guide](/getting-started/upgrading)
+
 ## v0.42.2
 
 Published December 4, 2026. This release updates Lighthouse.
