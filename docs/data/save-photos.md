@@ -87,7 +87,7 @@ import (
 	"strings"
 
 	"github.com/goforj/web"
-	"github.com/goforj/web/webmiddleware"
+	"github.com/goforj/web/middleware"
 )
 
 // Controller exposes photo storage metadata over HTTP.
@@ -104,8 +104,8 @@ func NewController(service *Service) *Controller {
 func (c *Controller) Routes() []web.Route {
 	return []web.Route{
 		web.NewRoute(http.MethodGet, "/photos", c.Index),
-		web.NewRoute(http.MethodPost, "/photos", c.Store, webmiddleware.BodyLimit("16KB")).
-			WithMiddlewareNames("webmiddleware.BodyLimit"),
+		web.NewRoute(http.MethodPost, "/photos", c.Store, middleware.BodyLimit("16KB")).
+			WithMiddlewareNames("middleware.BodyLimit"),
 	}
 }
 

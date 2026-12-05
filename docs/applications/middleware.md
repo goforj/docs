@@ -35,12 +35,12 @@ Names make middleware visible in route reports and operational views.
 
 ## Route Middleware
 
-Pass a limit to the POST route so the lookup route can keep its own policy. Import `github.com/goforj/web/webmiddleware` in `internal/users/controller.go`.
+Pass a limit to the POST route so the lookup route can keep its own policy. Import `github.com/goforj/web/middleware` in `internal/users/controller.go`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-web.NewRoute(http.MethodPost, "/users", c.Store, webmiddleware.BodyLimit("16KB")).
-	WithMiddlewareNames("webmiddleware.BodyLimit")
+web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")).
+	WithMiddlewareNames("middleware.BodyLimit")
 ```
 
 Use group middleware when the same policy applies to several routes. The [HTTP route test](/testing/http-tests#route-tests) registers the actual users routes and checks that the POST limit returns `413`.
@@ -97,11 +97,11 @@ Middleware is not a good place for business workflows.
 
 The Web library provides reusable middleware; App route setup decides where each policy applies:
 
-- [CORS](/web#webmiddleware-cors) for explicit browser origins
-- [body limits](/web#webmiddleware-bodylimit) before binding large request payloads
-- [timeouts](/web#webmiddleware-timeout) around bounded request work
+- [CORS](/web#middleware-cors) for explicit browser origins
+- [body limits](/web#middleware-bodylimit) before binding large request payloads
+- [timeouts](/web#middleware-timeout) around bounded request work
 - [client IP behind a proxy](/applications/rate-limiting#choose-the-client-key-and-store) when a policy depends on it
-- [secure response headers](/web#webmiddleware-secure) and [CSRF protection](/applications/csrf-protection) for browser-facing routes
+- [secure response headers](/web#middleware-secure) and [CSRF protection](/applications/csrf-protection) for browser-facing routes
 - [compression](/web#compression-middleware) for suitable response bodies
 - [Rate Limiting](/applications/rate-limiting) to cap requests to a route and verify the `429` response
 
