@@ -141,7 +141,7 @@ Controller examples should not become miniature applications.
 
 Golden path:
 
-- Use first-party `webmiddleware` for common HTTP concerns.
+- Use first-party `middleware` for common HTTP concerns.
 - Apply global middleware at router composition.
 - Apply route-specific middleware at route registration.
 - Keep middleware stateless or explicitly configured.

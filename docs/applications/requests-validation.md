@@ -131,7 +131,7 @@ Field errors use the request's JSON keys and one code per field. Check `required
 
 ## Register the POST Route
 
-In `internal/users/controller.go`, add `"github.com/goforj/web/webmiddleware"` to the imports. Update `Routes` to register the lookup and creation endpoints.
+In `internal/users/controller.go`, add `"github.com/goforj/web/middleware"` to the imports. Update `Routes` to register the lookup and creation endpoints.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -139,8 +139,8 @@ In `internal/users/controller.go`, add `"github.com/goforj/web/webmiddleware"` t
 func (c *Controller) Routes() []web.Route {
 	return []web.Route{
 		web.NewRoute(http.MethodGet, "/users/:id", c.Show),
-		web.NewRoute(http.MethodPost, "/users", c.Store, webmiddleware.BodyLimit("16KB")).
-			WithMiddlewareNames("webmiddleware.BodyLimit"),
+		web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")).
+			WithMiddlewareNames("middleware.BodyLimit"),
 	}
 }
 ```
