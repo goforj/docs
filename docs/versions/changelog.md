@@ -37,6 +37,14 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.44.0
+
+Published December 5, 2026. Supported Web API Apps generate an `app.New(t)` helper for in-process HTTP tests. Each test gets its own cookie jar, and SQLite Apps run migrations in a temporary database.
+
+Run `forj build:api-index --strict` and `forj openapi:validate` to validate the App's OpenAPI document. The release also updates GoForj Web to v0.7.0, which adds `webtest.NewOpenAPIContract` for checking HTTP responses against an OpenAPI document.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.44.0)
+
 ## v0.43.1
 
 Published December 5, 2026. Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.43.1)
