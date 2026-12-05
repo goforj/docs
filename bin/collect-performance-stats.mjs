@@ -127,20 +127,24 @@ const webScenarios = ['live_plain_text', 'static_text', 'path_param_json', 'midd
     id: scenario,
     rows: frameworks.map((framework) => {
       const rows = samples.filter((sample) => sample.framework === framework)
+      const aggregate = required(webRaw.aggregates.find(
+        (row) => row.scenario === scenario && row.framework === framework
+      ), `web ${scenario}/${framework}`)
       return {
         label: {
           goforj_web: 'GoForj Web',
           net_http: 'net/http',
           gorilla_mux: 'Gorilla Mux',
-          httprouter: 'httprouter'
+          httprouter: 'httprouter',
+          laravel_go: 'Laravel Go'
         }[framework] || title(framework),
         framework,
-        throughput: median(rows.map((row) => row.throughput_per_second)),
+        throughput: aggregate.throughput_per_second_median,
         throughputSamples: rows.map((row) => row.throughput_per_second),
         latencySamples: rows.map((row) => row.nanoseconds_per_op),
-        nsOp: median(rows.map((row) => row.nanoseconds_per_op)),
-        bytes: median(rows.map((row) => row.bytes_per_op)),
-        allocs: median(rows.map((row) => row.allocs_per_op))
+        nsOp: aggregate.nanoseconds_per_op_median,
+        bytes: aggregate.bytes_per_op_median,
+        allocs: aggregate.allocs_per_op_median
       }
     })
   }

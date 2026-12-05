@@ -31,6 +31,7 @@ const brands = {
   ses: 'amazonsimpleemailservice',
   net_http: 'go',
   gin: 'gin',
+  laravel_go: 'laravel',
 }
 const generic = {
   memory: 'cpu',

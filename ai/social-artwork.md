@@ -15,7 +15,7 @@ Paths below are relative to the repository root.
 | Foundry scene | `docs/.vitepress/theme/components/goforj-foundry-scene.js`, `GoForjHeroFoundry.vue` | `/hero-foundry` |
 | Shared transparent artwork | Capture script with `--refresh-art` | `docs/public/assets/foundry-social.png`, 3000 by 2490 |
 | Social preview | `docs/.vitepress/theme/components/SitePreview.vue` | `/site-preview`; `docs/public/assets/goforj-og-20261204-light.png`, 2400 by 1260 |
-| Performance preview | `docs/.vitepress/theme/components/PerformancePreview.vue`, recorded `performance-stats.json` | `/performance-preview`; `docs/public/assets/goforj-performance-og-20261204-light.png`, 2400 by 1260 |
+| Performance preview | `docs/.vitepress/theme/components/PerformancePreview.vue`, recorded `performance-stats.json` | `/performance-preview`; `docs/public/assets/goforj-performance-og-20261205-light.png`, 2400 by 1260 |
 | Profile banner | `docs/public/twitter-banner.html` | `docs/public/twitter-banner.png`, 3000 by 1000 |
 | Comparison page | `docs/public/social-preview-comparison.html` | `/social-preview-comparison.html` |
 
