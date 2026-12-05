@@ -46,7 +46,11 @@ The provider files in the last column live under `app/wire/`. Make commands crea
 
 <span id="component-owned-packages"></span>
 
-Enabled components add their own paths. [Database migrations](/data/migrations#create-a-migration) start in `migrations/`. The [File Ownership reference](/reference/generated-files#generated-go-output) lists the generated database, cache, storage, queue, event, and mail packages. [HTTP Runtime](/operations/runtime-processes#http) covers the server under `internal/http/`.
+Enabled resources add packages under `internal/resources/`. For example, Wire supplies the configured cache stores from `internal/resources/caches/`. Keep cache keys and invalidation alongside the domain that uses them. The [File Ownership reference](/reference/generated-files#generated-go-output) lists the generated resource packages.
+
+Application events and subscribers can use `internal/events/` or their owning domain. They use the bus from `internal/resources/events/`. [Database migrations](/data/migrations#create-a-migration) start in `migrations/`, and the [HTTP server](/operations/runtime-processes#http) lives under `internal/http/`.
+
+Projects created with the earlier flat layout keep their existing import paths. See [Migrate Resource Packages](/getting-started/upgrading#migrate-resource-packages) to adopt the namespace.
 
 ## Files You Can Edit {#which-files-can-i-edit}
 

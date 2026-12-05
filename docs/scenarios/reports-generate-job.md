@@ -76,9 +76,9 @@ app/wire/inject_services_app.go
 The queue and storage generators update generated manager and accessor files.
 
 ```text
-internal/queues/manager_gen.go
-internal/storages/accessors_gen.go
-internal/storages/manager_gen.go
+internal/resources/queues/manager_gen.go
+internal/resources/storages/accessors_gen.go
+internal/resources/storages/manager_gen.go
 ```
 
 Do not edit generated queue or storage files by hand.
@@ -257,7 +257,7 @@ import (
 
 	"github.com/goforj/queue"
 
-	"your/module/internal/queues"
+	"your/module/internal/resources/queues"
 )
 
 // GenerateJobTypeName is the stable queue identity shared by dispatchers and workers.
@@ -377,8 +377,8 @@ package app
 import (
 	"context"
 
-	"your/module/internal/events"
 	"your/module/internal/notifications"
+	"your/module/internal/resources/events"
 	"your/module/internal/runtime"
 )
 
@@ -592,7 +592,7 @@ import (
 
 	"github.com/goforj/queue"
 
-	"your/module/internal/queues"
+	"your/module/internal/resources/queues"
 	"your/module/internal/users"
 )
 

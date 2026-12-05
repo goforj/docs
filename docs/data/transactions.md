@@ -23,7 +23,7 @@ import (
 	"fmt"
 
 	"gorm.io/gorm"
-	"myapp/internal/database"
+	"myapp/internal/resources/database"
 )
 
 // ErrAccountNotFound reports that a transfer referenced an unknown account.

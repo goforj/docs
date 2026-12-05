@@ -18,11 +18,11 @@ This guide explains the mail manager created with a GoForj project, its configur
 Generated mail integration lives in:
 
 ```text
-internal/mail/
+internal/resources/mail/
 app/wire/inject_managers.go
 ```
 
-`internal/mail` owns the manager, driver construction, named accessors, auth delivery integration, and observability hooks. Application services should use that manager instead of importing SMTP or provider SDKs.
+`internal/resources/mail` owns the manager, driver construction, named accessors, auth delivery integration, and observability hooks. Application services should use that manager instead of importing SMTP or provider SDKs.
 
 The underlying portable message API comes from [`github.com/goforj/mail`](/mail).
 
@@ -63,7 +63,7 @@ package notifications
 import (
 	"context"
 
-	"your/module/internal/mail"
+	"your/module/internal/resources/mail"
 )
 
 // WelcomeService owns welcome-message delivery for new users.

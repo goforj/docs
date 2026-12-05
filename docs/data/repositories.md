@@ -55,7 +55,7 @@ import (
 	"testing"
 	"time"
 
-	"your/module/internal/database"
+	"your/module/internal/resources/database"
 	"your/module/internal/inspects"
 )
 

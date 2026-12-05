@@ -21,7 +21,7 @@ forj make:queue photos --workers 2 &&
   forj build
 ```
 
-The command writes `QUEUE_PHOTOS_NAME=photos` and `QUEUE_PHOTOS_WORKERS=2` in `.env`. The build adds `Photos()` to `internal/queues/accessors_gen.go`. The queue now has its own two-worker allocation. Its driver follows `QUEUE_DRIVER` unless `QUEUE_PHOTOS_DRIVER` overrides it.
+The command writes `QUEUE_PHOTOS_NAME=photos` and `QUEUE_PHOTOS_WORKERS=2` in `.env`. The build adds `Photos()` to `internal/resources/queues/accessors_gen.go`. The queue now has its own two-worker allocation. Its driver follows `QUEUE_DRIVER` unless `QUEUE_PHOTOS_DRIVER` overrides it.
 
 GoForj also generates named caches, storage disks, event buses, mailers, and database connections when their components are enabled. [Named Resource Conventions](/reference/make-commands#naming-resources) lists their prefixes and naming rules.
 
