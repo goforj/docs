@@ -43,7 +43,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
   <article class="bench-chart" :aria-label="`${title} performance chart`" :id="`bench-${id}`">
     <header>
       <div class="bench-chart-heading">
-        <img class="bench-library-logo" :src="logo" :alt="`${http ? 'Web' : title} logo`" width="96" height="96" />
+        <img class="bench-library-logo" :src="logo" :alt="embedded ? '' : `${title} logo`" width="96" height="96" />
         <div>
           <h2 v-if="embedded">{{ title }}</h2>
           <h2 v-else><a class="bench-heading-link" :href="`#bench-${id}`">{{ title }}<span aria-hidden="true">#</span></a></h2>

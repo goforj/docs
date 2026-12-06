@@ -1,8 +1,13 @@
 # Database benchmark fixtures
 
-These workloads supply the Database card on the Performance page. They measure warmed GORM reads against local database fixtures.
+The [Performance page](https://goforj.dev/performance#bench-database) compares SQLite, MySQL, and PostgreSQL on four GORM workloads.
 
-Run the suite with Go 1.26 or later, Node.js, and Docker:
+- **Point read** fetches one full row by primary key.
+- **Range read** fetches 20 consecutive rows ordered by primary key.
+- **Update** increments a revision column on one row and commits the change.
+- **80/20 mix** runs four point reads followed by one committed update. The reads and writes each cycle through every key. Each measured operation is one statement.
+
+Run the suite with Go 1.26 or later, Node.js, and Docker.
 
 ```sh
 node benchmarks/run.mjs
@@ -10,14 +15,14 @@ node benchmarks/check.mjs
 node bin/collect-performance-stats.mjs /path/to/sibling/repos
 ```
 
-The runner creates disposable MySQL 8.4 and PostgreSQL 16 containers on random loopback ports. It removes only those containers when the run finishes. Each driver gets seven one-second samples with `GOMAXPROCS=1`. Container startup, migrations, seed data, and connection warmup happen outside the timer.
+Commit the refreshed results before collecting page data so the source link points to the recorded run.
 
-`results.txt` retains Go's original benchmark output. `results.json` retains every sample, the Go and host versions, image IDs, package versions, and source fingerprints. Mail benchmarks are maintained in the [Mail repository](https://github.com/goforj/mail/tree/main/docs/bench) and imported from its committed artifact.
+The runner starts disposable MySQL 8.4 and PostgreSQL 16 containers on random loopback ports. SQLite uses a temporary file and the same pure-Go driver family as GoForj. Each workload runs sequentially against 1,000 rows on one pooled connection. The fixtures keep the databases' default durability settings. Startup, migrations, seeding, and warmup happen outside the timer.
 
-The artifact check fails when the measured harness changes without a fresh run. CI tests and vets the fixtures; documentation builds check the recorded artifacts without rerunning performance measurements on shared runners.
+The page shows the median and observed range across seven one-second samples per workload and driver at `GOMAXPROCS=1`. `results.txt` retains Go's original benchmark output. `results.json` retains every sample, host and Go versions, container image IDs, package versions, and harness fingerprints.
 
-Each backend executes a warmed GORM primary-key lookup, cycling through 1,000 seeded rows with the same fields. MySQL and PostgreSQL run in local containers. SQLite uses a temporary file and the same pure-Go driver family used by GoForj. One pooled connection is available per backend. The page shows medians and observed ranges across the seven samples.
+The fixtures use GoForj's GORM defaults for write transactions, foreign-key creation during migration, silent logging, and UTC timestamps. The timer covers GORM and the local database round trip. Generated application code and instrumentation run outside this harness.
 
-The fixture pins patched pgx v5.9.2. The GORM version, dialector versions, and configuration match GoForj's database defaults: no default write transaction, no foreign-key creation during migration, silent query logging, and UTC timestamps. This fixture does not include the generated application's connection registry, Inspects, metrics, controllers, authentication, or business logic. It is a GORM operation comparison, not a full GoForj request benchmark or a general database-engine ranking.
+CI tests and vets the fixtures. Documentation builds verify that the samples match the raw output and the current harness. Mail benchmarks come from the [Mail repository](https://github.com/goforj/mail/tree/main/docs/bench).
 
-The benchmark table lives only in the disposable databases created by the runner. Do not point the benchmark environment variables at an application database.
+Use the runner's disposable databases. The benchmark recreates the fixture table between samples.

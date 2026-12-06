@@ -6,6 +6,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { comparablePerformanceData } from './performance-data.mjs'
+import { databaseSampleCount, databaseScenarios } from '../benchmarks/database-results.mjs'
 
 const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const check = process.argv.includes('--check')
@@ -151,11 +152,10 @@ const webScenarios = ['live_plain_text', 'static_text', 'path_param_json', 'midd
   }
 })
 
-// localRows summarizes the seven recorded samples for each supported driver.
-const localRows = (family) => proof.drivers[family].map((driver) => {
-  const raw = family === 'mail' ? mailRaw : localRaw
-  const rows = raw.samples.filter((row) => row.family === family && row.driver === driver)
-  if (rows.length !== 7) throw new Error(`expected seven benchmark samples: ${family}/${driver}`)
+// summarizeSamples builds the chart rows and preserves the observed spread.
+const summarizeSamples = (family, samples, count, scenario) => proof.drivers[family].map((driver) => {
+  const rows = samples.filter((row) => row.family === family && row.driver === driver && row.scenario === scenario)
+  if (rows.length !== count) throw new Error(`expected ${count} benchmark samples: ${[family, scenario, driver].filter(Boolean).join('/')}`)
   return {
     driver,
     label: title(driver),
@@ -167,8 +167,12 @@ const localRows = (family) => proof.drivers[family].map((driver) => {
     kind: ['fake', 'log'].includes(driver) ? 'process' : driver === 'sqlite' ? 'local' : 'service'
   }
 })
-const mailRows = localRows('mail')
-const databaseRows = localRows('database')
+const mailRows = summarizeSamples('mail', mailRaw.samples, 7)
+const databaseWorkloads = databaseScenarios.map(id => ({
+  id,
+  rows: summarizeSamples('database', localRaw.samples, databaseSampleCount, id)
+}))
+const databaseRows = databaseWorkloads[0].rows
 
 // localSource links to the committed artifact with the exact measured harness fingerprints.
 const localSource = (repo) => {
@@ -204,7 +208,7 @@ const stats = {
     metadata: webRaw.metadata,
     scenarios: webScenarios
   },
-  local: { metadata: localRaw.metadata },
+  local: { metadata: localRaw.metadata, scenarios: databaseWorkloads },
   mail: { metadata: mailRaw.metadata },
   driverCoverage: Object.entries(proof.drivers).map(([id, drivers]) => {
     const measured = { cache: cacheRows, queue: queueRows, events: eventRows, storage: storageRows, mail: mailRows, database: databaseRows }[id] || []
