@@ -246,6 +246,7 @@ onBeforeUnmount(() => {
         app. Published workloads, source data, and environment details let you inspect the
         conditions behind each result, reproduce the measurements, and test your own workloads.
       </p>
+      <a class="bench-telemetry-link" href="/observability#telemetry-overhead">See the cost of built-in telemetry ↗</a>
       <nav aria-label="Benchmark primitives">
         <a href="#bench-http" :aria-current="isActive('http') ? 'location' : undefined">
           <img :src="webLogo" alt="" width="40" height="40" />
@@ -380,6 +381,12 @@ onBeforeUnmount(() => {
 }
 .bench-page-header > p + p {
   margin-top: 10px;
+}
+.bench-telemetry-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--gf-nav);
+  font-size: 13px;
 }
 .bench-page-header > nav {
   display: grid;

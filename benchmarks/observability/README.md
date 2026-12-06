@@ -1,0 +1,24 @@
+# Observability overhead benchmarks
+
+The [observability comparison](https://goforj.dev/observability#telemetry-overhead) measures the same operations with three telemetry configurations in one GoForj App.
+
+| Configuration | Metrics | Local trace capture |
+| --- | --- | --- |
+| Off | Disabled | Disabled |
+| Metrics | Enabled | Disabled |
+| Metrics + local capture | Enabled | Every execution, up to 128 retained at a time |
+
+The fixture measures an HTTP JSON response, a SQLite primary-key read, a memory cache hit, a memory storage read, an in-process event delivery, a completed synchronous queue job, a completed scheduled callable, a password login that creates a session, and a log mail send. The combined request reads from both cache and SQLite before it returns JSON. Standalone resource operations run within an execution scope to measure their contribution to local capture. HTTP, jobs, and schedules also use their framework-owned boundaries.
+
+Run the comparison from the repository root with Go and Node.js on macOS or Linux.
+
+```sh
+node benchmarks/observability/run.mjs
+node benchmarks/observability/check.mjs
+```
+
+The runner installs the pinned GoForj and Wire versions, renders into a temporary directory, and compiles the probe once. It rotates configuration order across seven rounds at `GOMAXPROCS=1`. Each sample targets 500 ms. Provider setup, seeding, and warmup happen before the timer. The probe checks that each workload succeeds and that its counter and local trace change as expected for the configuration.
+
+HTTP dispatch uses an in-process response recorder. The fixture holds logging settings constant, discards application log output, and disables OTLP export. These measurements cover the work inside the App. Prometheus scrapes, exporting spans and logs, and sending data to remote drivers need their own measurements.
+
+`results.txt` contains the original Go benchmark rows by round and configuration. The site shows medians of the run averages for time and allocated bytes per operation. The reported changes use unrounded medians. Host variation can move small differences in either direction.
