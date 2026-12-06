@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "capturedAt": "2026-12-06T19:21:35.447Z",
+    "capturedAt": "2026-12-06T19:52:22.208Z",
     "frameworkVersion": "v0.45.0",
     "wireVersion": "v1.3.1",
     "benchmarkTime": "500ms",
@@ -10,7 +10,7 @@
     "cpu": "Apple M4 Max",
     "harnessHashes": {
       "project.yml": "73a2b60a03525d121faf80ef888e56be7f100b406fe9e09ce29d91cf685c921b",
-      "probe_test.go.tmpl": "edb24dd16f3b7836b123ac83425402fdb68db438a720a829c7b907bdb004208e",
+      "probe_test.go.tmpl": "d8b81477ce468c7422c417cfa7822e32480e9d05799310ef01736e336572f828",
       "run.mjs": "33e4784d2527b0cbe8994aaa7f662f68c6f51583bf07abc42603d72e00ff225f",
       "measurements.mjs": "54f469135206ab1f78ab505bf2374c8dbae9b73c5dbe919389ecc1adcbaa721c"
     }
@@ -21,62 +21,62 @@
       "mode": "off",
       "workloads": {
         "http": {
-          "iterations": 567238,
-          "ns": 1032,
+          "iterations": 574846,
+          "ns": 1023,
           "bytes": 1057,
           "allocs": 11
         },
         "database": {
-          "iterations": 40437,
-          "ns": 14831,
+          "iterations": 40237,
+          "ns": 14684,
           "bytes": 6008,
           "allocs": 113
         },
         "cache": {
-          "iterations": 4798633,
-          "ns": 124.3,
+          "iterations": 4555257,
+          "ns": 131.7,
           "bytes": 5,
           "allocs": 1
         },
         "storage": {
-          "iterations": 5268903,
-          "ns": 114.8,
+          "iterations": 3762474,
+          "ns": 162.6,
           "bytes": 24,
           "allocs": 1
         },
         "events": {
-          "iterations": 443092,
-          "ns": 1349,
+          "iterations": 450874,
+          "ns": 1311,
           "bytes": 392,
           "allocs": 15
         },
         "queue": {
-          "iterations": 50064,
-          "ns": 12134,
+          "iterations": 50244,
+          "ns": 11894,
           "bytes": 9250,
           "allocs": 138
         },
         "scheduler": {
-          "iterations": 61716,
-          "ns": 9445,
+          "iterations": 61146,
+          "ns": 9407,
           "bytes": 3512,
           "allocs": 47
         },
         "auth": {
           "iterations": 10,
-          "ns": 51182288,
-          "bytes": 189057,
+          "ns": 51259258,
+          "bytes": 189068,
           "allocs": 1688
         },
         "mail": {
-          "iterations": 304248,
-          "ns": 2082,
+          "iterations": 301503,
+          "ns": 2181,
           "bytes": 1184,
           "allocs": 28
         },
         "mixed": {
-          "iterations": 36846,
-          "ns": 16131,
+          "iterations": 34910,
+          "ns": 17472,
           "bytes": 7081,
           "allocs": 125
         }
@@ -87,62 +87,62 @@
       "mode": "metrics",
       "workloads": {
         "http": {
-          "iterations": 507237,
-          "ns": 1248,
+          "iterations": 493165,
+          "ns": 1257,
           "bytes": 1060,
           "allocs": 12
         },
         "database": {
-          "iterations": 38119,
-          "ns": 15640,
+          "iterations": 37759,
+          "ns": 16223,
           "bytes": 6968,
           "allocs": 134
         },
         "cache": {
-          "iterations": 1000000,
-          "ns": 565.5,
+          "iterations": 970977,
+          "ns": 572.7,
           "bytes": 471,
           "allocs": 10
         },
         "storage": {
           "iterations": 1000000,
-          "ns": 509.3,
+          "ns": 559.9,
           "bytes": 471,
           "allocs": 10
         },
         "events": {
-          "iterations": 226249,
-          "ns": 2671,
+          "iterations": 230859,
+          "ns": 2632,
           "bytes": 2232,
           "allocs": 49
         },
         "queue": {
-          "iterations": 39982,
-          "ns": 15055,
-          "bytes": 11995,
+          "iterations": 40178,
+          "ns": 14815,
+          "bytes": 11996,
           "allocs": 216
         },
         "scheduler": {
-          "iterations": 53830,
-          "ns": 11044,
+          "iterations": 53695,
+          "ns": 11083,
           "bytes": 4808,
           "allocs": 83
         },
         "auth": {
           "iterations": 10,
-          "ns": 51505204,
-          "bytes": 195066,
+          "ns": 51485283,
+          "bytes": 195060,
           "allocs": 1822
         },
         "mail": {
-          "iterations": 239748,
-          "ns": 2484,
+          "iterations": 228756,
+          "ns": 2533,
           "bytes": 1520,
           "allocs": 37
         },
         "mixed": {
-          "iterations": 31777,
-          "ns": 18825,
+          "iterations": 32719,
+          "ns": 18508,
           "bytes": 8505,
           "allocs": 157
         }
@@ -153,920 +153,920 @@
       "mode": "capture",
       "workloads": {
         "http": {
-          "iterations": 125918,
-          "ns": 4570,
+          "iterations": 132637,
+          "ns": 4428,
           "bytes": 4464,
           "allocs": 31
         },
         "database": {
-          "iterations": 28348,
-          "ns": 21044,
+          "iterations": 28006,
+          "ns": 21075,
           "bytes": 13841,
           "allocs": 181
         },
         "cache": {
-          "iterations": 128402,
-          "ns": 4667,
+          "iterations": 130597,
+          "ns": 4663,
           "bytes": 6752,
           "allocs": 51
         },
         "storage": {
-          "iterations": 127987,
-          "ns": 4596,
+          "iterations": 130039,
+          "ns": 4627,
           "bytes": 6616,
           "allocs": 50
         },
         "events": {
-          "iterations": 37165,
-          "ns": 16089,
+          "iterations": 37474,
+          "ns": 16004,
           "bytes": 21402,
           "allocs": 191
         },
         "queue": {
-          "iterations": 12733,
-          "ns": 47010,
-          "bytes": 57445,
-          "allocs": 543
-        },
-        "scheduler": {
-          "iterations": 45015,
-          "ns": 13777,
-          "bytes": 7160,
-          "allocs": 97
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51289429,
-          "bytes": 243918,
-          "allocs": 2132
-        },
-        "mail": {
-          "iterations": 91407,
-          "ns": 6562,
-          "bytes": 6456,
-          "allocs": 72
-        },
-        "mixed": {
-          "iterations": 20187,
-          "ns": 29564,
-          "bytes": 21701,
-          "allocs": 241
-        }
-      }
-    },
-    {
-      "round": 2,
-      "mode": "metrics",
-      "workloads": {
-        "http": {
-          "iterations": 502683,
-          "ns": 1301,
-          "bytes": 1060,
-          "allocs": 12
-        },
-        "database": {
-          "iterations": 38308,
-          "ns": 15977,
-          "bytes": 6968,
-          "allocs": 134
-        },
-        "cache": {
-          "iterations": 1000000,
-          "ns": 564.2,
-          "bytes": 471,
-          "allocs": 10
-        },
-        "storage": {
-          "iterations": 1098458,
-          "ns": 539,
-          "bytes": 471,
-          "allocs": 10
-        },
-        "events": {
-          "iterations": 207216,
-          "ns": 2836,
-          "bytes": 2232,
-          "allocs": 49
-        },
-        "queue": {
-          "iterations": 38551,
-          "ns": 15815,
-          "bytes": 11995,
-          "allocs": 216
-        },
-        "scheduler": {
-          "iterations": 49831,
-          "ns": 11786,
-          "bytes": 4808,
-          "allocs": 83
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51592046,
-          "bytes": 195083,
-          "allocs": 1822
-        },
-        "mail": {
-          "iterations": 240855,
-          "ns": 2514,
-          "bytes": 1520,
-          "allocs": 37
-        },
-        "mixed": {
-          "iterations": 32329,
-          "ns": 19097,
-          "bytes": 8505,
-          "allocs": 157
-        }
-      }
-    },
-    {
-      "round": 2,
-      "mode": "capture",
-      "workloads": {
-        "http": {
-          "iterations": 136082,
-          "ns": 4412,
-          "bytes": 4464,
-          "allocs": 31
-        },
-        "database": {
-          "iterations": 27781,
-          "ns": 21405,
-          "bytes": 13841,
-          "allocs": 181
-        },
-        "cache": {
-          "iterations": 124330,
-          "ns": 5108,
-          "bytes": 6752,
-          "allocs": 51
-        },
-        "storage": {
-          "iterations": 116577,
-          "ns": 5188,
-          "bytes": 6616,
-          "allocs": 50
-        },
-        "events": {
-          "iterations": 36674,
-          "ns": 16108,
-          "bytes": 21402,
-          "allocs": 191
-        },
-        "queue": {
-          "iterations": 12626,
-          "ns": 47437,
-          "bytes": 57445,
-          "allocs": 543
-        },
-        "scheduler": {
-          "iterations": 42560,
-          "ns": 13422,
-          "bytes": 7160,
-          "allocs": 97
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51503646,
-          "bytes": 244509,
-          "allocs": 2133
-        },
-        "mail": {
-          "iterations": 87199,
-          "ns": 7047,
-          "bytes": 6456,
-          "allocs": 72
-        },
-        "mixed": {
-          "iterations": 18824,
-          "ns": 31069,
-          "bytes": 21701,
-          "allocs": 241
-        }
-      }
-    },
-    {
-      "round": 2,
-      "mode": "off",
-      "workloads": {
-        "http": {
-          "iterations": 608426,
-          "ns": 1081,
-          "bytes": 1057,
-          "allocs": 11
-        },
-        "database": {
-          "iterations": 40111,
-          "ns": 14959,
-          "bytes": 6008,
-          "allocs": 113
-        },
-        "cache": {
-          "iterations": 4856314,
-          "ns": 124.7,
-          "bytes": 5,
-          "allocs": 1
-        },
-        "storage": {
-          "iterations": 5182306,
-          "ns": 115.1,
-          "bytes": 24,
-          "allocs": 1
-        },
-        "events": {
-          "iterations": 437034,
-          "ns": 1342,
-          "bytes": 392,
-          "allocs": 15
-        },
-        "queue": {
-          "iterations": 47404,
-          "ns": 12228,
-          "bytes": 9250,
-          "allocs": 138
-        },
-        "scheduler": {
-          "iterations": 60489,
-          "ns": 10103,
-          "bytes": 3512,
-          "allocs": 47
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51603000,
-          "bytes": 189057,
-          "allocs": 1688
-        },
-        "mail": {
-          "iterations": 294000,
-          "ns": 2158,
-          "bytes": 1184,
-          "allocs": 28
-        },
-        "mixed": {
-          "iterations": 37063,
-          "ns": 16350,
-          "bytes": 7081,
-          "allocs": 125
-        }
-      }
-    },
-    {
-      "round": 3,
-      "mode": "capture",
-      "workloads": {
-        "http": {
-          "iterations": 128446,
-          "ns": 4573,
-          "bytes": 4464,
-          "allocs": 31
-        },
-        "database": {
-          "iterations": 26936,
-          "ns": 22275,
-          "bytes": 13841,
-          "allocs": 181
-        },
-        "cache": {
-          "iterations": 122358,
-          "ns": 4830,
-          "bytes": 6752,
-          "allocs": 51
-        },
-        "storage": {
-          "iterations": 124060,
-          "ns": 4736,
-          "bytes": 6616,
-          "allocs": 50
-        },
-        "events": {
-          "iterations": 36243,
-          "ns": 16190,
-          "bytes": 21402,
-          "allocs": 191
-        },
-        "queue": {
-          "iterations": 12589,
-          "ns": 47840,
+          "iterations": 12339,
+          "ns": 48398,
           "bytes": 57446,
           "allocs": 543
         },
         "scheduler": {
-          "iterations": 44388,
-          "ns": 13397,
+          "iterations": 44178,
+          "ns": 13452,
           "bytes": 7160,
           "allocs": 97
         },
         "auth": {
           "iterations": 10,
-          "ns": 51498529,
-          "bytes": 243935,
+          "ns": 51820596,
+          "bytes": 243916,
           "allocs": 2132
         },
         "mail": {
-          "iterations": 91542,
-          "ns": 6743,
+          "iterations": 91242,
+          "ns": 6467,
           "bytes": 6456,
           "allocs": 72
         },
         "mixed": {
-          "iterations": 19512,
-          "ns": 30924,
+          "iterations": 19839,
+          "ns": 31241,
           "bytes": 21701,
           "allocs": 241
         }
       }
     },
     {
-      "round": 3,
-      "mode": "off",
-      "workloads": {
-        "http": {
-          "iterations": 616360,
-          "ns": 1056,
-          "bytes": 1057,
-          "allocs": 11
-        },
-        "database": {
-          "iterations": 40177,
-          "ns": 14712,
-          "bytes": 6008,
-          "allocs": 113
-        },
-        "cache": {
-          "iterations": 4864234,
-          "ns": 124,
-          "bytes": 5,
-          "allocs": 1
-        },
-        "storage": {
-          "iterations": 5221250,
-          "ns": 115.8,
-          "bytes": 24,
-          "allocs": 1
-        },
-        "events": {
-          "iterations": 425112,
-          "ns": 1349,
-          "bytes": 392,
-          "allocs": 15
-        },
-        "queue": {
-          "iterations": 49816,
-          "ns": 12047,
-          "bytes": 9250,
-          "allocs": 138
-        },
-        "scheduler": {
-          "iterations": 60004,
-          "ns": 9714,
-          "bytes": 3512,
-          "allocs": 47
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51346908,
-          "bytes": 189059,
-          "allocs": 1688
-        },
-        "mail": {
-          "iterations": 295016,
-          "ns": 2090,
-          "bytes": 1184,
-          "allocs": 28
-        },
-        "mixed": {
-          "iterations": 36502,
-          "ns": 16669,
-          "bytes": 7081,
-          "allocs": 125
-        }
-      }
-    },
-    {
-      "round": 3,
+      "round": 2,
       "mode": "metrics",
       "workloads": {
         "http": {
-          "iterations": 498100,
-          "ns": 1294,
+          "iterations": 469621,
+          "ns": 1326,
           "bytes": 1060,
           "allocs": 12
         },
         "database": {
-          "iterations": 37116,
-          "ns": 15943,
+          "iterations": 37420,
+          "ns": 16187,
           "bytes": 6968,
           "allocs": 134
         },
         "cache": {
           "iterations": 1000000,
-          "ns": 576.4,
+          "ns": 574.8,
           "bytes": 471,
           "allocs": 10
         },
         "storage": {
           "iterations": 1000000,
-          "ns": 522.3,
+          "ns": 562.3,
           "bytes": 471,
           "allocs": 10
         },
         "events": {
-          "iterations": 227467,
-          "ns": 2753,
+          "iterations": 223833,
+          "ns": 2632,
           "bytes": 2232,
           "allocs": 49
         },
         "queue": {
-          "iterations": 38600,
-          "ns": 15191,
+          "iterations": 40600,
+          "ns": 14909,
           "bytes": 11995,
           "allocs": 216
         },
         "scheduler": {
-          "iterations": 52582,
-          "ns": 11324,
+          "iterations": 52458,
+          "ns": 11302,
           "bytes": 4808,
           "allocs": 83
         },
         "auth": {
           "iterations": 10,
-          "ns": 51542000,
-          "bytes": 195071,
-          "allocs": 1822
-        },
-        "mail": {
-          "iterations": 247192,
-          "ns": 2527,
-          "bytes": 1520,
-          "allocs": 37
-        },
-        "mixed": {
-          "iterations": 31868,
-          "ns": 18732,
-          "bytes": 8505,
-          "allocs": 157
-        }
-      }
-    },
-    {
-      "round": 4,
-      "mode": "off",
-      "workloads": {
-        "http": {
-          "iterations": 602006,
-          "ns": 1025,
-          "bytes": 1057,
-          "allocs": 11
-        },
-        "database": {
-          "iterations": 40954,
-          "ns": 14674,
-          "bytes": 6008,
-          "allocs": 113
-        },
-        "cache": {
-          "iterations": 4803356,
-          "ns": 124.7,
-          "bytes": 5,
-          "allocs": 1
-        },
-        "storage": {
-          "iterations": 5190636,
-          "ns": 115.7,
-          "bytes": 24,
-          "allocs": 1
-        },
-        "events": {
-          "iterations": 447379,
-          "ns": 1341,
-          "bytes": 392,
-          "allocs": 15
-        },
-        "queue": {
-          "iterations": 46882,
-          "ns": 12477,
-          "bytes": 9250,
-          "allocs": 138
-        },
-        "scheduler": {
-          "iterations": 60774,
-          "ns": 9547,
-          "bytes": 3512,
-          "allocs": 47
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51600150,
-          "bytes": 189002,
-          "allocs": 1688
-        },
-        "mail": {
-          "iterations": 293804,
-          "ns": 2137,
-          "bytes": 1184,
-          "allocs": 28
-        },
-        "mixed": {
-          "iterations": 35710,
-          "ns": 16728,
-          "bytes": 7081,
-          "allocs": 125
-        }
-      }
-    },
-    {
-      "round": 4,
-      "mode": "metrics",
-      "workloads": {
-        "http": {
-          "iterations": 492184,
-          "ns": 1276,
-          "bytes": 1060,
-          "allocs": 12
-        },
-        "database": {
-          "iterations": 37920,
-          "ns": 15839,
-          "bytes": 6968,
-          "allocs": 134
-        },
-        "cache": {
-          "iterations": 1000000,
-          "ns": 567.9,
-          "bytes": 471,
-          "allocs": 10
-        },
-        "storage": {
-          "iterations": 1000000,
-          "ns": 516.8,
-          "bytes": 471,
-          "allocs": 10
-        },
-        "events": {
-          "iterations": 227530,
-          "ns": 2738,
-          "bytes": 2232,
-          "allocs": 49
-        },
-        "queue": {
-          "iterations": 38880,
-          "ns": 15247,
-          "bytes": 11995,
-          "allocs": 216
-        },
-        "scheduler": {
-          "iterations": 53007,
-          "ns": 11320,
-          "bytes": 4808,
-          "allocs": 83
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51685779,
-          "bytes": 195636,
+          "ns": 51494083,
+          "bytes": 195645,
           "allocs": 1823
         },
         "mail": {
-          "iterations": 239301,
-          "ns": 2515,
+          "iterations": 234453,
+          "ns": 2505,
           "bytes": 1520,
           "allocs": 37
         },
         "mixed": {
-          "iterations": 33157,
-          "ns": 18330,
+          "iterations": 32536,
+          "ns": 18446,
           "bytes": 8505,
           "allocs": 157
         }
       }
     },
     {
-      "round": 4,
+      "round": 2,
       "mode": "capture",
       "workloads": {
         "http": {
-          "iterations": 133117,
-          "ns": 4527,
+          "iterations": 135519,
+          "ns": 4415,
           "bytes": 4464,
           "allocs": 31
         },
         "database": {
-          "iterations": 28245,
-          "ns": 21234,
+          "iterations": 28230,
+          "ns": 21165,
           "bytes": 13841,
           "allocs": 181
         },
         "cache": {
-          "iterations": 127244,
-          "ns": 4773,
+          "iterations": 126174,
+          "ns": 4745,
           "bytes": 6752,
           "allocs": 51
         },
         "storage": {
-          "iterations": 126806,
-          "ns": 4688,
+          "iterations": 130440,
+          "ns": 4631,
           "bytes": 6616,
           "allocs": 50
         },
         "events": {
-          "iterations": 37146,
-          "ns": 16124,
+          "iterations": 37995,
+          "ns": 15917,
           "bytes": 21402,
           "allocs": 191
         },
         "queue": {
-          "iterations": 12433,
-          "ns": 48181,
+          "iterations": 12694,
+          "ns": 47011,
           "bytes": 57445,
           "allocs": 543
         },
         "scheduler": {
-          "iterations": 44409,
-          "ns": 13259,
+          "iterations": 45754,
+          "ns": 13107,
           "bytes": 7160,
           "allocs": 97
         },
         "auth": {
           "iterations": 10,
-          "ns": 51524996,
-          "bytes": 244485,
-          "allocs": 2133
+          "ns": 51415625,
+          "bytes": 243933,
+          "allocs": 2132
         },
         "mail": {
-          "iterations": 89391,
-          "ns": 6795,
+          "iterations": 91022,
+          "ns": 6454,
           "bytes": 6456,
           "allocs": 72
         },
         "mixed": {
-          "iterations": 19575,
-          "ns": 30890,
+          "iterations": 19183,
+          "ns": 31760,
           "bytes": 21701,
           "allocs": 241
         }
       }
     },
     {
-      "round": 5,
+      "round": 2,
+      "mode": "off",
+      "workloads": {
+        "http": {
+          "iterations": 575610,
+          "ns": 1077,
+          "bytes": 1057,
+          "allocs": 11
+        },
+        "database": {
+          "iterations": 40196,
+          "ns": 14707,
+          "bytes": 6008,
+          "allocs": 113
+        },
+        "cache": {
+          "iterations": 4474702,
+          "ns": 132.7,
+          "bytes": 5,
+          "allocs": 1
+        },
+        "storage": {
+          "iterations": 3584414,
+          "ns": 167.3,
+          "bytes": 24,
+          "allocs": 1
+        },
+        "events": {
+          "iterations": 471546,
+          "ns": 1294,
+          "bytes": 392,
+          "allocs": 15
+        },
+        "queue": {
+          "iterations": 50128,
+          "ns": 11909,
+          "bytes": 9250,
+          "allocs": 138
+        },
+        "scheduler": {
+          "iterations": 60182,
+          "ns": 9705,
+          "bytes": 3512,
+          "allocs": 47
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 51417921,
+          "bytes": 189050,
+          "allocs": 1688
+        },
+        "mail": {
+          "iterations": 293121,
+          "ns": 2121,
+          "bytes": 1184,
+          "allocs": 28
+        },
+        "mixed": {
+          "iterations": 36856,
+          "ns": 16165,
+          "bytes": 7081,
+          "allocs": 125
+        }
+      }
+    },
+    {
+      "round": 3,
+      "mode": "capture",
+      "workloads": {
+        "http": {
+          "iterations": 130896,
+          "ns": 4460,
+          "bytes": 4464,
+          "allocs": 31
+        },
+        "database": {
+          "iterations": 28104,
+          "ns": 21868,
+          "bytes": 13841,
+          "allocs": 181
+        },
+        "cache": {
+          "iterations": 127203,
+          "ns": 4798,
+          "bytes": 6752,
+          "allocs": 51
+        },
+        "storage": {
+          "iterations": 130915,
+          "ns": 4773,
+          "bytes": 6616,
+          "allocs": 50
+        },
+        "events": {
+          "iterations": 36590,
+          "ns": 16463,
+          "bytes": 21402,
+          "allocs": 191
+        },
+        "queue": {
+          "iterations": 12498,
+          "ns": 47961,
+          "bytes": 57446,
+          "allocs": 543
+        },
+        "scheduler": {
+          "iterations": 44678,
+          "ns": 13340,
+          "bytes": 7160,
+          "allocs": 97
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 51271708,
+          "bytes": 243926,
+          "allocs": 2132
+        },
+        "mail": {
+          "iterations": 92722,
+          "ns": 6537,
+          "bytes": 6456,
+          "allocs": 72
+        },
+        "mixed": {
+          "iterations": 18522,
+          "ns": 31538,
+          "bytes": 21701,
+          "allocs": 241
+        }
+      }
+    },
+    {
+      "round": 3,
+      "mode": "off",
+      "workloads": {
+        "http": {
+          "iterations": 587665,
+          "ns": 1066,
+          "bytes": 1057,
+          "allocs": 11
+        },
+        "database": {
+          "iterations": 41040,
+          "ns": 15245,
+          "bytes": 6008,
+          "allocs": 113
+        },
+        "cache": {
+          "iterations": 4526608,
+          "ns": 133,
+          "bytes": 5,
+          "allocs": 1
+        },
+        "storage": {
+          "iterations": 3613069,
+          "ns": 166.6,
+          "bytes": 24,
+          "allocs": 1
+        },
+        "events": {
+          "iterations": 439099,
+          "ns": 1326,
+          "bytes": 392,
+          "allocs": 15
+        },
+        "queue": {
+          "iterations": 47323,
+          "ns": 12450,
+          "bytes": 9250,
+          "allocs": 138
+        },
+        "scheduler": {
+          "iterations": 61729,
+          "ns": 9855,
+          "bytes": 3512,
+          "allocs": 47
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 52087592,
+          "bytes": 189080,
+          "allocs": 1688
+        },
+        "mail": {
+          "iterations": 282214,
+          "ns": 2185,
+          "bytes": 1184,
+          "allocs": 28
+        },
+        "mixed": {
+          "iterations": 35528,
+          "ns": 16896,
+          "bytes": 7081,
+          "allocs": 125
+        }
+      }
+    },
+    {
+      "round": 3,
       "mode": "metrics",
       "workloads": {
         "http": {
-          "iterations": 500394,
-          "ns": 1280,
+          "iterations": 496525,
+          "ns": 1245,
           "bytes": 1060,
           "allocs": 12
         },
         "database": {
-          "iterations": 37471,
-          "ns": 16107,
+          "iterations": 37984,
+          "ns": 16251,
           "bytes": 6968,
           "allocs": 134
         },
         "cache": {
           "iterations": 1000000,
-          "ns": 569.9,
+          "ns": 596.8,
           "bytes": 471,
           "allocs": 10
         },
         "storage": {
           "iterations": 1000000,
-          "ns": 511.2,
+          "ns": 580,
           "bytes": 471,
           "allocs": 10
         },
         "events": {
-          "iterations": 227268,
-          "ns": 2670,
+          "iterations": 219008,
+          "ns": 2756,
           "bytes": 2232,
           "allocs": 49
         },
         "queue": {
-          "iterations": 39691,
-          "ns": 15073,
+          "iterations": 39254,
+          "ns": 15196,
           "bytes": 11995,
           "allocs": 216
         },
         "scheduler": {
-          "iterations": 52242,
-          "ns": 11400,
+          "iterations": 51598,
+          "ns": 11651,
           "bytes": 4808,
           "allocs": 83
         },
         "auth": {
           "iterations": 10,
-          "ns": 52092683,
-          "bytes": 195072,
+          "ns": 51463200,
+          "bytes": 195082,
           "allocs": 1822
         },
         "mail": {
-          "iterations": 240494,
+          "iterations": 237427,
           "ns": 2524,
           "bytes": 1520,
           "allocs": 37
         },
         "mixed": {
-          "iterations": 32658,
-          "ns": 18507,
+          "iterations": 31708,
+          "ns": 18959,
           "bytes": 8505,
           "allocs": 157
         }
       }
     },
     {
-      "round": 5,
-      "mode": "capture",
-      "workloads": {
-        "http": {
-          "iterations": 131889,
-          "ns": 4414,
-          "bytes": 4464,
-          "allocs": 31
-        },
-        "database": {
-          "iterations": 28240,
-          "ns": 21213,
-          "bytes": 13841,
-          "allocs": 181
-        },
-        "cache": {
-          "iterations": 126849,
-          "ns": 4763,
-          "bytes": 6752,
-          "allocs": 51
-        },
-        "storage": {
-          "iterations": 129535,
-          "ns": 4655,
-          "bytes": 6616,
-          "allocs": 50
-        },
-        "events": {
-          "iterations": 37330,
-          "ns": 16220,
-          "bytes": 21402,
-          "allocs": 191
-        },
-        "queue": {
-          "iterations": 12662,
-          "ns": 47452,
-          "bytes": 57446,
-          "allocs": 543
-        },
-        "scheduler": {
-          "iterations": 44689,
-          "ns": 13345,
-          "bytes": 7160,
-          "allocs": 97
-        },
-        "auth": {
-          "iterations": 10,
-          "ns": 51363525,
-          "bytes": 244499,
-          "allocs": 2133
-        },
-        "mail": {
-          "iterations": 91994,
-          "ns": 6515,
-          "bytes": 6456,
-          "allocs": 72
-        },
-        "mixed": {
-          "iterations": 19588,
-          "ns": 30521,
-          "bytes": 21701,
-          "allocs": 241
-        }
-      }
-    },
-    {
-      "round": 5,
+      "round": 4,
       "mode": "off",
       "workloads": {
         "http": {
-          "iterations": 609244,
-          "ns": 1061,
+          "iterations": 584137,
+          "ns": 1077,
           "bytes": 1057,
           "allocs": 11
         },
         "database": {
-          "iterations": 40268,
-          "ns": 14891,
+          "iterations": 40208,
+          "ns": 14709,
           "bytes": 6008,
           "allocs": 113
         },
         "cache": {
-          "iterations": 4855233,
-          "ns": 124,
+          "iterations": 4528479,
+          "ns": 132.2,
           "bytes": 5,
           "allocs": 1
         },
         "storage": {
-          "iterations": 5238993,
-          "ns": 113.7,
+          "iterations": 3639633,
+          "ns": 165.2,
           "bytes": 24,
           "allocs": 1
         },
         "events": {
-          "iterations": 441744,
-          "ns": 1308,
+          "iterations": 450049,
+          "ns": 1307,
           "bytes": 392,
           "allocs": 15
         },
         "queue": {
-          "iterations": 48196,
-          "ns": 12166,
+          "iterations": 50562,
+          "ns": 11992,
           "bytes": 9250,
           "allocs": 138
         },
         "scheduler": {
-          "iterations": 61948,
-          "ns": 9645,
+          "iterations": 61478,
+          "ns": 9695,
           "bytes": 3512,
           "allocs": 47
         },
         "auth": {
           "iterations": 10,
-          "ns": 51619796,
-          "bytes": 189548,
-          "allocs": 1689
+          "ns": 51386042,
+          "bytes": 189071,
+          "allocs": 1688
         },
         "mail": {
-          "iterations": 283520,
-          "ns": 2102,
+          "iterations": 281781,
+          "ns": 2162,
           "bytes": 1184,
           "allocs": 28
         },
         "mixed": {
-          "iterations": 36123,
-          "ns": 16601,
+          "iterations": 35420,
+          "ns": 16852,
           "bytes": 7081,
           "allocs": 125
         }
       }
     },
     {
-      "round": 6,
+      "round": 4,
+      "mode": "metrics",
+      "workloads": {
+        "http": {
+          "iterations": 497790,
+          "ns": 1249,
+          "bytes": 1060,
+          "allocs": 12
+        },
+        "database": {
+          "iterations": 37906,
+          "ns": 15725,
+          "bytes": 6968,
+          "allocs": 134
+        },
+        "cache": {
+          "iterations": 1000000,
+          "ns": 576,
+          "bytes": 471,
+          "allocs": 10
+        },
+        "storage": {
+          "iterations": 1000000,
+          "ns": 584,
+          "bytes": 471,
+          "allocs": 10
+        },
+        "events": {
+          "iterations": 219614,
+          "ns": 2704,
+          "bytes": 2232,
+          "allocs": 49
+        },
+        "queue": {
+          "iterations": 39030,
+          "ns": 15293,
+          "bytes": 11995,
+          "allocs": 216
+        },
+        "scheduler": {
+          "iterations": 53046,
+          "ns": 11158,
+          "bytes": 4808,
+          "allocs": 83
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 51340267,
+          "bytes": 195100,
+          "allocs": 1822
+        },
+        "mail": {
+          "iterations": 232874,
+          "ns": 2559,
+          "bytes": 1520,
+          "allocs": 37
+        },
+        "mixed": {
+          "iterations": 30414,
+          "ns": 19389,
+          "bytes": 8505,
+          "allocs": 157
+        }
+      }
+    },
+    {
+      "round": 4,
       "mode": "capture",
       "workloads": {
         "http": {
-          "iterations": 130299,
-          "ns": 4814,
+          "iterations": 127600,
+          "ns": 4598,
           "bytes": 4464,
           "allocs": 31
         },
         "database": {
-          "iterations": 26377,
-          "ns": 22587,
+          "iterations": 27607,
+          "ns": 21443,
           "bytes": 13841,
           "allocs": 181
         },
         "cache": {
-          "iterations": 128026,
-          "ns": 4953,
+          "iterations": 126710,
+          "ns": 4708,
           "bytes": 6752,
           "allocs": 51
         },
         "storage": {
-          "iterations": 129409,
-          "ns": 4966,
+          "iterations": 128598,
+          "ns": 4658,
           "bytes": 6616,
           "allocs": 50
         },
         "events": {
-          "iterations": 36092,
-          "ns": 16215,
+          "iterations": 37875,
+          "ns": 15825,
           "bytes": 21402,
           "allocs": 191
         },
         "queue": {
-          "iterations": 12786,
-          "ns": 47249,
+          "iterations": 12358,
+          "ns": 48724,
           "bytes": 57445,
           "allocs": 543
         },
         "scheduler": {
-          "iterations": 45024,
-          "ns": 13214,
+          "iterations": 43332,
+          "ns": 13813,
           "bytes": 7160,
           "allocs": 97
         },
         "auth": {
           "iterations": 10,
-          "ns": 51408604,
-          "bytes": 243929,
+          "ns": 51305546,
+          "bytes": 243920,
           "allocs": 2132
         },
         "mail": {
-          "iterations": 89450,
-          "ns": 6577,
+          "iterations": 89938,
+          "ns": 6557,
           "bytes": 6456,
           "allocs": 72
         },
         "mixed": {
-          "iterations": 19666,
-          "ns": 30736,
+          "iterations": 19929,
+          "ns": 29876,
+          "bytes": 21701,
+          "allocs": 241
+        }
+      }
+    },
+    {
+      "round": 5,
+      "mode": "metrics",
+      "workloads": {
+        "http": {
+          "iterations": 477282,
+          "ns": 1258,
+          "bytes": 1060,
+          "allocs": 12
+        },
+        "database": {
+          "iterations": 37503,
+          "ns": 15929,
+          "bytes": 6968,
+          "allocs": 134
+        },
+        "cache": {
+          "iterations": 1000000,
+          "ns": 584.2,
+          "bytes": 471,
+          "allocs": 10
+        },
+        "storage": {
+          "iterations": 1000000,
+          "ns": 586.9,
+          "bytes": 471,
+          "allocs": 10
+        },
+        "events": {
+          "iterations": 227593,
+          "ns": 2672,
+          "bytes": 2232,
+          "allocs": 49
+        },
+        "queue": {
+          "iterations": 39967,
+          "ns": 15057,
+          "bytes": 11995,
+          "allocs": 216
+        },
+        "scheduler": {
+          "iterations": 52888,
+          "ns": 11207,
+          "bytes": 4808,
+          "allocs": 83
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 51613833,
+          "bytes": 194996,
+          "allocs": 1822
+        },
+        "mail": {
+          "iterations": 219138,
+          "ns": 2617,
+          "bytes": 1520,
+          "allocs": 37
+        },
+        "mixed": {
+          "iterations": 31396,
+          "ns": 19144,
+          "bytes": 8505,
+          "allocs": 157
+        }
+      }
+    },
+    {
+      "round": 5,
+      "mode": "capture",
+      "workloads": {
+        "http": {
+          "iterations": 130024,
+          "ns": 4562,
+          "bytes": 4464,
+          "allocs": 31
+        },
+        "database": {
+          "iterations": 27970,
+          "ns": 21461,
+          "bytes": 13841,
+          "allocs": 181
+        },
+        "cache": {
+          "iterations": 126338,
+          "ns": 4769,
+          "bytes": 6752,
+          "allocs": 51
+        },
+        "storage": {
+          "iterations": 126070,
+          "ns": 4674,
+          "bytes": 6616,
+          "allocs": 50
+        },
+        "events": {
+          "iterations": 38060,
+          "ns": 15990,
+          "bytes": 21402,
+          "allocs": 191
+        },
+        "queue": {
+          "iterations": 12282,
+          "ns": 48971,
+          "bytes": 57446,
+          "allocs": 543
+        },
+        "scheduler": {
+          "iterations": 43429,
+          "ns": 13843,
+          "bytes": 7160,
+          "allocs": 97
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 51427633,
+          "bytes": 243928,
+          "allocs": 2132
+        },
+        "mail": {
+          "iterations": 92799,
+          "ns": 6459,
+          "bytes": 6456,
+          "allocs": 72
+        },
+        "mixed": {
+          "iterations": 20046,
+          "ns": 29794,
+          "bytes": 21701,
+          "allocs": 241
+        }
+      }
+    },
+    {
+      "round": 5,
+      "mode": "off",
+      "workloads": {
+        "http": {
+          "iterations": 622915,
+          "ns": 1034,
+          "bytes": 1057,
+          "allocs": 11
+        },
+        "database": {
+          "iterations": 40506,
+          "ns": 14876,
+          "bytes": 6008,
+          "allocs": 113
+        },
+        "cache": {
+          "iterations": 4529341,
+          "ns": 132.7,
+          "bytes": 5,
+          "allocs": 1
+        },
+        "storage": {
+          "iterations": 3651036,
+          "ns": 162.7,
+          "bytes": 24,
+          "allocs": 1
+        },
+        "events": {
+          "iterations": 443373,
+          "ns": 1336,
+          "bytes": 392,
+          "allocs": 15
+        },
+        "queue": {
+          "iterations": 50205,
+          "ns": 11835,
+          "bytes": 9250,
+          "allocs": 138
+        },
+        "scheduler": {
+          "iterations": 62613,
+          "ns": 9496,
+          "bytes": 3512,
+          "allocs": 47
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 51359800,
+          "bytes": 189067,
+          "allocs": 1688
+        },
+        "mail": {
+          "iterations": 294096,
+          "ns": 2149,
+          "bytes": 1184,
+          "allocs": 28
+        },
+        "mixed": {
+          "iterations": 35556,
+          "ns": 16738,
+          "bytes": 7081,
+          "allocs": 125
+        }
+      }
+    },
+    {
+      "round": 6,
+      "mode": "capture",
+      "workloads": {
+        "http": {
+          "iterations": 133732,
+          "ns": 4457,
+          "bytes": 4464,
+          "allocs": 31
+        },
+        "database": {
+          "iterations": 27850,
+          "ns": 21489,
+          "bytes": 13841,
+          "allocs": 181
+        },
+        "cache": {
+          "iterations": 126128,
+          "ns": 4739,
+          "bytes": 6752,
+          "allocs": 51
+        },
+        "storage": {
+          "iterations": 130459,
+          "ns": 4645,
+          "bytes": 6616,
+          "allocs": 50
+        },
+        "events": {
+          "iterations": 37413,
+          "ns": 16311,
+          "bytes": 21402,
+          "allocs": 191
+        },
+        "queue": {
+          "iterations": 10000,
+          "ns": 50552,
+          "bytes": 57446,
+          "allocs": 543
+        },
+        "scheduler": {
+          "iterations": 43491,
+          "ns": 13648,
+          "bytes": 7160,
+          "allocs": 97
+        },
+        "auth": {
+          "iterations": 10,
+          "ns": 51529817,
+          "bytes": 243916,
+          "allocs": 2132
+        },
+        "mail": {
+          "iterations": 90681,
+          "ns": 6507,
+          "bytes": 6456,
+          "allocs": 72
+        },
+        "mixed": {
+          "iterations": 20103,
+          "ns": 29738,
           "bytes": 21701,
           "allocs": 241
         }
@@ -1077,62 +1077,62 @@
       "mode": "off",
       "workloads": {
         "http": {
-          "iterations": 602996,
-          "ns": 1048,
+          "iterations": 615813,
+          "ns": 1043,
           "bytes": 1057,
           "allocs": 11
         },
         "database": {
-          "iterations": 41062,
-          "ns": 14616,
+          "iterations": 39792,
+          "ns": 14893,
           "bytes": 6008,
           "allocs": 113
         },
         "cache": {
-          "iterations": 4856804,
-          "ns": 123.8,
+          "iterations": 4513484,
+          "ns": 132.9,
           "bytes": 5,
           "allocs": 1
         },
         "storage": {
-          "iterations": 5301460,
-          "ns": 113.8,
+          "iterations": 3660633,
+          "ns": 163.1,
           "bytes": 24,
           "allocs": 1
         },
         "events": {
-          "iterations": 436335,
-          "ns": 1310,
+          "iterations": 448459,
+          "ns": 1315,
           "bytes": 392,
           "allocs": 15
         },
         "queue": {
-          "iterations": 49735,
-          "ns": 11865,
+          "iterations": 50126,
+          "ns": 11894,
           "bytes": 9250,
           "allocs": 138
         },
         "scheduler": {
-          "iterations": 61873,
-          "ns": 9540,
+          "iterations": 61240,
+          "ns": 9600,
           "bytes": 3512,
           "allocs": 47
         },
         "auth": {
           "iterations": 10,
-          "ns": 50815850,
-          "bytes": 189628,
+          "ns": 51535662,
+          "bytes": 189612,
           "allocs": 1689
         },
         "mail": {
-          "iterations": 296380,
-          "ns": 2072,
+          "iterations": 294932,
+          "ns": 2189,
           "bytes": 1184,
           "allocs": 28
         },
         "mixed": {
-          "iterations": 36519,
-          "ns": 16602,
+          "iterations": 33403,
+          "ns": 17273,
           "bytes": 7081,
           "allocs": 125
         }
@@ -1143,62 +1143,62 @@
       "mode": "metrics",
       "workloads": {
         "http": {
-          "iterations": 498193,
-          "ns": 1227,
+          "iterations": 506629,
+          "ns": 1249,
           "bytes": 1060,
           "allocs": 12
         },
         "database": {
-          "iterations": 37684,
-          "ns": 16112,
+          "iterations": 37562,
+          "ns": 15712,
           "bytes": 6968,
           "allocs": 134
         },
         "cache": {
           "iterations": 1000000,
-          "ns": 574,
+          "ns": 571.1,
           "bytes": 471,
           "allocs": 10
         },
         "storage": {
           "iterations": 1000000,
-          "ns": 530,
+          "ns": 577.3,
           "bytes": 471,
           "allocs": 10
         },
         "events": {
-          "iterations": 223449,
-          "ns": 2701,
+          "iterations": 225057,
+          "ns": 2765,
           "bytes": 2232,
           "allocs": 49
         },
         "queue": {
-          "iterations": 39668,
-          "ns": 15527,
+          "iterations": 38277,
+          "ns": 15666,
           "bytes": 11995,
           "allocs": 216
         },
         "scheduler": {
-          "iterations": 52488,
-          "ns": 11228,
+          "iterations": 53132,
+          "ns": 11193,
           "bytes": 4808,
           "allocs": 83
         },
         "auth": {
           "iterations": 10,
-          "ns": 51399650,
-          "bytes": 195074,
+          "ns": 51648017,
+          "bytes": 195092,
           "allocs": 1822
         },
         "mail": {
-          "iterations": 232592,
-          "ns": 2527,
+          "iterations": 227518,
+          "ns": 2626,
           "bytes": 1520,
           "allocs": 37
         },
         "mixed": {
-          "iterations": 32013,
-          "ns": 18616,
+          "iterations": 29869,
+          "ns": 19668,
           "bytes": 8505,
           "allocs": 157
         }
@@ -1209,62 +1209,62 @@
       "mode": "off",
       "workloads": {
         "http": {
-          "iterations": 602190,
-          "ns": 1033,
+          "iterations": 582400,
+          "ns": 1067,
           "bytes": 1057,
           "allocs": 11
         },
         "database": {
-          "iterations": 40825,
-          "ns": 14538,
+          "iterations": 39934,
+          "ns": 15309,
           "bytes": 6008,
           "allocs": 113
         },
         "cache": {
-          "iterations": 4852899,
-          "ns": 124.1,
+          "iterations": 4482984,
+          "ns": 133.8,
           "bytes": 5,
           "allocs": 1
         },
         "storage": {
-          "iterations": 5222986,
-          "ns": 114.9,
+          "iterations": 3734566,
+          "ns": 161.8,
           "bytes": 24,
           "allocs": 1
         },
         "events": {
-          "iterations": 454080,
-          "ns": 1310,
+          "iterations": 465070,
+          "ns": 1290,
           "bytes": 392,
           "allocs": 15
         },
         "queue": {
-          "iterations": 49929,
-          "ns": 12155,
+          "iterations": 51315,
+          "ns": 11598,
           "bytes": 9250,
           "allocs": 138
         },
         "scheduler": {
-          "iterations": 59776,
-          "ns": 9811,
+          "iterations": 63994,
+          "ns": 9429,
           "bytes": 3512,
           "allocs": 47
         },
         "auth": {
           "iterations": 10,
-          "ns": 51446229,
-          "bytes": 189060,
+          "ns": 51385617,
+          "bytes": 189053,
           "allocs": 1688
         },
         "mail": {
-          "iterations": 299509,
-          "ns": 2071,
+          "iterations": 290242,
+          "ns": 2140,
           "bytes": 1184,
           "allocs": 28
         },
         "mixed": {
-          "iterations": 36879,
-          "ns": 16169,
+          "iterations": 36590,
+          "ns": 16279,
           "bytes": 7081,
           "allocs": 125
         }
@@ -1275,62 +1275,62 @@
       "mode": "metrics",
       "workloads": {
         "http": {
-          "iterations": 515299,
-          "ns": 1248,
+          "iterations": 519469,
+          "ns": 1233,
           "bytes": 1060,
           "allocs": 12
         },
         "database": {
-          "iterations": 37743,
-          "ns": 16141,
+          "iterations": 38188,
+          "ns": 15659,
           "bytes": 6968,
           "allocs": 134
         },
         "cache": {
           "iterations": 1000000,
-          "ns": 574.5,
+          "ns": 569,
           "bytes": 471,
           "allocs": 10
         },
         "storage": {
           "iterations": 1000000,
-          "ns": 525.6,
+          "ns": 577,
           "bytes": 471,
           "allocs": 10
         },
         "events": {
-          "iterations": 228350,
-          "ns": 2673,
+          "iterations": 222868,
+          "ns": 2705,
           "bytes": 2232,
           "allocs": 49
         },
         "queue": {
-          "iterations": 39404,
-          "ns": 15109,
+          "iterations": 38971,
+          "ns": 15116,
           "bytes": 11995,
           "allocs": 216
         },
         "scheduler": {
-          "iterations": 53130,
-          "ns": 11048,
+          "iterations": 53988,
+          "ns": 10969,
           "bytes": 4808,
           "allocs": 83
         },
         "auth": {
           "iterations": 10,
-          "ns": 51582642,
-          "bytes": 195632,
-          "allocs": 1823
+          "ns": 51039117,
+          "bytes": 195091,
+          "allocs": 1822
         },
         "mail": {
-          "iterations": 236829,
-          "ns": 2516,
+          "iterations": 236274,
+          "ns": 2517,
           "bytes": 1520,
           "allocs": 37
         },
         "mixed": {
-          "iterations": 31741,
-          "ns": 19113,
+          "iterations": 32442,
+          "ns": 18409,
           "bytes": 8505,
           "allocs": 157
         }
@@ -1341,62 +1341,62 @@
       "mode": "capture",
       "workloads": {
         "http": {
-          "iterations": 131736,
-          "ns": 4583,
+          "iterations": 130537,
+          "ns": 4539,
           "bytes": 4464,
           "allocs": 31
         },
         "database": {
-          "iterations": 28570,
-          "ns": 20918,
+          "iterations": 27338,
+          "ns": 22004,
           "bytes": 13841,
           "allocs": 181
         },
         "cache": {
-          "iterations": 129166,
-          "ns": 4742,
+          "iterations": 130447,
+          "ns": 4655,
           "bytes": 6752,
           "allocs": 51
         },
         "storage": {
-          "iterations": 133989,
-          "ns": 4542,
+          "iterations": 131809,
+          "ns": 4571,
           "bytes": 6616,
           "allocs": 50
         },
         "events": {
-          "iterations": 37012,
-          "ns": 16202,
+          "iterations": 38176,
+          "ns": 15652,
           "bytes": 21402,
           "allocs": 191
         },
         "queue": {
-          "iterations": 12384,
-          "ns": 48618,
-          "bytes": 57446,
+          "iterations": 12855,
+          "ns": 46728,
+          "bytes": 57445,
           "allocs": 543
         },
         "scheduler": {
-          "iterations": 44582,
-          "ns": 13260,
+          "iterations": 45445,
+          "ns": 13393,
           "bytes": 7160,
           "allocs": 97
         },
         "auth": {
           "iterations": 10,
-          "ns": 51494733,
-          "bytes": 243938,
+          "ns": 51441504,
+          "bytes": 243915,
           "allocs": 2132
         },
         "mail": {
-          "iterations": 93744,
-          "ns": 6486,
+          "iterations": 90579,
+          "ns": 6500,
           "bytes": 6456,
           "allocs": 72
         },
         "mixed": {
-          "iterations": 20431,
-          "ns": 29699,
+          "iterations": 20360,
+          "ns": 29538,
           "bytes": 21701,
           "allocs": 241
         }

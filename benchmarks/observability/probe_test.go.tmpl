@@ -62,6 +62,8 @@ func BenchmarkObservability(b *testing.B) {
 			ctx := context.Background()
 			run := operation.run
 			if !operation.scoped {
+				// Keep the source label fixed when the capture boundary is disabled.
+				ctx = runtime.WithSource(ctx, runtime.SourceCLI)
 				run = func(ctx context.Context) error {
 					ctx = app.Inspects().Begin(ctx, runtime.SourceCLI, name, nil)
 					err := operation.run(ctx)

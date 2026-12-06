@@ -77,6 +77,11 @@ const metadata = data.metadata
       >{{ option.label }}</button>
     </div>
 
+    <p class="telemetry-mode-note">
+      <template v-if="mode === 'metrics'">On operations that finish in a fraction of a microsecond, a few hundred nanoseconds can look large as a percentage. Use the time difference to see the absolute cost.</template>
+      <template v-else>This mode captures every execution. The standalone resource benchmarks include starting the trace and retaining the completed record in memory.</template>
+    </p>
+
     <table id="telemetry-cost-results" class="telemetry-table" aria-label="Before and after latency and allocations per operation">
       <thead>
         <tr><th scope="col">Workload</th><th scope="col">Off</th><th scope="col">{{ selection.label }}</th><th scope="col">Time difference</th></tr>
@@ -163,6 +168,10 @@ const metadata = data.metadata
   background: var(--gf-accent-soft);
   border-color: var(--gf-accent-hi);
 }
+.telemetry-cost .telemetry-mode-note {
+  font-size: 12px;
+  margin: -4px 24px 14px;
+}
 .telemetry-cost .telemetry-table {
   display: table;
   width: 100%;
@@ -195,6 +204,7 @@ const metadata = data.metadata
   .telemetry-summary { padding: 14px; }
   .telemetry-summary-values { column-gap: 8px; }
   .telemetry-modes, .telemetry-method { padding-inline: 14px; }
+  .telemetry-cost .telemetry-mode-note { margin-inline: 14px; }
   .telemetry-modes button { padding-inline: 8px; }
   .telemetry-cost .telemetry-table,
   .telemetry-cost .telemetry-table tbody { display: block; }
