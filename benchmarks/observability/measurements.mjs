@@ -6,7 +6,7 @@ export const frameworkVersion = 'v0.45.0'
 export const wireVersion = 'v1.3.1'
 export const rounds = 7
 export const benchmarkTime = '500ms'
-export const modes = ['off', 'metrics', 'idle', 'capture']
+export const modes = ['off', 'metrics', 'tracing', 'idle', 'capture']
 export const workloads = ['http', 'database', 'cache', 'storage', 'events', 'queue', 'scheduler', 'auth', 'mail', 'mixed']
 const harnessFiles = ['project.yml', 'probe_test.go.tmpl', 'run.mjs', 'measurements.mjs']
 
@@ -26,16 +26,17 @@ export function parseRuns(raw) {
     assert.ok(match, `unexpected run header: ${header}`)
     const [, round, mode] = match
     assert.ok(modes.includes(mode), `unknown telemetry mode: ${mode}`)
+    const expected = mode === 'off' ? [...workloads, 'counter_increment'] : workloads
     const values = {}
     for (const line of lines) {
       const sample = line.match(/^BenchmarkObservability\/(\w+)(?:-\d+)?\s+(\d+)\s+(\d+(?:\.\d+)?) ns\/op\s+(\d+) B\/op\s+(\d+) allocs\/op\s*$/)
       assert.ok(sample, `unexpected benchmark row: ${line}`)
       const [, workload, iterations, ns, bytes, allocs] = sample
-      assert.ok(workloads.includes(workload) && !Object.hasOwn(values, workload), `invalid workload: ${workload}`)
+      assert.ok(expected.includes(workload) && !Object.hasOwn(values, workload), `invalid workload: ${workload}`)
       assert.ok(Number(iterations) > 0 && Number(ns) > 0, `invalid sample: ${workload}`)
       values[workload] = { iterations: Number(iterations), ns: Number(ns), bytes: Number(bytes), allocs: Number(allocs) }
     }
-    assert.deepEqual(Object.keys(values), workloads, `workloads in ${header}`)
+    assert.deepEqual(Object.keys(values), expected, `workloads in ${header}`)
     measured.push({ round: Number(round), mode, workloads: values })
   }
   for (let round = 1; round <= rounds; round++) {

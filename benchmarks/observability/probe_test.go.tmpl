@@ -14,9 +14,11 @@ import (
 
 	"github.com/goforj/env/v2"
 	"github.com/goforj/mail"
+	"github.com/goforj/metrics"
 	"github.com/goforj/queue"
 	"github.com/goforj/scheduler/v2"
 	"github.com/goforj/web"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"gorm.io/gorm"
 
 	"example.com/observabilitybench/internal/auth"
@@ -57,6 +59,7 @@ func BenchmarkObservability(b *testing.B) {
 		b.Fatal(err)
 	}
 
+	mode := os.Getenv("BENCH_OBSERVABILITY_MODE")
 	for _, name := range []string{"http", "database", "cache", "storage", "events", "queue", "scheduler", "auth", "mail", "mixed"} {
 		b.Run(name, func(b *testing.B) {
 			app := benchmarkApp(b)
@@ -77,16 +80,27 @@ func BenchmarkObservability(b *testing.B) {
 			// Warm the connection, label lookups, and capture path before measuring.
 			before := counterValue(&app, operation.counter)
 			previousTrace := latestTrace(b, &app)
+			var recorded *tracetest.SpanRecorder
+			if mode == "tracing" {
+				recorded = tracetest.NewSpanRecorder()
+				app.Inspects().TracerProvider().RegisterSpanProcessor(recorded)
+			}
 			for range 3 {
 				if err := run(ctx); err != nil {
 					b.Fatal(err)
 				}
 			}
-			metrics := os.Getenv("METRICS_HTTP_ENABLED") == "true"
-			if got := counterValue(&app, operation.counter) > before; got != metrics {
-				b.Fatalf("%s metric updated = %v, want %v", operation.counter, got, metrics)
+			if recorded != nil {
+				app.Inspects().TracerProvider().UnregisterSpanProcessor(recorded)
+				if len(recorded.Ended()) == 0 {
+					b.Fatal("tracing-only workload did not finish any spans")
+				}
 			}
-			capture := os.Getenv("BENCH_OBSERVABILITY_MODE") == "capture"
+			metricsEnabled := os.Getenv("METRICS_HTTP_ENABLED") == "true"
+			if got := counterValue(&app, operation.counter) > before; got != metricsEnabled {
+				b.Fatalf("%s metric updated = %v, want %v", operation.counter, got, metricsEnabled)
+			}
+			capture := mode == "capture"
 			if created := latestTrace(b, &app) != previousTrace; created != capture {
 				b.Fatalf("workload created local trace = %v, want %v", created, capture)
 			}
@@ -98,6 +112,24 @@ func BenchmarkObservability(b *testing.B) {
 				}
 			}
 		})
+	}
+	if mode == "off" {
+		b.Run("counter_increment", benchmarkCounterIncrement)
+	}
+}
+
+// benchmarkCounterIncrement isolates the update of an already-resolved in-memory counter.
+func benchmarkCounterIncrement(b *testing.B) {
+	counter := metrics.NewRegistry().MustCounter(metrics.Descriptor{
+		Name: "benchmark.counter",
+		Help: "Local counter for the benchmark fixture.",
+	})
+	b.ReportAllocs()
+	for b.Loop() {
+		counter.Inc()
+	}
+	if value := counter.Value(); value != uint64(b.N) {
+		b.Fatalf("counter value = %d, want %d", value, b.N)
 	}
 }
 

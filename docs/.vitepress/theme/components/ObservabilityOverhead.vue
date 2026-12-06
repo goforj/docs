@@ -6,10 +6,15 @@ import { formatBenchmarkTime } from './performance-measurements.mjs'
 
 const mode = ref('metrics')
 const steadyModes = [
-  { id: 'metrics', label: 'Metrics', shortLabel: 'Metrics on' },
+  { id: 'metrics', label: 'Metrics only', shortLabel: 'Metrics only' },
   { id: 'idle', label: 'Metrics + idle Lighthouse', shortLabel: 'Idle Lighthouse' },
 ]
-const options = [...steadyModes, { id: 'capture', label: 'Capture every execution', shortLabel: 'Full capture' }]
+const options = [
+  steadyModes[0],
+  { id: 'tracing', label: 'Tracing only', shortLabel: 'Tracing only' },
+  steadyModes[1],
+  { id: 'capture', label: 'Capture every execution', shortLabel: 'Full capture' },
+]
 const workloads = [
   { id: 'mixed', name: 'API request with cache and database', operation: 'Return JSON over a reused loopback connection after a cache hit and a SQLite query' },
   { id: 'http', name: 'HTTP', operation: 'Return a small JSON response' },
@@ -28,6 +33,11 @@ const median = values => [...values].sort((first, second) => first - second)[Mat
 const samples = Object.fromEntries(['off', ...options.map(option => option.id)].map(id => [
   id, data.measured.filter(run => run.mode === id),
 ]))
+const counterSamples = samples.off.map(run => run.workloads.counter_increment)
+const counter = {
+  ns: median(counterSamples.map(row => row.ns)),
+  bytes: median(counterSamples.map(row => row.bytes)),
+}
 const results = Object.fromEntries(workloads.map(({ id }) => [
   id, Object.fromEntries(Object.entries(samples).map(([modeId, runs]) => {
     const measurements = runs.map(run => run.workloads[id])
@@ -68,6 +78,12 @@ const metadata = data.metadata
       </div>
     </div>
 
+    <div class="telemetry-counter">
+      <strong>Single counter increment</strong>
+      <span class="telemetry-counter-value">{{ formatBenchmarkTime(counter.ns) }} · {{ number.format(counter.bytes) }} B/op</span>
+      <span>Already-resolved in-memory counter</span>
+    </div>
+
     <div class="telemetry-modes" role="group" aria-label="Compare against telemetry off">
       <button
         v-for="option in options"
@@ -80,7 +96,8 @@ const metadata = data.metadata
     </div>
 
     <p class="telemetry-mode-note">
-      <template v-if="mode === 'metrics'">On operations that finish in a fraction of a microsecond, a few hundred nanoseconds can look large as a percentage. Use the time difference to see the absolute cost.</template>
+      <template v-if="mode === 'metrics'">Includes the App's usual counters, histograms, gauges, and label lookups. On the fastest operations, a few hundred nanoseconds can be a large percentage.</template>
+      <template v-else-if="mode === 'tracing'">Records OpenTelemetry spans for every execution, with metrics, OTLP export, and Lighthouse capture off.</template>
       <template v-else-if="mode === 'idle'">Metrics continue recording while Lighthouse's capture gate waits for an active Inspect subscriber.</template>
       <template v-else>This test records every execution on top of metrics. The standalone resource benchmarks include starting the trace and retaining the completed record in memory.</template>
     </p>
@@ -109,7 +126,7 @@ const metadata = data.metadata
     </table>
 
     <div class="telemetry-method">
-      <p>Each value is the median of {{ metadata.rounds }} runs. B/op counts allocated bytes per operation. Small differences can fall within run-to-run variation. Off disables built-in metrics and local trace capture. The capture test retains 128 recent executions. The fixture uses local drivers and a discard sink for application logs. Scraping and OTLP export are separate workloads.</p>
+      <p>Each value is the median of {{ metadata.rounds }} runs. B/op counts allocated bytes per operation. Small differences can fall within run-to-run variation. Off disables metrics and span recording. The capture test retains 128 recent executions. The fixture uses local drivers and a discard sink for application logs. Scraping and OTLP export are separate workloads.</p>
       <p>GoForj {{ metadata.frameworkVersion }} · {{ metadata.goVersion }} · {{ metadata.cpu }} · GOMAXPROCS={{ metadata.gomaxprocs }} · {{ metadata.rounds }} × {{ metadata.benchmarkTime }} per workload · {{ metadata.capturedAt.slice(0, 10) }} UTC</p>
       <p>Configure metrics per primitive, OpenTelemetry span sampling, and Lighthouse detail capture in the App environment. <a href="/reference/env-vars#metrics-and-runtime-ports">Telemetry settings ↗</a></p>
       <div class="telemetry-source">
@@ -152,6 +169,20 @@ const metadata = data.metadata
 .telemetry-bar { background: var(--gf-line); height: 4px; }
 .telemetry-bar i { background: var(--gf-ink-3); display: block; height: 100%; }
 .telemetry-on .telemetry-bar i { background: var(--gf-accent-hi); }
+.telemetry-counter {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--gf-line);
+  color: var(--gf-ink-2);
+  font-size: 12px;
+}
+.telemetry-counter strong, .telemetry-counter-value {
+  color: var(--gf-ink);
+  font-weight: 600;
+}
 .telemetry-modes {
   display: flex;
   flex-wrap: wrap;
@@ -207,7 +238,7 @@ const metadata = data.metadata
 @media (max-width: 720px) {
   .telemetry-summary { padding: 14px; }
   .telemetry-summary-values { column-gap: 8px; }
-  .telemetry-modes, .telemetry-method { padding-inline: 14px; }
+  .telemetry-counter, .telemetry-modes, .telemetry-method { padding-inline: 14px; }
   .telemetry-cost .telemetry-mode-note { margin-inline: 14px; }
   .telemetry-modes button { padding-inline: 8px; }
   .telemetry-cost .telemetry-table,

@@ -49,7 +49,8 @@ function benchmark(mode) {
     OTEL_TRACES_EXPORTER: 'none',
     OTEL_LOGS_EXPORTER: 'none'
   }
-  for (const key of metricKeys) probeEnv[`METRICS_${key}_ENABLED`] = String(mode !== 'off')
+  if (mode === 'tracing') probeEnv.OTEL_TRACES_SAMPLER = 'always_on'
+  for (const key of metricKeys) probeEnv[`METRICS_${key}_ENABLED`] = String(mode !== 'off' && mode !== 'tracing')
   return run(executable, [
     '-test.run=^$', '-test.bench=^BenchmarkObservability$', '-test.benchmem',
     `-test.benchtime=${benchmarkTime}`, '-test.cpu=1', '-test.timeout=2m'
@@ -92,7 +93,7 @@ try {
   }
   fs.writeFileSync(path.join(directory, 'results.txt'), results)
   fs.writeFileSync(path.join(directory, '../../docs/.vitepress/data/observability-overhead.json'), JSON.stringify({ metadata, measured }, null, 2) + '\n')
-  console.log(`Recorded ${measured.length} runs across ${Object.keys(measured[0].workloads).length} workloads.`)
+  console.log(`Recorded ${measured.length} workload runs and ${rounds} direct counter samples.`)
 } finally {
   fs.rmSync(temp, { recursive: true, force: true })
 }

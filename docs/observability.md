@@ -52,7 +52,7 @@ import ObservabilityOverhead from './.vitepress/theme/components/ObservabilityOv
 <section class="gf-kits-block" id="telemetry-overhead" aria-labelledby="telemetry-overhead-title">
 <div class="gf-kits-heading">
 <h2 id="telemetry-overhead-title">What does telemetry cost?</h2>
-<p class="gf-kits-lead">GoForj records metrics in App memory. Prometheus reads a fresh snapshot from <code>/metrics</code> at scrape time. See what recording adds to an HTTP request while Lighthouse is idle. The detailed comparison also measures the cost of retaining a trace for every execution.</p>
+<p class="gf-kits-lead">GoForj records metrics in App memory. Prometheus reads a fresh snapshot from <code>/metrics</code> at scrape time. See what recording adds to an HTTP request while Lighthouse is idle. The detailed comparison measures metrics, span recording, and full local trace capture separately.</p>
 </div>
 <ObservabilityOverhead />
 </section>
