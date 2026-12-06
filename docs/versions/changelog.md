@@ -37,6 +37,16 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.45.0
+
+Published December 6, 2026. Requires Go 1.27 or newer.
+
+### Internal resource packages
+
+New Projects generate configured resource packages under `internal/resources/`. The configured event bus uses `internal/resources/eventbus`. Domain events can stay with the application code that owns them.
+
+Existing Projects with the flat layout must migrate before building or regenerating with v0.45.0. Preview the source changes with `forj resources:migrate --diff` before applying them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.45.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.0/UPGRADING.md#internal-resource-packages)
+
 ## v0.44.1
 
 Published December 5, 2026. GoForj adopts Web v0.8.0. Render to refresh framework-owned HTTP files. In application-owned code, update `github.com/goforj/web/webmiddleware` imports to `github.com/goforj/web/middleware` and use the `middleware` qualifier.

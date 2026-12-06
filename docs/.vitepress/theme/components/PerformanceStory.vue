@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
       <section id="bench-http" class="bench-http">
         <div class="bench-http-heading">
           <h2><a class="bench-section-link" href="#bench-http">Compare HTTP routers.<span aria-hidden="true">#</span></a></h2>
-          <p>Same endpoint workload, different request pipelines. httprouter focuses on routing. GoForj Web includes Echo's context and response handling plus a bridge for Web middleware. Laravel Go uses its HTTP kernel.</p>
+          <p>Same endpoint workload, different request pipelines. httprouter focuses on routing. GoForj Web includes Echo's context and response handling plus a bridge for Web middleware. Laravel Go uses its HTTP kernel. Goravel uses a pinned development build of its Gin driver.</p>
         </div>
         <div class="bench-http-card">
           <span

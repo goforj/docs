@@ -47,6 +47,7 @@ const generic = {
   fake: 'mail',
   postmark: 'mail',
   httprouter: 'route',
+  goravel: 'route',
 }
 const body = computed(() =>
   brands[props.id]

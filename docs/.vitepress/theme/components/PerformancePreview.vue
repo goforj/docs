@@ -67,7 +67,7 @@ const libraries = [
 .preview-chart-heading > span:first-child { color:#b32b13; }
 .preview-chart h2 { margin:13px 0 0; border:0; padding:0; font-size:23px; line-height:1.2; font-weight:500; letter-spacing:-.6px; }
 .preview-chart > p { margin:7px 0 17px; color:#59636e; font-size:12px; line-height:1.3; }
-.preview-row { display:grid; grid-template-columns:143px 1fr 86px; align-items:center; gap:12px; height:27px; }
+.preview-row { display:grid; grid-template-columns:143px 1fr 86px; align-items:center; gap:12px; height:24px; }
 .preview-driver { display:flex; align-items:center; gap:8px; font-size:13px; }
 .preview-driver :deep(.bench-logo) { width:18px; height:18px; color:var(--row-color); }
 .preview-track { height:8px; border-radius:2px; background:#f0f2f4; overflow:hidden; }
