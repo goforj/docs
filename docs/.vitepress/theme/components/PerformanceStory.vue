@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import evidence from '../../data/performance-stats.json'
 import PerformanceChart from './PerformanceChart.vue'
+import PerformanceWorkloadTabs from './PerformanceWorkloadTabs.vue'
 import { performanceSourceLink } from '../../library-benchmark-preview.mjs'
 import cacheLogo from '../../../assets/performance/cache-logo.webp'
 import queueLogo from '../../../assets/performance/queue-logo.webp'
@@ -48,12 +49,6 @@ const info = {
     operation: 'Client send return · one recipient + 4 KiB attachment',
     note: 'Local client costs, not real provider latency or inbox delivery. API drivers use HTTP acceptance fixtures in separate processes without TLS; SMTP uses Mailpit. Log writes to io.Discard; Fake resets every 128 sends.',
   },
-  database: {
-    logo: '/favicon.svg',
-    title: 'Database',
-    operation: 'Read one row by primary key · GORM',
-    note: 'Warm lookups across 1,000 rows with one pooled connection and GoForj database defaults. MySQL and PostgreSQL use local containers; SQLite uses a temporary file. Measures the GORM operation, without generated-app instrumentation.',
-  },
 }
 const missingReasons = {
   cache: {
@@ -75,7 +70,7 @@ const charts = computed(() =>
       .map((driver) => ({ ...driver, reason: missingReasons[id][driver.id] })),
   })),
 )
-const workloads = {
+const httpWorkloads = {
   path_param_json: {
     tab: 'JSON response',
     title: 'Read an ID from the URL',
@@ -92,17 +87,69 @@ const workloads = {
     operation: 'Set request state, add a header, validate the request',
   },
 }
-const httpCharts = Object.entries(workloads).map(([id, workload]) => ({
+const httpCharts = Object.entries(httpWorkloads).map(([id, workload]) => ({
   id: `http-${id}`,
   tab: workload.tab,
   title: `HTTP: ${workload.title}`,
   operation: workload.operation,
   rows: evidence.web.scenarios.find(s => s.id === id).rows.map(row => ({...row, driver: row.framework, value: row.nsOp, kind: 'router'})),
   note: 'The same in-process router workload, without a socket, network, or application business logic.',
-  environment: environmentFor('web'),
 }))
-const selectedHttpId = ref(httpCharts[0].id)
-const selectedHttpChart = computed(() => httpCharts.find(chart => chart.id === selectedHttpId.value))
+const databaseWorkloads = {
+  point_read: {
+    tab: 'Point read',
+    title: 'Read one row',
+    operation: 'Fetch a full row by primary key',
+    note: 'Point reads cycle through all 1,000 primary keys.',
+  },
+  range_read: {
+    tab: 'Range read',
+    title: 'Read a page of 20 rows',
+    operation: 'Fetch a primary-key range ordered by ID',
+    note: 'Each operation returns 20 full rows. The starting key moves one row at a time.',
+  },
+  update: {
+    tab: 'Update',
+    title: 'Update one row',
+    operation: 'Increment a revision column by primary key',
+    note: 'Each update commits before the next statement. The fixture uses each database’s default durability settings.',
+  },
+  mixed: {
+    tab: '80/20 mix',
+    title: 'Mix reads and writes',
+    operation: 'Four point reads, then one committed update',
+    note: 'Reads and updates each cycle through all 1,000 keys. One operation is one SQL statement.',
+  },
+}
+const workloadGroups = {
+  http: {
+    id: 'http',
+    label: 'HTTP',
+    heading: 'Compare HTTP routers.',
+    description: "Same endpoint workload, different request pipelines. httprouter focuses on routing. GoForj Web includes Echo's context and response handling plus a bridge for Web middleware. Laravel Go uses its HTTP kernel. Goravel uses a pinned development build of its Gin driver.",
+    logo: webLogo,
+    artifact: 'web',
+    environment: environmentFor('web'),
+    charts: httpCharts,
+  },
+  database: {
+    id: 'database',
+    label: 'Database',
+    heading: 'Compare database workloads.',
+    description: 'Each workload runs through GORM with one pooled connection and 1,000 seeded rows. MySQL and PostgreSQL run in local containers. SQLite uses a temporary file.',
+    logo: '/favicon.svg',
+    artifact: 'database',
+    environment: environmentFor('database'),
+    charts: Object.entries(databaseWorkloads).map(([id, workload]) => ({
+      ...workload,
+      id: `database-${id}`,
+      rows: evidence.local.scenarios.find(s => s.id === id).rows,
+    })),
+  },
+}
+const selectedWorkloads = reactive(Object.fromEntries(
+  Object.values(workloadGroups).map(group => [group.id, group.charts[0].id])
+))
 const source = (id, reproduce = false) => performanceSourceLink(evidence, id, reproduce)
 const activeBenchmark = ref('')
 let scrollFrame = 0
@@ -110,37 +157,29 @@ let benchmarkSections = []
 let disposed = false
 let benchmarkPath = ''
 
-function selectHttpWorkload(id) {
-  selectedHttpId.value = id
+function selectWorkload(group, id) {
+  selectedWorkloads[group] = id
+  activeBenchmark.value = `bench-${id}`
   const url = new URL(window.location.href)
-  url.hash = `bench-${id}`
+  url.hash = activeBenchmark.value
   window.history.replaceState(window.history.state, '', url)
 }
 
-function syncHttpWorkload(hash) {
-  if (hash === '#bench-http') {
-    selectedHttpId.value = httpCharts[0].id
-    return
+function syncWorkload(hash) {
+  for (const group of Object.values(workloadGroups)) {
+    const chart = hash === `#bench-${group.id}`
+      ? group.charts[0]
+      : group.charts.find(chart => hash === `#bench-${chart.id}`)
+    if (chart) {
+      selectedWorkloads[group.id] = chart.id
+      activeBenchmark.value = hash.slice(1)
+      return
+    }
   }
-  const chart = httpCharts.find(chart => hash === `#bench-${chart.id}`)
-  if (chart) selectedHttpId.value = chart.id
 }
 
-const onBenchmarkHashChange = () => syncHttpWorkload(window.location.hash)
-
-function onHttpTabKeydown(event, index) {
-  const targets = {
-    ArrowRight: (index + 1) % httpCharts.length,
-    ArrowLeft: (index + httpCharts.length - 1) % httpCharts.length,
-    Home: 0,
-    End: httpCharts.length - 1,
-  }
-  if (!Object.hasOwn(targets, event.key)) return
-  event.preventDefault()
-  const nextIndex = targets[event.key]
-  selectHttpWorkload(httpCharts[nextIndex].id)
-  event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[nextIndex].focus({ preventScroll: true })
-}
+const onBenchmarkHashChange = () => syncWorkload(window.location.hash)
+const isActive = id => activeBenchmark.value === `bench-${id}` || activeBenchmark.value.startsWith(`bench-${id}-`)
 
 // updateBenchmarkLink replaces the current URL so scrolling does not fill browser history.
 const updateBenchmarkLink = () => {
@@ -149,9 +188,8 @@ const updateBenchmarkLink = () => {
   const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
   const current = atBottom ? benchmarkSections.at(-1) : benchmarkSections.filter(section => section.getBoundingClientRect().top <= 110).at(-1)
   let id = current?.id || ''
-  if (id === 'bench-http' && window.location.hash !== '#bench-http') {
-    id = `bench-${selectedHttpId.value}`
-  }
+  const selected = selectedWorkloads[id.slice('bench-'.length)]
+  if (selected && window.location.hash !== `#${id}`) id = `bench-${selected}`
   activeBenchmark.value = id
   if (window.location.hash === (id ? `#${id}` : '')) return
   if (!id && !window.location.hash.startsWith('#bench-')) return
@@ -174,8 +212,8 @@ onMounted(async () => {
   await new Promise(window.requestAnimationFrame)
   if (disposed) return
   const initialHash = window.location.hash
-  syncHttpWorkload(initialHash)
-  benchmarkSections = [...document.querySelectorAll('#bench-http, .bench-gallery > .bench-chart[id]')]
+  syncWorkload(initialHash)
+  benchmarkSections = [...document.querySelectorAll('.bench-workloads[id], .bench-gallery > .bench-chart[id]')]
   const initial = initialHash.startsWith('#bench-') ? document.getElementById(initialHash.slice(1)) : null
   if (initial) initial.scrollIntoView({ behavior: 'instant', block: 'start' })
   window.addEventListener('scroll', scheduleBenchmarkLink, { passive: true })
@@ -209,9 +247,9 @@ onBeforeUnmount(() => {
         conditions behind each result, reproduce the measurements, and test your own workloads.
       </p>
       <nav aria-label="Benchmark primitives">
-        <a href="#bench-http" :aria-current="activeBenchmark.startsWith('bench-http') ? 'location' : undefined">
+        <a href="#bench-http" :aria-current="isActive('http') ? 'location' : undefined">
           <img :src="webLogo" alt="" width="40" height="40" />
-          <span class="bench-nav-label"><strong>HTTP</strong><small>7 routers · 3 workloads</small></span>
+          <span class="bench-nav-label"><strong>HTTP</strong><small>{{ httpCharts[0].rows.length }} routers · {{ httpCharts.length }} workloads</small></span>
           <span class="bench-nav-arrow" aria-hidden="true">↓</span>
         </a>
         <a v-for="chart in charts" :key="chart.id" :href="`#bench-${chart.id}`" :aria-current="activeBenchmark === `bench-${chart.id}` ? 'location' : undefined">
@@ -219,54 +257,21 @@ onBeforeUnmount(() => {
           <span class="bench-nav-label"><strong>{{ chart.title }}</strong><small>{{ chart.rows.filter(r => r.kind !== 'noop').length }} driver results</small></span>
           <span class="bench-nav-arrow" aria-hidden="true">↓</span>
         </a>
+        <a href="#bench-database" :aria-current="isActive('database') ? 'location' : undefined">
+          <img :src="workloadGroups.database.logo" alt="" width="40" height="40" />
+          <span class="bench-nav-label"><strong>Database</strong><small>{{ workloadGroups.database.charts.length }} workloads</small></span>
+          <span class="bench-nav-arrow" aria-hidden="true">↓</span>
+        </a>
       </nav>
     </header>
     <div class="bench-content">
-      <section id="bench-http" class="bench-http">
-        <div class="bench-http-heading">
-          <h2><a class="bench-section-link" href="#bench-http">Compare HTTP routers.<span aria-hidden="true">#</span></a></h2>
-          <p>Same endpoint workload, different request pipelines. httprouter focuses on routing. GoForj Web includes Echo's context and response handling plus a bridge for Web middleware. Laravel Go uses its HTTP kernel. Goravel uses a pinned development build of its Gin driver.</p>
-        </div>
-        <div class="bench-http-card">
-          <span
-            v-for="chart in httpCharts"
-            :id="`bench-${chart.id}`"
-            :key="chart.id"
-            class="bench-http-anchor"
-            aria-hidden="true"
-          ></span>
-          <div class="bench-http-tabs" role="tablist" aria-label="HTTP workloads">
-            <button
-              v-for="(chart, index) in httpCharts"
-              :id="`bench-tab-${chart.id}`"
-              :key="chart.id"
-              type="button"
-              role="tab"
-              aria-controls="bench-http-results"
-              :aria-selected="selectedHttpId === chart.id"
-              :tabindex="selectedHttpId === chart.id ? 0 : -1"
-              @click="selectHttpWorkload(chart.id)"
-              @keydown="onHttpTabKeydown($event, index)"
-            >{{ chart.tab }}</button>
-          </div>
-          <PerformanceChart
-            id="http-results"
-            role="tabpanel"
-            :aria-labelledby="`bench-tab-${selectedHttpId}`"
-            tabindex="0"
-            :title="selectedHttpChart.title"
-            :operation="selectedHttpChart.operation"
-            :rows="selectedHttpChart.rows"
-            :note="selectedHttpChart.note"
-            :environment="selectedHttpChart.environment"
-            :logo="webLogo"
-            :source="source('web')"
-            :reproduce="source('web', true)"
-            embedded
-            http
-          />
-        </div>
-      </section>
+      <PerformanceWorkloadTabs
+        :group="workloadGroups.http"
+        :selected="selectedWorkloads.http"
+        :source="source(workloadGroups.http.artifact)"
+        :reproduce="source(workloadGroups.http.artifact, true)"
+        @select="selectWorkload('http', $event)"
+      />
       <div class="bench-gallery">
         <PerformanceChart
           v-for="chart in charts"
@@ -276,6 +281,13 @@ onBeforeUnmount(() => {
           :reproduce="source(chart.id, true)"
         />
       </div>
+      <PerformanceWorkloadTabs
+        :group="workloadGroups.database"
+        :selected="selectedWorkloads.database"
+        :source="source(workloadGroups.database.artifact)"
+        :reproduce="source(workloadGroups.database.artifact, true)"
+        @select="selectWorkload('database', $event)"
+      />
       <footer class="bench-page-footer">
         <p>
           These results describe library harnesses and local service fixtures. Allocations measure
@@ -309,9 +321,6 @@ onBeforeUnmount(() => {
 :global(.VPDoc:has(.bench-page) .VPDocFooter) {
   display: none;
 }
-.bench-section-link { color:inherit; text-decoration:none; }
-.bench-section-link > span { margin-left:10px; font-size:.6em; color:var(--gf-ink-3); }
-.bench-section-link:hover > span { color:var(--gf-nav); }
 .bench-page {
   background: var(--gf-ground-deep);
   color: var(--gf-ink);
@@ -407,65 +416,8 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
-.bench-http {
-  scroll-margin-top: 90px;
-  margin-top: 0;
-  margin-bottom: 28px;
-}
-.bench-http-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-bottom: 14px;
-}
-.bench-http-heading > p {
-  flex-basis: 100%;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--gf-ink-2);
-  margin: 0;
-}
-.bench-http-heading h2 {
-  font: 500 27px var(--gf-font-display);
-  letter-spacing: -0.04em;
-  margin: 0;
-  color: var(--gf-ink);
-  padding: 0;
-  border: 0;
-}
-
-.bench-http-card {
-  position: relative;
-  border: 1px solid var(--gf-line);
-  background: var(--gf-ground);
-}
-.bench-http-card :deep(.bench-chart) { border: 0; }
-.bench-http-anchor {
-  position: absolute;
-  top: 0;
-  scroll-margin-top: 90px;
-}
-.bench-http-tabs {
-  display: flex;
-  padding-inline: 22px;
-  border-bottom: 1px solid var(--gf-line);
-}
-.bench-http-tabs button {
-  padding: 9px 14px;
-  border-bottom: 2px solid transparent;
-  color: var(--gf-ink-2);
-  font-size: 12px;
-  font-weight: 600;
-}
-.bench-http-tabs button:hover { background: var(--gf-code-chrome); }
-.bench-http-tabs button[aria-selected='true'] {
-  border-bottom-color: var(--gf-accent);
-  background: var(--gf-accent-soft);
-  color: var(--gf-accent-hi);
-}
-.bench-page .bench-http-tabs button:focus-visible { outline-offset: -2px; }
+.bench-content > .bench-workloads + .bench-gallery,
+.bench-content > .bench-gallery + .bench-workloads { margin-top: 28px; }
 
 .bench-page-footer {
   border-top: 1px solid var(--gf-line-strong);
@@ -516,14 +468,6 @@ onBeforeUnmount(() => {
   .bench-gallery {
     grid-template-columns: 1fr;
   }
-  .bench-http-heading {
-    align-items: start;
-  }
-  .bench-http-heading h2 {
-    font-size: 24px;
-  }
-
-
 }
 @media (max-width: 520px) {
   .bench-page-header,
@@ -549,13 +493,6 @@ onBeforeUnmount(() => {
   .bench-nav-label small { font-size:8px; }
   .bench-nav-arrow { display:none; }
   .bench-page-header nav > a:last-child { grid-column:1 / -1; }
-
-  .bench-http-heading h2 {
-    font-size: 25px;
-  }
-  .bench-http-tabs { padding-inline: 12px; }
-  .bench-http-tabs button { padding-inline: 10px; }
-
 
   .bench-page-footer {
     gap: 18px;
