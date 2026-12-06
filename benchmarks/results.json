@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "captured_at": "2026-10-17T22:05:23.947Z",
-    "go_version": "go version go1.27.2 darwin/arm64",
+    "captured_at": "2026-12-06T00:59:30.429Z",
+    "go_version": "go version go1.27.4 darwin/arm64",
     "goos": "darwin",
     "goarch": "arm64",
     "cpu": "Apple M4 Max",
@@ -18,188 +18,777 @@
     "fixtures": [
       {
         "image": "mysql:8.4",
-        "digest": "sha256:1bd43bad43e0de5959b98c4404e987046de21cd85b9e725849208db6539d3c2d"
+        "digest": "sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00"
       },
       {
         "image": "postgres:16-alpine",
-        "digest": "sha256:ef738a34a8651d11b2bace81c55c7e2187f786b484add6c83070884340074368"
+        "digest": "sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d"
       }
     ],
     "harness_sha256": {
-      "database_test.go": "73fa6c5c5e5c1b28f14679a91f8c8d373e0b6d4a3189271455e48c89a80da0df",
+      "database_test.go": "9058b2c85fe9cdfc8968fee524564a805719ac252bf9c0cb79b623581ca3bb9e",
+      "database-results.mjs": "ae522edb88cbc43c88ff819d1125ae2825a55d3ef6344c9e5016458bb93a7ad1",
       "go.mod": "1bfb90b4de873aec0e1cfd90e3a5d0e4fc710915a1b323efb101c51941a90a38",
       "go.sum": "1a4cdd04115c66942b84c75d2fedb0bd82dc607de38de52196171c030805011b",
-      "run.mjs": "efab5fdd2516b689711a38f2186a0dd2eae772e8a28ccbcafcd6496310a48563"
+      "run.mjs": "2d331e0bc9d430243cfb55417ab39ec4d64d90d8c009b775f72a9757187954df"
     },
-    "database": "Warm primary-key reads cycling over 1,000 seeded rows through GORM with GoForj database defaults and one pooled connection. MySQL and PostgreSQL run in local Docker containers; SQLite is a temporary file using the pure-Go driver. Migration, seeding, startup, and connection warmup are outside the timer. These are GORM operation fixtures, not a complete generated application or production database comparison."
+    "database": "Sequential GORM point reads, 20-row range reads, committed updates, and an 80/20 point-read and update mix. Fixtures use 1,000 rows, one pooled connection, and unmodified database durability settings. MySQL and PostgreSQL run in local containers. SQLite uses a temporary file. Startup, migration, seeding, and warmup are outside the timer."
   },
   "samples": [
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "mysql",
-      "iterations": 6250,
-      "ns_op": 191345,
-      "bytes_op": 4237,
-      "allocs_op": 68
+      "iterations": 6999,
+      "ns_op": 174732,
+      "bytes_op": 4361,
+      "allocs_op": 72
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "mysql",
-      "iterations": 6276,
-      "ns_op": 187311,
-      "bytes_op": 4236,
-      "allocs_op": 68
+      "iterations": 9406,
+      "ns_op": 170306,
+      "bytes_op": 4360,
+      "allocs_op": 71
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "mysql",
-      "iterations": 7776,
-      "ns_op": 186702,
-      "bytes_op": 4236,
-      "allocs_op": 68
+      "iterations": 8770,
+      "ns_op": 174206,
+      "bytes_op": 4361,
+      "allocs_op": 71
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "mysql",
-      "iterations": 6962,
-      "ns_op": 188104,
-      "bytes_op": 4236,
-      "allocs_op": 68
+      "iterations": 8864,
+      "ns_op": 180693,
+      "bytes_op": 4361,
+      "allocs_op": 71
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "mysql",
-      "iterations": 7962,
-      "ns_op": 189266,
-      "bytes_op": 4236,
-      "allocs_op": 68
+      "iterations": 9451,
+      "ns_op": 173355,
+      "bytes_op": 4360,
+      "allocs_op": 71
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "mysql",
-      "iterations": 6870,
-      "ns_op": 187648,
-      "bytes_op": 4236,
-      "allocs_op": 68
+      "iterations": 8316,
+      "ns_op": 177890,
+      "bytes_op": 4360,
+      "allocs_op": 71
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "mysql",
-      "iterations": 8125,
-      "ns_op": 188934,
-      "bytes_op": 4236,
-      "allocs_op": 68
+      "iterations": 8259,
+      "ns_op": 179101,
+      "bytes_op": 4360,
+      "allocs_op": 71
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "postgres",
-      "iterations": 12090,
-      "ns_op": 99535,
-      "bytes_op": 4324,
-      "allocs_op": 65
+      "iterations": 12572,
+      "ns_op": 94259,
+      "bytes_op": 4435,
+      "allocs_op": 69
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "postgres",
-      "iterations": 10000,
-      "ns_op": 112619,
-      "bytes_op": 4324,
-      "allocs_op": 65
+      "iterations": 13182,
+      "ns_op": 91140,
+      "bytes_op": 4435,
+      "allocs_op": 69
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "postgres",
-      "iterations": 10000,
-      "ns_op": 119528,
-      "bytes_op": 4324,
-      "allocs_op": 65
+      "iterations": 13137,
+      "ns_op": 91021,
+      "bytes_op": 4435,
+      "allocs_op": 69
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "postgres",
-      "iterations": 10000,
-      "ns_op": 124821,
-      "bytes_op": 4324,
-      "allocs_op": 65
+      "iterations": 12889,
+      "ns_op": 93299,
+      "bytes_op": 4435,
+      "allocs_op": 69
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "postgres",
-      "iterations": 10000,
-      "ns_op": 124906,
-      "bytes_op": 4324,
-      "allocs_op": 65
+      "iterations": 13310,
+      "ns_op": 91711,
+      "bytes_op": 4434,
+      "allocs_op": 69
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "postgres",
-      "iterations": 10000,
-      "ns_op": 110873,
-      "bytes_op": 4324,
-      "allocs_op": 65
+      "iterations": 12586,
+      "ns_op": 94522,
+      "bytes_op": 4435,
+      "allocs_op": 69
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "postgres",
-      "iterations": 10000,
-      "ns_op": 117754,
-      "bytes_op": 4324,
-      "allocs_op": 65
+      "iterations": 12770,
+      "ns_op": 94301,
+      "bytes_op": 4435,
+      "allocs_op": 69
     },
     {
       "family": "database",
+      "scenario": "point_read",
       "driver": "sqlite",
-      "iterations": 107144,
-      "ns_op": 11111,
-      "bytes_op": 4330,
+      "iterations": 100797,
+      "ns_op": 11549,
+      "bytes_op": 4242,
+      "allocs_op": 69
+    },
+    {
+      "family": "database",
+      "scenario": "point_read",
+      "driver": "sqlite",
+      "iterations": 100891,
+      "ns_op": 11463,
+      "bytes_op": 4242,
+      "allocs_op": 69
+    },
+    {
+      "family": "database",
+      "scenario": "point_read",
+      "driver": "sqlite",
+      "iterations": 103574,
+      "ns_op": 11338,
+      "bytes_op": 4242,
+      "allocs_op": 69
+    },
+    {
+      "family": "database",
+      "scenario": "point_read",
+      "driver": "sqlite",
+      "iterations": 108799,
+      "ns_op": 11339,
+      "bytes_op": 4242,
+      "allocs_op": 69
+    },
+    {
+      "family": "database",
+      "scenario": "point_read",
+      "driver": "sqlite",
+      "iterations": 105225,
+      "ns_op": 11102,
+      "bytes_op": 4242,
+      "allocs_op": 69
+    },
+    {
+      "family": "database",
+      "scenario": "point_read",
+      "driver": "sqlite",
+      "iterations": 107698,
+      "ns_op": 11389,
+      "bytes_op": 4242,
+      "allocs_op": 69
+    },
+    {
+      "family": "database",
+      "scenario": "point_read",
+      "driver": "sqlite",
+      "iterations": 106293,
+      "ns_op": 11389,
+      "bytes_op": 4242,
+      "allocs_op": 69
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "mysql",
+      "iterations": 5842,
+      "ns_op": 204538,
+      "bytes_op": 9750,
+      "allocs_op": 275
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "mysql",
+      "iterations": 7282,
+      "ns_op": 201539,
+      "bytes_op": 9746,
+      "allocs_op": 275
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "mysql",
+      "iterations": 7377,
+      "ns_op": 204175,
+      "bytes_op": 9747,
+      "allocs_op": 275
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "mysql",
+      "iterations": 7738,
+      "ns_op": 199875,
+      "bytes_op": 9749,
+      "allocs_op": 275
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "mysql",
+      "iterations": 7398,
+      "ns_op": 196826,
+      "bytes_op": 9747,
+      "allocs_op": 275
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "mysql",
+      "iterations": 7014,
+      "ns_op": 191225,
+      "bytes_op": 9747,
+      "allocs_op": 275
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "mysql",
+      "iterations": 7152,
+      "ns_op": 203667,
+      "bytes_op": 9745,
+      "allocs_op": 274
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "postgres",
+      "iterations": 11738,
+      "ns_op": 103258,
+      "bytes_op": 9522,
+      "allocs_op": 272
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "postgres",
+      "iterations": 10000,
+      "ns_op": 103086,
+      "bytes_op": 9519,
+      "allocs_op": 271
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "postgres",
+      "iterations": 10000,
+      "ns_op": 103693,
+      "bytes_op": 9519,
+      "allocs_op": 271
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "postgres",
+      "iterations": 10000,
+      "ns_op": 109253,
+      "bytes_op": 9519,
+      "allocs_op": 271
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "postgres",
+      "iterations": 10000,
+      "ns_op": 108726,
+      "bytes_op": 9519,
+      "allocs_op": 271
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "postgres",
+      "iterations": 10000,
+      "ns_op": 111551,
+      "bytes_op": 9519,
+      "allocs_op": 271
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "postgres",
+      "iterations": 10000,
+      "ns_op": 108171,
+      "bytes_op": 9519,
+      "allocs_op": 271
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "sqlite",
+      "iterations": 45414,
+      "ns_op": 26328,
+      "bytes_op": 10433,
+      "allocs_op": 329
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "sqlite",
+      "iterations": 45222,
+      "ns_op": 26651,
+      "bytes_op": 10433,
+      "allocs_op": 329
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "sqlite",
+      "iterations": 46998,
+      "ns_op": 25891,
+      "bytes_op": 10433,
+      "allocs_op": 330
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "sqlite",
+      "iterations": 45576,
+      "ns_op": 26132,
+      "bytes_op": 10433,
+      "allocs_op": 329
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "sqlite",
+      "iterations": 46033,
+      "ns_op": 26246,
+      "bytes_op": 10433,
+      "allocs_op": 330
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "sqlite",
+      "iterations": 44815,
+      "ns_op": 26686,
+      "bytes_op": 10433,
+      "allocs_op": 329
+    },
+    {
+      "family": "database",
+      "scenario": "range_read",
+      "driver": "sqlite",
+      "iterations": 45392,
+      "ns_op": 26079,
+      "bytes_op": 10433,
+      "allocs_op": 329
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "mysql",
+      "iterations": 355,
+      "ns_op": 4313131,
+      "bytes_op": 3567,
+      "allocs_op": 45
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "mysql",
+      "iterations": 294,
+      "ns_op": 5273447,
+      "bytes_op": 3564,
+      "allocs_op": 45
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "mysql",
+      "iterations": 716,
+      "ns_op": 1623681,
+      "bytes_op": 3575,
+      "allocs_op": 46
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "mysql",
+      "iterations": 790,
+      "ns_op": 1527435,
+      "bytes_op": 3576,
+      "allocs_op": 47
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "mysql",
+      "iterations": 760,
+      "ns_op": 1576405,
+      "bytes_op": 3576,
+      "allocs_op": 47
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "mysql",
+      "iterations": 709,
+      "ns_op": 1661334,
+      "bytes_op": 3575,
+      "allocs_op": 46
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "mysql",
+      "iterations": 708,
+      "ns_op": 1564488,
+      "bytes_op": 3575,
+      "allocs_op": 46
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "postgres",
+      "iterations": 1801,
+      "ns_op": 690546,
+      "bytes_op": 3499,
+      "allocs_op": 41
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "postgres",
+      "iterations": 1840,
+      "ns_op": 676673,
+      "bytes_op": 3499,
+      "allocs_op": 41
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "postgres",
+      "iterations": 1622,
+      "ns_op": 1751253,
+      "bytes_op": 3499,
+      "allocs_op": 41
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "postgres",
+      "iterations": 952,
+      "ns_op": 1688376,
+      "bytes_op": 3499,
+      "allocs_op": 41
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "postgres",
+      "iterations": 756,
+      "ns_op": 1427421,
+      "bytes_op": 3498,
+      "allocs_op": 41
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "postgres",
+      "iterations": 1767,
+      "ns_op": 720730,
+      "bytes_op": 3499,
+      "allocs_op": 41
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "postgres",
+      "iterations": 1432,
+      "ns_op": 790653,
+      "bytes_op": 3498,
+      "allocs_op": 41
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "sqlite",
+      "iterations": 4941,
+      "ns_op": 435046,
+      "bytes_op": 4491,
+      "allocs_op": 55
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "sqlite",
+      "iterations": 6030,
+      "ns_op": 320412,
+      "bytes_op": 4523,
+      "allocs_op": 55
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "sqlite",
+      "iterations": 6066,
+      "ns_op": 364170,
+      "bytes_op": 4523,
+      "allocs_op": 55
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "sqlite",
+      "iterations": 6553,
+      "ns_op": 240898,
+      "bytes_op": 4523,
+      "allocs_op": 55
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "sqlite",
+      "iterations": 6278,
+      "ns_op": 394541,
+      "bytes_op": 4491,
+      "allocs_op": 55
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "sqlite",
+      "iterations": 5854,
+      "ns_op": 384352,
+      "bytes_op": 4523,
+      "allocs_op": 55
+    },
+    {
+      "family": "database",
+      "scenario": "update",
+      "driver": "sqlite",
+      "iterations": 4101,
+      "ns_op": 274449,
+      "bytes_op": 4523,
+      "allocs_op": 55
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "mysql",
+      "iterations": 1723,
+      "ns_op": 659884,
+      "bytes_op": 4199,
       "allocs_op": 66
     },
     {
       "family": "database",
-      "driver": "sqlite",
-      "iterations": 107074,
-      "ns_op": 11028,
-      "bytes_op": 4330,
+      "scenario": "mixed",
+      "driver": "mysql",
+      "iterations": 2384,
+      "ns_op": 497931,
+      "bytes_op": 4203,
       "allocs_op": 66
     },
     {
       "family": "database",
-      "driver": "sqlite",
-      "iterations": 107950,
-      "ns_op": 11047,
-      "bytes_op": 4330,
+      "scenario": "mixed",
+      "driver": "mysql",
+      "iterations": 2354,
+      "ns_op": 1033520,
+      "bytes_op": 4203,
       "allocs_op": 66
     },
     {
       "family": "database",
-      "driver": "sqlite",
-      "iterations": 109023,
-      "ns_op": 11058,
-      "bytes_op": 4330,
+      "scenario": "mixed",
+      "driver": "mysql",
+      "iterations": 1828,
+      "ns_op": 727081,
+      "bytes_op": 4200,
       "allocs_op": 66
     },
     {
       "family": "database",
-      "driver": "sqlite",
-      "iterations": 108781,
-      "ns_op": 11117,
-      "bytes_op": 4330,
+      "scenario": "mixed",
+      "driver": "mysql",
+      "iterations": 2378,
+      "ns_op": 482339,
+      "bytes_op": 4203,
       "allocs_op": 66
     },
     {
       "family": "database",
-      "driver": "sqlite",
-      "iterations": 108652,
-      "ns_op": 11026,
-      "bytes_op": 4330,
+      "scenario": "mixed",
+      "driver": "mysql",
+      "iterations": 2036,
+      "ns_op": 585720,
+      "bytes_op": 4201,
       "allocs_op": 66
     },
     {
       "family": "database",
+      "scenario": "mixed",
+      "driver": "mysql",
+      "iterations": 2002,
+      "ns_op": 919468,
+      "bytes_op": 4201,
+      "allocs_op": 66
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "postgres",
+      "iterations": 4653,
+      "ns_op": 260524,
+      "bytes_op": 4248,
+      "allocs_op": 63
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "postgres",
+      "iterations": 4652,
+      "ns_op": 384841,
+      "bytes_op": 4248,
+      "allocs_op": 63
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "postgres",
+      "iterations": 3904,
+      "ns_op": 312598,
+      "bytes_op": 4247,
+      "allocs_op": 63
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "postgres",
+      "iterations": 4357,
+      "ns_op": 325520,
+      "bytes_op": 4247,
+      "allocs_op": 63
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "postgres",
+      "iterations": 4975,
+      "ns_op": 354138,
+      "bytes_op": 4248,
+      "allocs_op": 63
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "postgres",
+      "iterations": 3814,
+      "ns_op": 330147,
+      "bytes_op": 4248,
+      "allocs_op": 63
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "postgres",
+      "iterations": 4554,
+      "ns_op": 313974,
+      "bytes_op": 4248,
+      "allocs_op": 63
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
       "driver": "sqlite",
-      "iterations": 108201,
-      "ns_op": 11005,
-      "bytes_op": 4330,
+      "iterations": 15914,
+      "ns_op": 66771,
+      "bytes_op": 4286,
+      "allocs_op": 66
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "sqlite",
+      "iterations": 21952,
+      "ns_op": 54253,
+      "bytes_op": 4286,
+      "allocs_op": 66
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "sqlite",
+      "iterations": 14947,
+      "ns_op": 77692,
+      "bytes_op": 4293,
+      "allocs_op": 66
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "sqlite",
+      "iterations": 10000,
+      "ns_op": 127696,
+      "bytes_op": 4286,
+      "allocs_op": 66
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "sqlite",
+      "iterations": 16956,
+      "ns_op": 88541,
+      "bytes_op": 4292,
+      "allocs_op": 66
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "sqlite",
+      "iterations": 10000,
+      "ns_op": 119664,
+      "bytes_op": 4293,
+      "allocs_op": 66
+    },
+    {
+      "family": "database",
+      "scenario": "mixed",
+      "driver": "sqlite",
+      "iterations": 10000,
+      "ns_op": 236101,
+      "bytes_op": 4286,
       "allocs_op": 66
     }
   ]

@@ -5,6 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { databaseHarnessFiles, databaseSampleCount, parseDatabaseSamples } from './database-results.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const containers = []
@@ -37,32 +38,22 @@ try {
   await ready(postgres, ['pg_isready', '--username=postgres', '--dbname=benchmark'])
   env.FORJ_BENCH_MYSQL_DSN = `root:local-benchmark@tcp(127.0.0.1:${mysql.port})/benchmark?parseTime=true&loc=UTC`
   env.FORJ_BENCH_POSTGRES_DSN = `host=127.0.0.1 port=${postgres.port} user=postgres password=local-benchmark dbname=benchmark sslmode=disable TimeZone=UTC`
-  console.log('Running database benchmarks: seven 1s samples per driver, GOMAXPROCS=1.')
-  const output = run('go', ['test', '-run=^$', '-bench=^BenchmarkDatabaseRead$', '-benchmem', '-count=7', '-benchtime=1s', '-cpu=1', '-timeout=20m'])
-  const samples = []
-  for (const line of output.split('\n')) {
-    const match = line.match(/^Benchmark(DatabaseRead)\/(\w+)(?:-\d+)?\s+(\d+)\s+([\d.]+) ns\/op\s+([\d.]+) B\/op\s+([\d.]+) allocs\/op/)
-    if (match) samples.push({ family: 'database', driver: match[2], iterations: Number(match[3]), ns_op: Number(match[4]), bytes_op: Number(match[5]), allocs_op: Number(match[6]) })
-  }
-  const expected = { database: ['mysql','postgres','sqlite'] }
-  for (const [family, drivers] of Object.entries(expected)) for (const driver of drivers) {
-    const rows = samples.filter(row => row.family === family && row.driver === driver)
-    if (rows.length !== 7 || rows.some(row => row.ns_op <= 0)) throw new Error(`missing or invalid samples: ${family}/${driver}`)
-  }
-  if (samples.length !== 21) throw new Error(`unexpected sample count: ${samples.length}`)
+  console.log(`Running database benchmarks: ${databaseSampleCount} one-second samples per workload and driver, GOMAXPROCS=1.`)
+  const output = run('go', ['test', '-run=^$', '-bench=^BenchmarkDatabase$', '-benchmem', `-count=${databaseSampleCount}`, '-benchtime=1s', '-cpu=1', '-timeout=20m'])
+  const samples = parseDatabaseSamples(output)
   const results = {
     metadata: {
       captured_at: new Date().toISOString(), go_version: run('go', ['version']), goos: run('go', ['env','GOOS']), goarch: run('go',['env','GOARCH']),
-      cpu: os.cpus()[0].model, gomaxprocs: 1, sample_count: 7, benchmark_time: '1s',
+      cpu: os.cpus()[0].model, gomaxprocs: 1, sample_count: databaseSampleCount, benchmark_time: '1s',
       packages: { gorm: 'v1.30.0', mysql_driver: 'v1.6.0', postgres_driver: 'v1.6.0', pgx: 'v5.9.2', sqlite_driver: 'github.com/glebarez/sqlite v1.11.0' },
       fixtures: [mysql,postgres].map(({image,digest})=>({image,digest})),
-      harness_sha256: Object.fromEntries(['database_test.go','go.mod','go.sum','run.mjs'].map(file=>[file,hash(file)])),
-      database: 'Warm primary-key reads cycling over 1,000 seeded rows through GORM with GoForj database defaults and one pooled connection. MySQL and PostgreSQL run in local Docker containers; SQLite is a temporary file using the pure-Go driver. Migration, seeding, startup, and connection warmup are outside the timer. These are GORM operation fixtures, not a complete generated application or production database comparison.'
+      harness_sha256: Object.fromEntries(databaseHarnessFiles.map(file=>[file,hash(file)])),
+      database: 'Sequential GORM point reads, 20-row range reads, committed updates, and an 80/20 point-read and update mix. Fixtures use 1,000 rows, one pooled connection, and unmodified database durability settings. MySQL and PostgreSQL run in local containers. SQLite uses a temporary file. Startup, migration, seeding, and warmup are outside the timer.'
     }, samples
   }
   fs.writeFileSync(path.join(root,'results.json'),JSON.stringify(results,null,2)+'\n')
   fs.writeFileSync(path.join(root,'results.txt'),output+'\n')
-  console.log(`Recorded ${samples.length} samples across all three database drivers.`)
+  console.log(`Recorded ${samples.length} samples across four workloads and three database drivers.`)
 } finally {
   for (const id of containers.reverse()) spawnSync('docker',['rm','--force',id],{stdio:'ignore'})
 }
