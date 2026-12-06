@@ -11,7 +11,7 @@ if (postName && !/^[a-z0-9][a-z0-9.-]*$/.test(postName)) throw new Error('Invali
 const captures = postName ? [
   { route: `/social-posts/${postName}.html`, selector: '.social-post', width: 1200, height: 1050, scale: 2, output: `public/social-posts/${postName}.png` }
 ] : process.argv.includes('--performance') ? [
-  { route: '/performance-preview', selector: '.gf-performance-preview', width: 1200, height: 630, scale: 2, output: 'public/assets/goforj-performance-og-20261205-light.png' }
+  { route: '/performance-preview', selector: '.gf-performance-preview', width: 1200, height: 630, scale: 2, output: 'public/assets/goforj-performance-og-20261205-goravel-light.png' }
 ] : [
   { route: '/site-preview', selector: '.gf-foundry-preview', width: 1200, height: 630, scale: 2, output: 'public/assets/goforj-og-20261204-light.png' },
   ...(previewOnly ? [] : [{ route: '/twitter-banner.html', selector: '.banner', width: 1500, height: 500, scale: 2, output: 'public/twitter-banner.png' }])

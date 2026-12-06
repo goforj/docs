@@ -136,7 +136,8 @@ const webScenarios = ['live_plain_text', 'static_text', 'path_param_json', 'midd
           net_http: 'net/http',
           gorilla_mux: 'Gorilla Mux',
           httprouter: 'httprouter',
-          laravel_go: 'Laravel Go'
+          laravel_go: 'Laravel Go',
+          goravel: 'Goravel (Gin)'
         }[framework] || title(framework),
         framework,
         throughput: aggregate.throughput_per_second_median,
