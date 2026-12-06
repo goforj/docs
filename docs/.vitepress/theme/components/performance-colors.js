@@ -38,4 +38,5 @@ export const performanceColors = {
   chi: '#B2CD7F',
   gorilla_mux: '#C8AA7D',
   httprouter: '#B9A6D5',
+  laravel_go: '#F19B94',
 }

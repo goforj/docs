@@ -24,7 +24,7 @@ const metrics = [
   { id: 'allocs', icon: 'blocks', title: 'Allocs / op', direction: 'Lower uses less', log: false },
   { id: 'bytes', icon: 'hard-drive', title: 'Bytes / op', shortTitle: 'B / op', direction: 'Lower uses less', log: false },
 ]
-const sampled = computed(() => props.rows.some(row => row.latencySamples))
+const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.length)?.latencySamples.length ?? 0)
 const active = computed(() => props.rows.filter(r => r.kind !== 'noop').sort((a,b) => a.value - b.value))
 const noop = computed(() => props.rows.filter(r => r.kind === 'noop'))
 const samples = (row, metric) => metric === 'time' ? row.latencySamples : metric === 'ops' ? row.throughputSamples : null
@@ -92,7 +92,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       </div>
     </div>
     <footer>
-      <p>{{ note }} <span class="bench-scale-note">Time and throughput use logarithmic axes (each interval is 10×). Allocations and bytes use linear axes from zero. {{ http ? 'Rates describe serial handler dispatch, not a concurrent HTTP load test.' : 'Rates are calculated from time per operation, not a concurrent load test.' }} {{ sampled ? 'Time is the median of seven run averages; whiskers show run-to-run ranges, not request percentiles.' : 'Recorded per-operation averages; repeated-run samples are unavailable.' }}</span></p>
+      <p>{{ note }} <span class="bench-scale-note">Time and throughput use logarithmic axes (each interval is 10×). Allocations and bytes use linear axes from zero. {{ http ? 'Rates describe serial handler dispatch, not a concurrent HTTP load test.' : 'Rates are calculated from time per operation, not a concurrent load test.' }} {{ sampleCount ? `Time is the median of ${sampleCount} run averages. Whiskers show the range across runs.` : 'Repeated-run samples are unavailable for these per-operation averages.' }}</span></p>
       <p v-if="environment" class="bench-environment">{{ environment }}</p>
       <div v-if="missing.length" class="bench-missing">
         <span class="bench-missing-title">Not in this snapshot</span>

@@ -48,6 +48,7 @@ const simpleIconKeys = [
   'go',
   'github',
   'gin',
+  'laravel',
   'mysql',
   'amazons3',
   'amazonwebservices',
