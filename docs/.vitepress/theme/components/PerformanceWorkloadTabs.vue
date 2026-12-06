@@ -143,4 +143,13 @@ function onTabKeydown(event, index) {
   .bench-workload-tabs { padding-inline: 12px; }
   .bench-workload-tabs button { padding-inline: 10px; }
 }
+@media (max-width: 360px) {
+  .bench-workload-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+  .bench-workload-tabs button { padding-inline: 4px; }
+}
 </style>
