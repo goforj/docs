@@ -48,7 +48,7 @@ import (
 	"context"
 	"fmt"
 
-	"your/module/internal/features"
+	"your/module/internal/resources/features"
 )
 
 // LayoutCmd prints the layout selected for photos.

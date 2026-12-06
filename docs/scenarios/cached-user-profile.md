@@ -30,7 +30,7 @@ Complete [JSON API Route](/scenarios/json-api-route) first.
 Your App should have cache support enabled. Verify that the default cache manager exists:
 
 ```text
-internal/caches
+internal/resources/caches
 ```
 
 ## Golden Path State
@@ -67,8 +67,8 @@ app/wire/inject_services_app.go
 The cache generator updates:
 
 ```text
-internal/caches/accessors_gen.go
-internal/caches/manager_gen.go
+internal/resources/caches/accessors_gen.go
+internal/resources/caches/manager_gen.go
 ```
 
 Do not edit generated cache files by hand.
@@ -266,7 +266,7 @@ Update `app/wire/inject_services_app.go` so it includes:
 import (
         "github.com/goforj/cache"
 
-        "your/module/internal/caches"
+        "your/module/internal/resources/caches"
 ```
 
 ## Step 6: Add Repository Providers

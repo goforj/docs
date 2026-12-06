@@ -38,18 +38,18 @@ Use [stable topics](/reference/make-commands#naming-events) so subscribers and t
 
 ## Publishing
 
-Add `"log"` and `"your/module/internal/events"` to the imports in `internal/photos/service.go`. Use the module path in `go.mod`. Add the bus field and constructor argument so Wire supplies the default event bus. Keep any other dependencies you added to `Service`.
+Add `"log"` and `"your/module/internal/resources/eventbus"` to the imports in `internal/photos/service.go`. Use the module path in `go.mod`. Add the bus field and constructor argument so Wire supplies the default event bus. Keep any other dependencies you added to `Service`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
 // Service saves and lists photo records and announces each save.
 type Service struct {
 	repo *PhotoRepo
-	bus  events.Bus
+	bus  eventbus.Bus
 }
 
 // NewService receives the photo repository and configured event manager.
-func NewService(repo *PhotoRepo, manager *events.Manager) *Service {
+func NewService(repo *PhotoRepo, manager *eventbus.Manager) *Service {
 	return &Service{repo: repo, bus: manager.Default()}
 }
 ```

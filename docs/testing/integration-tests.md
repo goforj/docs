@@ -32,7 +32,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"your/module/internal/database"
+	"your/module/internal/resources/database"
 	"your/module/internal/inspects"
 )
 

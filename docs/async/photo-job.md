@@ -27,7 +27,7 @@ The generator creates `internal/photos/check_job.go` and registers its construct
 
 ## Load the Saved Photo
 
-Replace `internal/photos/check_job.go`. In the `internal/queues` import, substitute your module path for `example.com/photodrop`.
+Replace `internal/photos/check_job.go`. In the `internal/resources/queues` import, substitute your module path for `example.com/photodrop`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -39,7 +39,7 @@ import (
 	"log"
 	"time"
 
-	"example.com/photodrop/internal/queues"
+	"example.com/photodrop/internal/resources/queues"
 	"github.com/goforj/queue"
 )
 

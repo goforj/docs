@@ -76,9 +76,9 @@ app/wire/inject_services_app.go
 The queue and storage generators update generated manager and accessor files.
 
 ```text
-internal/queues/manager_gen.go
-internal/storages/accessors_gen.go
-internal/storages/manager_gen.go
+internal/resources/queues/manager_gen.go
+internal/resources/storages/accessors_gen.go
+internal/resources/storages/manager_gen.go
 ```
 
 Do not edit generated queue or storage files by hand.
@@ -257,7 +257,7 @@ import (
 
 	"github.com/goforj/queue"
 
-	"your/module/internal/queues"
+	"your/module/internal/resources/queues"
 )
 
 // GenerateJobTypeName is the stable queue identity shared by dispatchers and workers.
@@ -377,21 +377,21 @@ package app
 import (
 	"context"
 
-	"your/module/internal/events"
 	"your/module/internal/notifications"
+	"your/module/internal/resources/eventbus"
 	"your/module/internal/runtime"
 )
 
 // LifecycleRegistry keeps subscription ownership aligned with App startup and shutdown ordering.
 type LifecycleRegistry struct {
-	eventManager             *events.Manager
+	eventManager             *eventbus.Manager
 	notificationSubscribers  *notifications.Subscribers
-	notificationSubscription events.Subscription
+	notificationSubscription eventbus.Subscription
 }
 
 // NewLifecycleRegistry requires the generated event manager and the App's subscriber collection.
 func NewLifecycleRegistry(
-	eventManager *events.Manager,
+	eventManager *eventbus.Manager,
 	notificationSubscribers *notifications.Subscribers,
 ) *LifecycleRegistry {
 	return &LifecycleRegistry{
@@ -459,7 +459,7 @@ func provideReportService(userRepository users.UserRepository, manager *storages
 }
 
 // provideEventBus exposes the default generated bus without coupling the publisher to its manager.
-func provideEventBus(manager *events.Manager) events.Bus {
+func provideEventBus(manager *eventbus.Manager) eventbus.Bus {
 ```
 
 ## Step 13: Add a Report Service Test
@@ -592,7 +592,7 @@ import (
 
 	"github.com/goforj/queue"
 
-	"your/module/internal/queues"
+	"your/module/internal/resources/queues"
 	"your/module/internal/users"
 )
 

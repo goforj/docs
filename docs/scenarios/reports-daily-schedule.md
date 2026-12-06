@@ -41,7 +41,7 @@ Your App should have scheduler and jobs enabled. Verify these generated packages
 ```text
 internal/schedules
 internal/jobs
-internal/queues
+internal/resources/queues
 ```
 
 ## Golden Path State

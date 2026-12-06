@@ -74,7 +74,7 @@ import (
 
 	"your/module/app"
 	"your/module/internal/cmd"
-	"your/module/internal/searches"
+	"your/module/internal/resources/searches"
 )
 
 // Photo contains the searchable photo metadata.

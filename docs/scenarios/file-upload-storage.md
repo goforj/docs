@@ -70,8 +70,8 @@ app/wire/inject_services_app.go
 The storage generator updates:
 
 ```text
-internal/storages/accessors_gen.go
-internal/storages/manager_gen.go
+internal/resources/storages/accessors_gen.go
+internal/resources/storages/manager_gen.go
 ```
 
 Do not edit generated storage files by hand.
@@ -324,7 +324,7 @@ Update `app/wire/inject_services_app.go` so it includes:
 
 ```go
 "your/module/internal/runtime"
-"your/module/internal/storages"
+"your/module/internal/resources/storages"
 "your/module/internal/uploads"
 ```
 

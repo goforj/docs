@@ -43,12 +43,15 @@ These filenames are the concrete outputs readers will encounter; they are not wi
 | Capability | Paths | Refreshed by | Edit? |
 | --- | --- | --- | --- |
 | Wire | `app/wire/wire_gen.go`, `app/<app>/wire/wire_gen.go` | `forj build` or Wire generation | No |
-| Cache | `internal/caches/manager_gen.go`, `internal/caches/accessors_gen.go` | Cache generation during `forj build` | No |
-| Storage | `internal/storages/manager_gen.go`, `internal/storages/accessors_gen.go` | Storage generation during `forj build` | No |
-| Queues | `internal/queues/manager_gen.go`, `internal/queues/accessors_gen.go` | Queue generation during `forj build` | No |
-| Events | `internal/events/manager_gen.go`, `internal/events/accessors_gen.go` | Event generation during `forj build` | No |
-| Mail | `internal/mail/manager_gen.go`, `internal/mail/accessors_gen.go` | Mail generation during `forj build` | No |
-| Database | `internal/database/connections_gen.go` | Database generation during `forj build` | No |
+| Cache | `internal/resources/caches/manager_gen.go`, `internal/resources/caches/accessors_gen.go` | Cache generation during `forj build` | No |
+| Storage | `internal/resources/storages/manager_gen.go`, `internal/resources/storages/accessors_gen.go` | Storage generation during `forj build` | No |
+| Queues | `internal/resources/queues/manager_gen.go`, `internal/resources/queues/accessors_gen.go` | Queue generation during `forj build` | No |
+| Events | `internal/resources/eventbus/manager_gen.go`, `internal/resources/eventbus/accessors_gen.go` | Event generation during `forj build` | No |
+| Feature flags | `internal/resources/features/manager_gen.go`, `internal/resources/features/accessors_gen.go` | Feature generation during `forj build` | No |
+| Notifications | `internal/resources/notifications/manager_gen.go`, `internal/resources/notifications/accessors_gen.go` | Notification generation during `forj build` | No |
+| Search | `internal/resources/searches/manager_gen.go`, `internal/resources/searches/accessors_gen.go` | Search generation during `forj build` | No |
+| Mail | `internal/resources/mail/manager_gen.go`, `internal/resources/mail/accessors_gen.go` | Mail generation during `forj build` | No |
+| Database | `internal/resources/database/connections_gen.go` | Database generation during `forj build` | No |
 
 ## Build and Operational Output
 

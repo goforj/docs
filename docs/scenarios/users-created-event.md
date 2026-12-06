@@ -85,8 +85,8 @@ app/wire/inject_services_app.go
 The event generator updates manager files, and the rendered App includes the tested concurrent logger implementation.
 
 ```text
-internal/events/accessors_gen.go
-internal/events/manager_gen.go
+internal/resources/eventbus/accessors_gen.go
+internal/resources/eventbus/manager_gen.go
 internal/logger/app.go
 internal/logger/dedupe_test.go
 ```
@@ -292,6 +292,7 @@ import (
 	"context"
 
 	"your/module/internal/events"
+	"your/module/internal/resources/eventbus"
 )
 
 // UserEvents keeps user workflows independent of App state and generated event drivers.
@@ -302,11 +303,11 @@ type UserEvents interface {
 
 // UserEventPublisher translates user workflow results into the application's event contract.
 type UserEventPublisher struct {
-	bus events.Bus
+	bus eventbus.Bus
 }
 
 // NewUserEventPublisher requires the application bus because publishing is part of successful user creation.
-func NewUserEventPublisher(bus events.Bus) *UserEventPublisher {
+func NewUserEventPublisher(bus eventbus.Bus) *UserEventPublisher {
 	return &UserEventPublisher{bus: bus}
 }
 
@@ -454,6 +455,7 @@ import (
 	"context"
 
 	"your/module/internal/events"
+	"your/module/internal/resources/eventbus"
 )
 
 // UserCreatedHandler keeps event delivery independent from the reaction's concrete implementation.
@@ -473,7 +475,7 @@ func NewSubscribers(handler UserCreatedHandler) *Subscribers {
 }
 
 // Register translates the typed event into the application-facing user-created reaction.
-func (s *Subscribers) Register(ctx context.Context, bus events.Bus) (events.Subscription, error) {
+func (s *Subscribers) Register(ctx context.Context, bus eventbus.Bus) (eventbus.Subscription, error) {
 	return bus.Subscribe(ctx, func(ctx context.Context, event events.UserCreated) error {
 		return s.handler.HandleUserCreated(ctx, event.UserID)
 	})
@@ -497,6 +499,7 @@ import (
 	"testing"
 
 	"your/module/internal/events"
+	"your/module/internal/resources/eventbus"
 )
 
 // recordingUserCreatedHandler records the application-facing values delivered by the subscriber.
@@ -517,7 +520,7 @@ func TestSubscribersDeliverUserCreated(t *testing.T) {
 	ctx := context.Background()
 	t.Setenv("EVENTS_DRIVER", "inproc")
 
-	manager, err := events.NewManagerWithContext(ctx)
+	manager, err := eventbus.NewManagerWithContext(ctx)
 	if err != nil {
 		t.Fatalf("build event manager: %v", err)
 	}
@@ -572,21 +575,21 @@ package app
 import (
 	"context"
 
-	"your/module/internal/events"
 	"your/module/internal/notifications"
+	"your/module/internal/resources/eventbus"
 	"your/module/internal/runtime"
 )
 
 // LifecycleRegistry keeps subscription ownership aligned with App startup and shutdown ordering.
 type LifecycleRegistry struct {
-	eventManager             *events.Manager
+	eventManager             *eventbus.Manager
 	notificationSubscribers  *notifications.Subscribers
-	notificationSubscription events.Subscription
+	notificationSubscription eventbus.Subscription
 }
 
 // NewLifecycleRegistry requires the generated event manager and the App's subscriber collection.
 func NewLifecycleRegistry(
-	eventManager *events.Manager,
+	eventManager *eventbus.Manager,
 	notificationSubscribers *notifications.Subscribers,
 ) *LifecycleRegistry {
 	return &LifecycleRegistry{
@@ -706,7 +709,7 @@ Add the event publisher and notification subscriber providers.
 Update `app/wire/inject_services_app.go` so it includes:
 
 ```go
-"your/module/internal/events"
+"your/module/internal/resources/eventbus"
 "your/module/internal/notifications"
 "your/module/internal/runtime"
 ```
@@ -735,7 +738,7 @@ Update `app/wire/inject_services_app.go` so it includes:
 
 ```go
 // provideEventBus exposes the default generated bus without coupling the publisher to its manager.
-func provideEventBus(manager *events.Manager) events.Bus {
+func provideEventBus(manager *eventbus.Manager) eventbus.Bus {
         return manager.Default()
 }
 

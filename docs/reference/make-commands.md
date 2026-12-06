@@ -137,7 +137,7 @@ Without a name in an interactive terminal, the command opens the resource wizard
 
 <span id="make-queue-files"></span><span id="make-queue-card-files"></span><span id="make-queue-files-tab"></span><span id="make-queue-files-panel"></span>
 
-The command adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. The next `forj build` or `forj generate --queue` regenerates `internal/queues/accessors_gen.go`, including `Reports()`. No Wire file changes.
+The command adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. The next `forj build` or `forj generate --queue` regenerates `internal/resources/queues/accessors_gen.go`, including `Reports()`. No Wire file changes.
 
 <span id="make-queue-generated"></span><span id="make-queue-card-generated"></span><span id="make-queue-generated-tab"></span><span id="make-queue-generated-panel"></span>
 
