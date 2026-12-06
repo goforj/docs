@@ -13,10 +13,6 @@ GoForj is in public beta. Some early framework versions were assigned retrospect
 
 The current documentation follows `main`. Changes remain in this section until they are included in a tagged framework release.
 
-### Internal resource packages
-
-The development CLI generates configured resource packages under `internal/resources/`. Before upgrading a Project that uses the flat layout, review and apply the resource migration. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/main/UPGRADING.md#internal-resource-packages)
-
 ### Maintenance Mode
 
 - Added live `maintenance:enable` and `maintenance:disable` commands that use an authenticated, loopback-only control endpoint to gate HTTP traffic while queue workers and scheduled tasks continue normally.
@@ -40,6 +36,16 @@ The development CLI generates configured resource packages under `internal/resou
 - Added a default-on component-library choice for Vue, React, and templ + htmx starter kits, with a smaller working shell when the showcase is disabled.
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
+
+## v0.45.0
+
+Published December 6, 2026. Requires Go 1.27 or newer.
+
+### Internal resource packages
+
+New Projects generate configured resource packages under `internal/resources/`. The configured event bus uses `internal/resources/eventbus`. Domain events can stay with the application code that owns them.
+
+Existing Projects with the flat layout must migrate before building or regenerating with v0.45.0. Preview the source changes with `forj resources:migrate --diff` before applying them. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.45.0) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.0/UPGRADING.md#internal-resource-packages)
 
 ## v0.44.1
 

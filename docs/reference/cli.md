@@ -14,6 +14,7 @@ Run `forj <command> --help` for the options in your installed version. Run `./bi
 | `forj new` | Create a Project in the interactive wizard. Use `--allow-non-empty` for an existing non-empty destination. |
 | `forj dev` | Run the App development and watcher tasks from [`.goforj.yml`](/reference/configuration#app-development-lifecycles). |
 | `forj down` | Run the configured `dev.down` tasks. Like `dev`, it takes its behavior from the configuration file. |
+| `forj resources:migrate` | Preview a flat-layout upgrade. Use `--diff` for the source changes and `--apply` to publish them. See [Migrate Resource Packages](/getting-started/upgrading#migrate-resource-packages) for recovery. |
 | `forj env:init` | Create a missing `.env` from `.env.example` with fresh local framework keys. |
 | `forj env:set <key>` | Set a private local value through a hidden prompt. |
 | `forj env:check` | Check the committed environment files for drift without rewriting them. |
