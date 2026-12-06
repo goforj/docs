@@ -1,0 +1,458 @@
+package wire
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/goforj/env/v2"
+	"github.com/goforj/mail"
+	"github.com/goforj/metrics"
+	"github.com/goforj/queue"
+	"github.com/goforj/scheduler/v2"
+	"github.com/goforj/web"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"gorm.io/gorm"
+
+	"example.com/observabilitybench/internal/auth"
+	apphttp "example.com/observabilitybench/internal/http"
+	"example.com/observabilitybench/internal/inspects"
+	"example.com/observabilitybench/internal/logger"
+	"example.com/observabilitybench/internal/maintenance"
+	"example.com/observabilitybench/internal/runtime"
+	"example.com/observabilitybench/internal/schedules"
+	"example.com/observabilitybench/migrations"
+)
+
+const benchmarkKey = "benchmark"
+
+type benchmarkEvent struct {
+	ID string
+}
+
+// Topic gives the in-process bus one stable label for the entire run.
+func (benchmarkEvent) Topic() string { return "benchmark.run" }
+
+// benchmarkSchedule lets the fixture attach a callable to the generated scheduler.
+type benchmarkSchedule func(*schedules.Scheduler) error
+
+// Register calls the fixture's registration through the generated scheduler boundary.
+func (schedule benchmarkSchedule) Register(s *schedules.Scheduler) error { return schedule(s) }
+
+// benchmarkOperation distinguishes workloads that already have a framework execution scope.
+type benchmarkOperation struct {
+	counter string
+	run     func(context.Context) error
+	scoped  bool
+}
+
+// BenchmarkObservability compares real generated App operations with one telemetry mode per process.
+func BenchmarkObservability(b *testing.B) {
+	if err := env.Load(); err != nil {
+		b.Fatal(err)
+	}
+
+	mode := os.Getenv("BENCH_OBSERVABILITY_MODE")
+	for _, name := range []string{"http", "database", "cache", "storage", "events", "queue", "scheduler", "auth", "mail", "mixed"} {
+		b.Run(name, func(b *testing.B) {
+			app := benchmarkApp(b)
+			operation := newBenchmarkOperation(b, &app, name)
+			ctx := context.Background()
+			run := operation.run
+			if !operation.scoped {
+				// Keep the source label fixed when the capture boundary is disabled.
+				ctx = runtime.WithSource(ctx, runtime.SourceCLI)
+				run = func(ctx context.Context) error {
+					ctx = app.Inspects().Begin(ctx, runtime.SourceCLI, name, nil)
+					err := operation.run(ctx)
+					app.Inspects().Finish(ctx, "", err)
+					return err
+				}
+			}
+
+			// Warm the connection, label lookups, and capture path before measuring.
+			before := counterValue(&app, operation.counter)
+			previousTrace := latestTrace(b, &app)
+			var recorded *tracetest.SpanRecorder
+			if mode == "tracing" {
+				recorded = tracetest.NewSpanRecorder()
+				app.Inspects().TracerProvider().RegisterSpanProcessor(recorded)
+			}
+			for range 3 {
+				if err := run(ctx); err != nil {
+					b.Fatal(err)
+				}
+			}
+			if recorded != nil {
+				app.Inspects().TracerProvider().UnregisterSpanProcessor(recorded)
+				if len(recorded.Ended()) == 0 {
+					b.Fatal("tracing-only workload did not finish any spans")
+				}
+			}
+			metricsEnabled := os.Getenv("METRICS_HTTP_ENABLED") == "true"
+			if got := counterValue(&app, operation.counter) > before; got != metricsEnabled {
+				b.Fatalf("%s metric updated = %v, want %v", operation.counter, got, metricsEnabled)
+			}
+			capture := mode == "capture"
+			if created := latestTrace(b, &app) != previousTrace; created != capture {
+				b.Fatalf("workload created local trace = %v, want %v", created, capture)
+			}
+
+			b.ReportAllocs()
+			for b.Loop() {
+				if err := run(ctx); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+	if mode == "off" {
+		b.Run("counter_increment", benchmarkCounterIncrement)
+	}
+}
+
+// benchmarkCounterIncrement isolates the update of an already-resolved in-memory counter.
+func benchmarkCounterIncrement(b *testing.B) {
+	counter := metrics.NewRegistry().MustCounter(metrics.Descriptor{
+		Name: "benchmark.counter",
+		Help: "Local counter for the benchmark fixture.",
+	})
+	b.ReportAllocs()
+	for b.Loop() {
+		counter.Inc()
+	}
+	if value := counter.Value(); value != uint64(b.N) {
+		b.Fatalf("counter value = %d, want %d", value, b.N)
+	}
+}
+
+// benchmarkApp initializes the generated providers with a fresh file database for each sample.
+func benchmarkApp(b *testing.B) App {
+	b.Helper()
+	b.Setenv("DB_DATABASE", filepath.Join(b.TempDir(), "benchmark.db"))
+	sink, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.Cleanup(func() { _ = sink.Close() })
+	stdout, stderr := os.Stdout, os.Stderr
+	os.Stdout, os.Stderr = sink, sink
+	app, err := InitializeApplication()
+	os.Stdout, os.Stderr = stdout, stderr
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.Cleanup(func() {
+		if err := app.Shutdown(context.Background()); err != nil {
+			b.Error(err)
+		}
+	})
+	if os.Getenv("BENCH_OBSERVABILITY_MODE") == "idle" {
+		// Match the Lighthouse gate before a console subscribes to Inspects.
+		app.Inspects().SetPublishOnly(true)
+		app.Inspects().SetCaptureGate(func() bool { return false })
+	}
+	if err := app.Startup(context.Background()); err != nil {
+		b.Fatal(err)
+	}
+	return app
+}
+
+// latestTrace distinguishes an execution recorded by the workload from the App's startup capture.
+func latestTrace(b *testing.B, app *App) string {
+	b.Helper()
+	records, err := app.Inspects().Recent(context.Background(), inspects.RecentQuery{Limit: 1})
+	if err != nil {
+		b.Fatal(err)
+	}
+	if len(records) == 0 {
+		return ""
+	}
+	return records[0].TraceID
+}
+
+// counterValue reads one instrument after warmup to verify the actual operation emitted it.
+func counterValue(app *App, name string) uint64 {
+	var value uint64
+	for _, counter := range app.Metrics().Registry().Snapshot().Counters {
+		if counter.Descriptor.Name == name {
+			value += counter.Value
+		}
+	}
+	return value
+}
+
+// newBenchmarkOperation prepares one workload through the App's configured providers.
+func newBenchmarkOperation(b *testing.B, app *App, name string) benchmarkOperation {
+	b.Helper()
+	switch name {
+	case "http":
+		return benchmarkOperation{"http.requests", benchmarkHTTP(b, app, nil, false), true}
+	case "database":
+		return benchmarkOperation{"database.operations", benchmarkQuery(b, app), false}
+	case "cache":
+		return benchmarkOperation{"cache.operations", benchmarkCache(b, app), false}
+	case "storage":
+		disk := app.Storage().Default()
+		if err := disk.Put(context.Background(), benchmarkKey, []byte("observability fixture")); err != nil {
+			b.Fatal(err)
+		}
+		return benchmarkOperation{"storage.operations", func(ctx context.Context) error {
+			data, err := disk.Get(ctx, benchmarkKey)
+			if err == nil && string(data) != "observability fixture" {
+				return fmt.Errorf("unexpected storage contents")
+			}
+			return err
+		}, false}
+	case "events":
+		bus := app.Bus()
+		var delivered int
+		if _, err := bus.Subscribe(context.Background(), func(_ context.Context, event benchmarkEvent) error {
+			if event.ID != benchmarkKey {
+				return fmt.Errorf("unexpected event payload: %q", event.ID)
+			}
+			delivered++
+			return nil
+		}); err != nil {
+			b.Fatal(err)
+		}
+		return benchmarkOperation{"events.deliveries", func(ctx context.Context) error {
+			before := delivered
+			if err := bus.Publish(ctx, benchmarkEvent{ID: benchmarkKey}); err != nil {
+				return err
+			}
+			if delivered != before+1 {
+				return fmt.Errorf("expected one event delivery")
+			}
+			return nil
+		}, false}
+	case "queue":
+		manager := app.Queues()
+		var completed int
+		manager.Register(benchmarkKey, func(context.Context, queue.Message) error {
+			completed++
+			return nil
+		})
+		worker := manager.Default()
+		if err := worker.StartWorkers(context.Background()); err != nil {
+			b.Fatal(err)
+		}
+		b.Cleanup(func() {
+			if err := worker.Shutdown(context.Background()); err != nil {
+				b.Error(err)
+			}
+		})
+		job := queue.NewJob(benchmarkKey).Payload([]byte(`{"id":"benchmark"}`))
+		return benchmarkOperation{"queue.jobs.processed", func(ctx context.Context) error {
+			before := completed
+			if _, err := manager.Dispatch(ctx, job); err != nil {
+				return err
+			}
+			if completed != before+1 {
+				return fmt.Errorf("expected one synchronous job completion")
+			}
+			return nil
+		}, false}
+	case "scheduler":
+		return benchmarkOperation{"scheduler.runs", benchmarkScheduledJob(b, app), true}
+	case "auth":
+		return benchmarkOperation{"auth.flows", benchmarkLogin(b, app), false}
+	case "mail":
+		mailer := app.Mail().Default()
+		message := mail.Message{
+			To:      []mail.Recipient{{Email: "operator@example.com"}},
+			Subject: "Monitor alert", Text: "One target is down.",
+		}
+		return benchmarkOperation{"mail.sends", func(ctx context.Context) error {
+			return mailer.Send(ctx, message)
+		}, false}
+	case "mixed":
+		get := benchmarkCache(b, app)
+		query := benchmarkQuery(b, app)
+		return benchmarkOperation{"database.operations", benchmarkHTTP(b, app, func(ctx context.Context) error {
+			if err := get(ctx); err != nil {
+				return err
+			}
+			return query(ctx)
+		}, true), true}
+	default:
+		b.Fatalf("unknown workload %q", name)
+		return benchmarkOperation{}
+	}
+}
+
+// benchmarkCache reads the same seeded value through the observed in-memory cache.
+func benchmarkCache(b *testing.B, app *App) func(context.Context) error {
+	b.Helper()
+	store := app.Cache()
+	if err := store.SetBytes(context.Background(), benchmarkKey, []byte("ready"), time.Hour); err != nil {
+		b.Fatal(err)
+	}
+	return func(ctx context.Context) error {
+		data, found, err := store.GetBytes(ctx, benchmarkKey)
+		if err == nil && (!found || string(data) != "ready") {
+			return fmt.Errorf("expected cached value")
+		}
+		return err
+	}
+}
+
+// benchmarkQuery uses a warm SQLite primary-key lookup through the generated connection.
+func benchmarkQuery(b *testing.B, app *App) func(context.Context) error {
+	b.Helper()
+	db, err := app.DB().Default()
+	if err != nil {
+		b.Fatal(err)
+	}
+	if err := db.Exec("CREATE TABLE probe_records (id INTEGER PRIMARY KEY, name TEXT NOT NULL)").Error; err != nil {
+		b.Fatal(err)
+	}
+	if err := db.Exec("INSERT INTO probe_records VALUES (?, ?)", 1, benchmarkKey).Error; err != nil {
+		b.Fatal(err)
+	}
+	return func(ctx context.Context) error {
+		var name string
+		err := gorm.G[string](db).Raw("SELECT name FROM probe_records WHERE id = ?", 1).Scan(ctx, &name)
+		if err == nil && name != benchmarkKey {
+			return fmt.Errorf("unexpected database row: %q", name)
+		}
+		return err
+	}
+}
+
+// benchmarkHTTP exercises the generated middleware with the same route and JSON response in each mode.
+func benchmarkHTTP(b *testing.B, app *App, workload func(context.Context) error, loopback bool) func(context.Context) error {
+	b.Helper()
+	route := web.NewRoute(http.MethodGet, "/benchmark", func(c web.Context) error {
+		if workload != nil {
+			if err := workload(c.Request().Context()); err != nil {
+				return err
+			}
+		}
+		return c.JSON(http.StatusOK, struct {
+			Ready bool `json:"ready"`
+		}{Ready: true})
+	})
+	server := apphttp.NewServer(logger.NewSilentLogger(), app.appTimeouts, []web.RouteGroup{web.NewRouteGroup("", []web.Route{route})},
+		nil, nil, maintenance.NewMemoryState(), app.Storage(), app.Inspects(), app.Metrics())
+	handler, err := server.Handler()
+	if err != nil {
+		b.Fatal(err)
+	}
+	if loopback {
+		return benchmarkLoopback(b, handler)
+	}
+	request := httptest.NewRequest(http.MethodGet, "/benchmark", nil)
+	request.Header.Set("Accept", "application/json")
+	return func(context.Context) error {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			return fmt.Errorf("HTTP status %d, want %d", response.Code, http.StatusOK)
+		}
+		return nil
+	}
+}
+
+// benchmarkLoopback measures the same generated middleware over a warm HTTP connection.
+func benchmarkLoopback(b *testing.B, handler http.Handler) func(context.Context) error {
+	b.Helper()
+	server := httptest.NewServer(handler)
+	b.Cleanup(server.Close)
+	client := server.Client()
+	request, err := http.NewRequest(http.MethodGet, server.URL+"/benchmark", nil)
+	if err != nil {
+		b.Fatal(err)
+	}
+	request.Header.Set("Accept", "application/json")
+	return func(ctx context.Context) error {
+		response, err := client.Do(request.WithContext(ctx))
+		if err != nil {
+			return err
+		}
+		_, readErr := io.Copy(io.Discard, response.Body)
+		if err := errors.Join(readErr, response.Body.Close()); err != nil {
+			return err
+		}
+		if response.StatusCode != http.StatusOK {
+			return fmt.Errorf("HTTP status %d, want %d", response.StatusCode, http.StatusOK)
+		}
+		return nil
+	}
+}
+
+// benchmarkLogin verifies one password and creates a session through the generated auth service.
+func benchmarkLogin(b *testing.B, app *App) func(context.Context) error {
+	b.Helper()
+	if err := migrations.NewMigrateCmd(app.Logger(), app.DB()).Run(); err != nil {
+		b.Fatal(err)
+	}
+	db := app.DB()
+	store := app.Caches().Sessions()
+	service := auth.NewService(auth.NewUserRepo(db, store), auth.NewAuthSessionRepo(db, store),
+		auth.NewEmailVerificationRepo(db), auth.NewPasswordResetRepo(db), auth.NewLoginAttemptRepo(db),
+		auth.NewAuthDelivery(app.Mail()), app.Logger(), app.Metrics())
+	const login = "probe@example.com"
+	const password = "Local-fixture-42!"
+	if _, err := service.CreateUser(context.Background(), "probe", login, password, "Probe", true); err != nil {
+		b.Fatal(err)
+	}
+	input := auth.AuthenticateInput{
+		Login: login, Password: password, UserAgent: "benchmark", IPAddress: "127.0.0.1",
+	}
+	return func(ctx context.Context) error {
+		_, _, err := service.Authenticate(ctx, input)
+		return err
+	}
+}
+
+// benchmarkScheduledJob waits for the scheduler to emit a completed run before returning.
+func benchmarkScheduledJob(b *testing.B, app *App) func(context.Context) error {
+	b.Helper()
+	engine, err := schedules.ProvideScheduler(app.appTimeouts)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.Cleanup(func() {
+		if err := engine.Shutdown(); err != nil {
+			b.Error(err)
+		}
+	})
+	completed := make(chan error, 1)
+	registry := benchmarkSchedule(func(s *schedules.Scheduler) error {
+		task := s.InspectTask(benchmarkKey, func(context.Context) error { return nil })
+		return s.EveryDuration(24 * time.Hour).Name(benchmarkKey).
+			Observe(scheduler.JobObserverFunc(func(_ context.Context, event scheduler.JobEvent) {
+				switch event.Type {
+				case scheduler.JobSucceeded, scheduler.JobFailed:
+					completed <- event.Error
+				}
+			})).Do(task).Error()
+	})
+	worker := schedules.NewScheduler(app.Logger(), app.appTimeouts, engine, app.Inspects(), registry, app.Metrics())
+	if err := worker.Register(); err != nil {
+		b.Fatal(err)
+	}
+	engine.Start()
+	job := engine.Jobs()[0]
+	deadline, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	b.Cleanup(cancel)
+	return func(context.Context) error {
+		if err := job.RunNow(); err != nil {
+			return err
+		}
+		select {
+		case err := <-completed:
+			return err
+		case <-deadline.Done():
+			return fmt.Errorf("scheduled job: %w", deadline.Err())
+		}
+	}
+}

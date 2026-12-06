@@ -1,0 +1,6 @@
+project_name: Observability benchmark
+module_name: example.com/observabilitybench
+render:
+  components: [cli, web_api, auth, cache, events, storage, mail, jobs, scheduler, database_sqlite, metrics, observability]
+  starter_kit: none
+  agent_guidance: none
