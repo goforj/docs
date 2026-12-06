@@ -4,9 +4,10 @@ import { simpleIconBodies, lucideIconBodies } from 'virtual:goforj-icons'
 import chi from '../../../assets/performance/chi.png'
 import echo from '../../../assets/performance/echo.png'
 import gorilla from '../../../assets/performance/gorilla.png'
+import goravel from '../../../assets/performance/goravel.png'
 import memcachedBanner from '../../../assets/performance/memcached-banner.jpg'
 const props = defineProps({ id: { type: String, required: true } })
-const images = { chi, echo, gorilla_mux: gorilla, goforj_web: '/favicon.svg' }
+const images = { chi, echo, gorilla_mux: gorilla, goravel, goforj_web: '/favicon.svg' }
 const brands = {
   redis: 'redis',
   nats: 'natsdotio',
@@ -47,7 +48,6 @@ const generic = {
   fake: 'mail',
   postmark: 'mail',
   httprouter: 'route',
-  goravel: 'route',
 }
 const body = computed(() =>
   brands[props.id]
