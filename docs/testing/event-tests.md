@@ -30,7 +30,7 @@ import (
 	"testing"
 	"time"
 
-	"your/module/internal/events"
+	"your/module/internal/resources/eventbus"
 )
 
 // TestInprocPublishAndSubscribe proves typed delivery without a broker.
@@ -38,7 +38,7 @@ func TestInprocPublishAndSubscribe(t *testing.T) {
 	t.Setenv("EVENTS_DRIVER", "inproc")
 
 	ctx := t.Context()
-	bus := events.NewBus(ctx)
+	bus := eventbus.NewBus(ctx)
 	defer func() { _ = bus.Close(ctx) }()
 
 	received := make(chan SavedEvent, 1)

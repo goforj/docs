@@ -22,7 +22,7 @@ internal/resources/mail/
 app/wire/inject_managers.go
 ```
 
-`internal/resources/mail` owns the manager, driver construction, named accessors, auth delivery integration, and observability hooks. Application services should use that manager instead of importing SMTP or provider SDKs.
+`internal/resources/mail` provides the manager, driver construction, and named accessors. Inject that manager into application services that send mail.
 
 The underlying portable message API comes from [`github.com/goforj/mail`](/mail).
 
@@ -129,9 +129,7 @@ forj build
 
 ## Auth Integration
 
-Auth implies Mail. Generated password-reset and email-verification delivery uses the default mailer automatically.
-
-Keep auth message construction in the generated auth and mail integration. Changing the transport should be an environment and supported-driver change, not a rewrite of auth workflows.
+Auth enables Mail. The adapter in `internal/auth/mail_delivery.go` uses the default mailer for password resets and email verification. Change the transport through `MAIL_DRIVER` and `MAIL_SUPPORTED_DRIVERS`.
 
 ## Driver Selection
 
