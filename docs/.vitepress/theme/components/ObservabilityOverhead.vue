@@ -5,12 +5,13 @@ import rawResults from '../../../../benchmarks/observability/results.txt?url'
 import { formatBenchmarkTime } from './performance-measurements.mjs'
 
 const mode = ref('metrics')
-const options = [
+const steadyModes = [
   { id: 'metrics', label: 'Metrics', shortLabel: 'Metrics on' },
-  { id: 'capture', label: 'Metrics + local capture', shortLabel: 'With capture' },
+  { id: 'idle', label: 'Metrics + idle Lighthouse', shortLabel: 'Idle Lighthouse' },
 ]
+const options = [...steadyModes, { id: 'capture', label: 'Capture every execution', shortLabel: 'Full capture' }]
 const workloads = [
-  { id: 'mixed', name: 'API request with cache and database', operation: 'Return JSON after a cache hit and a SQLite query' },
+  { id: 'mixed', name: 'API request with cache and database', operation: 'Return JSON over a reused loopback connection after a cache hit and a SQLite query' },
   { id: 'http', name: 'HTTP', operation: 'Return a small JSON response' },
   { id: 'database', name: 'Database', operation: 'Read one SQLite row by primary key' },
   { id: 'cache', name: 'Cache', operation: 'Read a value from the in-memory cache' },
@@ -38,7 +39,7 @@ const results = Object.fromEntries(workloads.map(({ id }) => [
 ]))
 const selection = computed(() => options.find(option => option.id === mode.value))
 const summary = results.mixed
-const columns = [{ id: 'off', label: 'Off' }, ...options]
+const columns = [{ id: 'off', label: 'Off' }, ...steadyModes]
 const summaryScale = Math.max(...columns.map(({ id }) => summary[id].ns))
 const rows = computed(() => workloads.map(workload => {
   const { off, [mode.value]: after } = results[workload.id]
@@ -53,12 +54,13 @@ const metadata = data.metadata
     <div class="telemetry-summary">
       <div class="telemetry-summary-title">
         <h3>{{ workloads[0].name }}</h3>
-        <span>Median time per request</span>
+        <span>Median time over loopback HTTP · OTLP export off</span>
       </div>
       <div class="telemetry-summary-values">
         <div v-for="column in columns" :key="column.id" :class="{ 'telemetry-on': column.id !== 'off' }">
           <span>{{ column.label }}</span>
           <strong>{{ formatBenchmarkTime(summary[column.id].ns) }}</strong>
+          <span>{{ column.id === 'off' ? 'Baseline' : `${signedTime(summary[column.id].ns - summary.off.ns)} vs. off` }}</span>
           <span class="telemetry-bar" aria-hidden="true">
             <i :style="{ width: `${summary[column.id].ns / summaryScale * 100}%` }"></i>
           </span>
@@ -79,7 +81,8 @@ const metadata = data.metadata
 
     <p class="telemetry-mode-note">
       <template v-if="mode === 'metrics'">On operations that finish in a fraction of a microsecond, a few hundred nanoseconds can look large as a percentage. Use the time difference to see the absolute cost.</template>
-      <template v-else>This mode captures every execution. The standalone resource benchmarks include starting the trace and retaining the completed record in memory.</template>
+      <template v-else-if="mode === 'idle'">Metrics continue recording while Lighthouse's capture gate waits for an active Inspect subscriber.</template>
+      <template v-else>This test records every execution on top of metrics. The standalone resource benchmarks include starting the trace and retaining the completed record in memory.</template>
     </p>
 
     <table id="telemetry-cost-results" class="telemetry-table" aria-label="Before and after latency and allocations per operation">
@@ -106,8 +109,9 @@ const metadata = data.metadata
     </table>
 
     <div class="telemetry-method">
-      <p>Each value is the median of {{ metadata.rounds }} runs. B/op counts allocated bytes per operation. Small differences can fall within run-to-run variation. Off disables built-in metrics and local trace capture. The capture mode retains 128 recent executions and samples every execution. The fixture uses local drivers and a discard sink for application logs. Scraping and OTLP delivery have separate costs.</p>
+      <p>Each value is the median of {{ metadata.rounds }} runs. B/op counts allocated bytes per operation. Small differences can fall within run-to-run variation. Off disables built-in metrics and local trace capture. The capture test retains 128 recent executions. The fixture uses local drivers and a discard sink for application logs. Scraping and OTLP export are separate workloads.</p>
       <p>GoForj {{ metadata.frameworkVersion }} · {{ metadata.goVersion }} · {{ metadata.cpu }} · GOMAXPROCS={{ metadata.gomaxprocs }} · {{ metadata.rounds }} × {{ metadata.benchmarkTime }} per workload · {{ metadata.capturedAt.slice(0, 10) }} UTC</p>
+      <p>Configure metrics per primitive, OpenTelemetry span sampling, and Lighthouse detail capture in the App environment. <a href="/reference/env-vars#metrics-and-runtime-ports">Telemetry settings ↗</a></p>
       <div class="telemetry-source">
         <a :href="rawResults" download="goforj-observability-benchmarks.txt">Download raw measurements ↓</a>
         <a href="https://github.com/goforj/docs/tree/main/benchmarks/observability">Benchmark source and reproduction ↗</a>
@@ -140,7 +144,7 @@ const metadata = data.metadata
 }
 .telemetry-summary-values > div {
   display: grid;
-  grid-row: span 3;
+  grid-row: span 4;
   grid-template-rows: subgrid;
   min-width: 0;
 }

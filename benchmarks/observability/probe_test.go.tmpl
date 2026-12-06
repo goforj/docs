@@ -2,7 +2,9 @@ package wire
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -84,7 +86,7 @@ func BenchmarkObservability(b *testing.B) {
 			if got := counterValue(&app, operation.counter) > before; got != metrics {
 				b.Fatalf("%s metric updated = %v, want %v", operation.counter, got, metrics)
 			}
-			capture := os.Getenv("LIGHTHOUSE_INSPECT_ENABLED") == "true"
+			capture := os.Getenv("BENCH_OBSERVABILITY_MODE") == "capture"
 			if created := latestTrace(b, &app) != previousTrace; created != capture {
 				b.Fatalf("workload created local trace = %v, want %v", created, capture)
 			}
@@ -120,6 +122,11 @@ func benchmarkApp(b *testing.B) App {
 			b.Error(err)
 		}
 	})
+	if os.Getenv("BENCH_OBSERVABILITY_MODE") == "idle" {
+		// Match the Lighthouse gate before a console subscribes to Inspects.
+		app.Inspects().SetPublishOnly(true)
+		app.Inspects().SetCaptureGate(func() bool { return false })
+	}
 	if err := app.Startup(context.Background()); err != nil {
 		b.Fatal(err)
 	}
@@ -155,7 +162,7 @@ func newBenchmarkOperation(b *testing.B, app *App, name string) benchmarkOperati
 	b.Helper()
 	switch name {
 	case "http":
-		return benchmarkOperation{"http.requests", benchmarkHTTP(b, app, nil), true}
+		return benchmarkOperation{"http.requests", benchmarkHTTP(b, app, nil, false), true}
 	case "database":
 		return benchmarkOperation{"database.operations", benchmarkQuery(b, app), false}
 	case "cache":
@@ -242,7 +249,7 @@ func newBenchmarkOperation(b *testing.B, app *App, name string) benchmarkOperati
 				return err
 			}
 			return query(ctx)
-		}), true}
+		}, true), true}
 	default:
 		b.Fatalf("unknown workload %q", name)
 		return benchmarkOperation{}
@@ -289,7 +296,7 @@ func benchmarkQuery(b *testing.B, app *App) func(context.Context) error {
 }
 
 // benchmarkHTTP exercises the generated middleware with the same route and JSON response in each mode.
-func benchmarkHTTP(b *testing.B, app *App, workload func(context.Context) error) func(context.Context) error {
+func benchmarkHTTP(b *testing.B, app *App, workload func(context.Context) error, loopback bool) func(context.Context) error {
 	b.Helper()
 	route := web.NewRoute(http.MethodGet, "/benchmark", func(c web.Context) error {
 		if workload != nil {
@@ -307,6 +314,9 @@ func benchmarkHTTP(b *testing.B, app *App, workload func(context.Context) error)
 	if err != nil {
 		b.Fatal(err)
 	}
+	if loopback {
+		return benchmarkLoopback(b, handler)
+	}
 	request := httptest.NewRequest(http.MethodGet, "/benchmark", nil)
 	request.Header.Set("Accept", "application/json")
 	return func(context.Context) error {
@@ -314,6 +324,33 @@ func benchmarkHTTP(b *testing.B, app *App, workload func(context.Context) error)
 		handler.ServeHTTP(response, request)
 		if response.Code != http.StatusOK {
 			return fmt.Errorf("HTTP status %d, want %d", response.Code, http.StatusOK)
+		}
+		return nil
+	}
+}
+
+// benchmarkLoopback measures the same generated middleware over a warm HTTP connection.
+func benchmarkLoopback(b *testing.B, handler http.Handler) func(context.Context) error {
+	b.Helper()
+	server := httptest.NewServer(handler)
+	b.Cleanup(server.Close)
+	client := server.Client()
+	request, err := http.NewRequest(http.MethodGet, server.URL+"/benchmark", nil)
+	if err != nil {
+		b.Fatal(err)
+	}
+	request.Header.Set("Accept", "application/json")
+	return func(ctx context.Context) error {
+		response, err := client.Do(request.WithContext(ctx))
+		if err != nil {
+			return err
+		}
+		_, readErr := io.Copy(io.Discard, response.Body)
+		if err := errors.Join(readErr, response.Body.Close()); err != nil {
+			return err
+		}
+		if response.StatusCode != http.StatusOK {
+			return fmt.Errorf("HTTP status %d, want %d", response.StatusCode, http.StatusOK)
 		}
 		return nil
 	}

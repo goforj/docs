@@ -6,7 +6,7 @@ export const frameworkVersion = 'v0.45.0'
 export const wireVersion = 'v1.3.1'
 export const rounds = 7
 export const benchmarkTime = '500ms'
-export const modes = ['off', 'metrics', 'capture']
+export const modes = ['off', 'metrics', 'idle', 'capture']
 export const workloads = ['http', 'database', 'cache', 'storage', 'events', 'queue', 'scheduler', 'auth', 'mail', 'mixed']
 const harnessFiles = ['project.yml', 'probe_test.go.tmpl', 'run.mjs', 'measurements.mjs']
 
@@ -22,9 +22,10 @@ export function parseRuns(raw) {
   assert.equal(blocks.length, rounds * modes.length, 'recorded runs')
   for (const block of blocks) {
     const [header, ...lines] = block.trim().split('\n')
-    const match = header.match(/^round (\d+) (off|metrics|capture)$/)
+    const match = header.match(/^round (\d+) (\w+)$/)
     assert.ok(match, `unexpected run header: ${header}`)
     const [, round, mode] = match
+    assert.ok(modes.includes(mode), `unknown telemetry mode: ${mode}`)
     const values = {}
     for (const line of lines) {
       const sample = line.match(/^BenchmarkObservability\/(\w+)(?:-\d+)?\s+(\d+)\s+(\d+(?:\.\d+)?) ns\/op\s+(\d+) B\/op\s+(\d+) allocs\/op\s*$/)
