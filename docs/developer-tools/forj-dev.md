@@ -38,12 +38,25 @@ Keep the session running as you [add a route](/getting-started/first-route). Aft
 
 With the standard runtime, a build failure leaves the last working process running. A failed frontend build also prevents the dependent Go rebuild. Read the first error in the transcript, fix it, and save again.
 
-## Choose Which Apps Participate
+## Run One App or Several {#choose-which-apps-participate}
 
 <span id="multi-app-projects"></span>
 <span id="what-forj-dev-owns"></span>
 
-`forj dev` manages the apps listed under `dev.apps` in `.goforj.yml`. In a new Web API Project, GoForj writes a `build` and a `run` entry under `dev.apps.app`. This excerpt shows their commands.
+Suppose your Project has a public API named `app` and a separate `admin` app. When both are listed under `dev.apps` in `.goforj.yml`, choose which ones to build, watch, and run for the current session.
+
+| Command | Apps managed |
+| --- | --- |
+| `forj dev` | Both `app` and `admin`, along with any other listed apps. |
+| `forj admin dev` | Only `admin`. Keep its entry under `dev.apps`. |
+
+The Project's custom watches run in either session. To exclude `admin` from future dev sessions, remove its entry from `dev.apps`. Set `dev.apps` to `{}` to run only custom watches. See [app participation settings](/reference/configuration#app-participation) for CLI-only apps and older configurations.
+
+## Customize an App Lifecycle
+
+<span id="add-a-custom-watch"></span>
+
+Change the commands under the app's entry in `.goforj.yml`. This excerpt shows the build and run commands GoForj writes for a new Web API Project.
 
 ```yaml
 dev:
@@ -54,14 +67,6 @@ dev:
       run:
         exec: ./bin/app
 ```
-
-If `app` and `admin` are both listed, `forj dev` manages both. Run `forj admin dev` to manage only `admin` for that session. The Project's custom watches still run.
-
-Remove an app's entry to exclude it from future sessions. Use an empty `dev.apps` map to run only custom watches. CLI-only Apps are skipped by default. A Project without the `dev.apps` key uses [legacy watcher discovery](/reference/configuration#legacy-watch-compatibility).
-
-## Customize an App Lifecycle
-
-<span id="add-a-custom-watch"></span>
 
 The default runtime launches the App binary without arguments, which selects `run`. To run a worker during development, set `run: worker --queue reports` under the App's entry. Set `run: false` to keep the build and skip the runtime. See [App lifecycle settings](/reference/configuration#app-development-lifecycles) for custom commands, frontend paths, file filters, and build reuse.
 
