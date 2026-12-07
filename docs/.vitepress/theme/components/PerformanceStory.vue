@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
   outline-offset: 4px;
 }
 .bench-frame {
-  max-width: 1480px;
+  max-width: 1360px;
   padding-inline: clamp(16px, 4vw, 64px);
   margin-inline: auto;
 }
