@@ -60,6 +60,12 @@ forj resources:migrate --apply
 
 If publication is interrupted, wait for the applying process to stop and run `forj resources:migrate --recover` from the Project root. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/v0.45.0/UPGRADING.md#internal-resource-packages)
 
+## Update Model Repositories
+
+If your target's upgrade notes cover context-first model repositories, you can update existing repositories when you adopt the new signatures. `forj make:model` preserves existing repository methods during regeneration.
+
+Pass the caller's context to each operation. For example, change `repo.WithContext(ctx).ByID(id)` to `repo.ByID(ctx, id)`. Follow the target's upgrade notes to update the repository's custom queries, interfaces, and callers together. [Model repository upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md)
+
 ## Verify the Upgrade
 
 From the Project root, rebuild the default App and run the tests.
@@ -71,8 +77,8 @@ go test ./...
 
 Build affected additional Apps with `forj <app> build`. For HTTP Apps, confirm your routes appear in `forj route:list` or `forj <app> route:list`. Run integration tests for behavior the upgrade changes, then review the Git diff.
 
-## Add the Skill to an Existing Project
+## Add or Refresh the Upgrade Skill {#add-the-skill-to-an-existing-project}
 
-When a CLI release includes the skill, `forj new` adds it automatically. To add it to an existing Project, save the [upgrade skill source](https://github.com/goforj/goforj/blob/main/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) as `.ai/skills/upgrading-goforj/SKILL.md`.
+When a CLI release includes the skill, `forj new` adds it automatically. To add or refresh it in an existing Project, save the [upgrade skill source](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) as `.ai/skills/upgrading-goforj/SKILL.md`. If you customized the skill, review the source and bring over the updates you need.
 
 Point your agent to the skill file. If you use Atlas, run `forj atlas:update --skills` from the Project root to copy it to your selected agents.

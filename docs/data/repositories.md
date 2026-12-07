@@ -17,7 +17,7 @@ forj make:model photos --package photos --no-open
 
 The command writes `Photo` and `PhotoRepo` to `internal/photos/photo.go` and registers the repository constructor in `app/wire/inject_repositories_app.go`. For relationships and regeneration behavior, see the [`make:model` reference](/reference/make-commands#make-model).
 
-Add `internal/photos/queries.go` for the lookup your feature needs. `WithContext` carries the caller's cancellation and deadline into the database call.
+Add `internal/photos/queries.go` for the lookup your feature needs. Pass the caller's context to `Builder(ctx)` so the query shares its cancellation and deadline. Existing repositories can adopt these signatures using the [upgrade guide](/getting-started/upgrading#update-model-repositories).
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -27,7 +27,7 @@ import "context"
 
 // ListNewest returns photos in reverse creation order.
 func (r *PhotoRepo) ListNewest(ctx context.Context) ([]Photo, error) {
-	db, err := r.WithContext(ctx).Builder()
+	db, err := r.Builder(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -79,10 +79,10 @@ func TestListNewest(t *testing.T) {
 	}
 
 	ctx := t.Context()
-	repo := NewPhotoRepo(connections).WithContext(ctx)
+	repo := NewPhotoRepo(connections)
 	for index, key := range []string{"older.jpg", "newer.jpg"} {
 		photo := Photo{StorageKey: key, CreatedAt: time.Unix(int64(index), 0).UTC()}
-		if err := repo.Create(&photo); err != nil {
+		if err := repo.Create(ctx, &photo); err != nil {
 			t.Fatal(err)
 		}
 	}

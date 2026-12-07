@@ -43,7 +43,7 @@ func NewService(repo *PhotoRepo) *Service {
 // Save records a storage key and returns its assigned ID.
 func (s *Service) Save(ctx context.Context, key string) (Summary, error) {
 	photo := Photo{StorageKey: key, CreatedAt: time.Now().UTC()}
-	if err := s.repo.WithContext(ctx).Create(&photo); err != nil {
+	if err := s.repo.Create(ctx, &photo); err != nil {
 		return Summary{}, err
 	}
 	return Summary{ID: photo.Id.ValueOrZero(), StorageKey: photo.StorageKey}, nil

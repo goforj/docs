@@ -81,7 +81,7 @@ func (j *CheckJob) HandleTask(ctx context.Context, msg queue.Message) error {
 	if err := msg.Bind(&payload); err != nil {
 		return err
 	}
-	if _, err := j.photos.WithContext(ctx).ByID(payload.PhotoID); err != nil {
+	if _, err := j.photos.ByID(ctx, payload.PhotoID); err != nil {
 		return err
 	}
 	log.Printf("photo checked id=%d", payload.PhotoID)
