@@ -205,28 +205,39 @@ const metadata = data.metadata
   font-weight: 600;
 }
 .telemetry-modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 14px 24px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  margin: 14px 24px 0;
+  padding: 3px;
+  border: 1px solid var(--gf-line);
+  border-radius: 8px;
+  background: var(--gf-ground-alt);
 }
 .telemetry-modes button {
-  border: 1px solid var(--gf-line-strong);
-  border-radius: 6px;
-  padding: 7px 12px;
-  color: var(--gf-ink);
-  font-size: 13px;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 5px 8px;
+  color: var(--gf-ink-2);
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.35;
 }
-.telemetry-modes button:hover { border-color: var(--gf-accent-hi); }
+.telemetry-modes button:hover { color: var(--gf-ink); }
+.telemetry-modes button:focus-visible {
+  outline: 2px solid var(--gf-accent-hi);
+  outline-offset: -2px;
+}
 .telemetry-modes button[aria-pressed='true'] {
   color: var(--gf-accent-hi);
-  background: var(--gf-accent-soft);
-  border-color: var(--gf-accent-hi);
+  background: var(--gf-ground);
+  border-color: var(--gf-line-strong);
 }
 .telemetry-cost .telemetry-mode-note {
   font-size: 12px;
-  margin: -4px 24px 14px;
+  margin: 8px 24px 14px;
 }
 .telemetry-cost .telemetry-table {
   display: table;
@@ -269,9 +280,9 @@ const metadata = data.metadata
 @media (max-width: 720px) {
   .telemetry-summary { padding: 14px; }
   .telemetry-summary-values { column-gap: 8px; }
-  .telemetry-counter, .telemetry-modes, .telemetry-method { padding-inline: 14px; }
+  .telemetry-counter, .telemetry-method { padding-inline: 14px; }
+  .telemetry-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: 14px; }
   .telemetry-cost .telemetry-mode-note { margin-inline: 14px; }
-  .telemetry-modes button { padding-inline: 8px; }
   .telemetry-cost .telemetry-table :is(th, td) { padding: 5px 4px; }
   .telemetry-cost .telemetry-table :is(th, td):first-child { padding-left: 8px; }
   .telemetry-cost .telemetry-table thead th:first-child { width: 28%; }
