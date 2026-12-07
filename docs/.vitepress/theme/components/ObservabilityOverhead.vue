@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
 import data from '../../data/observability-overhead.json'
+import libraryEvidence from '../../../../benchmarks/library/results.json'
 import rawResults from '../../../../benchmarks/observability/results.txt?url'
 import { formatBenchmarkTime } from './performance-measurements.mjs'
 import PerformanceLogo from './PerformanceLogo.vue'
@@ -81,6 +82,30 @@ const rows = computed(() => workloads.map(workload => {
 }))
 const signedTime = ns => ns === 0 ? '0 ns' : `${ns > 0 ? '+' : '−'}${formatBenchmarkTime(Math.abs(ns))}`
 const metadata = data.metadata
+const libraryMetadata = libraryEvidence.metadata
+const libraryGroups = [
+  {
+    label: 'Record in memory',
+    workloads: [
+      { id: 'Counter', label: 'Increment a counter' },
+      { id: 'LabeledCounter', label: 'Look up and increment a labeled counter' },
+      { id: 'Histogram', label: 'Record a duration in a histogram' },
+    ],
+  },
+  {
+    label: 'Prepare Prometheus output',
+    workloads: [
+      { id: 'Scrape100', label: 'Snapshot and encode 100 series' },
+      { id: 'Scrape1000', label: 'Snapshot and encode 1,000 series' },
+    ],
+  },
+].map(group => ({
+  ...group,
+  workloads: group.workloads.map(workload => ({
+    ...workload,
+    ...libraryEvidence.measurements[`Metrics/${workload.id}`],
+  })),
+}))
 </script>
 
 <template>
@@ -182,6 +207,39 @@ const metadata = data.metadata
         <a href="https://github.com/goforj/docs/tree/main/benchmarks/observability">Benchmark source and reproduction ↗</a>
       </div>
     </div>
+    <section class="telemetry-library" id="metrics-library-benchmarks" aria-labelledby="metrics-library-title">
+      <div class="telemetry-method">
+        <h3 id="metrics-library-title"><a href="#metrics-library-benchmarks">Metrics recording and scrape costs <span aria-hidden="true">#</span></a></h3>
+        <p>Recording updates metrics in memory. At scrape time, GoForj takes a snapshot and encodes it in Prometheus format.</p>
+      </div>
+      <table class="telemetry-table" aria-labelledby="metrics-library-title">
+        <thead>
+          <tr>
+            <th scope="col">Workload</th>
+            <th scope="col">Time / op</th>
+            <th scope="col">Bytes / op</th>
+            <th scope="col">Allocs / op</th>
+          </tr>
+        </thead>
+        <tbody v-for="group in libraryGroups" :key="group.label">
+          <tr><th scope="rowgroup" colspan="4" class="telemetry-library-group">{{ group.label }}</th></tr>
+          <tr v-for="row in group.workloads" :key="row.id">
+            <th scope="row">{{ row.label }}</th>
+            <td>{{ formatBenchmarkTime(row.ns) }}</td>
+            <td>{{ number.format(row.bytes) }}</td>
+            <td>{{ number.format(row.allocs) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="telemetry-method">
+        <p>The scrape fixture uses counter series and reuses the output buffer. Times exclude HTTP handling and network transfer.</p>
+        <p>GoForj Metrics {{ libraryMetadata.packages.metrics }} · {{ libraryMetadata.goVersion }} · {{ libraryMetadata.goos }}/{{ libraryMetadata.goarch }} · {{ libraryMetadata.cpu }} · GOMAXPROCS=1 · {{ libraryMetadata.rounds }} runs × {{ libraryMetadata.duration }} · {{ libraryMetadata.capturedAt.slice(0, 10) }} UTC</p>
+        <div class="telemetry-source">
+          <a href="https://github.com/goforj/docs/blob/main/benchmarks/library/results.txt">Raw measurements ↗</a>
+          <a href="https://github.com/goforj/docs/tree/main/benchmarks/library">Benchmark source and reproduction ↗</a>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -313,6 +371,14 @@ const metadata = data.metadata
 .telemetry-workload-details dd { margin: 0; }
 .telemetry-cost .telemetry-method p { font-size: 12px; margin: 0 0 8px; }
 .telemetry-source { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; }
+.telemetry-library { border-top: 1px solid var(--gf-line); scroll-margin-top: 90px; }
+.telemetry-library .telemetry-method h3 { font-size: 18px; margin-bottom: 6px; }
+.telemetry-library h3 a { color: inherit; text-decoration: none; }
+.telemetry-library h3 a span { color: var(--gf-nav); font-size: 0.7em; }
+.telemetry-library h3 a:hover { color: var(--gf-nav); }
+.telemetry-library .telemetry-table tbody th { font-size: 12px; }
+.telemetry-library .telemetry-table td { font-size: 12px; font-family: var(--gf-font-mono); }
+.telemetry-library .telemetry-library-group { font-weight: 600; }
 @media (max-width: 720px) {
   .telemetry-summary { padding: 14px; }
   .telemetry-summary-values { column-gap: 8px; }
@@ -322,6 +388,8 @@ const metadata = data.metadata
   .telemetry-cost .telemetry-table :is(th, td) { padding: 5px 4px; }
   .telemetry-cost .telemetry-table :is(th, td):first-child { padding-left: 8px; }
   .telemetry-cost .telemetry-table thead th:first-child { width: 28%; }
+  .telemetry-cost .telemetry-library .telemetry-table thead th:first-child { width: 40%; }
+  .telemetry-library .telemetry-table td { font-size: 11px; }
   .telemetry-cost .telemetry-table thead th { font-size: 10px; }
   .telemetry-workload, .telemetry-cell { gap: 1px 4px; }
   .telemetry-workload :deep(.bench-logo), .telemetry-workload :deep(.bench-logo > svg), .telemetry-workload :deep(.bench-logo > img) { width: 16px; height: 16px; }

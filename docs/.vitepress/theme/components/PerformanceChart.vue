@@ -17,23 +17,45 @@ const props = defineProps({
   http: { type: Boolean, default: false },
   environment: { type: String, default: '' },
   embedded: { type: Boolean, default: false },
+  columns: { type: Array, default: null },
+  rowLabel: { type: String, default: '' },
 })
-const metrics = [
+const defaultMetrics = [
   { id: 'time', icon: 'clock', title: 'Time / op', direction: 'Lower is faster', log: true },
   { id: 'ops', icon: 'activity', title: 'Operations / sec', shortTitle: 'Ops / sec', direction: 'Higher is faster', log: true },
   { id: 'allocs', icon: 'blocks', title: 'Allocs / op', direction: 'Lower uses less', log: false },
   { id: 'bytes', icon: 'hard-drive', title: 'Bytes / op', shortTitle: 'B / op', direction: 'Lower uses less', log: false },
 ]
+const metrics = computed(() => props.columns ?? defaultMetrics)
 const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.length)?.latencySamples.length ?? 0)
 const active = computed(() => props.rows.filter(r => r.kind !== 'noop').sort((a,b) => a.value - b.value))
 const noop = computed(() => props.rows.filter(r => r.kind === 'noop'))
 const samples = (row, metric) => metric === 'time' ? row.latencySamples : metric === 'ops' ? row.throughputSamples : null
-const axes = computed(() => Object.fromEntries(metrics.map(metric => [metric.id, measurementAxis(active.value.flatMap(row => samples(row, metric.id) || [metricValue(row, metric.id)]), metric.log)])))
+const axes = computed(() => Object.fromEntries(metrics.value.map(metric => {
+  const values = metric.domain ?? active.value.flatMap(row => samples(row, metric.id) || [metricValue(row, metric.id)])
+  return [metric.id, measurementAxis(values, metric.log)]
+})))
 const position = (value, metric) => axes.value[metric].position(value)
 const number = n => Number(n.toFixed(2)).toLocaleString('en-US')
 const rate = n => n >= 1e9 ? `${number(n / 1e9)}B` : n >= 1e6 ? `${number(n / 1e6)}M` : n >= 1000 ? `${number(n / 1000)}K` : number(n)
-const format = (n, metric) => metric === 'time' ? formatBenchmarkTime(n) : metric === 'ops' ? rate(n) : metric === 'bytes' ? `${number(n)} B` : number(n)
-const valueWidths = computed(() => Object.fromEntries(metrics.map(({ id }) => {
+const format = (n, metric) => {
+  switch (metric) {
+    case 'time':
+    case 'p50':
+    case 'p95':
+      return formatBenchmarkTime(n)
+    case 'ops':
+    case 'docsPerSecond':
+      return rate(n)
+    case 'bytes':
+      return `${number(n)} B`
+    case 'loadSeconds':
+      return `${number(n)} s`
+    default:
+      return number(n)
+  }
+}
+const valueWidths = computed(() => Object.fromEntries(metrics.value.map(({ id }) => {
   const lengths = active.value.map(row => format(metricValue(row, id), id).length)
   return [id, `${Math.max(0, ...lengths)}ch`]
 })))
@@ -60,7 +82,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
     </header>
     <table class="bench-table">
       <thead><tr>
-        <th scope="col"><span class="bench-column-title"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[http ? 'route' : 'server']"></svg>{{ http ? 'Router' : 'Driver' }}</span></th>
+        <th scope="col"><span class="bench-column-title"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[http ? 'route' : 'server']"></svg>{{ rowLabel || (http ? 'Router' : 'Driver') }}</span></th>
         <th v-for="metric in metrics" :key="metric.id" scope="col">
           <strong class="bench-column-title"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[metric.icon]"></svg>{{ metric.title }}</strong><span>{{ metric.direction }}</span>
           <div class="bench-axis" :style="{ '--bench-value-width': valueWidths[metric.id] }"><span>{{ format(axes[metric.id].ticks[0], metric.id) }}</span><span>{{ format(axes[metric.id].ticks.at(-1), metric.id) }}</span></div>
@@ -92,7 +114,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       </div>
     </div>
     <footer>
-      <p>{{ note }} <span class="bench-scale-note">Time and throughput use logarithmic axes (each interval is 10×). Allocations and bytes use linear axes from zero. {{ http ? 'Rates describe serial handler dispatch, not a concurrent HTTP load test.' : 'Rates are calculated from time per operation, not a concurrent load test.' }} {{ sampleCount ? `Time is the median of ${sampleCount} run averages. Whiskers show the range across runs.` : 'Repeated-run samples are unavailable for these per-operation averages.' }}</span></p>
+      <p>{{ note }} <span v-if="!columns" class="bench-scale-note">Time and throughput use logarithmic axes (each interval is 10×). Allocations and bytes use linear axes from zero. {{ http ? 'Rates describe serial handler dispatch, not a concurrent HTTP load test.' : 'Rates are calculated from time per operation, not a concurrent load test.' }} {{ sampleCount ? `Time is the median of ${sampleCount} run averages. Whiskers show the range across runs.` : 'Repeated-run samples are unavailable for these per-operation averages.' }}</span></p>
       <p v-if="environment" class="bench-environment">{{ environment }}</p>
       <div v-if="missing.length" class="bench-missing">
         <span class="bench-missing-title">Not in this snapshot</span>

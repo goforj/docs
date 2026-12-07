@@ -1,0 +1,69 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/goforj/docs/benchmarks/library
+cpu: Apple M4 Max
+BenchmarkFeature/Boolean         	 2162157	       166.0 ns/op	      48 B/op	       1 allocs/op
+BenchmarkFeature/Boolean         	 2242717	       161.3 ns/op	      48 B/op	       1 allocs/op
+BenchmarkFeature/Boolean         	 2196134	       163.4 ns/op	      48 B/op	       1 allocs/op
+BenchmarkFeature/Boolean         	 2208930	       162.2 ns/op	      48 B/op	       1 allocs/op
+BenchmarkFeature/Boolean         	 2197275	       164.9 ns/op	      48 B/op	       1 allocs/op
+BenchmarkFeature/Boolean         	 2221539	       163.0 ns/op	      48 B/op	       1 allocs/op
+BenchmarkFeature/Boolean         	 2184726	       165.0 ns/op	      48 B/op	       1 allocs/op
+BenchmarkFeature/TenantTargeting 	  673038	       516.7 ns/op	     688 B/op	       5 allocs/op
+BenchmarkFeature/TenantTargeting 	  715556	       530.0 ns/op	     688 B/op	       5 allocs/op
+BenchmarkFeature/TenantTargeting 	  676813	       533.6 ns/op	     688 B/op	       5 allocs/op
+BenchmarkFeature/TenantTargeting 	  702512	       520.8 ns/op	     688 B/op	       5 allocs/op
+BenchmarkFeature/TenantTargeting 	  695320	       528.9 ns/op	     688 B/op	       5 allocs/op
+BenchmarkFeature/TenantTargeting 	  726819	       524.8 ns/op	     688 B/op	       5 allocs/op
+BenchmarkFeature/TenantTargeting 	  711204	       520.3 ns/op	     688 B/op	       5 allocs/op
+BenchmarkFeature/PercentageRollout         	 1000000	       369.0 ns/op	     275 B/op	       9 allocs/op
+BenchmarkFeature/PercentageRollout         	 1000000	       370.7 ns/op	     275 B/op	       9 allocs/op
+BenchmarkFeature/PercentageRollout         	 1000000	       362.2 ns/op	     275 B/op	       9 allocs/op
+BenchmarkFeature/PercentageRollout         	 1000000	       367.2 ns/op	     275 B/op	       9 allocs/op
+BenchmarkFeature/PercentageRollout         	 1000000	       359.1 ns/op	     275 B/op	       9 allocs/op
+BenchmarkFeature/PercentageRollout         	 1000000	       357.0 ns/op	     275 B/op	       9 allocs/op
+BenchmarkFeature/PercentageRollout         	 1000000	       355.6 ns/op	     275 B/op	       9 allocs/op
+BenchmarkFeature/RequestSnapshot           	  174226	      2124 ns/op	    3412 B/op	      33 allocs/op
+BenchmarkFeature/RequestSnapshot           	  174944	      2053 ns/op	    3412 B/op	      33 allocs/op
+BenchmarkFeature/RequestSnapshot           	  166219	      2051 ns/op	    3412 B/op	      33 allocs/op
+BenchmarkFeature/RequestSnapshot           	  172364	      2147 ns/op	    3412 B/op	      33 allocs/op
+BenchmarkFeature/RequestSnapshot           	  182068	      2118 ns/op	    3412 B/op	      33 allocs/op
+BenchmarkFeature/RequestSnapshot           	  173431	      2223 ns/op	    3412 B/op	      33 allocs/op
+BenchmarkFeature/RequestSnapshot           	  155244	      2271 ns/op	    3412 B/op	      33 allocs/op
+BenchmarkMetrics/Counter                   	199664266	         1.808 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Counter                   	200320512	         1.798 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Counter                   	200212632	         1.798 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Counter                   	199124817	         1.802 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Counter                   	199768000	         1.797 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Counter                   	198768051	         1.803 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Counter                   	200397036	         1.797 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/LabeledCounter            	29008279	        12.34 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/LabeledCounter            	29143012	        12.34 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/LabeledCounter            	28582677	        12.21 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/LabeledCounter            	29223447	        12.23 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/LabeledCounter            	29397152	        12.34 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/LabeledCounter            	27922398	        12.31 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/LabeledCounter            	27597219	        12.30 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Histogram                 	67484187	         5.401 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Histogram                 	65321917	         5.383 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Histogram                 	66148599	         5.405 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Histogram                 	66537804	         5.407 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Histogram                 	67123478	         5.407 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Histogram                 	65144610	         5.430 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Histogram                 	67193952	         5.374 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMetrics/Scrape100                 	    3730	     91802 ns/op	   67557 B/op	    1746 allocs/op
+BenchmarkMetrics/Scrape100                 	    4126	     93256 ns/op	   67557 B/op	    1746 allocs/op
+BenchmarkMetrics/Scrape100                 	    3998	     93677 ns/op	   67557 B/op	    1746 allocs/op
+BenchmarkMetrics/Scrape100                 	    4192	     92221 ns/op	   67557 B/op	    1746 allocs/op
+BenchmarkMetrics/Scrape100                 	    3976	     93805 ns/op	   67557 B/op	    1746 allocs/op
+BenchmarkMetrics/Scrape100                 	    4024	     92697 ns/op	   67557 B/op	    1746 allocs/op
+BenchmarkMetrics/Scrape100                 	    4100	     92991 ns/op	   67557 B/op	    1746 allocs/op
+BenchmarkMetrics/Scrape1000                	     350	   1005131 ns/op	  626823 B/op	   17060 allocs/op
+BenchmarkMetrics/Scrape1000                	     350	   1018769 ns/op	  626823 B/op	   17060 allocs/op
+BenchmarkMetrics/Scrape1000                	     358	   1008120 ns/op	  626814 B/op	   17060 allocs/op
+BenchmarkMetrics/Scrape1000                	     345	   1047629 ns/op	  626828 B/op	   17060 allocs/op
+BenchmarkMetrics/Scrape1000                	     344	   1043263 ns/op	  626829 B/op	   17060 allocs/op
+BenchmarkMetrics/Scrape1000                	     340	   1038632 ns/op	  626834 B/op	   17060 allocs/op
+BenchmarkMetrics/Scrape1000                	     356	   1029702 ns/op	  626816 B/op	   17060 allocs/op
+PASS
+ok  	github.com/goforj/docs/benchmarks/library	23.053s

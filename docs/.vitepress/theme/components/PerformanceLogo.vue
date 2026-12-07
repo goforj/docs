@@ -18,6 +18,7 @@ const images = {
   chi, echo, gorilla_mux: gorilla, goravel, goforj: '/favicon.svg',
   goforj_cache: cache, goforj_events: events, goforj_mail: mail,
   goforj_queue: queue, goforj_scheduler: scheduler, goforj_storage: storage, goforj_web: web,
+  goforj_feature: '/assets/library-marks/feature.webp',
 }
 const brands = {
   redis: 'redis',
@@ -27,6 +28,9 @@ const brands = {
   postgres: 'postgresql',
   mysql: 'mysql',
   sqlite: 'sqlite',
+  meilisearch: 'meilisearch',
+  opensearch: 'opensearch',
+  elasticsearch: 'elasticsearch',
   kafka: 'apachekafka',
   rabbitmq: 'rabbitmq',
   sqs: 'amazonsqs',
@@ -60,12 +64,11 @@ const generic = {
   fake: 'mail',
   postmark: 'mail',
   httprouter: 'route',
+  bleve: 'search',
+  typesense: 'search',
 }
-const body = computed(() =>
-  brands[props.id]
-    ? simpleIconBodies[brands[props.id]]
-    : lucideIconBodies[generic[props.id] || 'database'],
-)
+const brand = computed(() => simpleIconBodies[brands[props.id]])
+const body = computed(() => brand.value || lucideIconBodies[generic[props.id] || 'database'])
 </script>
 <template>
   <span class="bench-logo" aria-hidden="true"
@@ -74,7 +77,7 @@ const body = computed(() =>
     ><img v-else-if="images[id]" :src="images[id]" alt="" width="24" height="24" /><svg
       v-else
       viewBox="0 0 24 24"
-      :class="{ 'bench-logo-line': !brands[id] }"
+      :class="{ 'bench-logo-line': !brand }"
       v-html="body"
     ></svg
   ></span>
