@@ -25,10 +25,10 @@ The runner installs the pinned GoForj and Wire versions, renders into a temporar
 
 The small JSON response uses an in-process response recorder. The combined request measures a full round trip and includes client allocations. The idle configuration applies the same inactive capture gate as a Lighthouse agent waiting for an Inspect subscriber. The fixture holds logging settings constant, discards application log output, and disables OTLP export. These measurements cover the work inside the App. Prometheus scrapes, exporting spans and logs, and sending data to remote drivers need their own measurements.
 
-`results.txt` contains the original Go benchmark rows by round and configuration. The site shows medians of the run averages for time and allocated bytes per operation. The reported changes use unrounded medians. Host variation can move small differences in either direction.
+`results.txt` contains the original Go benchmark rows by round and configuration. The site shows medians of the run averages for time and allocated bytes per operation. Added time is the median of the differences within each round. The percentage divides added time by the median with telemetry off. Host variation can move small differences in either direction.
 
 ## Interpreting large percentages
 
-The in-memory cache and storage reads start at fractions of a microsecond. A counter and histogram update can add hundreds of nanoseconds and still exceed the baseline several times over. Allocation profiles for those workloads and in-process event delivery point to building the label values and the series lookup keys. Event delivery updates instruments at publish, delivery start, and delivery completion.
+In-memory cache and storage reads take a fraction of a microsecond. Use the absolute time difference alongside the percentage when comparing those reads with longer operations. Event delivery updates instruments at publish, delivery start, and delivery completion.
 
 The capture configuration also times starting and ending the execution span, recording the operation's details, and retaining the finished record. The standalone read includes a full execution scope. A request that makes several reads shares its root span across those reads.

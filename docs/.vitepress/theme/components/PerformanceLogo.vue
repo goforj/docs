@@ -6,8 +6,19 @@ import echo from '../../../assets/performance/echo.png'
 import gorilla from '../../../assets/performance/gorilla.png'
 import goravel from '../../../assets/performance/goravel.png'
 import memcachedBanner from '../../../assets/performance/memcached-banner.jpg'
+import cache from '../../../assets/performance/cache-logo.webp'
+import events from '../../../assets/performance/events-logo.webp'
+import mail from '../../../assets/performance/mail-logo.webp'
+import queue from '../../../assets/performance/queue-logo.webp'
+import scheduler from '../../../assets/performance/scheduler-logo.webp'
+import storage from '../../../assets/performance/storage-logo.webp'
+import web from '../../../assets/performance/web-logo.webp'
 const props = defineProps({ id: { type: String, required: true } })
-const images = { chi, echo, gorilla_mux: gorilla, goravel, goforj_web: '/favicon.svg' }
+const images = {
+  chi, echo, gorilla_mux: gorilla, goravel, goforj: '/favicon.svg',
+  goforj_cache: cache, goforj_events: events, goforj_mail: mail,
+  goforj_queue: queue, goforj_scheduler: scheduler, goforj_storage: storage, goforj_web: web,
+}
 const brands = {
   redis: 'redis',
   nats: 'natsdotio',
@@ -35,6 +46,7 @@ const brands = {
   laravel_go: 'laravel',
 }
 const generic = {
+  auth: 'key-round',
   memory: 'cpu',
   file: 'file',
   local: 'hard-drive',
