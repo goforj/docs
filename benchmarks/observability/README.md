@@ -27,6 +27,8 @@ The small JSON response uses an in-process response recorder. The combined reque
 
 `results.txt` contains the original Go benchmark rows by round and configuration. The site shows medians of the run averages for time and allocated bytes per operation. Added time is the median of the differences within each round. The percentage divides added time by the median with telemetry off. Host variation can move small differences in either direction.
 
+When a capture runs before tagging, the data records the measured framework commit and the published release commit. Both commits contain the same source tree.
+
 ## Interpreting large percentages
 
 In-memory cache and storage reads take a fraction of a microsecond. Use the absolute time difference alongside the percentage when comparing those reads with longer operations. Event delivery updates instruments at publish, delivery start, and delivery completion.
