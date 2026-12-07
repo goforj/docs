@@ -36,6 +36,7 @@ const lucideIconKeys = [
   'radar',
   'radio',
   'rows-3',
+  'scan-line',
   'search',
   'server',
   'shield-check',

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { lucideIconBodies } from 'virtual:goforj-icons'
 import data from '../../data/observability-overhead.json'
 import rawResults from '../../../../benchmarks/observability/results.txt?url'
 import { formatBenchmarkTime } from './performance-measurements.mjs'
@@ -7,14 +8,14 @@ import PerformanceLogo from './PerformanceLogo.vue'
 
 const mode = ref('metrics')
 const steadyModes = [
-  { id: 'metrics', label: 'Metrics only', shortLabel: 'Metrics only' },
-  { id: 'idle', label: 'Metrics + idle Lighthouse', shortLabel: 'Idle Lighthouse' },
+  { id: 'metrics', icon: 'activity', label: 'Metrics only', shortLabel: 'Metrics only' },
+  { id: 'idle', icon: 'radar', label: 'Metrics + idle Lighthouse', shortLabel: 'Idle Lighthouse' },
 ]
 const options = [
   steadyModes[0],
-  { id: 'tracing', label: 'Tracing only', shortLabel: 'Tracing only' },
+  { id: 'tracing', icon: 'route', label: 'Tracing only', shortLabel: 'Tracing only' },
   steadyModes[1],
-  { id: 'capture', label: 'Capture every execution', shortLabel: 'Full capture' },
+  { id: 'capture', icon: 'scan-line', label: 'Capture every execution', shortLabel: 'Full capture' },
 ]
 const workloads = [
   { id: 'mixed', logo: 'goforj', name: 'API request with cache and database', shortName: 'API request', operation: 'Return JSON over a reused loopback connection after a cache hit and a SQLite query' },
@@ -95,7 +96,10 @@ const metadata = data.metadata
         aria-controls="telemetry-cost-results"
         type="button"
         @click="mode = option.id"
-      >{{ option.label }}</button>
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[option.icon]" />
+        <span>{{ option.label }}</span>
+      </button>
     </div>
 
     <p class="telemetry-mode-note">
@@ -215,6 +219,10 @@ const metadata = data.metadata
   background: var(--gf-ground-alt);
 }
 .telemetry-modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 0;
   min-height: 36px;
   border: 1px solid transparent;
@@ -229,6 +237,11 @@ const metadata = data.metadata
 .telemetry-modes button:focus-visible {
   outline: 2px solid var(--gf-accent-hi);
   outline-offset: -2px;
+}
+.telemetry-modes button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 .telemetry-modes button[aria-pressed='true'] {
   color: var(--gf-accent-hi);
