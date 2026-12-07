@@ -37,6 +37,10 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.45.3
+
+Published December 7, 2026. New model repositories take the caller's context on reads, writes, and `Builder`. Refresh the Project's model template before generating new repositories. Existing repositories keep their signatures until you update them and their callers. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.45.3) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.3/UPGRADING.md#model-repository-methods-take-context)
+
 ## v0.45.2
 
 Published December 7, 2026. GoForj lowers the cost of warm HTTP, Events, Cache, Storage, and Scheduler metrics and updates its Metrics dependency to v0.2.1. Run `forj render` from an existing v0.45.x Project and rebuild its Apps to pick up the changes. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.45.2) · [Benchmark results](/observability#telemetry-overhead)
