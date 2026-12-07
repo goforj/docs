@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, onBeforeUnmount, reactive, ref } from 'vue'
+import { nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import evidence from '../../data/performance-stats.json'
 import PerformanceChart from './PerformanceChart.vue'
 import PerformanceWorkloadTabs from './PerformanceWorkloadTabs.vue'
@@ -158,23 +158,22 @@ const selectedWorkloads = reactive(Object.fromEntries(
 const source = (id, reproduce = false) => performanceSourceLink(evidence, id, reproduce)
 const activeCategory = ref('http')
 const page = ref(null)
+const categoryBar = ref(null)
 const categoryNav = ref(null)
-let categoryNavObserver
+let layoutObserver
+let benchmarkSections = []
+let scrollFrame = 0
 
-function pushBenchmarkLink(hash) {
-  if (window.location.hash !== hash) window.history.pushState({}, '', hash)
+function categoryLink(category) {
+  const selected = selectedWorkloads[category.id]
+  const anchor = selected && selected !== category.charts[0].id ? selected : category.id
+  return `#bench-${anchor}`
 }
 
 function selectWorkload(group, id) {
   selectedWorkloads[group] = id
-  pushBenchmarkLink(`#bench-${id}`)
-}
-
-function selectCategory(category) {
-  const workload = selectedWorkloads[category.id]
-  const destination = workload && workload !== category.charts[0].id ? workload : category.id
-  pushBenchmarkLink(`#bench-${destination}`)
-  syncBenchmarkLink()
+  const hash = `#bench-${id}`
+  if (window.location.hash !== hash) window.history.pushState({}, '', hash)
 }
 
 async function syncBenchmarkLink() {
@@ -182,47 +181,61 @@ async function syncBenchmarkLink() {
   const selection = benchmarkLinks.get(hash || '#bench-http')
   if (!selection) return
 
-  activeCategory.value = selection.category
   if (selection.workload) selectedWorkloads[selection.category] = selection.workload
   if (!hash) return
 
-  // Reveal the panel before scrolling to an existing category or workload anchor.
+  // Wait for a linked workload to render before positioning it below the pinned row.
   await nextTick()
   if (!page.value || window.location.hash !== hash) return
-  categoryNav.value.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
   document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' })
 }
 
-function onCategoryKeydown(event, index) {
-  const count = categories.length
-  const targets = {
-    ArrowLeft: (index + count - 1) % count,
-    ArrowRight: (index + 1) % count,
-    Home: 0,
-    End: count - 1,
-  }
-  if (!Object.hasOwn(targets, event.key)) return
-  event.preventDefault()
-  const nextIndex = targets[event.key]
-  categoryNav.value.querySelectorAll('[role="tab"]')[nextIndex].focus()
-  selectCategory(categories[nextIndex])
+function updateActiveCategory() {
+  scrollFrame = 0
+  const readingLine = categoryBar.value.getBoundingClientRect().bottom + 16
+  const atBottom = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+  const section = atBottom
+    ? benchmarkSections.at(-1)
+    : benchmarkSections.findLast(section => section.getBoundingClientRect().top <= readingLine)
+  activeCategory.value = (section ?? benchmarkSections[0]).dataset.benchmarkCategory
 }
 
-function updateBenchmarkOffset() {
-  page.value?.style.setProperty('--bench-tab-height', `${categoryNav.value.offsetHeight}px`)
+function scheduleActiveCategory() {
+  if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateActiveCategory)
 }
+
+function updateBenchmarkLayout() {
+  page.value.style.setProperty('--bench-tab-height', `${categoryBar.value.offsetHeight}px`)
+  scheduleActiveCategory()
+}
+
+watch(activeCategory, () => {
+  const nav = categoryNav.value
+  const activeLink = nav.querySelector('[aria-current="location"]')
+  const viewport = nav.getBoundingClientRect()
+  const link = activeLink.getBoundingClientRect()
+  if (link.left < viewport.left) nav.scrollBy({ left: link.left - viewport.left })
+  else if (link.right > viewport.right) nav.scrollBy({ left: link.right - viewport.right })
+}, { flush: 'post' })
 
 onMounted(() => {
-  updateBenchmarkOffset()
-  categoryNavObserver = new ResizeObserver(updateBenchmarkOffset)
-  categoryNavObserver.observe(categoryNav.value)
+  benchmarkSections = Array.from(page.value.querySelectorAll('[data-benchmark-category]'))
+  updateBenchmarkLayout()
+  layoutObserver = new ResizeObserver(updateBenchmarkLayout)
+  layoutObserver.observe(categoryBar.value)
+  layoutObserver.observe(page.value)
+  window.addEventListener('scroll', scheduleActiveCategory, { passive: true })
+  window.addEventListener('resize', scheduleActiveCategory)
   window.addEventListener('hashchange', syncBenchmarkLink)
   // The docs layout restores the initial fragment when it mounts.
   nextTick(syncBenchmarkLink)
 })
 
 onBeforeUnmount(() => {
-  categoryNavObserver?.disconnect()
+  layoutObserver.disconnect()
+  window.cancelAnimationFrame(scrollFrame)
+  window.removeEventListener('scroll', scheduleActiveCategory)
+  window.removeEventListener('resize', scheduleActiveCategory)
   window.removeEventListener('hashchange', syncBenchmarkLink)
 })
 </script>
@@ -235,35 +248,25 @@ onBeforeUnmount(() => {
       </div>
       <a class="bench-telemetry-link" href="/observability#telemetry-overhead">Telemetry overhead <span aria-hidden="true">↗</span></a>
     </header>
-    <div class="bench-category-bar">
-      <div ref="categoryNav" class="bench-category-tabs bench-frame" role="tablist" aria-label="Benchmark categories">
-        <button
-          v-for="(category, index) in categories"
+    <div ref="categoryBar" class="bench-category-bar">
+      <nav ref="categoryNav" class="bench-category-tabs bench-frame" aria-label="Benchmark categories">
+        <a
+          v-for="category in categories"
           :key="category.id"
-          :id="`category-tab-${category.id}`"
-          type="button"
-          role="tab"
-          :aria-controls="`category-panel-${category.id}`"
-          :aria-selected="activeCategory === category.id"
-          :tabindex="activeCategory === category.id ? 0 : -1"
-          @click="selectCategory(category)"
-          @keydown="onCategoryKeydown($event, index)"
+          :href="categoryLink(category)"
+          :aria-current="activeCategory === category.id ? 'location' : undefined"
         >
           <img :src="category.logo" alt="" width="24" height="24" />
           {{ category.label }}
-        </button>
-      </div>
+        </a>
+      </nav>
     </div>
     <div class="bench-content bench-frame">
       <section
         v-for="category in categories"
-        v-show="activeCategory === category.id"
         :key="category.id"
-        :id="`category-panel-${category.id}`"
-        class="bench-category-panel"
-        role="tabpanel"
-        :aria-labelledby="`category-tab-${category.id}`"
-        tabindex="0"
+        :data-benchmark-category="category.id"
+        class="bench-section"
       >
         <PerformanceWorkloadTabs
           v-if="category.charts"
@@ -295,6 +298,9 @@ onBeforeUnmount(() => {
   </main>
 </template>
 <style scoped>
+:global(.Layout:has(.bench-page) > .VPLocalNav.empty) {
+  display: none;
+}
 :global(.VPDoc:has(.bench-page)) {
   padding: 0 !important;
   overflow: clip;
@@ -382,7 +388,7 @@ onBeforeUnmount(() => {
   scrollbar-width: thin;
   scrollbar-color: var(--gf-line-strong) transparent;
 }
-.bench-category-tabs button {
+.bench-category-tabs a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -394,18 +400,19 @@ onBeforeUnmount(() => {
   color: var(--gf-ink-2);
   font-size: 13px;
   font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
 }
-.bench-category-tabs button:hover {
+.bench-category-tabs a:hover {
   color: var(--gf-ink);
   background: var(--gf-ground-alt);
 }
-.bench-category-tabs button[aria-selected='true'] {
+.bench-category-tabs a[aria-current='location'] {
   border-bottom-color: var(--gf-accent);
   color: var(--gf-accent-hi);
   background: var(--gf-accent-soft);
 }
-.bench-category-tabs button:focus-visible { outline-offset: -3px; }
+.bench-category-tabs a:focus-visible { outline-offset: -3px; }
 .bench-category-tabs img {
   width: 24px;
   height: 24px;
@@ -414,6 +421,7 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 .bench-content { padding-top: 12px; }
+.bench-section + .bench-section { margin-top: 20px; }
 .bench-content :deep([id^='bench-']:not([role='tab'])) {
   scroll-margin-top: calc(var(--bench-sticky-top) + var(--bench-tab-height) + 12px);
 }
@@ -457,8 +465,9 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 520px) {
   .bench-page-header p { font-size: 12px; }
-  .bench-category-tabs button { padding-inline: 9px; font-size: 12px; }
+  .bench-category-tabs a { padding-inline: 9px; font-size: 12px; }
   .bench-category-tabs img { width: 20px; height: 20px; }
+  .bench-section + .bench-section { margin-top: 14px; }
   .bench-content :deep(.bench-library-logo) { width: 36px; height: 36px; }
   .bench-page-footer { gap: 12px; }
 }
