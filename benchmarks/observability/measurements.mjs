@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-export const frameworkVersion = 'v0.45.0'
+export const frameworkVersion = 'v0.45.2'
 export const wireVersion = 'v1.3.1'
 export const rounds = 7
 export const benchmarkTime = '500ms'
