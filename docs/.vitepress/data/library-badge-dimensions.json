@@ -35,6 +35,10 @@
     "width": 112,
     "height": 20
   },
+  "https://codecov.io/gh/goforj/workflow/graph/badge.svg?flag=unit": {
+    "width": 137,
+    "height": 20
+  },
   "https://codecov.io/github/goforj/collection/graph/badge.svg": {
     "width": 122,
     "height": 20
@@ -147,6 +151,10 @@
     "width": 136,
     "height": 20
   },
+  "https://github.com/goforj/workflow/actions/workflows/ci.yml/badge.svg?branch=main": {
+    "width": 90,
+    "height": 20
+  },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fatlas%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
     "width": 72,
     "height": 20
@@ -251,6 +259,14 @@
     "width": 72,
     "height": 20
   },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fworkflow%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
+    "width": 72,
+    "height": 20
+  },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fworkflow%2Frelease-badges%2Frelease.json&query=%24.display&label=version&color=blue": {
+    "width": 96,
+    "height": 20
+  },
   "https://img.shields.io/badge/go-1.18+-blue?logo=go": {
     "width": 83,
     "height": 20
@@ -285,6 +301,10 @@
   },
   "https://img.shields.io/badge/go-1.27+-blue?logo=go": {
     "width": 83,
+    "height": 20
+  },
+  "https://img.shields.io/badge/integration_tests-603-blue": {
+    "width": 132,
     "height": 20
   },
   "https://img.shields.io/badge/integration_tests-719-blue": {
@@ -323,6 +343,10 @@
     "width": 68,
     "height": 20
   },
+  "https://img.shields.io/badge/tests-487-brightgreen": {
+    "width": 68,
+    "height": 20
+  },
   "https://img.shields.io/badge/unit_tests-1071-brightgreen": {
     "width": 98,
     "height": 20
@@ -333,6 +357,10 @@
   },
   "https://img.shields.io/badge/unit_tests-37-brightgreen": {
     "width": 84,
+    "height": 20
+  },
+  "https://img.shields.io/badge/unit_tests-436-brightgreen": {
+    "width": 92,
     "height": 20
   },
   "https://img.shields.io/badge/unit_tests-447-brightgreen": {

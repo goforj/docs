@@ -78,7 +78,14 @@ Read and write files through the same API on local disk and object storage.
 
 ### [Queue](/queue)
 
-Run jobs in process or move them to a durable queue. Compose chains and batches with the same API.
+Dispatch background jobs to local or durable queues and configure workers and retries.
+
+</LibraryEntry>
+<LibraryEntry name="workflow">
+
+### [Workflow](/workflow)
+
+Write durable workflows in Go that resume after timers, signals, and worker restarts.
 
 </LibraryEntry>
 <LibraryEntry name="events">

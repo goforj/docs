@@ -11,7 +11,8 @@ import (
 var markdownImageRegex = regexp.MustCompile(`!\[[^\]]*\]\(([^)]+)\)`)
 var htmlImageRegex = regexp.MustCompile(`(?i)<img[^>]+src=["']([^"']+)["']`)
 var htmlAnchorLinkRegex = regexp.MustCompile(`(?i)(<a\b[^>]*\bhref\s*=\s*["'])([^"']+)(["'])`)
-var standaloneAnchorRegex = regexp.MustCompile(`^( {0,3}<a id=["'])([^"']+)(["']></a>\s*)$`)
+var anchorTagRegex = regexp.MustCompile(`(<a (?:id|name)=["'])([^"']+)(["']></a>)`)
+var standaloneAnchorRegex = regexp.MustCompile(`^ {0,3}(?:` + anchorTagRegex.String() + `[ \t]*)+$`)
 var headingAnchorRegex = regexp.MustCompile(`^(#{1,6}) <a id="([^"]+)"></a>\s*(.+)$`)
 var headingIDRegex = regexp.MustCompile(`\{#([^}]+)\}`)
 var headingWithIDRegex = regexp.MustCompile(`^(#{1,6})\s+(.+?)\s+\{#([^}]+)\}\s*$`)
@@ -276,11 +277,14 @@ func rewriteHeadingAnchors(content string) string {
 		if fence != "" {
 			continue
 		}
-		if matches := standaloneAnchorRegex.FindStringSubmatch(line); len(matches) == 4 {
-			anchor := normalizeHeadingAnchor(matches[2])
-			explicitAnchors[anchor]--
-			unique := claimHeadingAnchor(anchor, used, explicitAnchors, true)
-			lines[i] = matches[1] + unique + matches[3]
+		if standaloneAnchorRegex.MatchString(line) {
+			lines[i] = anchorTagRegex.ReplaceAllStringFunc(line, func(tag string) string {
+				matches := anchorTagRegex.FindStringSubmatch(tag)
+				anchor := normalizeHeadingAnchor(matches[2])
+				explicitAnchors[anchor]--
+				unique := claimHeadingAnchor(anchor, used, explicitAnchors, true)
+				return strings.Replace(matches[1], " name=", " id=", 1) + unique + matches[3]
+			})
 			continue
 		}
 		if matches := headingAnchorRegex.FindStringSubmatch(line); len(matches) == 4 {
@@ -335,8 +339,10 @@ func explicitHeadingAnchorCounts(lines []string) map[string]int {
 		if fence != "" {
 			continue
 		}
-		if matches := standaloneAnchorRegex.FindStringSubmatch(line); len(matches) == 4 {
-			counts[normalizeHeadingAnchor(matches[2])]++
+		if standaloneAnchorRegex.MatchString(line) {
+			for _, matches := range anchorTagRegex.FindAllStringSubmatch(line, -1) {
+				counts[normalizeHeadingAnchor(matches[2])]++
+			}
 			continue
 		}
 

@@ -159,5 +159,12 @@
     "width": 1000,
     "height": 1000,
     "header": "/assets/library-marks/wire.header.webp"
+  },
+  "workflow.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/workflow/main/docs/assets/logo.png",
+    "sourceSha256": "dcc646e4f5a13ee4a591e07ca9e516741f017e2a96dd5062a01d8f4e4054147e",
+    "width": 1254,
+    "height": 1254,
+    "header": "/assets/library-marks/workflow.header.webp"
   }
 }

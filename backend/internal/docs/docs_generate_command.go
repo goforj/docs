@@ -171,6 +171,14 @@ func (c *GenerateCommand) Run() error {
 			},
 		},
 		{
+			Slug:        "workflow",
+			Title:       "Workflow",
+			Description: "Durable Go workflows with persisted steps, timers, signals, and retries.",
+			CloneURL:    "https://github.com/goforj/workflow.git",
+			Branch:      "main",
+			OutputPath:  filepath.Join("libraries", "workflow.md"),
+		},
+		{
 			Slug:        "events",
 			Title:       "Events",
 			Description: "Typed event publication and subscription with local and distributed transports.",

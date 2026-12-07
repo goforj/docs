@@ -110,6 +110,18 @@ test('Feature retains its standalone install and both SDK drivers', () => {
   assert.deepEqual(libraryDrivers(read('feature'), 'feature').names, ['LaunchDarkly', 'OpenFeature'])
 })
 
+test('Workflow exposes its root install, driver badges, and unit coverage', () => {
+  const source = read('workflow')
+  assert.equal(libraryInstallCommand(source, 'workflow'), 'go get github.com/goforj/workflow')
+  assert.deepEqual(libraryDrivers(source, 'workflow'), {
+    kind: 'driver',
+    anchor: 'drivers',
+    names: ['Memory', 'SQLite', 'PostgreSQL', 'MySQL', 'Temporal', 'GoForj Queue']
+  })
+  assert.equal(libraryProofBadges(source).find(badge => badge.kind === 'coverage')?.image,
+    'https://codecov.io/gh/goforj/workflow/graph/badge.svg?flag=unit')
+})
+
 test('library go get instructions omit version suffixes', () => {
   for (const name of fs.readdirSync(path.join(docs, 'libraries')).filter(name => name.endsWith('.md'))) {
     const source = fs.readFileSync(path.join(docs, 'libraries', name), 'utf8')
