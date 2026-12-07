@@ -7,19 +7,57 @@ description: Test service behavior and input rules through ordinary Go calls bef
 
 Start with the smallest function or service that owns the behavior. Give it explicit inputs and assert its result or error. Services with constructor dependencies can use fakes when those dependencies expose a suitable contract.
 
-## Command
-
-From the Project root, run the service tests already added in [Your First Route](/getting-started/first-route#step-6-add-a-service-test):
-
-```bash
-go test ./internal/users -run 'TestService(FindsUser|RejectsEmptyID)$'
-```
-
-Expected result: the users package reports `ok` for the successful lookup and rejected empty ID. Run `go test ./...` after the focused check to catch effects on other packages.
-
 ## Service Tests
 
-The First Route service tests call `NewService` and `Find` directly. Keep that complete example in the tutorial. Add cases when the service gains a new rule, such as distinguishing a missing record from a dependency failure. Assert domain errors with `errors.Is` when the error identity is part of the contract.
+After [adding the user lookup](/getting-started/first-route#step-2-add-the-service), create `internal/users/service_test.go`. Call `Find` directly and use `errors.Is` to check the error for an empty ID.
+
+<!-- go-example: runnable-scenario -->
+```go
+package users
+
+import (
+	"errors"
+	"testing"
+)
+
+// TestServiceFindsUser checks the sample lookup without starting HTTP.
+func TestServiceFindsUser(t *testing.T) {
+	service := NewService()
+	want := User{
+		ID:    "42",
+		Name:  "Ada Lovelace",
+		Email: "ada@example.test",
+	}
+
+	user, err := service.Find("42")
+	if err != nil {
+		t.Fatalf("find user: %v", err)
+	}
+	if user != want {
+		t.Fatalf("user = %+v, want %+v", user, want)
+	}
+}
+
+// TestServiceRejectsEmptyID checks how the lookup handles an empty ID.
+func TestServiceRejectsEmptyID(t *testing.T) {
+	service := NewService()
+
+	_, err := service.Find("")
+	if !errors.Is(err, ErrUserNotFound) {
+		t.Fatalf("find user error = %v, want %v", err, ErrUserNotFound)
+	}
+}
+```
+
+## Run the Tests {#command}
+
+From the Project root, run the users tests.
+
+```bash
+go test ./internal/users
+```
+
+The users package reports `ok`. Run `go test ./...` after the focused check to catch effects on other packages.
 
 The service from [Save and List Photos](/data/save-photos) uses a concrete `PhotoRepo`. Test their persistence boundary together with the [temporary SQLite service test](/testing/integration-tests#what-belongs-here). That test can construct the service directly while still exercising a real database.
 
@@ -60,5 +98,4 @@ When you change GoForj templates or generators, use [Rendered Project Smoke Test
 
 <span id="related-sections"></span>
 
-- [Your First Route](/getting-started/first-route) contains the service tests used here.
 - [Run the App](/operations/) explains runtime behavior that broader tests should verify.

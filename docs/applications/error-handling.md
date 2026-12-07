@@ -17,7 +17,7 @@ The [users lookup handler](/getting-started/first-route#step-3-replace-the-start
 ```go
 // Show translates the service result into the public HTTP contract.
 func (c *Controller) Show(ctx web.Context) error {
-	user, err := c.service.Find(ctx.Context(), ctx.Param("id"))
+	user, err := c.service.Find(ctx.Param("id"))
 	if errors.Is(err, ErrUserNotFound) {
 		return ctx.JSON(http.StatusNotFound, map[string]string{
 			"error": "user not found",

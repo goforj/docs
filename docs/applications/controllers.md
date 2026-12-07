@@ -7,7 +7,7 @@ description: Write HTTP handlers, group them in controllers, and inject the serv
 
 A handler is a function or method with the signature `func(web.Context) error`. It reads HTTP input, calls the application service, and writes a response. In GoForj, a controller groups the handlers for a feature and exposes their routes through `Routes()`.
 
-For a complete endpoint with a service, test, and request verification, follow [Your First Route](/getting-started/first-route).
+For a runnable endpoint that calls a service, follow [Your First Route](/getting-started/first-route).
 
 ## Generate a Controller
 

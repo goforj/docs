@@ -36,7 +36,7 @@ Required dependencies stay required. Optional dependencies should be modeled exp
 
 ## One Service, Multiple Callers
 
-The [First Route](/getting-started/first-route) is the smallest complete example: `users.Service.Find` is constructed by Wire, called by a controller, unit-tested without HTTP, and observed through the generated route. A command, job handler, subscriber, or schedule can call the same typed service method without importing `web` or copying the workflow.
+In [Your First Route](/getting-started/first-route), Wire supplies `users.Service` and the controller calls `Find`. You can [test the lookup directly](/testing/unit-tests#service-tests). A command, job handler, subscriber, or schedule can call the same typed service method without importing `web` or copying the workflow.
 
 Verify a service-first change before running the HTTP runtime:
 
