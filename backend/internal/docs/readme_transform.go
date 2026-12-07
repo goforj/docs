@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"path"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -30,16 +29,15 @@ func transformReadme(readme string, repo RepoConfig, rawBase string) string {
 	return withFrontmatter(repo, updated)
 }
 
-// libraryPageHeading places the page title above imported README content and preserves existing heading links.
+// libraryPageHeading gives standalone references one primary heading while retaining README section anchors.
 func libraryPageHeading(content string, repo RepoConfig) string {
 	title := repo.Title
 	if title == "" {
 		title = repo.Slug
 	}
-	pageHeading := "# " + title + " Library for Go"
 	lines := strings.Split(content, "\n")
 	fence := ""
-	primary := -1
+	primary := false
 	for i, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
@@ -53,22 +51,18 @@ func libraryPageHeading(content string, repo RepoConfig) string {
 		}
 		if fence == "" && strings.HasPrefix(line, "# ") {
 			heading := strings.TrimSpace(strings.TrimPrefix(line, "# "))
-			if primary == -1 && (strings.EqualFold(heading, title) || strings.EqualFold(heading, "GoForj "+title)) {
-				pageHeading += " {#" + defaultAnchor(heading) + "}"
-				primary = i
+			if !primary && (strings.EqualFold(heading, title) || strings.EqualFold(heading, "GoForj "+title)) {
+				lines[i] = "# " + title + " Library for Go {#" + defaultAnchor(heading) + "}"
+				primary = true
 			} else {
 				lines[i] = "#" + line
 			}
 		}
 	}
-	if primary >= 0 {
-		end := primary + 1
-		if end < len(lines) && lines[end] == "" {
-			end++
-		}
-		lines = slices.Delete(lines, primary, end)
+	if primary {
+		return strings.Join(lines, "\n")
 	}
-	return pageHeading + "\n\n" + strings.Join(lines, "\n")
+	return "# " + title + " Library for Go\n\n" + strings.Join(lines, "\n")
 }
 
 // appendFrameworkGuide keeps framework-specific guidance out of standalone source READMEs while preserving navigation in the docs projection.
