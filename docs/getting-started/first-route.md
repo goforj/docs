@@ -25,9 +25,6 @@ package users
 
 import "errors"
 
-// ErrUserNotFound lets callers distinguish a missing user from other failures.
-var ErrUserNotFound = errors.New("user not found")
-
 // User contains the fields returned by the lookup.
 type User struct {
 	ID    string `json:"id"`
@@ -43,10 +40,10 @@ func NewService() *Service {
 	return &Service{}
 }
 
-// Find returns the sample user or ErrUserNotFound.
+// Find returns the sample user for ID 42.
 func (*Service) Find(id string) (User, error) {
 	if id != "42" {
-		return User{}, ErrUserNotFound
+		return User{}, errors.New("user not found")
 	}
 	return User{ID: id, Name: "Ada Lovelace", Email: "ada@example.test"}, nil
 }
@@ -65,7 +62,6 @@ Replace `internal/users/controller.go` with this file. The handler reads `:id` a
 package users
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/goforj/web"
@@ -91,11 +87,8 @@ func (c *Controller) Routes() []web.Route {
 // Show returns a user or a 404 for an unknown ID.
 func (c *Controller) Show(ctx web.Context) error {
 	user, err := c.service.Find(ctx.Param("id"))
-	if errors.Is(err, ErrUserNotFound) {
-		return ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})
-	}
 	if err != nil {
-		return err
+		return ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})
 	}
 	return ctx.JSON(http.StatusOK, user)
 }

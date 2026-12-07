@@ -9,16 +9,13 @@ Start with the smallest function or service that owns the behavior. Give it expl
 
 ## Service Tests
 
-After [adding the user lookup](/getting-started/first-route#step-2-add-the-service), create `internal/users/service_test.go`. Call `Find` directly and use `errors.Is` to check the error for an empty ID.
+After [adding the user lookup](/getting-started/first-route#step-2-add-the-service), create `internal/users/service_test.go`. Call `Find` directly to check the sample record and the error for an empty ID.
 
 <!-- go-example: runnable-scenario -->
 ```go
 package users
 
-import (
-	"errors"
-	"testing"
-)
+import "testing"
 
 // TestServiceFindsUser checks the sample lookup without starting HTTP.
 func TestServiceFindsUser(t *testing.T) {
@@ -43,8 +40,8 @@ func TestServiceRejectsEmptyID(t *testing.T) {
 	service := NewService()
 
 	_, err := service.Find("")
-	if !errors.Is(err, ErrUserNotFound) {
-		t.Fatalf("find user error = %v, want %v", err, ErrUserNotFound)
+	if err == nil {
+		t.Fatal("expected an error for an empty ID")
 	}
 }
 ```
