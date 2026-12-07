@@ -51,8 +51,8 @@ import ObservabilityOverhead from './.vitepress/theme/components/ObservabilityOv
 
 <section class="gf-kits-block" id="telemetry-overhead" aria-labelledby="telemetry-overhead-title">
 <div class="gf-kits-heading">
-<h2 id="telemetry-overhead-title">What does telemetry cost?</h2>
-<p class="gf-kits-lead">GoForj records metrics in App memory. Prometheus reads a fresh snapshot from <code>/metrics</code> at scrape time. See what recording adds to an HTTP request while Lighthouse is idle. The detailed comparison measures metrics, span recording, and full local trace capture separately.</p>
+<h2 id="telemetry-overhead-title"><a class="gf-telemetry-permalink" href="#telemetry-overhead">Metrics designed for low overhead <span aria-hidden="true">#</span></a></h2>
+<p class="gf-kits-lead">GoForj records its built-in metrics in your app's memory. Prometheus reads a fresh snapshot from <code>/metrics</code> on each scrape. We benchmark our libraries and compare latency and allocations with framework instrumentation on and off to catch performance regressions.</p>
 </div>
 <ObservabilityOverhead />
 </section>
@@ -72,6 +72,20 @@ import ObservabilityOverhead from './.vitepress/theme/components/ObservabilityOv
 
 #telemetry-overhead {
   scroll-margin-top: 90px;
+}
+
+.gf-telemetry-permalink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gf-telemetry-permalink span {
+  color: var(--gf-nav);
+  font-size: 0.65em;
+}
+
+.gf-telemetry-permalink:hover {
+  color: var(--gf-nav);
 }
 
 #dashboards > .gf-kits-lead {

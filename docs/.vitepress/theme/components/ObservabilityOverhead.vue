@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
 import data from '../../data/observability-overhead.json'
 import rawResults from '../../../../benchmarks/observability/results.txt?url'
@@ -17,6 +17,26 @@ const options = [
   steadyModes[1],
   { id: 'capture', icon: 'scan-line', label: 'Capture every execution', shortLabel: 'Full capture' },
 ]
+const modeAnchor = id => `telemetry-overhead-${id}`
+
+function syncModeFromHash() {
+  const anchor = window.location.hash.slice(1)
+  mode.value = options.find(option => modeAnchor(option.id) === anchor)?.id ?? 'metrics'
+}
+
+function selectMode(id) {
+  const hash = `#${modeAnchor(id)}`
+  mode.value = id
+  if (window.location.hash !== hash) window.history.pushState({}, '', hash)
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', syncModeFromHash)
+  // The docs layout restores the initial fragment when it mounts.
+  nextTick(syncModeFromHash)
+})
+onBeforeUnmount(() => window.removeEventListener('hashchange', syncModeFromHash))
+
 const workloads = [
   { id: 'mixed', logo: 'goforj', name: 'API request with cache and database', shortName: 'API request', operation: 'Return JSON over a reused loopback connection after a cache hit and a SQLite query' },
   { id: 'http', logo: 'goforj_web', name: 'HTTP', operation: 'Return a small JSON response' },
@@ -88,18 +108,20 @@ const metadata = data.metadata
       <span>Already-resolved in-memory counter</span>
     </div>
 
-    <div class="telemetry-modes" role="group" aria-label="Compare against telemetry off">
-      <button
+    <!-- Keep mode switches in place while each link can still open in a new tab. -->
+    <div class="telemetry-modes vp-raw" role="group" aria-label="Compare against telemetry off">
+      <a
         v-for="option in options"
+        :id="modeAnchor(option.id)"
         :key="option.id"
-        :aria-pressed="mode === option.id"
+        :href="`#${modeAnchor(option.id)}`"
+        :aria-current="mode === option.id ? 'location' : undefined"
         aria-controls="telemetry-cost-results"
-        type="button"
-        @click="mode = option.id"
+        @click.left.exact.prevent="selectMode(option.id)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[option.icon]" />
         <span>{{ option.label }}</span>
-      </button>
+      </a>
     </div>
 
     <p class="telemetry-mode-note">
@@ -218,7 +240,7 @@ const metadata = data.metadata
   border-radius: 8px;
   background: var(--gf-ground-alt);
 }
-.telemetry-modes button {
+.telemetry-modes a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -232,18 +254,19 @@ const metadata = data.metadata
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
+  text-decoration: none;
 }
-.telemetry-modes button:hover { color: var(--gf-ink); }
-.telemetry-modes button:focus-visible {
+.telemetry-modes a:hover { color: var(--gf-ink); }
+.telemetry-modes a:focus-visible {
   outline: 2px solid var(--gf-accent-hi);
   outline-offset: -2px;
 }
-.telemetry-modes button svg {
+.telemetry-modes a svg {
   flex: none;
   width: 16px;
   height: 16px;
 }
-.telemetry-modes button[aria-pressed='true'] {
+.telemetry-modes a[aria-current='location'] {
   color: var(--gf-accent-hi);
   background: var(--gf-ground);
   border-color: var(--gf-line-strong);
