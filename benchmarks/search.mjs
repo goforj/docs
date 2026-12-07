@@ -38,7 +38,11 @@ for (const report of reports) {
   }
 }
 
-const row = report => ({ driver: report.driver, label: labels[report.driver] })
+const row = report => ({
+  driver: report.driver,
+  label: labels[report.driver],
+  kind: ['bleve', 'sqlite'].includes(report.driver) ? 'local' : 'service',
+})
 const percentile = (values, p) => values[Math.ceil(values.length * p) - 1]
 const scenarios = Object.fromEntries(workloads.map(workload => [workload, reports.map(report => {
   const samples = [...report.queries.find(query => query.name === workload).ns].sort((a, b) => a - b)

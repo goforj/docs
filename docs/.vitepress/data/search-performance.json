@@ -16,48 +16,56 @@
       {
         "driver": "bleve",
         "label": "Bleve",
+        "kind": "local",
         "p50": 7983917,
         "p95": 14845416
       },
       {
         "driver": "meilisearch",
         "label": "Meilisearch",
+        "kind": "service",
         "p50": 1349917,
         "p95": 1828583
       },
       {
         "driver": "typesense",
         "label": "Typesense",
+        "kind": "service",
         "p50": 5973083,
         "p95": 6674791
       },
       {
         "driver": "opensearch",
         "label": "OpenSearch",
+        "kind": "service",
         "p50": 2161000,
         "p95": 3525958
       },
       {
         "driver": "elasticsearch",
         "label": "Elasticsearch",
+        "kind": "service",
         "p50": 2178791,
         "p95": 5343000
       },
       {
         "driver": "postgres",
         "label": "PostgreSQL FTS",
+        "kind": "service",
         "p50": 4586917,
         "p95": 6903166
       },
       {
         "driver": "sqlite",
         "label": "SQLite FTS5",
+        "kind": "local",
         "p50": 17568584,
         "p95": 22070583
       },
       {
         "driver": "redis",
         "label": "Redis Search",
+        "kind": "service",
         "p50": 6255625,
         "p95": 7843750
       }
@@ -66,48 +74,56 @@
       {
         "driver": "bleve",
         "label": "Bleve",
+        "kind": "local",
         "p50": 868250,
         "p95": 2105333
       },
       {
         "driver": "meilisearch",
         "label": "Meilisearch",
+        "kind": "service",
         "p50": 1895875,
         "p95": 2493541
       },
       {
         "driver": "typesense",
         "label": "Typesense",
+        "kind": "service",
         "p50": 1387334,
         "p95": 1573458
       },
       {
         "driver": "opensearch",
         "label": "OpenSearch",
+        "kind": "service",
         "p50": 2075833,
         "p95": 3298500
       },
       {
         "driver": "elasticsearch",
         "label": "Elasticsearch",
+        "kind": "service",
         "p50": 1885750,
         "p95": 4406583
       },
       {
         "driver": "postgres",
         "label": "PostgreSQL FTS",
+        "kind": "service",
         "p50": 2179750,
         "p95": 3798459
       },
       {
         "driver": "sqlite",
         "label": "SQLite FTS5",
+        "kind": "local",
         "p50": 686041,
         "p95": 5011834
       },
       {
         "driver": "redis",
         "label": "Redis Search",
+        "kind": "service",
         "p50": 5969625,
         "p95": 7508208
       }
@@ -116,48 +132,56 @@
       {
         "driver": "bleve",
         "label": "Bleve",
+        "kind": "local",
         "p50": 874042,
         "p95": 1331000
       },
       {
         "driver": "meilisearch",
         "label": "Meilisearch",
+        "kind": "service",
         "p50": 1941292,
         "p95": 2709917
       },
       {
         "driver": "typesense",
         "label": "Typesense",
+        "kind": "service",
         "p50": 1769625,
         "p95": 3031292
       },
       {
         "driver": "opensearch",
         "label": "OpenSearch",
+        "kind": "service",
         "p50": 2445292,
         "p95": 4100584
       },
       {
         "driver": "elasticsearch",
         "label": "Elasticsearch",
+        "kind": "service",
         "p50": 1898834,
         "p95": 5215875
       },
       {
         "driver": "postgres",
         "label": "PostgreSQL FTS",
+        "kind": "service",
         "p50": 86901125,
         "p95": 97977375
       },
       {
         "driver": "sqlite",
         "label": "SQLite FTS5",
+        "kind": "local",
         "p50": 922885458,
         "p95": 1496731500
       },
       {
         "driver": "redis",
         "label": "Redis Search",
+        "kind": "service",
         "p50": 8029209,
         "p95": 10368875
       }
@@ -166,48 +190,56 @@
       {
         "driver": "bleve",
         "label": "Bleve",
+        "kind": "local",
         "docsPerSecond": 22186.50117485889,
         "loadSeconds": 45.072451583
       },
       {
         "driver": "meilisearch",
         "label": "Meilisearch",
+        "kind": "service",
         "docsPerSecond": 3637.3399865983874,
         "loadSeconds": 274.926183333
       },
       {
         "driver": "typesense",
         "label": "Typesense",
+        "kind": "service",
         "docsPerSecond": 14804.20717993091,
         "loadSeconds": 67.548365667
       },
       {
         "driver": "opensearch",
         "label": "OpenSearch",
+        "kind": "service",
         "docsPerSecond": 8552.534315672863,
         "loadSeconds": 116.924406625
       },
       {
         "driver": "elasticsearch",
         "label": "Elasticsearch",
+        "kind": "service",
         "docsPerSecond": 9061.263707907588,
         "loadSeconds": 110.359882709
       },
       {
         "driver": "postgres",
         "label": "PostgreSQL FTS",
+        "kind": "service",
         "docsPerSecond": 1434.4711646113772,
         "loadSeconds": 697.121019
       },
       {
         "driver": "sqlite",
         "label": "SQLite FTS5",
+        "kind": "local",
         "docsPerSecond": 4894.633594816791,
         "loadSeconds": 204.305384791
       },
       {
         "driver": "redis",
         "label": "Redis Search",
+        "kind": "service",
         "docsPerSecond": 33265.953698549485,
         "loadSeconds": 30.0607645
       }

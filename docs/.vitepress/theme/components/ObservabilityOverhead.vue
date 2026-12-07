@@ -5,6 +5,7 @@ import data from '../../data/observability-overhead.json'
 import libraryEvidence from '../../../../benchmarks/library/results.json'
 import rawResults from '../../../../benchmarks/observability/results.txt?url'
 import { formatBenchmarkTime } from './performance-measurements.mjs'
+import BenchmarkSetup from './BenchmarkSetup.vue'
 import PerformanceLogo from './PerformanceLogo.vue'
 
 const mode = ref('metrics')
@@ -113,6 +114,7 @@ const libraryGroups = [
     <div class="telemetry-summary">
       <div class="telemetry-summary-title">
         <h3>{{ workloads[0].name }}</h3>
+        <BenchmarkSetup kind="local" />
         <span>Median time over loopback HTTP · OTLP export off</span>
       </div>
       <div class="telemetry-summary-values">
@@ -157,6 +159,10 @@ const libraryGroups = [
     </p>
 
     <table id="telemetry-cost-results" class="telemetry-table" aria-label="Before and after latency and allocations per operation">
+      <caption class="telemetry-setup-caption">
+        <span><BenchmarkSetup kind="local" /> API request, Database, and Auth</span>
+        <span><BenchmarkSetup kind="process" /> All other workloads</span>
+      </caption>
       <thead>
         <tr>
           <th scope="col">Workload</th>
@@ -209,7 +215,10 @@ const libraryGroups = [
     </div>
     <section class="telemetry-library" id="metrics-library-benchmarks" aria-labelledby="metrics-library-title">
       <div class="telemetry-method">
-        <h3 id="metrics-library-title"><a href="#metrics-library-benchmarks">Metrics recording and scrape costs <span aria-hidden="true">#</span></a></h3>
+        <div class="telemetry-library-title">
+          <h3 id="metrics-library-title"><a href="#metrics-library-benchmarks">Metrics recording and scrape costs <span aria-hidden="true">#</span></a></h3>
+          <BenchmarkSetup kind="process" />
+        </div>
         <p>Recording updates metrics in memory. At scrape time, GoForj takes a snapshot and encodes it in Prometheus format.</p>
       </div>
       <table class="telemetry-table" aria-labelledby="metrics-library-title">
@@ -255,7 +264,7 @@ const libraryGroups = [
   border-bottom: 1px solid var(--gf-line);
 }
 .telemetry-summary-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; }
-.telemetry-summary-title > span,
+.telemetry-summary-title > span:not(.bench-setup),
 .telemetry-summary-values span,
 .telemetry-table small { color: var(--gf-ink-2); font-size: 12px; }
 .telemetry-summary-values {
@@ -342,6 +351,13 @@ const libraryGroups = [
   border: 0;
   border-radius: 0;
 }
+.telemetry-setup-caption {
+  padding: 0 24px 8px;
+  color: var(--gf-ink-2);
+  font-size: 11px;
+  text-align: left;
+}
+.telemetry-setup-caption > span { display: inline-flex; align-items: center; gap: 5px; margin: 0 12px 4px 0; }
 .telemetry-cost .telemetry-table :is(th, td) {
   background: transparent;
   border: 0;
@@ -372,7 +388,8 @@ const libraryGroups = [
 .telemetry-cost .telemetry-method p { font-size: 12px; margin: 0 0 8px; }
 .telemetry-source { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; }
 .telemetry-library { border-top: 1px solid var(--gf-line); scroll-margin-top: 90px; }
-.telemetry-library .telemetry-method h3 { font-size: 18px; margin-bottom: 6px; }
+.telemetry-library-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; }
+.telemetry-library .telemetry-method h3 { font-size: 18px; }
 .telemetry-library h3 a { color: inherit; text-decoration: none; }
 .telemetry-library h3 a span { color: var(--gf-nav); font-size: 0.7em; }
 .telemetry-library h3 a:hover { color: var(--gf-nav); }
@@ -385,6 +402,7 @@ const libraryGroups = [
   .telemetry-counter, .telemetry-method { padding-inline: 14px; }
   .telemetry-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: 14px; }
   .telemetry-cost .telemetry-mode-note { margin-inline: 14px; }
+  .telemetry-setup-caption { padding-inline: 14px; }
   .telemetry-cost .telemetry-table :is(th, td) { padding: 5px 4px; }
   .telemetry-cost .telemetry-table :is(th, td):first-child { padding-left: 8px; }
   .telemetry-cost .telemetry-table thead th:first-child { width: 28%; }

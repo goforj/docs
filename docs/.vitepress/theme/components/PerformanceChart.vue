@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
+import BenchmarkSetup from './BenchmarkSetup.vue'
 import PerformanceLogo from './PerformanceLogo.vue'
 import { performanceColors } from './performance-colors.js'
 import { formatBenchmarkTime, metricValue, measurementAxis } from './performance-measurements.mjs'
@@ -30,6 +31,11 @@ const metrics = computed(() => props.columns ?? defaultMetrics)
 const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.length)?.latencySamples.length ?? 0)
 const active = computed(() => props.rows.filter(r => r.kind !== 'noop').sort((a,b) => a.value - b.value))
 const noop = computed(() => props.rows.filter(r => r.kind === 'noop'))
+const setupFor = row => row.kind === 'router' ? 'process' : row.kind
+const commonSetup = computed(() => {
+  const kinds = new Set(active.value.map(setupFor))
+  return kinds.size === 1 ? kinds.values().next().value : undefined
+})
 const samples = (row, metric) => metric === 'time' ? row.latencySamples : metric === 'ops' ? row.throughputSamples : null
 const axes = computed(() => Object.fromEntries(metrics.value.map(metric => {
   const values = metric.domain ?? active.value.flatMap(row => samples(row, metric.id) || [metricValue(row, metric.id)])
@@ -62,7 +68,7 @@ const valueWidths = computed(() => Object.fromEntries(metrics.value.map(({ id })
 const color = row => performanceColors[row.driver] || '#B3AEC0'
 </script>
 <template>
-  <article class="bench-chart" :aria-label="`${title} performance chart`" :id="`bench-${id}`">
+  <article class="bench-chart" :class="{ 'bench-chart-mixed': !commonSetup }" :aria-label="`${title} performance chart`" :id="`bench-${id}`">
     <header>
       <div class="bench-chart-heading">
         <img class="bench-library-logo" :src="logo" :alt="embedded ? '' : `${title} logo`" width="96" height="96" />
@@ -73,7 +79,10 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         </div>
       </div>
       <div class="bench-chart-meta">
-        <span>{{ active.length }} {{ http ? 'routers' : 'results' }}</span>
+        <div class="bench-chart-count">
+          <BenchmarkSetup v-if="commonSetup" :kind="commonSetup" />
+          <span>{{ active.length }} {{ http ? 'routers' : 'results' }}</span>
+        </div>
         <div class="bench-chart-links">
           <a :href="source" target="_blank" rel="noopener noreferrer">Source ↗</a>
           <a :href="reproduce" target="_blank" rel="noopener noreferrer">Reproduce ↗</a>
@@ -90,7 +99,12 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       </tr></thead>
       <tbody>
         <tr v-for="row in active" :key="row.label" class="bench-row" :class="{'is-forj': row.driver === 'goforj_web'}" :style="{'--driver-color': color(row)}">
-          <th scope="row"><PerformanceLogo :id="row.driver" /><span>{{ row.label }}</span></th>
+          <th scope="row">
+            <div class="bench-row-label">
+              <span class="bench-row-name"><PerformanceLogo :id="row.driver" /><span>{{ row.label }}</span></span>
+              <BenchmarkSetup v-if="!commonSetup && row.kind" :kind="setupFor(row)" />
+            </div>
+          </th>
           <td v-for="metric in metrics" :key="metric.id">
             <div class="bench-measurement" :style="{ '--bench-value-width': valueWidths[metric.id] }">
               <span class="bench-mobile-label" aria-hidden="true">{{ metric.shortTitle || metric.title }}</span>
@@ -138,10 +152,12 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
 .bench-chart-heading p { font:11px var(--gf-font-mono); color:var(--gf-ink-2); margin:5px 0 0; }
 .bench-chart-meta { display:flex; align-items:end; flex-direction:column; gap:8px; font:10px var(--gf-font-mono); color:var(--gf-ink-2); }
 .bench-chart-meta a { color:var(--gf-nav); text-decoration:none; }
+.bench-chart-count { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 8px; }
 .bench-chart-links { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px 12px; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table { display:table; width:100%; margin:0; border-collapse:collapse; table-layout:fixed; font-size:12px; overflow:visible; border:0; border-radius:0; box-shadow:none; background:transparent; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td { text-transform:none; letter-spacing:normal; background:transparent; border:0; border-radius:0; box-shadow:none; font-size:12px; font-weight:400; text-align:left; padding:3px 12px; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:first-child { width:160px; padding-left:0; }
+:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart-mixed .bench-table th:first-child { width:220px; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:last-child,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td:last-child { padding-right:0; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead th { vertical-align:top; color:var(--gf-ink-2); font-weight:400; padding-top:0; padding-bottom:8px; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead strong { display:block; color:var(--gf-ink); font-size:12px; font-weight:500; }
@@ -155,9 +171,15 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table tbody tr:nth-child(2n) td { background:transparent; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table thead tr { border:0; background:transparent; }
 :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table tbody tr:hover { background:color-mix(in srgb,var(--driver-color) 5%,transparent); }
-.bench-row th > span { vertical-align:middle; }
 .bench-row th { color:var(--gf-ink); font-weight:400; }
-.bench-row th .bench-logo { width:20px; height:20px; margin-right:7px; vertical-align:middle; }
+.bench-row-name { display:flex; align-items:center; gap:7px; min-width:0; }
+.bench-chart-mixed .bench-row-label {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) max-content;
+  align-items:center;
+  gap:8px;
+}
+.bench-row th .bench-logo { width:20px; height:20px; }
 .bench-row th :deep(.bench-logo > :is(img, svg)) { width:18px; height:18px; }
 .bench-measurement { display:grid; gap:2px; }
 .bench-value { font-weight:400; color:var(--gf-ink); white-space:nowrap; }
@@ -191,6 +213,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
 }
 @container benchmark-chart (width < 840px) {
  :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th:first-child { width:130px; }
+ :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart-mixed .bench-table th:first-child { width:175px; }
  :is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table th,:is(.bench-page, .gf-library-benchmark-drawer__content) .bench-chart .bench-table td { padding-right:8px; padding-left:8px; }
  .bench-noop-row { grid-template-columns:130px repeat(4,minmax(0,1fr)); }
  .bench-noop-row > span { padding:0 8px; }

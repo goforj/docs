@@ -162,7 +162,7 @@ const featureChart = {
     RequestSnapshot: 'Request snapshot · 4 flag checks',
   }).map(([id, label]) => {
     const measurement = libraryEvidence.measurements[`Feature/${id}`]
-    return { ...measurement, driver: 'goforj_feature', label, value: measurement.ns }
+    return { ...measurement, driver: 'goforj_feature', label, value: measurement.ns, kind: 'process' }
   }),
 }
 const workloadGroups = {
@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
       </section>
       <footer class="bench-page-footer">
         <p>
-          These results describe library harnesses and local service fixtures. Allocations measure
+          In-process and local disk setups run on the app host. Service setups use a backend endpoint. Allocations measure
           the benchmarked Go process, not backend memory usage. Measure your own
           payloads, network, concurrency, and delivery requirements before making capacity
           decisions.
