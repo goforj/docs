@@ -150,28 +150,18 @@ This means a failed compile or process-start attempt cannot replace the last wor
 
 ## Serve the API reference {#serve-openapi}
 
-When HTTP and API reference support are enabled, the generated runtime serves these compatibility routes:
+When the API reference is enabled, open `/openapi` to browse it in Scalar. Request `GET /openapi/doc.json` to read the running app's OpenAPI document.
 
-```text
-GET /swagger
-GET /swagger/
-GET /swagger/doc.json
-```
+| App | Document |
+| --- | --- |
+| Default app | `build/openapi.json` |
+| Named app | `build/<app>/openapi.json` |
 
-`/swagger` and `/swagger/` are the established URLs for the Scalar API reference. `/swagger/doc.json` serves the active App's OpenAPI JSON:
+If the selected app's document is missing, `/openapi/doc.json` returns a JSON `404` with the command to build it. The default app uses `forj build:api-index`. A named app uses `forj <app> build:api-index`.
 
-- default App: `build/openapi.json`
-- additional app: `build/<app>/openapi.json`
+API reference routes are enabled by default. Set `API_OPENAPI_ENABLED=false` to disable them. The runtime checks `API_OPENAPI_ENABLED` first, then `API_SWAGGER_ENABLED`, then `SWAGGER_ENABLED`. Existing bookmarks to `/swagger`, `/swagger/`, and `/swagger/doc.json` still work when the API reference is enabled.
 
-The selected app never falls back to the default App document. If its artifact is missing, `/swagger/doc.json` returns a JSON `404` with the exact `forj <app> build:api-index` command needed to create it.
-
-Enable these routes with the established configuration key:
-
-```text
-API_SWAGGER_ENABLED=true
-```
-
-The `/swagger` paths and `API_SWAGGER_ENABLED` name remain for compatibility; they do not mean the UI is Swagger UI. `SWAGGER_ENABLED` remains a legacy fallback. Use `OPENAPI_SPEC_PATH` only as an explicit serving override for an arbitrary document:
+Use `OPENAPI_SPEC_PATH` to serve a different document.
 
 ```text
 OPENAPI_SPEC_PATH=build/contracts/public.json

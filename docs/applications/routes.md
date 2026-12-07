@@ -73,12 +73,11 @@ If the route is registered but the request fails, check its [error response](/ap
 
 ## Framework Routes
 
-The HTTP runtime also registers framework-owned routes such as:
+The HTTP runtime registers framework routes for health checks, API documentation, and monitoring.
 
 - `/-/health`
 - `/-/ready`
-- `/swagger`
-- `/swagger/doc.json`
+- `/openapi` for the API reference and `/openapi/doc.json` for the OpenAPI document when API documentation is enabled
 - `/metrics` when metrics are enabled
 - Lighthouse routes when Lighthouse is enabled
 

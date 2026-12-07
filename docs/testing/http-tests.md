@@ -127,12 +127,11 @@ Use broader route or server tests for framework routes, middleware ordering, rea
 
 GoForj Apps include generated HTTP tests for framework routes when HTTP is enabled.
 
-Common routes:
+The generated tests cover routes such as these.
 
 - `GET /-/health`
 - `GET /-/ready`
-- `GET /swagger`
-- `GET /swagger/doc.json`
+- `GET /openapi` and `GET /openapi/doc.json` when API documentation is enabled
 - `GET /metrics` when metrics are enabled
 
 ## Readiness

@@ -79,8 +79,9 @@ New projects leave `APP_TZ` blank. GoForj uses `APP_TZ` first, then falls back t
 | `HTTP_ACCESS_LOG_ENABLED` | `true` | Enable generated HTTP access log events. |
 | `HTTP_SPA_ACCESS_LOG_ENABLED` | `false` | Include successful requests served by a registered SPA in HTTP access logs. SPA failures remain visible when disabled. |
 | `HTTP_CORS_ALLOW_ENDPOINTS` | `http://localhost:8080` in `local`; otherwise empty | Comma-separated credentialed CORS origins. Configure production origins explicitly. |
-| `API_SWAGGER_ENABLED` | `true` | Enable generated API reference routes. |
-| `SWAGGER_ENABLED` | `true` | Compatibility fallback for `API_SWAGGER_ENABLED`. Prefer `API_SWAGGER_ENABLED`. |
+| `API_OPENAPI_ENABLED` | `true` | Enable the API reference at `/openapi` and the OpenAPI document at `/openapi/doc.json`. |
+| `API_SWAGGER_ENABLED` | Unset | First compatibility fallback when `API_OPENAPI_ENABLED` is unset. |
+| `SWAGGER_ENABLED` | Unset | Compatibility fallback when both other keys are unset. |
 | `OPENAPI_SPEC_PATH` | `build/openapi.json`; additional apps use `build/<app>/openapi.json` | Path to the OpenAPI artifact served by the generated API reference routes. |
 
 ## Frontend
