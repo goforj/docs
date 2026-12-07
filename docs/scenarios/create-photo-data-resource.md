@@ -102,7 +102,7 @@ Append to `internal/photos/photo.go`:
 ```go
 // FindReady returns photos available to application workflows in newest-first order.
 func (r *PhotoRepo) FindReady(ctx context.Context) ([]Photo, error) {
-        connection, err := r.WithContext(ctx).Builder()
+        connection, err := r.Builder(ctx)
         if err != nil {
                 return nil, err
         }

@@ -60,6 +60,12 @@ forj resources:migrate --apply
 
 If publication is interrupted, wait for the applying process to stop and run `forj resources:migrate --recover` from the Project root. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/v0.45.0/UPGRADING.md#internal-resource-packages)
 
+## Update Model Repositories
+
+If `internal/makecmd/model.tmpl` still defines `WithContext`, refresh it before generating new models with a release that supports context-first repositories. Use the target CLI to run `forj render` in a disposable copy of your Project. Review the template diff before applying it. For a template-only update, follow the upgrade notes at your target tag. [Latest model repository upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context)
+
+`forj make:model` preserves existing repository methods during regeneration. To adopt the new signatures in an existing repository, update its custom queries, interfaces, and callers together. For example, change `repo.WithContext(ctx).ByID(id)` to `repo.ByID(ctx, id)`.
+
 ## Verify the Upgrade
 
 From the Project root, rebuild the default App and run the tests.
@@ -71,8 +77,8 @@ go test ./...
 
 Build affected additional Apps with `forj <app> build`. For HTTP Apps, confirm your routes appear in `forj route:list` or `forj <app> route:list`. Run integration tests for behavior the upgrade changes, then review the Git diff.
 
-## Add the Skill to an Existing Project
+## Add or Refresh the Upgrade Skill {#add-the-skill-to-an-existing-project}
 
-When a CLI release includes the skill, `forj new` adds it automatically. To add it to an existing Project, save the [upgrade skill source](https://github.com/goforj/goforj/blob/main/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) as `.ai/skills/upgrading-goforj/SKILL.md`.
+When a CLI release includes the skill, `forj new` adds it automatically. To add or refresh it in an existing Project, save the [upgrade skill source](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) as `.ai/skills/upgrading-goforj/SKILL.md`. If you customized the skill, review the source and bring over the updates you need.
 
 Point your agent to the skill file. If you use Atlas, run `forj atlas:update --skills` from the Project root to copy it to your selected agents.

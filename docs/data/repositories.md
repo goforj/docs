@@ -17,7 +17,7 @@ forj make:model photos --package photos --no-open
 
 The command writes `Photo` and `PhotoRepo` to `internal/photos/photo.go` and registers the repository constructor in `app/wire/inject_repositories_app.go`. For relationships and regeneration behavior, see the [`make:model` reference](/reference/make-commands#make-model).
 
-Add `internal/photos/queries.go` for the lookup your feature needs. `WithContext` carries the caller's cancellation and deadline into the database call.
+Add `internal/photos/queries.go` for the lookup your feature needs. Pass the caller's context to `Builder(ctx)` so the query shares its cancellation and deadline. Existing repositories can adopt these signatures using the [upgrade guide](/getting-started/upgrading#update-model-repositories).
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -27,7 +27,7 @@ import "context"
 
 // ListNewest returns photos in reverse creation order.
 func (r *PhotoRepo) ListNewest(ctx context.Context) ([]Photo, error) {
-	db, err := r.WithContext(ctx).Builder()
+	db, err := r.Builder(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +43,7 @@ Run `forj build` to compile the query and refresh the App's Wire graph. Then tes
 
 ## Test the Query {#testing}
 
-Add `internal/photos/queries_test.go`. Replace `your/module` in the imports with the module path from `go.mod`. The test uses a temporary SQLite file and creates its fixture table from `Photo`. Use [Migrations](/data/migrations#create-a-migration) to apply schema changes to the App database.
+Add `internal/photos/queries_test.go`. Replace `your/module` in the import with the module path from `go.mod`. The test opens SQLite in `t.TempDir()` and creates its fixture table from `Photo`. Use [Migrations](/data/migrations#create-a-migration) to apply schema changes to the App database.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -51,20 +51,15 @@ package photos
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"your/module/internal/resources/database"
-	"your/module/internal/inspects"
 )
 
 // TestListNewest verifies the query orders persisted photos newest first.
 func TestListNewest(t *testing.T) {
-	t.Setenv("DB_DEFAULT", "default")
-	t.Setenv("DB_DRIVER", "sqlite")
-	t.Setenv("DB_DATABASE", filepath.Join(t.TempDir(), "photos.db"))
-	connections := database.NewConnections(inspects.NewManager())
+	connections := database.NewIsolatedSQLiteConnections(t.TempDir(), "app")
 	t.Cleanup(func() {
 		if err := connections.Close(context.Background()); err != nil {
 			t.Error(err)
@@ -79,10 +74,10 @@ func TestListNewest(t *testing.T) {
 	}
 
 	ctx := t.Context()
-	repo := NewPhotoRepo(connections).WithContext(ctx)
+	repo := NewPhotoRepo(connections)
 	for index, key := range []string{"older.jpg", "newer.jpg"} {
 		photo := Photo{StorageKey: key, CreatedAt: time.Unix(int64(index), 0).UTC()}
-		if err := repo.Create(&photo); err != nil {
+		if err := repo.Create(ctx, &photo); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -239,7 +239,7 @@ Generate referenced models in the same package so their types are available.
 
 <span id="make-model-generated"></span><span id="make-model-card-generated"></span><span id="make-model-generated-tab"></span><span id="make-model-generated-panel"></span>
 
-Regeneration updates the schema-derived model while preserving its repository section. `--remove` deletes the whole model file, including repository helpers, and removes the provider. [Repositories](/data/repositories#generate-a-repository) shows model generation, queries, and tests.
+Generated query and write methods take the caller's context as their first argument. Regeneration updates the schema-derived model while preserving its repository methods. `--remove` deletes the whole model file, including repository helpers, and removes the provider. [Repositories](/data/repositories#generate-a-repository) shows model generation, queries, and tests.
 
 ### `make:migration`
 
