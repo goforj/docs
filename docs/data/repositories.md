@@ -43,7 +43,7 @@ Run `forj build` to compile the query and refresh the App's Wire graph. Then tes
 
 ## Test the Query {#testing}
 
-Add `internal/photos/queries_test.go`. Replace `your/module` in the imports with the module path from `go.mod`. The test uses a temporary SQLite file and creates its fixture table from `Photo`. Use [Migrations](/data/migrations#create-a-migration) to apply schema changes to the App database.
+Add `internal/photos/queries_test.go`. Replace `your/module` in the import with the module path from `go.mod`. The test opens SQLite in `t.TempDir()` and creates its fixture table from `Photo`. Use [Migrations](/data/migrations#create-a-migration) to apply schema changes to the App database.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -51,20 +51,15 @@ package photos
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"your/module/internal/resources/database"
-	"your/module/internal/inspects"
 )
 
 // TestListNewest verifies the query orders persisted photos newest first.
 func TestListNewest(t *testing.T) {
-	t.Setenv("DB_DEFAULT", "default")
-	t.Setenv("DB_DRIVER", "sqlite")
-	t.Setenv("DB_DATABASE", filepath.Join(t.TempDir(), "photos.db"))
-	connections := database.NewConnections(inspects.NewManager())
+	connections := database.NewIsolatedSQLiteConnections(t.TempDir(), "app")
 	t.Cleanup(func() {
 		if err := connections.Close(context.Background()); err != nil {
 			t.Error(err)

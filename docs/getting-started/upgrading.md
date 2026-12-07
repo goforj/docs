@@ -62,9 +62,9 @@ If publication is interrupted, wait for the applying process to stop and run `fo
 
 ## Update Model Repositories
 
-If your target's upgrade notes cover context-first model repositories, you can update existing repositories when you adopt the new signatures. `forj make:model` preserves existing repository methods during regeneration.
+If `internal/makecmd/model.tmpl` still defines `WithContext`, refresh it before generating new models with a release that supports context-first repositories. Use the target CLI to run `forj render` in a disposable copy of your Project. Review the template diff before applying it. For a template-only update, follow the upgrade notes at your target tag. [Latest model repository upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context)
 
-Pass the caller's context to each operation. For example, change `repo.WithContext(ctx).ByID(id)` to `repo.ByID(ctx, id)`. Follow the target's upgrade notes to update the repository's custom queries, interfaces, and callers together. [Model repository upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md)
+`forj make:model` preserves existing repository methods during regeneration. To adopt the new signatures in an existing repository, update its custom queries, interfaces, and callers together. For example, change `repo.WithContext(ctx).ByID(id)` to `repo.ByID(ctx, id)`.
 
 ## Verify the Upgrade
 
