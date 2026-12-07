@@ -92,7 +92,7 @@ forj migrate
 ## Step 4: Generate the photo model and repository
 
 ```bash
-forj make:model photos --package photos --no-open
+forj make:model photos --package photos
 ```
 
 ## Step 5: Add the application query

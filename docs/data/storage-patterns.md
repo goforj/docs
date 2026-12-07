@@ -36,7 +36,7 @@ The manager in `internal/resources/storages` exposes `Default()` and named disks
 Generate a command and its registration:
 
 ```bash
-forj make:command photos:export --no-open
+forj make:command photos:export
 ```
 
 Replace `internal/photos/export_cmd.go` with the following file. Replace `your/module` with the module path in `go.mod`.

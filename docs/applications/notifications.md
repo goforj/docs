@@ -31,7 +31,7 @@ The manager owns sender configuration and transport cleanup. Your application co
 From the Project root, create a command.
 
 ```bash
-forj make:command alerts:send --no-open
+forj make:command alerts:send
 ```
 
 The generator creates `internal/alerts/send_cmd.go`, adds its provider to `app/wire/inject_cmd_app.go`, and exposes it in `app/commands.go`.

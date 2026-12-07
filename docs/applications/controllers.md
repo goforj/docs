@@ -14,7 +14,7 @@ For a complete endpoint with a service, test, and request verification, follow [
 From an HTTP-enabled project root, run `make:controller` with the name of the feature it handles.
 
 ```bash
-forj make:controller reports --no-open
+forj make:controller reports
 ```
 
 Use `forj admin make:controller reports` to target the `admin` app.

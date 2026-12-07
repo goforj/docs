@@ -17,7 +17,7 @@ Add `events` to the existing `render.components` list in `.goforj.yml`. Stop the
 
 ```bash
 forj render &&
-  forj make:event photos:saved --no-open
+  forj make:event photos:saved
 ```
 
 The generator writes `internal/photos/saved_event.go` with the `photos.saved` topic. Publish the event as a value created by the service. [Event Subscribers](/async/event-subscribers) adds subscriber registration separately. See [`make:event`](/reference/make-commands#make-event) for naming, paths, and removal options.

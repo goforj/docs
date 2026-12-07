@@ -794,7 +794,7 @@ the catalog services. Redis, Mailpit, VictoriaMetrics, and Grafana retain the
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `FORJ_APP` | `app` | Select the active App for source-mode commands. Prefer `forj <app> <command>` in normal workflows. |
-| `FORJ_MAKE_OPEN` | `auto` | Generated-file opening policy: `auto`, `always`, or `never`. |
+| `FORJ_MAKE_OPEN` | `never` | Set `auto` to open in interactive terminals outside CI, or `always` to open after generation. |
 | `FORJ_EDITOR` | Auto-detected | Editor command for generated files. Supports `{file}`, `{line}`, and `{location}` placeholders. |
 | `FORJ_DEV_PLAIN` | Disabled | Use plain `forj dev` output instead of the interactive terminal UI. |
 | `FORJ_DEBUG` | Disabled | Enable additional CLI and generated-console diagnostics. |

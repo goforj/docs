@@ -186,7 +186,7 @@ func (r *MemoryUserRepository) ListDailyReportTargets(_ context.Context) ([]stri
 Use the App-owned generator so the schedule enters the existing `AppSchedules` collection without replacing the App registry or any schedules already registered there.
 
 ```bash
-forj make:schedule reports:daily --every 24h --no-open
+forj make:schedule reports:daily --every 24h
 ```
 
 ## Step 4: Connect the Schedule to the Runner

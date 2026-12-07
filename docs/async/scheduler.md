@@ -21,7 +21,7 @@ Add `scheduler` to the existing `render.components` list in `.goforj.yml`. Stop 
 
 ```bash
 forj render &&
-  forj make:schedule photos:audit --every 5s --no-open
+  forj make:schedule photos:audit --every 5s
 ```
 
 GoForj writes `internal/photos/audit_schedule.go` and registers `photos.NewAuditSchedule` in `app/wire/inject_schedules_app.go`. The App's `app/schedules.go` registry receives it through `AppSchedules`. The generator uses a `1h` interval when you omit `--every`. See [`make:schedule`](/reference/make-commands#make-schedule) for the generated files, options, and removal behavior.
