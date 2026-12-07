@@ -12,7 +12,7 @@ A subscriber reacts to one typed event. Add a subscriber to the [photo save even
 First generate `SavedEvent` in the `photos` package and add its payload as shown in [Events](/async/events#add-the-payload). From the Project root, run the matching subscriber generator.
 
 ```bash
-forj make:subscriber photos:saved --no-open
+forj make:subscriber photos:saved
 ```
 
 GoForj creates `internal/photos/saved_subscriber.go` and registers the constructor and its handler in `app/wire/inject_subscribers_app.go`. For an additional App, the App-owned injector lives under `app/<name>/wire/`. See [`make:subscriber`](/reference/make-commands#make-subscriber) for registration paths and removal options.

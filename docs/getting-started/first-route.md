@@ -16,7 +16,7 @@ Continue in the [Quickstart Project](/getting-started/quickstart) with `forj dev
 Generate `internal/users/controller.go`. The command also registers the constructor in `app/wire/inject_http_controllers_app.go` and exposes the routes through `app/routes.go`.
 
 ```bash
-forj make:controller users --no-open
+forj make:controller users
 ```
 
 ## Step 2: Add the Service

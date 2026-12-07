@@ -294,19 +294,21 @@ Removal deletes the file at the conventional path even if you edited it, plus ma
 
 ### Opening Generated Files
 
-Controllers, commands, jobs, schedules, events, subscribers, models, and migrations support `--open` (`-o`) and `--no-open`. A migration opens its first up file. `make:queue` has no source file to open.
+Commands that generate source files print their paths. Pass `--open` (`-o`) to open a file in your editor. For a migration, the flag opens the first up file. Pass `--no-open` to override your editor-opening preference for one run.
 
 | `FORJ_MAKE_OPEN` | Behavior |
 | --- | --- |
-| `auto` (default) | Open only in an interactive terminal outside CI. |
+| `never` (default) | Open only with explicit `--open` or `-o`. |
+| `auto` | Open only in an interactive terminal outside CI. |
 | `always` | Try to open after every successful run. |
-| `never` | Open only with explicit `--open` or `-o`. |
 
 Automatic opening stays quiet if no editor is found. Explicit `--open` or `always` prints a warning instead.
 
 `FORJ_EDITOR` selects an editor command, such as `code --reuse-window --goto {location}` or `goland --line {line} {file}`. Placeholders are `{file}` for the absolute path, `{line}` for the line number, and `{location}` for `path:line`.
 
 Without `FORJ_EDITOR`, detection checks terminal hints, running GUI editors, then `PATH`. It prefers an already-running editor. The editor preference is GoLand, Cursor, VS Code, Zed, then IntelliJ IDEA.
+
+Projects with older generated maker files can set `FORJ_MAKE_OPEN=never` immediately. Refresh those files with GoForj v0.45.4 or later to pick up the default. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.4/UPGRADING.md#editor-opening-is-opt-in)
 
 ### Output Overrides
 

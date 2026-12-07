@@ -12,7 +12,7 @@ A repository gives application services methods for reading and writing records.
 Apply the [`photos` migration](/data/migrations#create-a-migration) before generating the repository. `make:model` reads the table from the default database connection.
 
 ```bash
-forj make:model photos --package photos --no-open
+forj make:model photos --package photos
 ```
 
 The command writes `Photo` and `PhotoRepo` to `internal/photos/photo.go` and registers the repository constructor in `app/wire/inject_repositories_app.go`. For relationships and regeneration behavior, see the [`make:model` reference](/reference/make-commands#make-model).

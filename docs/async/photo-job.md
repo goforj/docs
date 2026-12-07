@@ -20,7 +20,7 @@ From the Project root, render the added component and generate the job.
 
 ```bash
 forj render &&
-  forj make:job photos:check --no-open
+  forj make:job photos:check
 ```
 
 The generator creates `internal/photos/check_job.go` and registers its constructor and handler in `app/wire/inject_jobs_app.go`. Confirm `QUEUE_DRIVER=workerpool` in `.env`. This local driver needs the HTTP producer and worker in the same App process.

@@ -13,7 +13,7 @@ In the CLI Project from [Quickstart](/getting-started/quickstart), stop `forj de
 
 ```bash
 forj render &&
-  forj make:command photos:layout --no-open
+  forj make:command photos:layout
 ```
 
 ## Define the Flag

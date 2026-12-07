@@ -72,7 +72,7 @@ In `app/wire/inject_services_app.go`, import `your/module/internal/photos` using
 Generate the photos controller and its registration.
 
 ```bash
-forj make:controller photos --no-open
+forj make:controller photos
 ```
 
 Replace `internal/photos/controller.go` with these handlers. The POST route applies the body limit from [Requests and Validation](/applications/requests-validation#register-the-post-route), then checks the storage key before calling the service.
