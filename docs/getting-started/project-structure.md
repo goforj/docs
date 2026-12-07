@@ -24,8 +24,7 @@ These are the files behind the users endpoint in [Your First Route](/getting-sta
 │   └── wire/
 └── internal/users/
     ├── controller.go
-    ├── service.go
-    └── service_test.go
+    └── service.go
 ```
 
 The controller handles HTTP and calls the service. The provider files connect their constructors, and `app/routes.go` registers the routes. GoForj owns the entrypoint in `cmd/app/main.go`, which launches the App.

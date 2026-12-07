@@ -97,4 +97,4 @@ A successful run reports `ok` or `[no test files]` for each package.
 
 ## Next Steps
 
-Keep `forj dev` running and [add your first route](/getting-started/first-route) in this Project. The guide shows where the controller, service, and test go and how the app wires them together.
+Keep `forj dev` running and [add your first route](/getting-started/first-route) in this Project. The route returns a sample user as JSON.
