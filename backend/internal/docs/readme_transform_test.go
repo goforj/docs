@@ -347,6 +347,15 @@ func TestTransformReadmeNormalizesStandaloneAPIAnchors(t *testing.T) {
 	}
 }
 
+// TestRewriteHeadingAnchorsConvertsNamedAliases gives README API links a target on the docs site.
+func TestRewriteHeadingAnchorsConvertsNamedAliases(t *testing.T) {
+	input := "## Inbox Next\n\n<a name='inbox.next'></a><a name='inbox.send'></a> <a id='inbox.ready'></a>\n\n```html\n<a name='sample'></a>\n```"
+	want := "## Inbox Next {#inbox-next-2}\n\n<a id='inbox-next'></a><a id='inbox-send'></a> <a id='inbox-ready'></a>\n\n```html\n<a name='sample'></a>\n```"
+	if got := rewriteHeadingAnchors(input); got != want {
+		t.Fatalf("rewriteHeadingAnchors() = %q, want %q", got, want)
+	}
+}
+
 // TestRewriteHeadingAnchorsKeepsFencedStandaloneExamples preserves example bytes and ignores their IDs when reserving anchors.
 func TestRewriteHeadingAnchorsKeepsFencedStandaloneExamples(t *testing.T) {
 	input := "```html\n<a id=\"api-scope.track\"></a>\n```\n## API Scope Track\n<a id=\"other.alias\"></a>\n<a id=\"other.alias\"></a>"
