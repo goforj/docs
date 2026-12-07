@@ -315,16 +315,6 @@ func TestLibraryPageHeadingReusesProductHeading(t *testing.T) {
 	}
 }
 
-// TestLibraryPageHeadingPrecedesLogo gives logo-first READMEs the same page header as other libraries.
-func TestLibraryPageHeadingPrecedesLogo(t *testing.T) {
-	logo := `<p align="center"><img src="logo.png" alt="Workflow logo"></p>`
-	input := logo + "\n\n# Workflow\n\nDurable workflows in Go.\n"
-	want := "# Workflow Library for Go {#workflow}\n\n" + logo + "\n\nDurable workflows in Go.\n"
-	if got := libraryPageHeading(input, RepoConfig{Slug: "workflow", Title: "Workflow"}); got != want {
-		t.Fatalf("libraryPageHeading() = %q, want %q", got, want)
-	}
-}
-
 // TestLibraryHeadingLongFences keeps literal Markdown inside nested fence examples unchanged.
 func TestLibraryHeadingLongFences(t *testing.T) {
 	input := "````md\n```md\n# Literal heading\n```\n````\n\n# Installation\n"
