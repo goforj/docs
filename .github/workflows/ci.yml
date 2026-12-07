@@ -44,3 +44,6 @@ jobs:
         run: |
           GOWORK=off go test ./...
           GOWORK=off go vet ./...
+      - name: Smoke test library performance workloads
+        working-directory: benchmarks/library
+        run: GOWORK=off go test -run=^$ '-bench=^Benchmark(Feature|Metrics)$' -benchtime=1x

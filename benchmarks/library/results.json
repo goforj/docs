@@ -1,0 +1,149 @@
+{
+  "metadata": {
+    "capturedAt": "2026-12-07T01:36:58.539Z",
+    "goVersion": "go1.27.0",
+    "goos": "darwin",
+    "goarch": "arm64",
+    "cpu": "Apple M4 Max",
+    "rounds": 7,
+    "duration": "300ms",
+    "packages": {
+      "feature": "v0.1.0",
+      "metrics": "v0.2.1"
+    },
+    "sources": {
+      "go.mod": "c52b45e4b59bd7d2504595dfec84072545de6ba369ddd1d3767aa04cd91c6c03",
+      "go.sum": "4e779f747967fa7ba4e4dfab4c12db711f376f6f0f8b7459bd9d56a477c5a286",
+      "library_test.go": "53ceee44f5f7aaac4f77904d120520cfe21988cd9cb701dd6da4df43243cbd41",
+      "run.mjs": "ec093fcbea735440e2ecbd6c4da1462fdf92c9df7dc9b767d4917ffe02f7b08b"
+    }
+  },
+  "measurements": {
+    "Feature/Boolean": {
+      "ns": 163.4,
+      "bytes": 48,
+      "allocs": 1,
+      "latencySamples": [
+        166,
+        161.3,
+        163.4,
+        162.2,
+        164.9,
+        163,
+        165
+      ]
+    },
+    "Feature/TenantTargeting": {
+      "ns": 524.8,
+      "bytes": 688,
+      "allocs": 5,
+      "latencySamples": [
+        516.7,
+        530,
+        533.6,
+        520.8,
+        528.9,
+        524.8,
+        520.3
+      ]
+    },
+    "Feature/PercentageRollout": {
+      "ns": 362.2,
+      "bytes": 275,
+      "allocs": 9,
+      "latencySamples": [
+        369,
+        370.7,
+        362.2,
+        367.2,
+        359.1,
+        357,
+        355.6
+      ]
+    },
+    "Feature/RequestSnapshot": {
+      "ns": 2124,
+      "bytes": 3412,
+      "allocs": 33,
+      "latencySamples": [
+        2124,
+        2053,
+        2051,
+        2147,
+        2118,
+        2223,
+        2271
+      ]
+    },
+    "Metrics/Counter": {
+      "ns": 1.798,
+      "bytes": 0,
+      "allocs": 0,
+      "latencySamples": [
+        1.808,
+        1.798,
+        1.798,
+        1.802,
+        1.797,
+        1.803,
+        1.797
+      ]
+    },
+    "Metrics/LabeledCounter": {
+      "ns": 12.31,
+      "bytes": 0,
+      "allocs": 0,
+      "latencySamples": [
+        12.34,
+        12.34,
+        12.21,
+        12.23,
+        12.34,
+        12.31,
+        12.3
+      ]
+    },
+    "Metrics/Histogram": {
+      "ns": 5.405,
+      "bytes": 0,
+      "allocs": 0,
+      "latencySamples": [
+        5.401,
+        5.383,
+        5.405,
+        5.407,
+        5.407,
+        5.43,
+        5.374
+      ]
+    },
+    "Metrics/Scrape100": {
+      "ns": 92991,
+      "bytes": 67557,
+      "allocs": 1746,
+      "latencySamples": [
+        91802,
+        93256,
+        93677,
+        92221,
+        93805,
+        92697,
+        92991
+      ]
+    },
+    "Metrics/Scrape1000": {
+      "ns": 1029702,
+      "bytes": 626823,
+      "allocs": 17060,
+      "latencySamples": [
+        1005131,
+        1018769,
+        1008120,
+        1047629,
+        1043263,
+        1038632,
+        1029702
+      ]
+    }
+  }
+}

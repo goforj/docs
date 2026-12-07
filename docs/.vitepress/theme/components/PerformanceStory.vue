@@ -1,6 +1,8 @@
 <script setup>
 import { nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import evidence from '../../data/performance-stats.json'
+import searchEvidence from '../../data/search-performance.json'
+import libraryEvidence from '../../../../benchmarks/library/results.json'
 import PerformanceChart from './PerformanceChart.vue'
 import PerformanceWorkloadTabs from './PerformanceWorkloadTabs.vue'
 import { performanceSourceLink } from '../../library-benchmark-preview.mjs'
@@ -10,6 +12,10 @@ import eventsLogo from '../../../assets/performance/events-logo.webp'
 import storageLogo from '../../../assets/performance/storage-logo.webp'
 import webLogo from '../../../assets/performance/web-logo.webp'
 import mailLogo from '../../../assets/performance/mail-logo.webp'
+
+const searchLogo = '/assets/library-marks/search.webp'
+const featureLogo = '/assets/library-marks/feature.webp'
+const libraryBenchmarks = 'https://github.com/goforj/docs/tree/main/benchmarks/library'
 const environmentFor = id => {
   const snapshot = evidence.sources.find(source => source.repo === id)
   const metadata = { web: evidence.web.metadata, mail: evidence.mail.metadata, database: evidence.local.metadata }[id]
@@ -119,6 +125,46 @@ const databaseWorkloads = {
     note: 'Reads and updates each cycle through all 1,000 keys. One operation is one SQL statement.',
   },
 }
+const searchLatencies = ['literal', 'filter_sort', 'facets'].flatMap(id =>
+  searchEvidence.scenarios[id].flatMap(row => [row.p50, row.p95]),
+)
+const searchLatencyDomain = [Math.min(...searchLatencies), Math.max(...searchLatencies)]
+const searchLatencyColumns = [
+  { id: 'p50', icon: 'clock', title: 'P50 latency', direction: 'Lower is faster', log: true, domain: searchLatencyDomain },
+  { id: 'p95', icon: 'clock', title: 'P95 latency', direction: 'Lower is faster', log: true, domain: searchLatencyDomain },
+]
+const searchIndexingColumns = [
+  { id: 'docsPerSecond', icon: 'activity', title: 'Documents / sec', direction: 'Higher is faster' },
+  { id: 'loadSeconds', icon: 'clock', title: 'Full load time', direction: 'Lower is faster' },
+]
+const searchWorkloads = [
+  { id: 'literal', tab: 'Literal search', operation: 'Match every term in the title', note: 'Return up to 20 matching hits.' },
+  { id: 'filter_sort', tab: 'Filter and sort', operation: 'Filter one partition and sort by ordinal', note: 'Return up to 20 results in descending order.' },
+  { id: 'facets', tab: 'Text and facets', operation: 'Match a title term and count category buckets', note: 'Filter to one partition and return up to 20 hits with facet counts.' },
+  { id: 'indexing', tab: 'Indexing', operation: 'Build a new index', note: 'Load time includes document generation, validation, and waiting for each batch of 1,000 to become searchable. Engine startup and schema provisioning are outside the timer.' },
+]
+const searchMeta = searchEvidence.metadata
+const featureMeta = libraryEvidence.metadata
+const featureChart = {
+  id: 'feature',
+  title: 'Feature flags',
+  logo: featureLogo,
+  operation: 'Evaluate flags through the native in-memory engine',
+  rowLabel: 'Workload',
+  note: 'Tenant targeting uses a prebuilt scope. The 50% rollout cycles across 64 prepared targets. One request snapshot operation captures a revision, sets the target, and checks four flags.',
+  environment: `Feature ${featureMeta.packages.feature} · ${featureMeta.goVersion} · ${featureMeta.goos}/${featureMeta.goarch} · ${featureMeta.cpu} · ${featureMeta.rounds} runs × ${featureMeta.duration} · ${featureMeta.capturedAt.slice(0, 10)}`,
+  source: 'https://github.com/goforj/docs/blob/main/benchmarks/library/results.txt',
+  reproduce: libraryBenchmarks,
+  rows: Object.entries({
+    Boolean: 'Boolean flag',
+    TenantTargeting: 'Tenant targeting',
+    PercentageRollout: 'Percentage rollout',
+    RequestSnapshot: 'Request snapshot · 4 flag checks',
+  }).map(([id, label]) => {
+    const measurement = libraryEvidence.measurements[`Feature/${id}`]
+    return { ...measurement, driver: 'goforj_feature', label, value: measurement.ns }
+  }),
+}
 const workloadGroups = {
   http: {
     id: 'http',
@@ -142,11 +188,31 @@ const workloadGroups = {
       rows: evidence.local.scenarios.find(s => s.id === id).rows,
     })),
   },
+  search: {
+    id: 'search',
+    label: 'Search',
+    logo: searchLogo,
+    source: searchEvidence.source,
+    reproduce: searchEvidence.reproduce,
+    description: `All eight drivers process the same ${searchMeta.documents.toLocaleString('en-US')}-document catalog through the public Search API. Embedded engines run on the host. Service engines run in containers.`,
+    environment: `${searchMeta.date} · ${searchMeta.go} · ${searchMeta.platform} · ${searchMeta.machine}`,
+    charts: searchWorkloads.map(({ id, tab, operation, note }) => ({
+      id: `search-${id}`,
+      tab,
+      title: `Search: ${tab}`,
+      operation,
+      note: id === 'indexing' ? note : `${note} Latency shows percentiles from ${searchMeta.samples} sequential queries after ${searchMeta.warmup} warmup requests. All query charts share a logarithmic scale.`,
+      columns: id === 'indexing' ? searchIndexingColumns : searchLatencyColumns,
+      rows: searchEvidence.scenarios[id].map(row => ({ ...row, value: row.p95 ?? row.loadSeconds })),
+    })),
+  },
 }
 const categories = [
   workloadGroups.http,
   ...charts.map(chart => ({ id: chart.id, label: chart.title, logo: chart.logo, chart })),
   workloadGroups.database,
+  workloadGroups.search,
+  { id: featureChart.id, label: featureChart.title, logo: featureChart.logo, chart: featureChart },
 ]
 const benchmarkLinks = new Map(categories.flatMap(category => [
   [`#bench-${category.id}`, { category: category.id, workload: category.charts?.[0].id }],
@@ -272,15 +338,15 @@ onBeforeUnmount(() => {
           v-if="category.charts"
           :group="category"
           :selected="selectedWorkloads[category.id]"
-          :source="source(category.artifact)"
-          :reproduce="source(category.artifact, true)"
+          :source="category.source ?? source(category.artifact)"
+          :reproduce="category.reproduce ?? source(category.artifact, true)"
           @select="selectWorkload(category.id, $event)"
         />
         <PerformanceChart
           v-else
           v-bind="category.chart"
-          :source="source(category.id)"
-          :reproduce="source(category.id, true)"
+          :source="category.chart.source ?? source(category.id)"
+          :reproduce="category.chart.reproduce ?? source(category.id, true)"
         />
       </section>
       <footer class="bench-page-footer">
