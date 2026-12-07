@@ -64,15 +64,18 @@ const missingReasons = {
   events: { null: 'No-op driver; not included in the publish-and-deliver benchmark.' },
   storage: { dropbox: 'No local emulator or container fixture is configured for Dropbox in this benchmark suite.' },
 }
-const charts = Object.entries(info).map(([id, meta]) => ({
-  id,
-  ...meta,
-  environment: environmentFor(id),
-  rows: evidence.driverStories.find((s) => s.id === id).rows,
-  missing: evidence.driverCoverage
-    .find((f) => f.id === id)
-    .drivers.filter((d) => !d.results.length)
-    .map((driver) => ({ ...driver, reason: missingReasons[id][driver.id] })),
+const driverCategories = Object.fromEntries(Object.entries(info).map(([id, meta]) => {
+  const chart = {
+    id,
+    ...meta,
+    environment: environmentFor(id),
+    rows: evidence.driverStories.find((s) => s.id === id).rows,
+    missing: evidence.driverCoverage
+      .find((f) => f.id === id)
+      .drivers.filter((d) => !d.results.length)
+      .map((driver) => ({ ...driver, reason: missingReasons[id][driver.id] })),
+  }
+  return [id, { id, label: meta.title, logo: meta.logo, chart }]
 }))
 const httpWorkloads = {
   path_param_json: {
@@ -94,7 +97,7 @@ const httpWorkloads = {
 const httpCharts = Object.entries(httpWorkloads).map(([id, workload]) => ({
   id: `http-${id}`,
   tab: workload.tab,
-  title: `HTTP: ${workload.title}`,
+  title: `Web: ${workload.title}`,
   operation: workload.operation,
   rows: evidence.web.scenarios.find(s => s.id === id).rows.map(row => ({...row, driver: row.framework, value: row.nsOp, kind: 'router'})),
   note: 'The same in-process router workload, without a socket, network, or application business logic.',
@@ -168,7 +171,7 @@ const featureChart = {
 const workloadGroups = {
   http: {
     id: 'http',
-    label: 'HTTP',
+    label: 'Web',
     description: "Same endpoint workload, different request pipelines. httprouter focuses on routing. GoForj Web includes Echo's context and response handling plus a bridge for Web middleware. Laravel Go uses its HTTP kernel. Goravel uses a pinned development build of its Gin driver.",
     logo: webLogo,
     artifact: 'web',
@@ -209,10 +212,14 @@ const workloadGroups = {
 }
 const categories = [
   workloadGroups.http,
-  ...charts.map(chart => ({ id: chart.id, label: chart.title, logo: chart.logo, chart })),
   workloadGroups.database,
+  driverCategories.cache,
   workloadGroups.search,
+  driverCategories.storage,
   { id: featureChart.id, label: featureChart.title, logo: featureChart.logo, chart: featureChart },
+  driverCategories.queue,
+  driverCategories.events,
+  driverCategories.mail,
 ]
 const benchmarkLinks = new Map(categories.flatMap(category => [
   [`#bench-${category.id}`, { category: category.id, workload: category.charts?.[0].id }],
