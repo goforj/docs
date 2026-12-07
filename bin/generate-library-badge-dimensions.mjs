@@ -6,6 +6,10 @@ import { libraryProofBadges } from '../docs/.vitepress/library-catalog.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pages = path.join(root, 'docs/libraries')
 const output = path.join(root, 'docs/.vitepress/data/library-badge-dimensions.json')
+const saved = await fs.readFile(output, 'utf8').then(JSON.parse, error => {
+  if (error.code !== 'ENOENT') throw error
+  return {}
+})
 const urls = new Set()
 for (const filename of (await fs.readdir(pages)).filter(name => name.endsWith('.md'))) {
   const source = await fs.readFile(path.join(pages, filename), 'utf8')
@@ -24,6 +28,14 @@ await Promise.all([...urls].sort().map(async url => {
     if (!(width > 0 && height > 0)) throw new Error('Missing SVG dimensions')
     dimensions[url] = { width, height }
   } catch (error) {
+    const cached = saved[url]
+    const unavailable = error.name === 'TimeoutError' || error instanceof TypeError
+    if (unavailable && Number.isFinite(cached?.width) && cached.width > 0 &&
+        Number.isFinite(cached?.height) && cached.height > 0) {
+      dimensions[url] = cached
+      console.warn(`Using saved badge dimensions for ${url}: ${error.message}`)
+      return
+    }
     failures.push(`${url}: ${error.message}`)
   }
 }))
