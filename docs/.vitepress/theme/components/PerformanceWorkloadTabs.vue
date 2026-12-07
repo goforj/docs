@@ -30,12 +30,6 @@ function onTabKeydown(event, index) {
 
 <template>
   <section :id="`bench-${group.id}`" class="bench-workloads">
-    <div class="bench-workload-heading">
-      <h2>
-        <a class="bench-section-link" :href="`#bench-${group.id}`">{{ group.heading }}<span aria-hidden="true">#</span></a>
-      </h2>
-      <p>{{ group.description }}</p>
-    </div>
     <div class="bench-workload-card">
       <span
         v-for="item in group.charts"
@@ -66,7 +60,7 @@ function onTabKeydown(event, index) {
         :title="chart.title"
         :operation="chart.operation"
         :rows="chart.rows"
-        :note="chart.note"
+        :note="`${group.description} ${chart.note}`"
         :environment="group.environment"
         :logo="group.logo"
         :source="source"
@@ -79,30 +73,6 @@ function onTabKeydown(event, index) {
 </template>
 
 <style scoped>
-.bench-workloads,
-.bench-workload-anchor {
-  scroll-margin-top: 90px;
-}
-.bench-workload-heading {
-  margin-bottom: 14px;
-}
-.bench-workload-heading > p {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--gf-ink-2);
-  margin: 8px 0 0;
-}
-.bench-workload-heading h2 {
-  font: 500 27px var(--gf-font-display);
-  letter-spacing: -0.04em;
-  margin: 0;
-  color: var(--gf-ink);
-  padding: 0;
-  border: 0;
-}
-.bench-section-link { color: inherit; text-decoration: none; }
-.bench-section-link > span { margin-left: 10px; font-size: .6em; color: var(--gf-ink-3); }
-.bench-section-link:hover > span { color: var(--gf-nav); }
 .bench-workload-card {
   position: relative;
   border: 1px solid var(--gf-line);
@@ -135,9 +105,6 @@ function onTabKeydown(event, index) {
 .bench-workload-tabs button:focus-visible {
   outline: 2px solid var(--gf-nav);
   outline-offset: -2px;
-}
-@media (max-width: 800px) {
-  .bench-workload-heading h2 { font-size: 24px; }
 }
 @media (max-width: 520px) {
   .bench-workload-tabs { padding-inline: 12px; }

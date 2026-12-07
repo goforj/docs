@@ -528,10 +528,10 @@ function getHashTarget(hash) {
 }
 
 function desiredHashTop(target, extraPadding = 0) {
-  const catalogOffset = target.closest('.gf-library-directory')
+  const scrollMargin = target.closest('.gf-library-directory, .bench-page')
     ? parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0
     : 0
-  return Math.max(0, window.scrollY + target.getBoundingClientRect().top - Math.max(stickyOffset(extraPadding), catalogOffset))
+  return Math.max(0, window.scrollY + target.getBoundingClientRect().top - Math.max(stickyOffset(extraPadding), scrollMargin))
 }
 
 function scrollToHashWithOffset(hash, behavior = 'auto', extraPadding = 0) {

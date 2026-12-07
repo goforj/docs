@@ -1,6 +1,6 @@
 ---
 title: Performance
-description: Benchmarking is a first-class engineering concern at GoForj, alongside coverage and integration testing. Compare published latency, throughput, and allocation measurements with reproducible workloads and source data.
+description: Compare latency, throughput, and allocations across reproducible GoForj benchmarks for HTTP, cache, queues, events, storage, mail, and databases.
 ogImage: /assets/goforj-performance-og-20261206-web-logo-light.png
 ogImageAlt: GoForj performance benchmarks, with recorded HTTP timings for GoForj Web, Laravel Go, Goravel, and other Go HTTP stacks.
 ogImageWidth: 2400
