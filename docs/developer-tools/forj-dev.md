@@ -43,18 +43,21 @@ With the standard runtime, a build failure leaves the last working process runni
 <span id="multi-app-projects"></span>
 <span id="what-forj-dev-owns"></span>
 
-GoForj uses `dev.apps` in `.goforj.yml` to select the Apps, builds, and frontends to manage. In a Project with an `app` and an `admin` App, this configuration runs both with their standard settings.
+`forj dev` manages the apps listed under `dev.apps` in `.goforj.yml`. In a new Web API Project, GoForj writes a `build` and a `run` entry under `dev.apps.app`. This excerpt shows their commands.
 
 ```yaml
 dev:
   apps:
-    app: true
-    admin: true
+    app:
+      build:
+        exec: forj build -o ./bin/app
+      run:
+        exec: ./bin/app
 ```
 
-Run `forj admin dev` to focus on `admin`. The Project's custom watches still run. The default HTTP ports are `3000` for `app` and `3001` for `admin`. Give each App a unique port when you override these defaults.
+If `app` and `admin` are both listed, `forj dev` manages both. Run `forj admin dev` to manage only `admin` for that session. The Project's custom watches still run.
 
-Omit an App to leave it unmanaged. Use `dev.apps: {}` to run only custom watches. CLI-only Apps are skipped by default. A Project without the `dev.apps` key uses [legacy watcher discovery](/reference/configuration#legacy-watch-compatibility).
+Remove an app's entry to exclude it from future sessions. Use an empty `dev.apps` map to run only custom watches. CLI-only Apps are skipped by default. A Project without the `dev.apps` key uses [legacy watcher discovery](/reference/configuration#legacy-watch-compatibility).
 
 ## Customize an App Lifecycle
 
