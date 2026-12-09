@@ -215,8 +215,8 @@ const splitIntoSections = (path: string, html: string) => {
     const anchor = decodeHtmlEntities(headingResult?.[2] ?? '')
     // Onboarding searches use task names while the page keeps its sequential headings.
     if (normalizedPath.endsWith('/getting-started/quickstart.md')) {
-      if (anchor === 'generate-the-project') title = 'Create a Project'
-      if (anchor === 'start-the-app') title = 'Run Your First App'
+      if (anchor === 'create-the-app') title = 'Create a Project'
+      if (anchor === 'run-the-app') title = 'Run Your First App'
     }
     const content = result[i + 2]
     if (!title || !content) continue
