@@ -14,7 +14,7 @@ Controllers such as `internal/users/controller.go` expose routes. The owning app
 
 ## Add a Route {#follow-the-complete-users-route}
 
-Use `forj make:controller users` to create a controller and register its routes. [Your First Route](/getting-started/first-route) shows the exact files, service wiring, and HTTP check.
+Use `forj make:controller users` to create a controller and register its routes. [Your First Route](/getting-started/first-route) shows the controller edit and HTTP check.
 
 ## Controller Routes
 
