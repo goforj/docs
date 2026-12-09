@@ -64,6 +64,8 @@ The callback consumes that state once, resolves provider identity, links or crea
 
 The templ + htmx starter kit currently replaces the JSON Auth controller with its browser controller and does not mount these generated OAuth routes. An App combining that kit with OAuth must add an explicit provider route and UI integration before provider sign-in is reachable.
 
+<span id="common-mistakes"></span>
+
 ## Identity Policy
 
 `auth_identities` links a provider and provider subject to one canonical user.
@@ -95,16 +97,6 @@ Use that same boundary for App tests. Live provider calls are deployment smoke c
 OAuth state rows are cleaned up by auth-owned scheduled cleanup. Provider failures and auth outcomes can appear in request logs and inspects, but provider tokens and authorization headers must never be captured.
 
 Monitor callback failures by bounded provider and outcome values. Do not use email addresses, subjects, tokens, or raw callback values as metric labels.
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not auto-link users only because provider email matches.
-- Do not log provider access or refresh tokens.
-- Do not skip state, PKCE, nonce, expiry, or single-use validation.
-- Do not let arbitrary external `next` URLs become callback redirects.
-- Do not couple automated tests to live OAuth providers.
-:::
 
 ## Next Steps
 
