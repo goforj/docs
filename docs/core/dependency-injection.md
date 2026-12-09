@@ -9,7 +9,7 @@ A controller needs a service before it can handle a request. In GoForj, you decl
 
 ## One Dependency, End to End
 
-The [first route guide](/getting-started/first-route) adds a users service and controller to the default app. This excerpt from `internal/users/controller.go` declares the connection.
+[Application Services](/applications/services#share-the-user-lookup) adds a lookup service to the users controller. This excerpt from `internal/users/controller.go` declares the connection.
 
 <!-- go-example: source-backed-excerpt -->
 ```go
@@ -41,7 +41,7 @@ Edit constructors and the matching App-owned `_app.go` sets. Regenerate `wire_ge
 
 ## Reading a Failure
 
-If Wire reports a missing `*users.Service`, [add `users.NewService` to `appSet`](/getting-started/first-route#step-5-add-the-service-provider). Then run this from the Project root.
+If Wire reports a missing `*users.Service`, [add `users.NewService` to `appSet`](/applications/services#share-the-user-lookup). Then run this from the Project root.
 
 ```bash
 forj route:list
