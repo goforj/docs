@@ -13,30 +13,26 @@ A starter kit supplies the first frontend for an app with Web UI enabled. Choose
 | --- | --- | --- |
 | [Vue](/frontend/vue-starter-kit) | Vue 3 client application with Vite, TypeScript, Tailwind, and shadcn-vue | Your team wants Vue components and client-side routing. |
 | [React](/frontend/react-starter-kit) | React 19 client application with Vite, TypeScript, Tailwind, and shadcn/ui | Your team wants React components and client-side routing. |
-| [templ + htmx](/frontend/templ-htmx-starter-kit) | Server-rendered templ pages with htmx and Tailwind | Your team wants routes, view models, and HTML rendering to remain in Go. |
+| [templ + htmx](/frontend/templ-htmx-starter-kit) | Server-rendered templ pages with htmx, Tailwind, and Basecoat | Your team wants routes, view models, and HTML rendering to remain in Go. |
 | None | Plain Web UI placeholder | You already have a frontend or want to build one without starter scaffolding. |
 
 All three first-party kits produce app-owned source. The choice changes the frontend implementation, not GoForj's route, service, configuration, or dependency-injection model.
 
 ## Select a Kit
 
-Run the Project wizard:
+All three first-party kits use Node.js and npm to install packages and build browser assets. Run the Project wizard:
 
 ```bash
 forj new
 ```
 
-Enable **Web UI**, then select one starter kit. The starter-kit step is skipped when Web UI is disabled. Selecting the Demo App also skips this step because the demo provides its own frontend.
+Enable **Web UI** on the **Components** screen to see the **Starter Kit** screen. It is skipped when **Web UI** is off.
 
-For a first-party kit, the next step asks whether to include its component library. Leave it **On** for the complete dashboard and component showcase, or press Space to select **Off** for a smaller application shell with an empty dashboard and no showcase pages. The component library defaults to On for existing and new configuration that omits this choice.
+Highlight a first-party kit, then choose whether to include its **Component library** on the same screen. Leave it **On** for the full dashboard and component showcase, or press `Space` to switch it **Off** for a smaller shell with an empty dashboard and no showcase pages. Press `Enter` to continue. The component library defaults to `On` when omitted from configuration.
 
-The default app receives frontend source under:
+On the following **Extras · Demo App** screen, choosing **Uptime Gopher** replaces your starter-kit selection with the demo's own frontend (`none`). Choosing **Gopher Eats** selects the Vue starter kit with `component_library` turned off.
 
-```text
-cmd/app/frontend/
-```
-
-An additional app such as `admin` receives its source under `cmd/admin/frontend/`.
+The default app places frontend source under `cmd/app/frontend/`. An additional app such as `admin` uses `cmd/admin/frontend/`.
 
 ## Run It
 
@@ -54,7 +50,7 @@ Open `http://localhost:3000` after `forj dev` reports that the app is ready. The
 
 The default App selects its kit with `render.starter_kit` in `.goforj.yml`. When you change kits and run `forj render`, GoForj copies the new kit into the frontend directory and overwrites matching files. Review local files left from the previous kit as part of the migration.
 
-::: warning Preserve application code
+::: warning Preserve Application Code
 Treat a starter-kit change as a frontend migration. Commit or copy customized files from `cmd/app/frontend/` first, change `render.starter_kit`, run `forj render`, then port your product-specific pages and components into the new frontend. Do not use a kit change as an in-place dependency upgrade.
 :::
 
@@ -71,7 +67,7 @@ render:
 
 Setting the value to `none` stops starter-kit scaffolding on later renders. It does not delete an existing frontend.
 
-`templ_htmx` also generates Go-owned UI files under `internal/starterui/`, so include that package in the migration review when switching to or from the server-rendered kit.
+The `templ_htmx` kit also includes framework-managed UI files under `internal/starterui/` that a full `forj render` refreshes. Include that package in your migration review when switching to or from the server-rendered kit.
 
 After the render, verify the replacement before restoring application changes:
 
@@ -85,4 +81,8 @@ Confirm that the app starts and that `/` serves the new frontend. Then run the f
 
 Edit starter-kit source like normal application code. Keep your changes in version control so you can restore files that a later render refreshes. Keep credentials out of browser-visible environment variables and test frontend changes in the selected framework.
 
-[Build Frontend Assets](/frontend/) covers building and verifying the embedded deployment artifact. The individual kit guides document their files, development commands, and backend integration.
+## Next Steps
+
+- Learn how to upgrade an existing Project safely in [Upgrading](/getting-started/upgrading).
+- Read [Build Frontend Assets](/frontend/) to inspect and verify the embedded deployment artifact.
+- Open the guide for your selected kit: [Vue](/frontend/vue-starter-kit), [React](/frontend/react-starter-kit), or [templ + htmx](/frontend/templ-htmx-starter-kit).
