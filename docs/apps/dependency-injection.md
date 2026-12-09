@@ -67,4 +67,4 @@ Keep dependencies explicit in constructors so tests can supply them directly. Ea
 
 ## Next Steps
 
-Continue to [App Lifecycle](/core/app-lifecycle) to follow the constructed App through startup and shutdown. Use the standalone [Wire reference](/wire) when you need its provider-set API.
+Continue to [App Lifecycle](/apps/app-lifecycle) to follow the constructed App through startup and shutdown. Use the standalone [Wire reference](/wire) when you need its provider-set API.

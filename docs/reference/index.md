@@ -31,4 +31,4 @@ description: Look up GoForj commands, environment variables, Project configurati
 
 <span id="related-sections"></span>
 
-For a walkthrough, start with [Getting Started](/getting-started/quickstart) or [Core Concepts](/core/).
+For a walkthrough, start with [Getting Started](/getting-started/quickstart) or [Apps](/apps/).

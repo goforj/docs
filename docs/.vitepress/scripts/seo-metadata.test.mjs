@@ -47,20 +47,26 @@ test('the first route is public and the scenario collection stays outside publis
   }
 })
 
-test('Core Concepts starts on Apps and consolidated guides stay out of indexes', () => {
-  const corePages = urls.map(url => new URL(url).pathname).filter(route => /^\/core(?:\/|$)/.test(route))
-  assert.deepEqual(corePages.sort(), [
-    '/core', '/core/app-lifecycle', '/core/dependency-injection', '/core/named-resources'
+test('Apps has canonical pages and the former core URLs redirect outside the indexes', () => {
+  const routes = urls.map(url => new URL(url).pathname)
+  const guides = ['app-lifecycle', 'dependency-injection', 'named-resources']
+  assert.deepEqual(routes.filter(route => /^\/apps(?:\/|$)/.test(route)).sort(), [
+    '/apps', ...guides.map(guide => `/apps/${guide}`)
   ])
-  const index = fs.readFileSync(path.join(root, 'core/index.html'), 'utf8')
+  assert.ok(routes.every(route => !/^\/core(?:\/|$)/.test(route)))
+  const index = fs.readFileSync(path.join(root, 'apps/index.html'), 'utf8')
   assert.match(index, /<h1 id="apps"/)
 
   const llms = fs.readFileSync(path.join(root, 'llms.txt'), 'utf8')
-  for (const route of ['apps', 'code-generation', 'drivers-and-adapters', 'local-first-development', 'provider-patterns']) {
+  assert.match(llms, /^## Apps$/m)
+  assert.doesNotMatch(llms, /goforj\.dev\/core(?:\/|\))/)
+  for (const guide of ['index', ...guides]) {
+    assert.ok(fs.existsSync(path.join(root, `markdown/apps/${guide}.md`)), guide)
+  }
+  for (const route of ['apps', 'code-generation', 'drivers-and-adapters', 'local-first-development', 'provider-patterns', ...guides]) {
     const redirect = fs.readFileSync(path.join(root, `core/${route}.html`), 'utf8')
     assert.match(redirect, /<meta name="robots" content="noindex">/, route)
-    assert.equal(fs.existsSync(path.join(root, `markdown/core/${route}.md`)), false, route)
-    assert.ok(!llms.includes(`/core/${route})`), route)
+    if (guides.includes(route)) assert.ok(redirect.includes(`content="0; url=/apps/${route}"`), route)
   }
 })
 
@@ -112,6 +118,7 @@ test('consolidated reference pages keep their redirects out of the indexes', () 
 test('retired section overviews redirect to the first useful guide', () => {
   const sections = {
     'getting-started': '/getting-started/quickstart',
+    core: '/apps/',
     applications: '/applications/routes',
     async: '/async/events-vs-queues',
     data: '/data/migrations',
@@ -121,7 +128,7 @@ test('retired section overviews redirect to the first useful guide', () => {
   }
   const indexed = new Set(urls.map(url => new URL(url).pathname))
   for (const [section, guide] of Object.entries(sections)) {
-    assert.ok(indexed.has(guide), guide)
+    assert.ok(indexed.has(guide.replace(/\/$/, '')), guide)
     assert.ok(!indexed.has(`/${section}`), section)
     assert.equal(fs.existsSync(path.join(root, `markdown/${section}/index.md`)), false, section)
     for (const filename of [`${section}.html`, `${section}/index.html`]) {

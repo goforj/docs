@@ -18,7 +18,7 @@
       ["reference/**/*.md", "reference"],
       ["versions/**/*.md", "reference"],
       ["blog/**/*.md", "reference"],
-      ["core/**/*.md", "concept"],
+      ["apps/**/*.md", "concept"],
       ["getting-started/**/*.md", "task"],
       ["developer-tools/atlas-evaluations.md", "reference"],
       ["developer-tools/**/*.md", "task"],
@@ -97,7 +97,7 @@
         "source": "scenarios/users-created-event.md"
       },
       {
-        "page": "core/dependency-injection.md",
+        "page": "apps/dependency-injection.md",
         "example": 1,
         "source": "scenarios/file-upload-storage.md"
       }
@@ -107,7 +107,7 @@
     "core/make-commands": "reference/make-commands",
     "core/naming-conventions": "reference/make-commands#naming-conventions",
     "core/reading-wire-errors": "developer-tools/reading-wire-errors",
-    "core/runtime-lifecycle": "core/app-lifecycle",
+    "core/runtime-lifecycle": "apps/app-lifecycle",
     "core/wiring-recipes": "developer-tools/wiring-recipes"
   },
   "headingStyle": {

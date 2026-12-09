@@ -18,7 +18,7 @@ The HTTP listener opens when the command runs. Check [readiness](/operations/hea
 
 ## Add an App-Owned Hook
 
-Use `app/lifecycle.go` for process-wide resources your App introduces and manages. Built-in managers already own their setup and cleanup. Keep `LifecycleRegistry.Register` and edit the phase methods you need. Constructor dependencies for this registry belong in [Wire providers](/core/dependency-injection#providers).
+Use `app/lifecycle.go` for process-wide resources your App introduces and manages. Built-in managers already own their setup and cleanup. Keep `LifecycleRegistry.Register` and edit the phase methods you need. Constructor dependencies for this registry belong in [Wire providers](/apps/dependency-injection#providers).
 
 During startup, use `BeforeStartup` to validate prerequisites, `Startup` to start resources, and `AfterStartup` for work that depends on those resources. Hooks run in registration order within each phase.
 

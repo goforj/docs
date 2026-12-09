@@ -38,7 +38,7 @@ For a blog, keep publishing code in `internal/posts/` and comment handling in `i
 | [The data in a comment-added event](/async/events) | `internal/comments/added_event.go` |
 | [How a subscriber responds to a new comment](/async/event-subscribers) | `internal/comments/added_subscriber.go` |
 | [The job that notifies the post's author](/async/jobs) | `internal/comments/notify_author_job.go` |
-| [Startup or shutdown hooks](/core/app-lifecycle) | `app/lifecycle.go` |
+| [Startup or shutdown hooks](/apps/app-lifecycle) | `app/lifecycle.go` |
 
 <span id="component-owned-packages"></span>
 
@@ -82,7 +82,7 @@ An additional app shares the project's Go module and feature packages. Add one w
 
 <span id="multiple-apps-and-spas"></span>
 
-See [Add another app](/core/#when-to-add-another-app) for the command and [Multi-App Migrations](/data/migrations#multi-app-projects) for database ownership.
+See [Add another app](/apps/#when-to-add-another-app) for the command and [Multi-App Migrations](/data/migrations#multi-app-projects) for database ownership.
 
 <span id="next-steps"></span>
 

@@ -13,7 +13,7 @@ In a multi-app Project, prefix the command with the owning app, such as `forj ad
 
 | Command | Creates | Implementation guide |
 | --- | --- | --- |
-| [`make:app`](#make-app) | An additional runnable app | [Apps](/core/) |
+| [`make:app`](#make-app) | An additional runnable app | [Apps](/apps/) |
 | [`make:controller`](#make-controller) | A controller and route registration | [Handlers](/applications/controllers) |
 | [`make:command`](#make-command) | An App command exposed to Kong | [Console Commands](/applications/commands#create-a-command) |
 | [`make:job`](#make-job) | A queue job and handler registration | [Jobs](/async/jobs#implement-the-job) |
@@ -58,7 +58,7 @@ The command creates `cmd/admin/`, `app/admin/`, and `app/admin/wire/`, with file
 
 The wizard enrolls apps with HTTP, jobs, or schedules in `forj dev` and proposes `run`. CLI-only apps remain unenrolled. Flag-driven creation requires explicit `--dev-run` enrollment. A runtime-capable binary already defaults to `run` without arguments.
 
-See [Apps](/core/) for ownership and [development app selection](/developer-tools/forj-dev#choose-which-apps-participate) for lifecycle configuration.
+See [Apps](/apps/) for ownership and [development app selection](/developer-tools/forj-dev#choose-which-apps-participate) for lifecycle configuration.
 
 ### `make:controller`
 
@@ -377,7 +377,7 @@ Routes name resources. Prefer `POST /api/v1/users` to `/api/v1/create-user`. Use
 
 <span id="naming-resources"></span>
 
-Named resource keys become environment variables and accessors: `CACHE_PROFILES_DRIVER` becomes `Caches().Profiles()`, `STORAGE_UPLOADS_DRIVER` becomes `Storage().Uploads()`, `QUEUE_CRITICAL_DRIVER` becomes `Queues().Critical()`, and `EVENTS_AUDIT_DRIVER` becomes `Events().Audit()`. See [Named Resources](/core/named-resources).
+Named resource keys become environment variables and accessors: `CACHE_PROFILES_DRIVER` becomes `Caches().Profiles()`, `STORAGE_UPLOADS_DRIVER` becomes `Storage().Uploads()`, `QUEUE_CRITICAL_DRIVER` becomes `Queues().Critical()`, and `EVENTS_AUDIT_DRIVER` becomes `Events().Audit()`. See [Named Resources](/apps/named-resources).
 
 <span id="naming-mistakes"></span>
 

@@ -207,7 +207,7 @@ These pages are currently the highest-risk source of stale guidance:
   - Add apps as a composition/deployment dimension above runtimes.
   - Keep standalone versus distributed runtime modes distinct from app fan-out.
   - Add examples for `forj app`, `forj admin`, `./bin/app`, and `./bin/admin`.
-- `docs/core/dependency-injection.md`
+- `docs/apps/dependency-injection.md`
   - Replace root `wire/` guidance with app-local `app/wire` and `app/<app>/wire`.
   - Explain that each app has its own Wire graph and binary entrypoint.
 
@@ -239,7 +239,7 @@ Key facts to document:
 - Named apps are not separate Go modules, repositories, or automatic microservices.
 - `internal/` remains shared implementation for apps inside the same module.
 
-Add the page to the Core Concepts sidebar after `App` or `Project Structure`, then link to it from `project-structure`, `runtime-topology`, `configuration`, `forj-dev`, `cli`, `generation-commands`, `migrations`, `queues`, and `metrics`.
+Add the page to the Apps sidebar after `App` or `Project Structure`, then link to it from `project-structure`, `runtime-topology`, `configuration`, `forj-dev`, `cli`, `generation-commands`, `migrations`, `queues`, and `metrics`.
 
 ### Priority 3: Update Command and Generator Docs
 

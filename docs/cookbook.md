@@ -14,7 +14,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - Add or remove components after the first render. [Configuration](/getting-started/configuration)
 - Change ports, drivers, or settings. [Configuration](/getting-started/configuration) and [Environment Reference](/reference/env-vars)
 - Start with a frontend included. [Starter Kit Guide](/getting-started/starter-kits)
-- Add another runnable app: `forj make:app admin`. [Apps](/core/)
+- Add another runnable app: `forj make:app admin`. [Apps](/apps/)
 
 ## HTTP
 
@@ -57,7 +57,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 
 - Add a CLI command. [Commands](/applications/commands)
 - Keep business logic out of controllers. [Services](/applications/services)
-- Provide a new dependency. [Dependency Injection](/core/dependency-injection) and [Providers](/core/dependency-injection#providers)
+- Provide a new dependency. [Dependency Injection](/apps/dependency-injection) and [Providers](/apps/dependency-injection#providers)
 - Copy a known-good wiring shape. [Wiring Recipes](/developer-tools/wiring-recipes)
 - Decode a Wire build failure. [Reading Wire Errors](/developer-tools/reading-wire-errors)
 - See every generator, or undo one with `--remove`. [Make Command Reference](/reference/make-commands)

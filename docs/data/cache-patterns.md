@@ -148,6 +148,6 @@ In a split deployment, exercise the cache workflow through every API, worker, or
 ## Next Steps
 
 - [File Storage](/data/storage-patterns) exports the saved photo list to a disk.
-- [Named Resources](/core/named-resources) explains named accessors.
+- [Named Resources](/apps/named-resources) explains named accessors.
 - [Driver Selection](/data/driver-selection) compares backend requirements.
 - [Cache](/cache) documents standalone construction and the full package API.

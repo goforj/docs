@@ -73,10 +73,10 @@ GoForj discovers additional Apps through entrypoints such as `cmd/admin/main.go`
 
 One App can run HTTP, workers, and schedules together or in separate processes. A runtime-capable binary launched without arguments starts its combined `run` command. A CLI-only binary shows help. See [Run the App](/operations/runtime-processes) for process choices and shared backends.
 
-If multiple Apps use one physical database, give one App ownership of the [migration stream](/data/migrations#multi-app-projects). See [Resources](/core/named-resources) for logical resource names and how additional Apps scope them.
+If multiple Apps use one physical database, give one App ownership of the [migration stream](/data/migrations#multi-app-projects). See [Resources](/apps/named-resources) for logical resource names and how additional Apps scope them.
 
 <span id="related-sections"></span>
 <span id="next-steps"></span>
 <span id="related-concepts"></span>
 
-Continue with [Dependency Injection](/core/dependency-injection) to follow the constructor calls behind the users route.
+Continue with [Dependency Injection](/apps/dependency-injection) to follow the constructor calls behind the users route.

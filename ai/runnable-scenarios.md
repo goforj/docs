@@ -283,7 +283,7 @@ Primary pages supported:
 
 - `data/cache-patterns.md`
 - `data/driver-selection.md`
-- `core/named-resources.md`
+- `apps/named-resources.md`
 - `libraries/cache.md`
 
 ### 3. File Upload To Named Storage Disk
@@ -313,7 +313,7 @@ Primary pages supported:
 
 - `applications/requests-validation.md`
 - `data/storage-patterns.md`
-- `core/named-resources.md`
+- `apps/named-resources.md`
 - `libraries/storage.md`
 
 ### 4. `users.created` Event With Subscriber

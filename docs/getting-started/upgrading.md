@@ -90,5 +90,5 @@ Point your agent to the skill file. If you use Atlas, run `forj atlas:update --s
 
 ## Next Steps
 
-- Continue to [Apps](/core/) to learn how GoForj builds and organizes single-app and multi-app Projects.
+- Continue to [Apps](/apps/) to learn how GoForj builds and organizes single-app and multi-app Projects.
 - Review [File Ownership](/reference/generated-files) to see which files `forj render` refreshes versus preserves.

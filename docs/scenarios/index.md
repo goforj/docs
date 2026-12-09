@@ -61,11 +61,11 @@ Finishing all seven leaves you with the App this whole documentation set describ
 
 - [Production Checklist](/operations/deployment-basics#production-checklist) when you want to ship it.
 - [Cookbook](/cookbook) when you come back with a specific task.
-- [Apps](/core/apps) when the Project outgrows a single app.
+- [Apps](/apps/) when the Project outgrows a single app.
 
 ## Related Pages
 
 - [Quickstart](/getting-started/quickstart)
 - [Project Structure](/getting-started/project-structure)
-- [Dependency Injection](/core/dependency-injection)
+- [Dependency Injection](/apps/dependency-injection)
 - [Applications](/applications/)

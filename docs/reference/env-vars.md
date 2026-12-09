@@ -829,6 +829,6 @@ These controls exist only when the demo monitoring and Lighthouse benchmark surf
 
 - [Configuration](/getting-started/configuration)
 - [Driver Selection](/data/driver-selection)
-- [Build the App](/core/#build-the-app)
-- [Named Resources](/core/named-resources)
+- [Build the App](/apps/#build-the-app)
+- [Named Resources](/apps/named-resources)
 - [Production Hardening](/security/production-hardening)

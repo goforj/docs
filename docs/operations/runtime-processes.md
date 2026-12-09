@@ -28,7 +28,7 @@ In a combined process, roles start concurrently. If one fails, the process cance
 
 <span id="supervise-split-runtimes"></span>
 
-Each split process starts its own App instance. Configure [shared backends](/core/named-resources#local-shared-and-durable-resources) for queues, cache, events, and files the processes exchange. A process-local driver keeps its data in that process.
+Each split process starts its own App instance. Configure [shared backends](/apps/named-resources#local-shared-and-durable-resources) for queues, cache, events, and files the processes exchange. A process-local driver keeps its data in that process.
 
 ## Configure Each Role {#runtime-roles}
 
@@ -83,7 +83,7 @@ Send `SIGINT` or `SIGTERM` through the supervisor. Take HTTP instances out of tr
 
 Unset or non-positive child shutdown budgets inherit the App budget. A child cannot extend a live parent deadline. See [shutdown settings](/reference/env-vars#scheduler-and-process-shutdown).
 
-In a combined process, roles stop concurrently before the outer App lifecycle runs its cleanup. Give the supervisor time for both phases and verify with a request and a job in flight. A normal scheduler stop logs `Shutting down scheduler` followed by `Scheduler shut down`. A forced stop can cause jobs to be delivered again, so keep [job handlers idempotent](/async/retries-idempotency#job-idempotency). Put App-owned cleanup in [lifecycle hooks](/core/app-lifecycle).
+In a combined process, roles stop concurrently before the outer App lifecycle runs its cleanup. Give the supervisor time for both phases and verify with a request and a job in flight. A normal scheduler stop logs `Shutting down scheduler` followed by `Scheduler shut down`. A forced stop can cause jobs to be delivered again, so keep [job handlers idempotent](/async/retries-idempotency#job-idempotency). Put App-owned cleanup in [lifecycle hooks](/apps/app-lifecycle).
 
 ## Ports and Process Identity {#runtime-defaults}
 

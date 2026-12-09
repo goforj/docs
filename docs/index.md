@@ -748,7 +748,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <p class="gf-home-lead">Start together. Scale independently.</p>
 <p>Run HTTP, workers, schedules, and your own custom runtimes together, or give each its own process.</p>
 <p>Add an app with <code>forj make:app admin</code>. Share your Go code, with separate wiring and a binary for each app.</p>
-<div class="gf-home-links"><a href="/operations/runtime-processes">Runtime guide →</a><a href="/core/">Multi-app Projects →</a></div>
+<div class="gf-home-links"><a href="/operations/runtime-processes">Runtime guide →</a><a href="/apps/">Multi-app Projects →</a></div>
 </div>
 <div data-reveal><RuntimeTopology /></div>
 </div>
@@ -811,7 +811,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <a class="gf-home-close__step" href="/getting-started/first-route">
 <span class="gf-home-close__number" aria-hidden="true">02</span><span><strong>Build your first feature</strong><span>Add a controller, service, and test.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
 </a>
-<a class="gf-home-close__step" href="/core/">
+<a class="gf-home-close__step" href="/apps/">
 <span class="gf-home-close__number" aria-hidden="true">03</span><span><strong>Understand how it works</strong><span>See how GoForj wires dependencies and starts your app.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
 </a>
 </nav>

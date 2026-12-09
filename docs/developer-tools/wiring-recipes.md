@@ -279,11 +279,11 @@ Each App has an entrypoint and its own Wire graph. To use `internal/reports.Serv
 
 The same rule applies to the other provider files under `app/<name>/wire/`. Each App constructs its own service instance. Each App owns its route and command exposure.
 
-Test invalid URLs, malformed and nonpositive timeouts, the default timeout, and any disabled branch directly. Verify live authentication and backend behavior in integration tests. [App Lifecycle](/core/app-lifecycle) covers process-wide startup and cleanup.
+Test invalid URLs, malformed and nonpositive timeouts, the default timeout, and any disabled branch directly. Verify live authentication and backend behavior in integration tests. [App Lifecycle](/apps/app-lifecycle) covers process-wide startup and cleanup.
 
 ## Next Steps
 
 - [Make Command Reference](/reference/make-commands) explains the generated resource flow.
 - [Reading Wire Errors](/developer-tools/reading-wire-errors) explains how to debug missing and duplicate providers.
-- [Dependency Injection](/core/dependency-injection) explains the generated graph model.
+- [Dependency Injection](/apps/dependency-injection) explains the generated graph model.
 - [HTTP Client](/applications/http-clients) covers outbound requests and diagnostics.

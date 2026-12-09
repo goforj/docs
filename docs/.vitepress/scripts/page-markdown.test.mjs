@@ -18,7 +18,7 @@ test('preserves script and style examples inside either Markdown fence', () => {
 
 test('exports rewritten libraries and section indexes to distinct paths', () => {
   assert.equal(markdownPath('web.md'), 'markdown/web.md')
-  assert.equal(markdownPath('core/index.md'), 'markdown/core/index.md')
+  assert.equal(markdownPath('apps/index.md'), 'markdown/apps/index.md')
 })
 
 test('the development server publishes the first route and excludes archived scenarios', async (t) => {

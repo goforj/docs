@@ -89,7 +89,7 @@ func (c *Controller) Show(ctx web.Context) error {
 }
 ```
 
-In `app/wire/inject_services_app.go`, import your module's `internal/users` package and add `users.NewService,` to the existing `appSet`. This supplies the new constructor dependency. See [Dependency Injection](/core/dependency-injection) for how Wire connects the two constructors.
+In `app/wire/inject_services_app.go`, import your module's `internal/users` package and add `users.NewService,` to the existing `appSet`. This supplies the new constructor dependency. See [Dependency Injection](/apps/dependency-injection) for how Wire connects the two constructors.
 
 Verify a service-first change before running the HTTP runtime:
 

@@ -72,7 +72,7 @@ High value, moderate effort. This is content work and should follow `page-templa
 
 There is a depth cliff between concept pages (100 to 160 lines) and library or scenario pages (250 to 1,000+ lines). The concept pages carry the application model, which the constitution says is the thing the docs must teach.
 
-- [ ] `core/dependency-injection.md`: add one full worked example from provider to wire generation to reading the generated output, including a failure case.
+- [ ] `apps/dependency-injection.md`: add one full worked example from provider to wire generation to reading the generated output, including a failure case.
 - [ ] `core/runtime-lifecycle.md`: trace one request and one job through startup, execution, and graceful shutdown with the actual hook points (`app/lifecycle.go`).
 - [ ] `applications/routes.md` and `applications/controllers.md`: ground each in the canonical Users domain from `example-registry.md` with compiling code.
 - [ ] Audit the remaining core pages against the feature-page template and list which sections each is missing.
@@ -180,6 +180,6 @@ Kept brief; the full review lives in session history and can be regenerated.
 
 - Landing page: `docs/index.md` plus `GoForjHeroStack.vue`. Narrative arc is start, swap drivers, capability grid, generators, operations, scale, proof, scenarios, manifesto, closing. Audience, time-to-success, and generated proof stats are present.
 - IA: `docs/.vitepress/config.mts`. Sidebar is coherent, library pages rewritten to root paths, no orphan pages found.
-- Depth cliff examples: `core/dependency-injection.md`, `core/runtime-lifecycle.md`, `applications/routes.md`, `applications/controllers.md` versus `libraries/cache.md` and the scenario pages.
+- Depth cliff examples: `apps/dependency-injection.md`, `core/runtime-lifecycle.md`, `applications/routes.md`, `applications/controllers.md` versus `libraries/cache.md` and the scenario pages.
 - Product sections: `security/`, `frontend/`, and `developer-tools/` each expose at least four substantive pages in the sidebar.
 - README funnel: no README links to the docs site (str mentions goforj.dev only inside example code); org profile positioning differs from site; `goforj/README.md` is a placeholder; metrics and null lack the standard header and badges.
