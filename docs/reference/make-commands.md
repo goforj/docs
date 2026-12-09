@@ -280,6 +280,8 @@ An ungrouped command such as `sync` creates `internal/cmd/sync_cmd.go`. A groupe
 
 Package declarations use compact lowercase identifiers. `BillingPortal` becomes `billingportal`. Filenames can contain underscores.
 
+<span id="common-mistakes"></span>
+
 ### Organize by package ownership
 
 Colocate related entry points and services under their owning package, such as `internal/reports`. A controller, command, job, and schedule translate input and call application services. Services own workflows and receive dependencies through constructors. [Application Services](/applications/services) and [Wiring Recipes](/developer-tools/wiring-recipes) show this organization.
@@ -332,10 +334,6 @@ Generated files are application-owned starting points. You own business logic, c
 ### Verify
 
 Run `forj build` after changing wiring. Use `forj route:list` to confirm controller registration. Run an App command with `forj <command>` or force App execution with `forj run <command>`. The linked feature guides cover behavior tests for each resource.
-
-### Common Mistakes
-
-Avoid one package per generated file, global packages that collect unrelated entry points, snake case package names, and business workflows inside handlers. Keep operator names independent of package depth. Use make commands for managed registration changes before editing wiring manually.
 
 ## Next Steps
 
