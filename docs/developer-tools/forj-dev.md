@@ -23,7 +23,7 @@ curl http://localhost:3000/-/health
 # {"status":"ok"}
 ```
 
-Keep the session running as you [add a route](/getting-started/first-route). After the rebuild, send a request to the new route to check your change. To invoke a single App command from another terminal, use `forj run <command>`.
+Keep the session running as you [add a route](/getting-started/first-route). After the rebuild, send a request to the new route to check your change. To run a single App command from another terminal, use `forj <command>`, such as `forj route:list`.
 
 ## What Happens When You Save
 
@@ -38,19 +38,19 @@ Keep the session running as you [add a route](/getting-started/first-route). Aft
 
 With the standard runtime, a build failure leaves the last working process running. A failed frontend build also prevents the dependent Go rebuild. Read the first error in the transcript, fix it, and save again.
 
-## Run One App or Several {#choose-which-apps-participate}
+## Choose Which Apps to Run {#choose-which-apps-participate}
 
 <span id="multi-app-projects"></span>
 <span id="what-forj-dev-owns"></span>
 
-Suppose your Project has a public API named `app` and a separate `admin` app. When both are listed under `dev.apps` in `.goforj.yml`, choose which ones to build, watch, and run for the current session.
+If your project lists `app` and `admin` under `dev.apps` in `.goforj.yml`, you can run them together or pick one for this session.
 
-| Command | Apps managed |
+| Run | Command |
 | --- | --- |
-| `forj dev` | Both `app` and `admin`, along with any other listed apps. |
-| `forj admin dev` | Only `admin`. Keep its entry under `dev.apps`. |
+| All configured apps | `forj dev` |
+| Only `admin` | `forj admin dev` |
 
-The Project's custom watches run in either session. To exclude `admin` from future dev sessions, remove its entry from `dev.apps`. Set `dev.apps` to `{}` to run only custom watches. See [app participation settings](/reference/configuration#app-participation) for CLI-only apps and older configurations.
+Custom watches run with either command. To change which apps participate by default, edit [`dev.apps` in the project configuration](/reference/configuration#app-participation).
 
 ## Customize an App Lifecycle
 
@@ -81,8 +81,10 @@ Press Ctrl+C to stop the session. GoForj runs the configured `dev.down` tasks wh
 ## Use the Dev Transcript {#transcript-and-controls}
 
 <span id="common-mistakes"></span>
-<span id="next-steps"></span>
 
 Press `?` in the interactive session to find commands for restarting watchers, rendering the Project, and opening local URLs. If your build depends on a local Go module, check its path under [module replacements](/reference/configuration#module-replaces). You can also follow the transcript in [Lighthouse](/operations/lighthouse) when devwatch support is enabled.
 
-For production, [run the built binary under a supervisor](/operations/runtime-processes).
+## Next Steps
+
+- See where routes, services, configuration, and generated files belong in [Project Structure](/getting-started/project-structure).
+- For production deployments, [run the built binary under a supervisor](/operations/runtime-processes).
