@@ -4951,38 +4951,45 @@ div[class*='language-'] .lang {
    TEMPER — content components
    ============================================================ */
 
-/* A neutral frame holds the note. The icon carries the status color. */
+/* A neutral frame holds the note. The solid square tile carries the status color. */
 .VPDoc .vp-doc div.custom-block {
     --gf-callout-accent: var(--gf-nav);
-    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 16v-4m0-4h.01'/%3E%3C/svg%3E");
+    --gf-callout-glyph: #ffffff;
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='10.75' y='5.5' width='2.5' height='2.5' fill='black'/%3E%3Crect x='10.75' y='10' width='2.5' height='8.5' fill='black'/%3E%3C/svg%3E");
     position: relative;
-    margin: 20px 0;
-    padding: 14px 18px;
-    padding-inline-start: 52px;
+    margin: 22px 0;
+    padding: 18px 24px;
+    padding-inline-start: 70px;
     border: 1px solid var(--gf-line-strong);
     border-radius: 0;
     background: var(--gf-ground-alt);
     color: var(--gf-ink-2);
     font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+.dark .VPDoc .vp-doc div.custom-block {
+    --gf-callout-glyph: #141118;
 }
 
 .VPDoc .vp-doc div.custom-block.tip {
     --gf-callout-accent: var(--vp-c-tip-1);
-    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 2.5 2.5L16 9'/%3E%3C/svg%3E");
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='m6 12.5 4 4 8-8.5'/%3E%3C/svg%3E");
 }
 
 .VPDoc .vp-doc div.custom-block.warning {
     --gf-callout-accent: var(--vp-c-warning-1);
-    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 6v5c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-3Zm0 6v4m0 4h.01'/%3E%3C/svg%3E");
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='10.75' y='5.5' width='2.5' height='8.5' fill='black'/%3E%3Crect x='10.75' y='16' width='2.5' height='2.5' fill='black'/%3E%3C/svg%3E");
 }
 
 .VPDoc .vp-doc div.custom-block:is(.danger, .caution, .important) {
     --gf-callout-accent: var(--vp-c-danger-1);
-    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4m0 4h.01'/%3E%3C/svg%3E");
+    --gf-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='10.75' y='5.5' width='2.5' height='8.5' fill='black'/%3E%3Crect x='10.75' y='16' width='2.5' height='2.5' fill='black'/%3E%3C/svg%3E");
 }
 
 .VPDoc .vp-doc div.custom-block.important {
-    --gf-callout-accent: var(--gf-accent-hi);
+    --gf-callout-accent: var(--gf-accent);
+    --gf-callout-glyph: #ffffff;
 }
 
 .VPDoc .vp-doc div.custom-block::before,
@@ -4993,22 +5000,29 @@ div[class*='language-'] .lang {
 }
 
 .VPDoc .vp-doc div.custom-block::before {
-    inset-block-start: 14px;
-    inset-inline-start: 16px;
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--gf-callout-accent) 12%, transparent);
+    inset-block-start: 16px;
+    inset-inline-start: 20px;
+    width: 28px;
+    height: 28px;
+    border-radius: 0;
+    background: var(--gf-callout-accent);
 }
 
 .VPDoc .vp-doc div.custom-block::after {
-    inset-block-start: 18px;
-    inset-inline-start: 20px;
-    width: 16px;
-    height: 16px;
-    background: var(--gf-callout-accent);
+    inset-block-start: 21px;
+    inset-inline-start: 25px;
+    width: 18px;
+    height: 18px;
+    background: var(--gf-callout-glyph);
     -webkit-mask: var(--gf-callout-icon) center / contain no-repeat;
     mask: var(--gf-callout-icon) center / contain no-repeat;
+}
+
+/* Vertically center the badge on compact single-paragraph notices so the left rail stays balanced. */
+.VPDoc .vp-doc div.custom-block:not(:has(ul, ol, pre, table, blockquote, p:nth-of-type(3)))::before,
+.VPDoc .vp-doc div.custom-block:not(:has(ul, ol, pre, table, blockquote, p:nth-of-type(3)))::after {
+    inset-block-start: 50%;
+    transform: translateY(-50%);
 }
 
 .VPDoc .vp-doc div.custom-block > .custom-block-title {
@@ -5016,17 +5030,43 @@ div[class*='language-'] .lang {
     color: var(--gf-ink);
     font-family: var(--gf-font-body);
     font-weight: 650;
+    line-height: 1.5;
+}
+
+/* Keep default container labels for assistive tech while letting untitled notices render as a compact banner. */
+.VPDoc .vp-doc div.custom-block > .custom-block-title.custom-block-title-default {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
 
 .VPDoc .vp-doc div.custom-block > .custom-block-title + :is(p, ul, ol) {
     margin-block-start: 4px;
 }
 
+.VPDoc .vp-doc div.custom-block > .custom-block-title.custom-block-title-default + :is(p, ul, ol) {
+    margin-block-start: 0;
+}
+
+.VPDoc .vp-doc div.custom-block > p {
+    line-height: 1.6;
+}
+
 .VPDoc .vp-doc div.custom-block > :last-child {
     margin-block-end: 0;
 }
 
-.vp-doc .custom-block a { color: inherit; text-decoration-color: currentColor; }
+.vp-doc .custom-block a {
+    color: var(--gf-nav);
+    text-decoration-color: color-mix(in srgb, var(--gf-nav) 45%, transparent);
+    text-underline-offset: 3px;
+}
 
 /* --- Blockquote: a line, and the line is navigation ------- */
 .vp-doc blockquote {
