@@ -1,98 +1,89 @@
 ---
 title: Project Structure
-description: Find the files behind your first route and see where to put your next change.
+description: Find your feature code, see what GoForj registers automatically, and locate the project settings.
 ---
 
 # Project Structure
 
-Put feature code in `internal/`. Use `app/` to register the routes, commands, and dependencies that the App exposes.
+Keep code for each feature in its own package under `internal/`. The `app/` directory connects those packages to the routes and commands your app exposes.
 
 <span id="three-ownership-rules"></span>
 
-## Default App Layout
+## Inside the Default App {#default-app-layout}
 
-These are the files behind the users endpoint in [Your First Route](/getting-started/first-route), along with the main Project settings.
+To change the response from [your first route](/getting-started/first-route), edit `internal/users/controller.go`.
 
 ```text:no-line-numbers
-.
-├── .goforj.yml
-├── .env
-├── go.mod
-├── cmd/app/main.go
+my-app/
+├── internal/users/controller.go  # Returns the user as JSON
 ├── app/
-│   ├── routes.go
-│   └── wire/
-└── internal/users/
-    ├── controller.go
-    └── service.go
+│   ├── routes.go                 # Collects the app's routes
+│   └── wire/                     # Wires up the app's dependencies
+└── cmd/app/main.go               # Starts the app
 ```
 
-The controller handles HTTP and calls the service. The provider files connect their constructors, and `app/routes.go` registers the routes. GoForj owns the entrypoint in `cmd/app/main.go`, which launches the App.
+`forj make:controller users` registers the controller and its routes automatically.
 
-## Where Common Changes Go
+## Find the File to Edit {#where-common-changes-go}
 
-| Change | Implementation | App Registration |
-| --- | --- | --- |
-| [Route or controller](/applications/controllers) | `internal/<domain>/controller.go` | `app/routes.go` and `inject_http_controllers_app.go` |
-| [Service](/core/dependency-injection) | `internal/<domain>/service.go` | `inject_services_app.go` |
-| [Model or repository](/data/repositories) | `internal/models/` or the feature package | `inject_repositories_app.go` |
-| [Console command](/applications/commands) | `internal/cmd/` or the feature package | `app/commands.go` and `inject_cmd_app.go` |
-| [Queue job](/async/jobs) | `internal/jobs/` or the feature package | `inject_jobs_app.go` |
-| [Scheduled task](/async/scheduler) | `internal/schedules/` or the feature package | `inject_schedules_app.go` for generated tasks, `app/schedules.go` for direct registrations |
-| [Startup or shutdown hook](/core/app-lifecycle) | In the service that owns the resource | `app/lifecycle.go` |
+For a blog, keep publishing code in `internal/posts/` and comment handling in `internal/comments/`.
 
-The provider files in the last column live under `app/wire/`. Make commands create implementations and update their registrations. For example, `forj make:command reports:sync` puts the command in `internal/reports/sync_cmd.go`. See [Package Placement](/reference/make-commands#organize-by-package-ownership) and [Wiring Recipes](/developer-tools/wiring-recipes#quick-map).
+| To change | Example file |
+| --- | --- |
+| [The users route](/applications/controllers) | `internal/users/controller.go` |
+| [User lookup logic](/applications/services#share-the-user-lookup) | `internal/users/service.go` |
+| [The post model and repository](/data/repositories) | `internal/posts/post.go` |
+| [The command to publish a post](/applications/commands) | `internal/posts/publish_cmd.go` |
+| [When to publish scheduled posts](/async/scheduler) | `internal/posts/publish_drafts_schedule.go` |
+| [The data in a comment-added event](/async/events) | `internal/comments/added_event.go` |
+| [How a subscriber responds to a new comment](/async/event-subscribers) | `internal/comments/added_subscriber.go` |
+| [The job that notifies the post's author](/async/jobs) | `internal/comments/notify_author_job.go` |
+| [Startup or shutdown hooks](/core/app-lifecycle) | `app/lifecycle.go` |
 
 <span id="component-owned-packages"></span>
 
-Enabled resources add packages under `internal/resources/`. For example, Wire supplies the configured cache stores from `internal/resources/caches/`. Keep cache keys and invalidation alongside the domain that uses them. The [File Ownership reference](/reference/generated-files#generated-go-output) lists the generated resource packages.
-
-Application events and subscribers can use `internal/events/` or their owning domain. They use the bus from `internal/resources/eventbus/`. [Database migrations](/data/migrations#create-a-migration) start in `migrations/`, and the [HTTP server](/operations/runtime-processes#http) lives under `internal/http/`.
-
-If your Project still has generated resource packages directly under `internal/`, follow the [migration steps](/getting-started/upgrading#migrate-resource-packages) before rendering or generating.
+Configured resources live under `internal/resources/`. For example, `internal/resources/caches/` supplies cache stores. The feature that uses a store owns its cache keys and decides when to invalidate them.
 
 ## Files You Can Edit {#which-files-can-i-edit}
 
 <span id="application-owned-files"></span>
 
-Edit your feature code, migrations, and App-owned registration files normally. GoForj preserves App registration files on a render. Make commands can update them when they add a route, command, or provider.
+The users controller is yours to edit. `forj render` preserves your changes to `internal/users/controller.go`, your SQL migrations, and app registration files such as `app/routes.go`.
 
 <span id="framework-managed-files"></span>
 <span id="tool-owned-and-build-output"></span>
-
-Change the inputs to generated files and rebuild. GoForj refreshes files such as `app/root_cmd.go` and `app/wire/wire.go` when it renders. It writes the Wire graph, resource accessors, API artifacts under `build/`, and binaries under `bin/` during the build. See [File Ownership](/reference/generated-files).
-
+<span id="build-and-verify-changes"></span>
 <span id="starter-kit-and-demo-scaffold"></span>
 
-When a starter kit is selected, a full render refreshes kit files under `cmd/app/frontend/`. The templ + htmx kit also refreshes framework-owned files under `internal/starterui/`. Demo rendering refreshes its example packages and migrations. Keep feature code in your own packages and review the [starter-kit render rules](/getting-started/starter-kits#change-a-kit-deliberately) before rerendering a customized kit.
-
-<span id="build-and-verify-changes"></span>
-
-[Local Development](/developer-tools/forj-dev#what-happens-when-you-save) rebuilds after watched changes. Run `forj build` for an explicit build, or `forj route:list` to check route registration against current source.
+If a file says `DO NOT EDIT`, GoForj regenerates it. Check [File Ownership](/reference/generated-files) for a specific path or [Starter Kits](/getting-started/starter-kits#understand-ownership) before rerendering a customized frontend.
 
 ## Root Configuration {#configuration-at-the-project-root}
 
-| File | What It Controls |
+| File | Purpose |
 | --- | --- |
-| `.goforj.yml` | Components, App metadata, development tasks, and [module replacements](/reference/configuration#module-replaces) |
-| `.env` and `.env.host` | Private runtime settings and host overrides |
-| `.env.example` and `.env.testing` | Committed key inventory and test configuration |
-| `.env.local` | Development overrides that a full render regenerates |
-
-Keep private values you need to preserve in `.env` or `.env.host`. See [Configuration](/getting-started/configuration#choose-the-right-layer) for when changes require a restart, build, or render.
+| `.goforj.yml` | Settings the `forj` CLI uses during development and builds. The compiled app runs without it. |
+| `.env` and `.env.host` | Private runtime settings and host-specific overrides. |
+| `.env.example` | Settings to share with anyone setting up the project. |
+| `.env.testing` | Settings for tests. |
+| `.env.local` | Local development defaults that a full render regenerates. |
+| `go.mod` | The Go module path and dependencies. |
 
 <span id="growing-the-project"></span>
 
 ## Additional Apps
 
-One App can expose many feature packages. If you need a second binary, [add an App](/core/#when-to-add-another-app) such as `admin`. It gets its own entrypoint in `cmd/admin/` and registration files in `app/admin/`, including its Wire graph under `app/admin/wire/`.
+An additional app shares the project's Go module and feature packages. Add one when you need a separate binary, such as a staff API named `admin`.
 
-The two Apps share `go.mod` and can import the same packages under `internal/`. Each App constructs its own services and builds its own binary. HTTP API artifacts go under `build/admin/` for `admin`. See [Multi-App Migrations](/data/migrations#multi-app-projects) for the App and connection directories.
+| | Default app | Staff API |
+| --- | --- | --- |
+| Entrypoint | `cmd/app/main.go` | `cmd/admin/main.go` |
+| Routes and wiring | `app/` and `app/wire/` | `app/admin/` and `app/admin/wire/` |
+| Binary | `bin/app` | `bin/admin` |
 
 <span id="multiple-apps-and-spas"></span>
 
-With a starter kit, the `admin` App has its own frontend under `cmd/admin/frontend/`. `forj dev` builds the configured frontends before rebuilding their owning App. One App can manage several [SPA entries](/reference/configuration#spa-fields). The App controls how it serves or deploys their output.
+See [Add another app](/core/#when-to-add-another-app) for the command and [Multi-App Migrations](/data/migrations#multi-app-projects) for database ownership.
 
 <span id="next-steps"></span>
 
-Follow [Dependency Injection](/core/dependency-injection) to see how the provider files turn the users service and controller into constructor calls.
+Continue to [Configuration](/getting-started/configuration) to change the app's port.
