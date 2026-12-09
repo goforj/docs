@@ -145,9 +145,11 @@ Generated Auth routes include:
 - `POST /api/v1/auth/email-verification/request`
 - `POST /api/v1/auth/email-verification/confirm`
 
-When OAuth is enabled, additional provider start, callback, and link routes are generated under `/api/v1/auth/oauth/:provider`.
+When OAuth is enabled, additional provider start, callback, and link routes are generated under `/api/v1/auth/oauth/:provider`. For OAuth sign-in, the [identity linking policy](/security/oauth#identity-policy) requires an explicit link before an existing account can use a new provider identity.
 
 These JSON routes are mounted for API-oriented Apps and the Vue and React starter kits. The templ + htmx starter kit mounts browser routes such as `/login`, `/register`, and `/forgot-password` instead; it does not mount the generated JSON Auth controller.
+
+<span id="common-mistakes"></span>
 
 ## Session Model
 
@@ -239,16 +241,6 @@ Use fake OAuth providers and local or fake mail delivery in automated tests. Do 
 Auth participates in HTTP lifecycle, database readiness, cache-backed session reads, mail delivery, scheduler cleanup, logs, metrics, and request inspects.
 
 Before production, review [Production Hardening](/security/production-hardening), configure HTTPS and cookie policy, provide the JWT secret, remove bootstrap credentials, verify sender delivery, and confirm cleanup schedules are running.
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not treat the JWT as the only source of truth.
-- Do not auto-link provider identities to existing users by email unless the App explicitly owns that policy.
-- Do not expose reset or verification tokens outside controlled local flows.
-- Do not log raw auth credentials or token material.
-- Do not bypass generated auth middleware for protected route groups.
-:::
 
 ## Next Steps
 
