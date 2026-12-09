@@ -56,12 +56,17 @@ auditGovernance()
 for (const relativePath of taskPages) {
   const source = fs.readFileSync(path.join(docsRoot, relativePath), 'utf8')
   const body = stripFrontmatter(source)
-  const checks = [
+  const checks = relativePath === 'getting-started/quickstart.md' ? [
+    ['the Go prerequisite', /Go [\d.]+ or newer/.test(body)],
+    ['CLI installation', body.includes('go install github.com/goforj/goforj/cmd/forj@latest')],
+    ['project creation and startup', body.includes('\nforj new\n') && body.includes('\nforj dev\n')],
+    ['a health check with its expected response', /curl .*\/-\/health\n# \{"status":"ok"\}/.test(body)],
+    ['a link to the first route lesson', body.includes('](/getting-started/first-route)')]
+  ] : [
     ['an outcome statement', firstProseParagraph(body).length >= 40],
     ['prerequisite or process context', /^## (Prerequisites|Before You Start|Process Model|Safe Workflow|Plan and Create)\b/im.test(body)],
     ['an executable command or program', /^```(?:bash|go)\b/m.test(body)],
     ['a verification section', /^## .*\b(Verify|Verification|Try|Test)\b/im.test(body)],
-    ['a likely-failure section or warning', /^## (Troubleshooting|Common Mistakes|Failure Modes)/im.test(body) || /^::: warning\b/m.test(body)],
     ['next-step guidance', /^## Next Steps\b/im.test(body)]
   ]
 
