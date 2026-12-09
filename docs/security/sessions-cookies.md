@@ -11,6 +11,8 @@ The session row controls expiry and revocation. GoForj checks it when a request 
 
 API-oriented apps and the Vue and React starters mount JSON Auth routes under `/api/v1/auth`. The templ + htmx starter uses browser routes such as `/login` and `/logout` with the same Auth service. Use the routes your app actually mounts.
 
+<span id="common-mistakes"></span>
+
 ## Session Flow
 
 ```mermaid
@@ -103,16 +105,6 @@ Expected result: all four tests pass against the App's test database.
 After deployment, use a non-privileged test account to verify login, one protected request, explicit refresh, session listing, and logout. Inspect the response cookies in browser developer tools: both auth cookies remain `HttpOnly`, production HTTPS cookies are `Secure`, and logout expires the current credentials. Confirm a request made with the revoked session receives `401`; a `200` from the public health endpoint does not prove session revocation works.
 
 Monitor authentication failures and session cleanup through bounded metrics, logs, and Inspects without recording JWTs, refresh secrets, cookie headers, or password material.
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not trust a JWT after its session row is revoked or expired.
-- Do not persist raw refresh secrets.
-- Do not rotate refresh secrets from every concurrent protected request.
-- Do not clear cookies from arbitrary middleware failures.
-- Do not rely on CORS as CSRF protection.
-:::
 
 ## Next Steps
 
