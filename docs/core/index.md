@@ -8,7 +8,7 @@ description: See what the App behind your first route owns, how GoForj builds it
 
 # Apps
 
-The `photodrop` Project from [Quickstart](/getting-started/quickstart) has one App named `app`. The App owns the binary that serves `GET /api/v1/users/42` from [Your First Route](/getting-started/first-route), along with its commands and the dependencies those commands use.
+The Project from [Quickstart](/getting-started/quickstart) has one App named `app`. The App owns the binary that serves `GET /api/v1/users/42` from [Your First Route](/getting-started/first-route), along with its commands and the dependencies those commands use.
 
 <span id="apps-and-runtimes"></span>
 <span id="why-apps-exist"></span>
@@ -21,7 +21,7 @@ Keep feature code under `internal/` and choose what the App exposes under `app/`
 
 | Location | What It Owns |
 | --- | --- |
-| `internal/users/` | The user controller, service, and tests |
+| `internal/users/` | The controller that handles the users route |
 | `app/` | Routes, commands, schedules, and lifecycle hooks for the default App |
 | `app/wire/` | Providers and the code that constructs the App |
 | `cmd/app/main.go` | The binary entrypoint |
