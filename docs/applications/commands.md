@@ -132,21 +132,14 @@ func NewCommands(
 </template>
 </MakeCommandTabs>
 
-Build and run the generated command before replacing its starter behavior:
+Run the new command. GoForj builds the app for you.
 
 ```bash
-forj build
-go test ./...
 forj reports:reconcile
+# ReconcileCmd executed!
 ```
 
-Expected output includes:
-
-```text
-ReconcileCmd executed!
-```
-
-For an additional app, use `forj admin build` and `forj admin reports:reconcile`.
+If you created the command in the `admin` app, run `forj admin reports:reconcile`.
 
 Replace the starter body with the application workflow and add its service to the constructor. Wire will satisfy the new dependency after its provider is in the App service set.
 
