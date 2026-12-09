@@ -9,6 +9,8 @@ Connect your Go packages to an App through explicit provider sets. Your package 
 
 Register a constructor directly when it returns the type its consumers need. Add a provider when construction needs configuration, an interface binding, or implementation selection.
 
+<span id="common-mistakes"></span>
+
 ## Quick Map
 
 | You built | Register it in | Typical provider |
@@ -278,16 +280,6 @@ Each App has an entrypoint and its own Wire graph. To use `internal/reports.Serv
 The same rule applies to the other provider files under `app/<name>/wire/`. Each App constructs its own service instance. Each App owns its route and command exposure.
 
 Test invalid URLs, malformed and nonpositive timeouts, the default timeout, and any disabled branch directly. Verify live authentication and backend behavior in integration tests. [App Lifecycle](/core/app-lifecycle) covers process-wide startup and cleanup.
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not add constructors to `app/wire/wire_gen.go`; it is generated output.
-- Do not register a controller in the service set when it belongs in the HTTP controller set.
-- Do not create dependencies inside commands or controllers when they should be constructor parameters.
-- Do not use package globals to avoid wiring a provider.
-- Do not register two providers for the same raw type when domain-specific adapter types would make the graph clearer.
-:::
 
 ## Next Steps
 
