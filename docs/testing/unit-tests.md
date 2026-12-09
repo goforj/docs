@@ -9,7 +9,7 @@ Start with the smallest function or service that owns the behavior. Give it expl
 
 ## Service Tests
 
-After [adding the user lookup](/getting-started/first-route#step-2-add-the-service), create `internal/users/service_test.go`. Call `Find` directly to check the sample record and the error for an empty ID.
+After [adding the user lookup](/applications/services#share-the-user-lookup), create `internal/users/service_test.go`. Call `Find` directly to check the sample record and the error for an empty ID.
 
 <!-- go-example: runnable-scenario -->
 ```go
