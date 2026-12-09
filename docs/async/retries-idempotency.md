@@ -110,9 +110,11 @@ go test ./internal/reports -run TestGenerateReportRetriesTwice
 
 Expected result: the package reports `ok`, proving one initial attempt and two configured retries. Add a backend integration test when restart recovery, acknowledgement, delay durability, or dead-job state matters.
 
+<span id="common-mistakes"></span>
+
 ## Job Idempotency
 
-A job handler should be safe when the same payload is delivered more than once.
+A worker can stop partway through a job. Have long-running handlers observe context cancellation and make it safe for the next attempt to process the same payload.
 
 Common techniques:
 
@@ -145,17 +147,6 @@ Ask:
 - What durable state proves completion?
 - What can be retried safely?
 - What must be compensated manually?
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not assume retries are safe by default.
-- Do not assume a handler error creates an application retry budget.
-- Do not use events as the retry system for critical work.
-- Do not let anonymous callbacks hide operational identity.
-- Do not perform irreversible external side effects before durable state is ready.
-- Do not ignore shutdown behavior for long-running jobs.
-:::
 
 ## Next Steps
 
