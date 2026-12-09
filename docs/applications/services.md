@@ -1,44 +1,19 @@
 ---
 title: Application Services
-description: How to organize business behavior behind controllers, commands, jobs, events, and schedules.
+description: Move the user lookup into a Go service that a handler, command, or job can call.
 ---
 
 # Application Services
 
-Application Services own business behavior.
+A service gives handlers, commands, and jobs a place to share the same Go code. For example, a command can look up a user by ID without making an HTTP request.
 
-Controllers, commands, jobs, events, and schedules should call services rather than each reimplementing workflows at their own runtime boundary.
-
-## Service Shape
-
-<!-- go-example: illustrative-fragment -->
-```go
-package reports
-
-type Service struct {
-	repo   *Repository
-	queue  Queue
-	cache  Cache
-	events Events
-}
-
-func NewService(repo *Repository, queue Queue, cache Cache, events Events) *Service {
-	return &Service{
-		repo:   repo,
-		queue:  queue,
-		cache:  cache,
-		events: events,
-	}
-}
-```
-
-Required dependencies stay required. Optional dependencies should be modeled explicitly.
-
+<span id="service-shape"></span>
+<span id="runtime-boundaries"></span>
 <span id="one-service-multiple-callers"></span>
 
 ## Share the User Lookup
 
-If a command also needs the user from [Your First Route](/getting-started/first-route), move the lookup into a service that both callers can use. Keep the existing `User` type in the `users` package.
+Start with the users controller from [Your First Route](/getting-started/first-route). Keep its `User` type and `Routes` method.
 
 Create `internal/users/service.go`.
 
@@ -65,6 +40,8 @@ func (*Service) Find(id string) (User, error) {
 }
 ```
 
+## Call the Service from the Handler
+
 In `internal/users/controller.go`, replace the controller struct, its constructor, and `Show`. Remove the unused logger import.
 
 <!-- go-example: illustrative-fragment -->
@@ -89,71 +66,24 @@ func (c *Controller) Show(ctx web.Context) error {
 }
 ```
 
-In `app/wire/inject_services_app.go`, import your module's `internal/users` package and add `users.NewService,` to the existing `appSet`. This supplies the new constructor dependency. See [Dependency Injection](/apps/dependency-injection) for how Wire connects the two constructors.
+If you added the optional `?view=name` response from [Requests](/applications/requests), keep that check after `Find` succeeds.
 
-Verify a service-first change before running the HTTP runtime:
+This example adds the service by hand. In `app/wire/inject_services_app.go`, import your module's `internal/users` package and add `users.NewService,` to the existing `appSet`. This supplies the new constructor dependency. See [Dependency Injection](/apps/dependency-injection) for how Wire connects the two constructors.
+
+## Try the Lookup
+
+After `forj dev` rebuilds the app, request the user in another terminal.
 
 ```bash
-forj build
-go test ./...
+curl http://localhost:3000/api/v1/users/42
+# {"id":"42","name":"Ada Lovelace","email":"ada@example.test"}
 ```
 
-Expected result: generated wiring succeeds and service tests pass without starting a listener, worker, or scheduler. To confirm the HTTP boundary, [request the route from the running app](/getting-started/first-route#try-the-route).
+The route still returns the same JSON. The lookup now lives in `Service.Find`, which you can [test directly](/testing/unit-tests).
 
-## Inputs and Outputs
+<span id="inputs-and-outputs"></span>
+<span id="infrastructure-access"></span>
+<span id="transactions-and-consistency"></span>
+<span id="next-steps"></span>
 
-Use typed inputs for service operations. This illustrative excerpt omits the workflow inside `Create`:
-
-<!-- go-example: illustrative-fragment -->
-```go
-type CreateReportInput struct {
-	Name      string
-	OwnerID   string
-	Immediate bool
-}
-
-func (s *Service) Create(ctx context.Context, input CreateReportInput) (Report, error) {
-	// ...
-}
-```
-
-This keeps service APIs independent from HTTP request structs, CLI flag structs, and queue payload structs.
-
-## Runtime Boundaries
-
-Multiple entry points may call the same service:
-
-- HTTP controller
-- CLI command
-- queue job handler
-- event subscriber
-- scheduler entry
-
-The service should not need to know whether HTTP, a command, a job, or a schedule called it unless that distinction is part of the business behavior.
-
-## Infrastructure Access
-
-Services should receive infrastructure through constructor injection.
-
-Prefer generated accessors and interfaces at the consumer boundary:
-
-- cache accessors for derived data
-- storage disks for files and blobs
-- queues for background work
-- event buses for fan-out
-- repositories for persistence
-- metrics wrappers for application metrics
-
-Avoid importing backend driver packages into services.
-
-## Transactions and Consistency
-
-Keep consistency decisions close to the service method that owns the workflow.
-
-If a workflow writes to the database, dispatches a job, updates cache, and publishes an event, document the ordering and failure behavior in the service or feature docs. Do not hide consistency policy in controllers or middleware.
-
-## Next Steps
-
-- [Controllers](/applications/controllers) explains HTTP callers.
-- [Console Commands](/applications/commands) explains CLI callers.
-- [Jobs, Events, and Schedules](/async/events-vs-queues) explains async callers.
+As the lookup grows, pass its repository into `NewService`. Keep HTTP parameters and status codes in the handler. The service can then use the same [repository](/data/repositories) and [transaction rules](/data/transactions) for every caller.
