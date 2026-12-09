@@ -9,23 +9,7 @@ Use the App logger to record outcomes such as a completed operation or an unavai
 
 ## Write a Request-Scoped Log
 
-In the App from [Your First Route](/getting-started/first-route), add the logger to the users controller. Import your module's `internal/logger` package in `internal/users/controller.go`. Update the controller and constructor so Wire can inject the App's logger.
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Controller translates user lookups into HTTP responses.
-type Controller struct {
-	service *Service
-	logger  *logger.AppLogger
-}
-
-// NewController receives the service and logger from the App.
-func NewController(service *Service, appLogger *logger.AppLogger) *Controller {
-	return &Controller{service: service, logger: appLogger}
-}
-```
-
-In `Show`, add this call after the lookup succeeds and before the JSON response. Binding the request context lets the logger include the correlation fields already available for this request.
+The controller from [Your First Route](/getting-started/first-route) already has the app logger. In `internal/users/controller.go`, add this call in `Show` before the successful JSON response. The request context supplies the correlation fields.
 
 <!-- go-example: illustrative-fragment -->
 ```go
