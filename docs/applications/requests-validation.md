@@ -5,7 +5,7 @@ description: Add a POST endpoint that binds JSON, validates input, and calls an 
 
 # Validation {#requests-and-validation}
 
-Add `POST /api/v1/users` to the App you built in [Your First Route](/getting-started/first-route). The new endpoint accepts a display name, email, and password. It returns a sample user so you can work through the request and response without a database.
+Add `POST /api/v1/users` to the app with the [shared user lookup](/applications/services#share-the-user-lookup). The new endpoint accepts a display name, email, and password. It returns a sample user so you can work through the request and response without a database.
 
 ## Map Binding and Validation Separately
 
