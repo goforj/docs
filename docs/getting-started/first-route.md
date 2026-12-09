@@ -5,7 +5,7 @@ description: Add a users route and request a JSON response.
 
 # Your First Route
 
-Add `GET /api/v1/users/:id` to the app you built in [Quickstart](/getting-started/quickstart). Leave `forj dev` running and use a second terminal in the Project root.
+Add `GET /api/v1/users/:id` to the app you built in [Quickstart](/getting-started/quickstart). Leave `forj dev` running in the first terminal and run these steps from a second terminal in the Project root.
 
 ## Generate the Controller
 
@@ -13,17 +13,23 @@ Add `GET /api/v1/users/:id` to the app you built in [Quickstart](/getting-starte
 forj make:controller users
 ```
 
-GoForj creates `internal/users/controller.go` and registers the controller with the app.
+GoForj creates `internal/users/controller.go` and registers the controller and its routes with the app automatically.
 
-## Add the Lookup {#step-2-add-the-service}
+<span id="step-2-add-the-service"></span>
+<span id="step-5-add-the-service-provider"></span>
 
-Create `internal/users/service.go`. The service returns a sample user for ID `42`.
+## Return JSON {#step-3-replace-the-starter-controller}
 
-<!-- go-example: runnable-scenario -->
+In `internal/users/controller.go`, replace `Routes` and `Get` with the code below. The route captures the user ID in `:id`.
+
+<!-- go-example: illustrative-fragment -->
 ```go
-package users
-
-import "errors"
+// Routes registers the user lookup under the app's API route group.
+func (c *Controller) Routes() []web.Route {
+	return []web.Route{
+		web.NewRoute(http.MethodGet, "/users/:id", c.Show),
+	}
+}
 
 // User contains the fields returned by the lookup.
 type User struct {
@@ -32,64 +38,13 @@ type User struct {
 	Email string `json:"email"`
 }
 
-// Service owns user lookup.
-type Service struct{}
-
-// NewService provides the lookup service to Wire.
-func NewService() *Service {
-	return &Service{}
-}
-
-// Find returns the sample user for ID 42.
-func (*Service) Find(id string) (User, error) {
-	if id != "42" {
-		return User{}, errors.New("user not found")
-	}
-	return User{ID: id, Name: "Ada Lovelace", Email: "ada@example.test"}, nil
-}
-```
-
-<span id="step-5-add-the-service-provider"></span>
-
-In `app/wire/inject_services_app.go`, import `"your/module/internal/users"`. Replace `your/module` with the module path in `go.mod`. Add `users.NewService` to `appSet` so Wire can supply the service.
-
-## Return JSON {#step-3-replace-the-starter-controller}
-
-Replace `internal/users/controller.go` with this file. The handler reads `:id` and returns the lookup result as JSON.
-
-<!-- go-example: runnable-scenario -->
-```go
-package users
-
-import (
-	"net/http"
-
-	"github.com/goforj/web"
-)
-
-// Controller handles user requests.
-type Controller struct {
-	service *Service
-}
-
-// NewController accepts the service provided by Wire.
-func NewController(service *Service) *Controller {
-	return &Controller{service: service}
-}
-
-// Routes registers the lookup handler under the app's API route group.
-func (c *Controller) Routes() []web.Route {
-	return []web.Route{
-		web.NewRoute(http.MethodGet, "/users/:id", c.Show),
-	}
-}
-
-// Show returns a user or a 404 for an unknown ID.
+// Show returns the sample user for ID 42.
 func (c *Controller) Show(ctx web.Context) error {
-	user, err := c.service.Find(ctx.Param("id"))
-	if err != nil {
+	if ctx.Param("id") != "42" {
 		return ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})
 	}
+
+	user := User{ID: "42", Name: "Ada Lovelace", Email: "ada@example.test"}
 	return ctx.JSON(http.StatusOK, user)
 }
 ```
@@ -98,15 +53,26 @@ func (c *Controller) Show(ctx web.Context) error {
 
 ## Try the Route
 
-Wait for `forj dev` to rebuild, then request user `42` from the second terminal. Use the port from Quickstart if you changed it.
+Once `forj dev` rebuilds the app, request user `42` in the second terminal. Use your Quickstart port if you changed it.
 
 ```bash
-curl -fsS http://localhost:3000/api/v1/users/42
+curl http://localhost:3000/api/v1/users/42
 # {"id":"42","name":"Ada Lovelace","email":"ada@example.test"}
+```
+
+Request user `99` to get a 404 response.
+
+```bash
+curl http://localhost:3000/api/v1/users/99
+# {"error":"user not found"}
 ```
 
 The app's route group adds `/api/v1`. If the route is missing after the rebuild, check for `/api/v1/users/:id` with `forj route:list`.
 
 <span id="step-6-add-a-service-test"></span>
 
-Read a query parameter in [Requests](/applications/requests) or [unit-test the lookup](/testing/unit-tests#service-tests).
+## Next Steps
+
+- Learn what `forj dev` rebuilds when you save in [Local Development](/developer-tools/forj-dev).
+- Extend this endpoint by reading a query parameter in [Requests](/applications/requests).
+- Share the lookup with another caller in [Application Services](/applications/services#share-the-user-lookup).
