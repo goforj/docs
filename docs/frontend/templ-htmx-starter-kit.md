@@ -1,316 +1,67 @@
 ---
 title: templ + htmx Starter Kit
-description: Build a server-rendered Go application with templ components, htmx navigation, and a small frontend asset pipeline.
+description: Edit a server-rendered Go page and use htmx to update it in the browser.
 ---
 
 # templ + htmx Starter Kit
 
-The templ + htmx starter kit is the Go-first Web UI option. Routes, application behavior, view models, and HTML rendering stay in Go; htmx makes navigation and form interactions feel immediate without introducing a client-side application architecture.
-
-With its component library enabled, the generated starter includes a dashboard, settings pages, a component gallery, Tailwind CSS, and local Basecoat components. Turn the component library Off during creation for a smaller shell with an empty dashboard and no component-gallery routes. See [Choose a Starter Kit](/getting-started/starter-kits) when choosing between this approach and React or Vue.
+Go handlers serve the pages in this kit. Each handler passes data to a templ component, which renders HTML. htmx handles navigation and can update part of a page when a user submits a form.
 
 ## Create and Run
 
-Start the Project wizard:
-
-```bash
-forj new
-```
-
-Expected result: the wizard asks whether the Project needs Web UI and offers templ + htmx as a starter-kit choice.
-
-Enable Web UI, choose templ + htmx, choose whether to include the component library, and then start the development loop:
+In `forj new`, enable **Web UI** and [choose templ + htmx](/getting-started/starter-kits). With Node.js and npm installed for the browser assets, run this from the new project directory.
 
 ```bash
 forj dev
 ```
 
-Expected result: the frontend assets and Go application build, then the default App starts. Open `/` for the dashboard, `/components/overview` for the component gallery, and `/settings/profile` for a representative form. Projects with Auth and a database also register `/login`.
+Open `http://localhost:3000`. With Auth and a database enabled, sign in to reach the dashboard.
 
-`forj dev` coordinates the frontend asset build, templ generation, Go build, and App restart. A successful change replaces the running process; a failed change leaves the last successful process running.
+<span id="how-a-page-is-rendered"></span>
+
+## Try a Dashboard Edit
+
+The `Dashboard` handler in `internal/starterui/controller.go` serves `/` using `DashboardPage`. Open `internal/starterui/dashboard.templ` and add this line just inside `@shell(data) {`.
+
+```templ
+<h1>Recent posts</h1>
+```
+
+Save the file and refresh the dashboard after the rebuild. You should see **Recent posts**. Edit the `.templ` source whenever you change the page. GoForj regenerates the corresponding `*_templ.go` file.
 
 ## Where to Make Changes
 
-The files are organized by the kind of change you are making:
-
-| Change | File |
+| To change | Edit |
 | --- | --- |
-| Add a route or request handler | `internal/starterui/controller.go` |
-| Add or edit a page | `internal/starterui/*.templ` |
-| Change data passed to a page | `internal/starterui/viewmodels.go` |
-| Change the shared shell or navigation | `internal/starterui/layout.templ` |
-| Add styles | `cmd/app/frontend/src/style.css` |
-| Add a small browser interaction | `cmd/app/frontend/src/app.ts` |
-| Test rendered responses | `internal/starterui/controller_test.go` |
+| A route or the data it passes to a page | `internal/starterui/controller.go` and `viewmodels.go` in the same package |
+| Shared layout and navigation | `internal/starterui/layout.templ` |
+| Browser interactions and styles | `app.ts` and `style.css` under `cmd/app/frontend/src/` |
 
-Edit `.templ` files directly. The templ compiler recreates `*_templ.go`; do not edit those generated Go files.
+A full render can refresh both the frontend files and `internal/starterui/`. Commit your edits first.
 
-## How a Page Is Rendered
-
-The starter uses the same route and controller model as the rest of a GoForj application:
-
-```text
-GET / → Controller.Dashboard → PageData → DashboardPage → HTML response
-```
-
-The generated dashboard route is intentionally small. This excerpt omits the other generated routes so the controller-to-page handoff stays visible:
-
-<CodeFile path="internal/starterui/controller.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-func (c *Controller) Routes() []web.Route {
-	return []web.Route{
-		web.NewRoute(http.MethodGet, "/", c.Dashboard),
-		// ...
-	}
-}
-
-func (c *Controller) Dashboard(r web.Context) error {
-	return c.renderAppPage(r, "Dashboard", DashboardPage)
-}
-```
-
-</CodeFile>
-
-The templ component receives that data and composes the shared application shell. For a first change, replace the generated dashboard contents with something small:
-
-<CodeFile path="internal/starterui/dashboard.templ">
-
-```templ
-package starterui
-
-templ DashboardPage(data PageData) {
-	@shell(data) {
-		<div class="page-stack">
-			<h1>{ data.Title }</h1>
-			<p>Replace the starter dashboard with your first workflow.</p>
-		</div>
-	}
-}
-```
-
-</CodeFile>
-
-Keep domain work in services. A controller should call those services, convert the result into display-oriented data, and pass that data to a templ component.
+<span id="add-a-partial-update"></span>
+<span id="browser-side-behavior"></span>
 
 ## How htmx Fits
 
-The starter uses `hx-boost` on its navigation. A click still performs a normal `GET`, but htmx swaps the returned document body instead of asking the browser to perform a full navigation. Reduced to the attributes that control that behavior, the generated navigation looks like this:
+The sidebar uses `hx-boost`. Clicking a link still requests a page from Go. htmx replaces the body with the returned HTML. The starter's `app.ts` initializes menus and other controls after each swap.
 
-<CodeFile path="internal/starterui/layout.templ">
-
-```templ
-<div
-	role="group"
-	aria-labelledby="platform-sidebar-group"
-	hx-boost="true"
-	hx-target="body"
-	hx-swap="innerHTML show:none"
->
-	<a href="/">Dashboard</a>
-	<a href="/components/overview">Components</a>
-</div>
-```
-
-</CodeFile>
-
-This means the route, controller, and page remain useful when JavaScript is unavailable. htmx enhances the request rather than defining a separate browser-side routing model.
-
-### Add a Partial Update
-
-The starter pages return complete documents. When one interaction benefits from replacing a smaller region, render a smaller templ component from a dedicated handler.
-
-For example, a reports page can search through an injected reports service and replace only its results:
-
-<CodeFile path="internal/starterui/reports.templ">
-
-```templ
-package starterui
-
-templ ReportsPage(data PageData, reports []ReportRow) {
-	@shell(data) {
-		<form
-			hx-get="/reports/results"
-			hx-target="#report-results"
-			hx-swap="innerHTML"
-		>
-			<input name="q" type="search" placeholder="Search reports"/>
-			<button type="submit">Search</button>
-		</form>
-		<table>
-			<thead>
-				<tr><th>Name</th><th>Status</th></tr>
-			</thead>
-			<tbody id="report-results">
-				@ReportRows(reports)
-			</tbody>
-		</table>
-	}
-}
-
-templ ReportRows(reports []ReportRow) {
-	for _, report := range reports {
-		<tr>
-			<td>{ report.Name }</td>
-			<td>{ report.Status }</td>
-		</tr>
-	}
-}
-```
-
-</CodeFile>
-
-Register the partial endpoint beside the full page. The existing `render` helper accepts any `templ.Component`, so it can return `ReportRows` without rendering the shell:
-
-<CodeFile path="internal/starterui/controller.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-func (c *Controller) Routes() []web.Route {
-	return []web.Route{
-		web.NewRoute(http.MethodGet, "/reports/results", c.ReportResults),
-		// ...
-	}
-}
-
-func (c *Controller) ReportResults(r web.Context) error {
-	reports, err := c.reports.Search(r.Context(), r.Query("q"))
-	if err != nil {
-		return err
-	}
-
-	return render(r, ReportRows(NewReportRows(reports)))
-}
-```
-
-</CodeFile>
-
-The example assumes the reports service has been added to `Controller` through its constructor and Wire set. The service owns the search behavior; the handler only translates the request and renders the result.
+For a smaller update, return just the templ component that changed. For example, a post search form can use `hx-get="/posts/search"` and `hx-target="#results"`. Its Go handler returns the matching posts as HTML, and htmx places them in the results element.
 
 ## Auth-Aware Requests
 
-With Auth and a database enabled, login and logout are working server-side flows and application pages require an authenticated session. Normal unauthenticated navigation redirects to `/login`. An htmx request instead receives `204 No Content` with `HX-Redirect`, allowing htmx to perform the full-page redirect:
+With Auth and a database enabled, the kit provides server-side login and logout. If a session expires, a page request redirects to `/login`. An htmx request gets `204 No Content` and an `HX-Redirect` header so the browser opens the login page.
 
-<CodeFile path="internal/starterui/controller.go">
+Registration, password reset, and email verification pages need app-specific handlers to complete those workflows. The kit uses browser routes for Auth and omits the generated JSON Auth and OAuth routes.
 
-<!-- go-example: illustrative-fragment -->
-```go
-if errors.Is(err, auth.ErrUnauthorized) {
-	if isHTMX(r) {
-		r.SetHeader("HX-Redirect", "/login")
-		return r.NoContent(http.StatusNoContent)
-	}
-	return r.Redirect(http.StatusSeeOther, "/login")
-}
-```
+<span id="test-rendered-behavior"></span>
+<span id="build-for-deployment"></span>
+<span id="next-steps"></span>
 
-</CodeFile>
+Run `go test ./internal/starterui` to check the rendered responses. To ship the app, [build and verify the Go binary](/frontend/#build-and-deployment).
 
-The login form follows the same progressive-enhancement model:
+<span id="add-the-kit-to-another-app"></span>
 
-```templ
-<form method="post" action="/login" hx-post="/login" hx-target="body">
-	<!-- fields -->
-</form>
-```
-
-A successful htmx login returns `HX-Redirect: /`; validation failures render the form again with an error.
-
-Registration, password reset, and email verification are starter page surfaces, not completed account workflows. Their handlers and product policy remain application work. The templ + htmx controller also replaces the generated JSON Auth controller, so `/api/v1/auth/*` and generated OAuth routes are not mounted by default for this kit.
-
-Without Auth, the starter does not register auth routes or show authenticated logout UI.
-
-## Browser-Side Behavior
-
-`cmd/app/frontend/src/app.ts` imports htmx and Basecoat, then initializes small local controllers for presentation behavior such as menus, dialogs, themes, charts, and tables.
-
-Because htmx replaces DOM nodes, the generated entry point initializes those controllers after both the first page load and later swaps:
-
-<CodeFile path="cmd/app/frontend/src/app.ts">
-
-```ts
-document.addEventListener("DOMContentLoaded", () => boot())
-
-document.body.addEventListener("htmx:afterSwap", (event) => {
-  if (event.target instanceof HTMLElement) {
-    boot(event.target)
-    restoreSidebar()
-  }
-})
-```
-
-</CodeFile>
-
-Keep application and authorization decisions on the server. Use `app.ts` for behavior that belongs in the browser, such as focus management, menus, dialogs, and client-side table presentation.
-
-## Build for Deployment
-
-`forj dev` rebuilds frontend assets as they change. For a release build, use the complete Project build:
-
-```bash
-forj build
-```
-
-Expected result: GoForj installs npm dependencies and rebuilds stale frontend assets, `cmd/app/frontend/dist` contains `app.js` and `app.css`, generated templ Go is current, and `bin/app` contains the App that serves those assets. An unchanged build skips the npm work.
-
-## Test Rendered Behavior
-
-Generated tests use `httptest` and `webtest`, so handlers can be exercised without starting a listener. For example, the Auth-enabled starter verifies the htmx redirect contract:
-
-<CodeFile path="internal/starterui/controller_test.go">
-
-<!-- go-example: illustrative-fragment -->
-```go
-func TestStarterUIUnauthenticatedHTMXPageRedirectsToLogin(t *testing.T) {
-	fixture := newStarterUITestAuthFixture(t)
-	controller := NewController(fixture.Service)
-	req := httptest.NewRequest(http.MethodGet, "/components/data", nil)
-	req.Header.Set("HX-Request", "true")
-	rec := httptest.NewRecorder()
-	ctx := webtest.NewContext(req, rec, "/components/data", nil)
-
-	if err := controller.Data(ctx); err != nil {
-		t.Fatalf("data page: %v", err)
-	}
-	if rec.Code != http.StatusNoContent {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNoContent)
-	}
-	if redirect := rec.Header().Get("HX-Redirect"); redirect != "/login" {
-		t.Fatalf("HX-Redirect = %q, want /login", redirect)
-	}
-}
-```
-
-</CodeFile>
-
-Run the package tests and the complete build:
-
-```bash
-go test ./internal/starterui
-forj build
-```
-
-Expected result: the rendered-response tests pass and the App build completes with current templ output.
-
-Add browser-level coverage when behavior depends on swap timing, focus management, or another browser interaction that a handler test cannot observe.
-
-## Add the Kit to Another App
-
-To add the same frontend stack to an additional app:
-
-```bash
-forj make:app admin --components web-api,web-ui --starter-kit templ_htmx
-```
-
-Expected result: the additional app receives its own assets under `cmd/admin/frontend/`. The server-rendered starter remains the shared `internal/starterui` package; the command does not create a second app-local copy of those views and controllers.
-
-That shared package is wired into each App that selects templ + htmx. The first scaffold creates it, and adding another App does not produce an independently configurable server-rendered starter or overwrite the existing views. This is suitable when the Apps intentionally share the same page/controller implementation while owning separate compiled frontend assets. If the Apps need different server-rendered UIs, move or copy the relevant controllers and views into explicitly App-owned packages and wire each App to its own package.
-
-## Next Steps
-
-- [Controllers](/applications/controllers) explains route registration and dependency injection.
-- [Requests and Validation](/applications/requests-validation) covers form input.
-- [Auth](/security/auth) explains session and browser authentication.
-- [forj dev](/developer-tools/forj-dev) explains the coordinated development loop.
-- [`make:app` Reference](/reference/make-commands#make-app) lists starter-kit and component options.
+::: details Share views with another app
+Run `forj make:app admin --components web-api,web-ui --starter-kit templ_htmx`. The admin app gets its own assets in `cmd/admin/frontend/`. Both apps use the same controllers and views in `internal/starterui/`, so an edit there affects both. Give each app its own UI package if their pages need to change independently.
+:::
