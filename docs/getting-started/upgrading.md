@@ -7,18 +7,23 @@ description: Inspect a GoForj upgrade, preserve Project changes, and verify each
 
 Choose the GoForj release you want to install, review its migration notes, and preview generated file changes before upgrading your Project.
 
+::: info
+GoForj is in 0.x [public beta](/versions/#public-beta). While it runs production workloads today, updates before v1.0 may include breaking changes.
+:::
+
 ## Choose a Target Release
 
-Use your Project's CLI pin or Git history to find the last release that rendered your Project. Read the changes in each release after that version through your target release. Check which Go version the target requires. [Framework changelog](/versions/changelog)
+Use your Project's CLI pin or Git history to find the last release that rendered your Project. Read the [framework changelog](/versions/changelog) for each release between that version and your target, and check the required Go version.
 
-Read `UPGRADING.md` at your target tag. The latest published release is `%%LATEST_RELEASE%%`. [Upgrade notes for %%LATEST_RELEASE%%](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md)
+The latest published release is `%%LATEST_RELEASE%%`. Read the [upgrade notes for %%LATEST_RELEASE%%](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md), or open `UPGRADING.md` at your target tag.
 
 ## Upgrade with a Coding Agent
 
 Ask your coding agent to use the `upgrading-goforj` skill.
 
-```text
-Upgrade this GoForj Project to %%LATEST_RELEASE%%. Review the render plan first and test each affected App.
+```text:no-line-numbers
+Upgrade this GoForj Project to %%LATEST_RELEASE%%.
+Review the render plan first and test each affected App.
 ```
 
 Replace the tag in the prompt if you want a different release. If the skill is missing, [add it to your Project](#add-the-skill-to-an-existing-project).
@@ -58,11 +63,11 @@ Review the source changes and resolve any conflicts. Apply the migration before 
 forj resources:migrate --apply
 ```
 
-If publication is interrupted, wait for the applying process to stop and run `forj resources:migrate --recover` from the Project root. [Resource package upgrade notes](https://github.com/goforj/goforj/blob/v0.45.0/UPGRADING.md#internal-resource-packages)
+If publication is interrupted, wait for the applying process to stop and run `forj resources:migrate --recover` from the Project root. See the [resource package upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#internal-resource-packages) for workspace checks and rollback details.
 
 ## Update Model Repositories
 
-If `internal/makecmd/model.tmpl` still defines `WithContext`, refresh it before generating new models with a release that supports context-first repositories. Use the target CLI to run `forj render` in a disposable copy of your Project. Review the template diff before applying it. For a template-only update, follow the upgrade notes at your target tag. [Latest model repository upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context)
+If `internal/makecmd/model.tmpl` still defines `WithContext`, refresh it before generating new models with a release that supports context-first repositories. Use the target CLI to run `forj render` in a disposable copy of your Project, and review the template diff before applying it. For a template-only update, follow the [model repository upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context) at your target tag.
 
 `forj make:model` preserves existing repository methods during regeneration. To adopt the new signatures in an existing repository, update its custom queries, interfaces, and callers together. For example, change `repo.WithContext(ctx).ByID(id)` to `repo.ByID(ctx, id)`.
 
@@ -77,8 +82,13 @@ go test ./...
 
 Build affected additional Apps with `forj <app> build`. For HTTP Apps, confirm your routes appear in `forj route:list` or `forj <app> route:list`. Run integration tests for behavior the upgrade changes, then review the Git diff.
 
-## Add or Refresh the Upgrade Skill {#add-the-skill-to-an-existing-project}
+## Add the Upgrade Skill {#add-the-skill-to-an-existing-project}
 
 When a CLI release includes the skill, `forj new` adds it automatically. To add or refresh it in an existing Project, save the [upgrade skill source](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) as `.ai/skills/upgrading-goforj/SKILL.md`. If you customized the skill, review the source and bring over the updates you need.
 
 Point your agent to the skill file. If you use Atlas, run `forj atlas:update --skills` from the Project root to copy it to your selected agents.
+
+## Next Steps
+
+- Continue to [Apps](/core/) to learn how GoForj builds and organizes single-app and multi-app Projects.
+- Review [File Ownership](/reference/generated-files) to see which files `forj render` refreshes versus preserves.
