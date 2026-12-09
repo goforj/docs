@@ -135,7 +135,9 @@ A non-empty `run.watch` enables a direct filesystem subscription and its root, i
 
 ### SPA Fields
 
-Use a path string such as `frontend: ./cmd/app/frontend`, or a mapping with `path`, `build`, `watch`, and `ignore`. The required `path` supplies both the watch root and working directory. Empty or omitted build commands and matcher lists use conventional defaults. Non-empty lists replace their corresponding defaults.
+Use a path string such as `frontend: ./cmd/app/frontend`, or a mapping with `path`, `build`, `watch`, `ignore`, and `vite`. The required `path` supplies both the watch root and working directory. Empty or omitted build commands and matcher lists use conventional defaults. Non-empty lists replace their corresponding defaults.
+
+Set `vite: true` to run the SPA's npm `dev` script with Vite during `forj dev`. The session builds the initial assets, then Vite handles frontend edits. With `vite: false` or the field omitted, matching edits trigger the SPA build and the owning App rebuild. Both modes use `build` to prepare assets for deployment.
 
 Use safe lowercase slugs for SPA keys. Remove the key to exclude a SPA. Boolean values are invalid.
 
