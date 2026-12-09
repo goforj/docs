@@ -23,7 +23,8 @@ Ask your coding agent to use the `upgrading-goforj` skill.
 
 ```text:no-line-numbers
 Upgrade this GoForj Project to %%LATEST_RELEASE%%.
-Review the render plan first and test each affected App.
+Review the render plan first. Apply the target release's migrations, including
+removing stock local packages that moved into the framework. Test each affected App.
 ```
 
 Replace the tag in the prompt if you want a different release. If the skill is missing, [add it to your Project](#add-the-skill-to-an-existing-project).
@@ -46,6 +47,12 @@ The plan lists each file, who owns it, and what to review. It leaves the Project
 Follow the migration instructions for the components you use. Use a targeted command when your release's upgrade notes provide one.
 
 If your target predates `forj render --plan` or requires a full `forj render`, render a disposable copy of the Project. Review the diff before bringing changes back. Check your starter-kit edits, App registrations, private settings, and existing migrations. See [File Ownership](/reference/generated-files).
+
+## Remove packages that moved into the framework
+
+When the target release's upgrade notes list a shared replacement, follow its component guide during the upgrade. Compare the complete local copy with a clean render from the previous release, including committed edits and extra files. For a stock copy, switch App-owned imports and remove the obsolete files from the Project. Keep any App-specific wiring or adapters identified in the guide.
+
+If the copy contains custom behavior, move that behavior and its tests into App-owned code before cleanup. If it still needs the local implementation, keep it and record the path and reason in the upgrade summary. Rerender with the target CLI, check that generated callers use the framework package, and verify that the retired files stay absent.
 
 ## Migrate Resource Packages
 
