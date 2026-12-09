@@ -1,122 +1,48 @@
 ---
 title: Handlers
-description: Write HTTP handlers, group them in controllers, and inject the services they call.
+description: Generate a controller and follow a request through its handler to a JSON response.
 ---
 
 # Handlers {#controllers}
 
-A handler is a function or method with the signature `func(web.Context) error`. It reads HTTP input, calls the application service, and writes a response. In GoForj, a controller groups the handlers for a feature and exposes their routes through `Routes()`.
-
-For a runnable endpoint that returns JSON, follow [Your First Route](/getting-started/first-route).
+A handler reads a request and writes its response. A controller groups related handlers, such as looking up a user or creating one.
 
 ## Generate a Controller
 
-From an HTTP-enabled project root, run `make:controller` with the name of the feature it handles.
+From the root of a Web API project, generate the users controller if you haven't already created it in [Your First Route](/getting-started/first-route).
 
 ```bash
-forj make:controller reports
+forj make:controller users
 ```
 
-Use `forj admin make:controller reports` to target the `admin` app.
+GoForj creates `internal/users/controller.go` and registers its constructor and routes. To target a second app, put its name before the command, as in `forj admin make:controller users`.
 
-The command creates `internal/reports/controller.go`, adds its constructor to `app/wire/inject_http_controllers_app.go`, and registers its routes in `app/routes.go`. For an additional app, the controller stays under `internal/...` and registration goes under the owning app's `app/<name>/...`.
+<span id="responsibilities"></span>
 
-The [Make Command Reference](/reference/make-commands#make-controller) shows the full generated output. It also covers [grouped package placement](/reference/make-commands#organize-by-package-ownership), [removal](/reference/make-commands#removing-generated-resources), and [output overrides](/reference/make-commands#output-overrides).
+## Read the Request and Return JSON
 
-Replace the starter handler with a call to your service. This example assumes a `reports.Service` with a `Find` method. For the full implementation pattern, see [Share the User Lookup](/applications/services#share-the-user-lookup).
+In `internal/users/controller.go`, the `Show` handler from [Your First Route](/getting-started/first-route#step-3-replace-the-starter-controller) receives a `web.Context`. It reads the user ID with `ctx.Param("id")` and finishes with one of two responses.
 
-<!-- go-example: illustrative-fragment -->
-```go
-package reports
+| Lookup result | Handler response |
+| --- | --- |
+| User `42` | `ctx.JSON(http.StatusOK, user)` |
+| Unknown ID | `ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})` |
 
-import (
-	"net/http"
+<span id="dependency-injection"></span>
+<span id="request-context"></span>
 
-	"github.com/goforj/web"
-)
-
-// Controller translates report HTTP requests into service calls.
-type Controller struct {
-	service *Service
-}
-
-// NewController constructs the report HTTP adapter.
-func NewController(service *Service) *Controller {
-	return &Controller{service: service}
-}
-
-// Routes declares the report endpoints owned by this controller.
-func (c *Controller) Routes() []web.Route {
-	return []web.Route{
-		web.NewRoute(http.MethodGet, "/reports/:id", c.Show),
-	}
-}
-
-// Show returns one report by ID.
-func (c *Controller) Show(ctx web.Context) error {
-	report, err := c.service.Find(ctx.Context(), ctx.Param("id"))
-	if err != nil {
-		return err
-	}
-	return ctx.JSON(http.StatusOK, report)
-}
-```
-
-Return `ctx.Redirect(http.StatusFound, target)` to send a redirect. See [URL Generation](/applications/url-generation) for building the target.
-
-The generator registers the controller constructor. Add the service constructor to `app/wire/inject_services_app.go`.
-
-<!-- go-example: illustrative-fragment -->
-```go
-// appSet provides application-level services and dependencies.
-var appSet = wire.NewSet(
-	// existing framework and app providers...
-	reports.NewService,
-)
-```
+If a command or job also needs the lookup, [move it into a service](/applications/services#share-the-user-lookup). The handler still chooses the HTTP status. Pass `ctx.Context()` to service calls that take a Go context so a cancelled request can stop their work.
 
 ## Verify the Result
 
-List the registered routes.
+With the lookup route running under `forj dev`, request an unknown user from a second terminal.
 
 ```bash
-forj route:list
+curl -i http://localhost:3000/api/v1/users/99
 ```
 
-Look for `/api/v1/reports/:id`. Request the route from the running `forj dev` server to check the response. Use `forj admin route:list` for the `admin` app.
+Expect `404 Not Found` and `{"error":"user not found"}`. If the handler never runs, check the path and method with `forj route:list`.
 
-## Responsibilities
+<span id="next-steps"></span>
 
-Controllers should own:
-
-- path parameters
-- query parameters
-- request binding
-- request validation handoff
-- service calls
-- response shaping
-- HTTP status decisions
-
-Controllers should not own long-running business workflows, persistence details, queue worker behavior, or infrastructure construction.
-
-## Dependency Injection
-
-Controllers are constructed through providers and Wire. The implementation above keeps its required service visible in `NewController`; follow that constructor-injection shape instead of reaching through global state. Model optional collaborators explicitly.
-
-## Request Context
-
-Use `ctx.Context()` when passing cancellation and deadlines into services:
-
-<!-- go-example: illustrative-fragment -->
-```go
-report, err := c.service.Generate(ctx.Context(), input)
-```
-
-Use `web.Context` for HTTP-specific behavior such as params, binding, response helpers, request metadata, and response writing.
-
-## Next Steps
-
-- [Wiring Recipes](/developer-tools/wiring-recipes) shows the controller wiring flow.
-- [Requests](/applications/requests) and [Validation](/applications/requests-validation) explain the input boundary.
-- [Responses](/applications/responses-errors) covers writing HTTP responses.
-- [Application Services](/applications/services) explains where business behavior belongs.
+See [Requests](/applications/requests) to read a query parameter or bind a JSON body.
