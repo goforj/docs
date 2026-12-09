@@ -177,6 +177,8 @@ Dynamic route registration, computed status codes, indirect response constructio
 
 WebSocket routes are visible to route tooling but are not projected as OpenAPI HTTP operations.
 
+<span id="common-mistakes"></span>
+
 ## Verify the Published Contract
 
 Build the index from the same source and build tags used for the App:
@@ -189,18 +191,6 @@ test -f build/api_index.diagnostics.json
 ```
 
 The first two artifacts must be non-empty. Review the diagnostics file before publication; an empty diagnostics array is a stronger release signal than merely confirming that the file exists. Then use [HTTP Tests](/testing/http-tests) to verify runtime routing, validation, and authorization behavior that static indexing cannot prove.
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not hand-edit the API index, diagnostics, or OpenAPI artifacts.
-- Do not assume API indexing replaces route or authorization tests.
-- Do not assume generated security metadata proves runtime authorization behavior.
-- Do not ignore diagnostics when generated operations are missing or unconstrained.
-- Do not index with different build tags than the binary.
-- Do not set `OPENAPI_SPEC_PATH` just to serve the selected app's normal artifact.
-- Do not expose the API reference where deployment policy disables it.
-:::
 
 ## Next Steps
 
