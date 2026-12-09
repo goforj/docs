@@ -37,6 +37,10 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.45.5
+
+Published December 8, 2026. New projects use `internal/resources` and omit `resource_layout` from `.goforj.yml`. Existing settings still work. Use `forj resources:migrate --diff` to preview changes before applying them. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.5/UPGRADING.md#resource-layout-settings)
+
 ## v0.45.4
 
 Published December 7, 2026. File-generating `make:*` commands open an editor on request. Use `--open` for one run or set `FORJ_MAKE_OPEN=auto` for interactive sessions outside CI. Refresh the generated maker files to pick up the new default. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.45.4) · [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.4/UPGRADING.md#editor-opening-is-opt-in)
