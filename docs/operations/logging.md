@@ -1,15 +1,15 @@
 ---
 title: Logging
-description: Write structured App logs, correlate them with HTTP requests, and find them in production.
+description: Write a log for an HTTP request, find the event, and export logs to a collector.
 ---
 
 # Logging
 
-Use the App logger to record outcomes such as a completed operation or an unavailable dependency. Access logs already record requests and their HTTP status. Add application logs when the handler or service can explain what happened.
+The HTTP access log records that a request arrived. Use the app logger when your code can explain what happened during that request.
 
 ## Write a Request-Scoped Log
 
-The controller from [Your First Route](/getting-started/first-route) already has the app logger. In `internal/users/controller.go`, add this call in `Show` before the successful JSON response. The request context supplies the correlation fields.
+Start with the users controller from [Your First Route](/getting-started/first-route), which has the generated `logger` field. In `internal/users/controller.go`, add this call in `Show` just before the successful JSON response.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -18,30 +18,39 @@ c.logger.WithContext(ctx.Context()).Info().
 	Msg("User lookup completed")
 ```
 
-Wait for `forj dev` to rebuild, then request the route from a second terminal.
+Once `forj dev` rebuilds, request the user from a second terminal.
 
 ```bash
-curl -fsS http://localhost:3000/api/v1/users/42
+curl http://localhost:3000/api/v1/users/42
 ```
 
-Look for `User lookup completed` in the App terminal. Set `APP_LOG_FORMAT=json` to expose `route` as a named field. Use [Tracing](/applications/tracing) to follow work across components.
+Look for `User lookup completed` in the app terminal. A contextual log carries `trace_id` and `span_id` when the request has an active span. With Lighthouse capture, `inspect_id` identifies the local Inspect. [Tracing](/applications/tracing) shows how to follow it.
 
-## Good Default Logs
+<span id="good-default-logs"></span>
+<span id="debug-level-chatter"></span>
+<span id="route-logging"></span>
+<span id="timestamps"></span>
 
-Good default-visible logs include:
+## HTTP Access Logs
 
-- HTTP server start and stop
-- queue worker start and stop
-- scheduler start and stop
-- route count summary
-- clear degraded-runtime warnings
-- dev ready markers
+| Setting | Use |
+| --- | --- |
+| `HTTP_ACCESS_LOG_ENABLED=true` | Record request events with method, URI, status, latency, and client IP. Enabled by default. |
+| `APP_LOG_FORMAT=json` | Emit named fields for a log collector. |
+| `APP_LOG_TIME=true` | Show timestamps in the [app timezone](/reference/env-vars#app-timezone). |
 
-These lines identify the process and its lifecycle. Include the App identity so events from multiple Apps remain distinguishable. Collect standard output and standard error through your process supervisor or hosting platform.
+For the list of registered routes, run `forj route:list`. When investigating a returned handler error, check the response as well as the [access log](/applications/error-handling#reporting-and-logs).
+
+<span id="safe-fields-and-correlation"></span>
+
+Log the route pattern and the outcome. Avoid authorization headers, cookies, raw request bodies, and unredacted job payloads.
+
+<span id="failure-modes"></span>
+<span id="production-checklist"></span>
 
 ## Startup and Shutdown Investigation
 
-Start with the App process's captured standard output and standard error. The command depends on how the App is deployed:
+In production, collect the app's standard output and standard error. To investigate a restart, look for the first failure from the affected process.
 
 | Environment | Recent process output |
 | --- | --- |
@@ -49,84 +58,17 @@ Start with the App process's captured standard output and standard error. The co
 | Docker | `docker logs --tail 100 example` |
 | systemd | `journalctl -u example.service -n 100 --no-pager` |
 
-Use the equivalent log view in your process supervisor or hosting platform. When running the binary directly, inspect its terminal output.
-
-Expected result: startup identifies the HTTP bind address and route count, while workers and schedulers identify their lifecycle transitions. A normal shutdown includes a shutdown marker; workers can also report active jobs while they wait within their configured budget.
-
-If a combined Runtime exits, look for the first Runtime error rather than assuming all sibling processes failed independently. The Runtime host cancels sibling Runtimes after the first non-cancellation failure.
-
-## Debug-Level Chatter
-
-Keep detailed primitive chatter at debug level or behind explicit controls.
-
-Examples:
-
-- per-hook lifecycle detail
-- repeated backend connection detail
-- low-level driver start and stop noise
-- verbose request internals
-
-## Route Logging
-
-Boot should not print the full route table.
-
-From the Project root, run `forj route:list` for the full route table or `forj admin route:list` for the staff operations App.
-
-## HTTP Access Logs
-
-Generated HTTP runtimes enable access logs by default. Control them with:
-
-```text
-HTTP_ACCESS_LOG_ENABLED=true
-```
-
-Each request event retains named fields for URI, method, status, latency, and client IP. Logger configuration carries App identity, while request context can add runtime source and inspect identity.
-
-Console output uses a compact value-oriented line with status-aware color. JSON output and registered log sinks retain the structured field names, so machine processing does not depend on console formatting.
-
-Disable access logs for a runtime where request volume would hide higher-signal events, then rely on metrics and inspects for the intended visibility.
-
-Keep access logs enabled during a new deployment until the request path, status, and latency are understood. If you disable them for steady-state volume, retain an explicit route-level metric and a safe Inspect sampling policy; otherwise a 5xx increase has no request-level path back to an operator.
-
-## Timestamps
-
-Set `APP_LOG_TIME=true` to show timestamps. Logs follow the [App timezone configured through `APP_TZ`](/reference/env-vars#app-timezone).
-
-## Safe Fields and Correlation
-
-Use fields such as App identity, runtime, route pattern, status, and latency. A contextual log carries `trace_id` and `span_id` when an OpenTelemetry span is active. It carries `inspect_id` when Lighthouse capture attaches an Inspect to the request. See [Tracing](/applications/tracing) for following those IDs.
-
-Never log authorization headers, cookies, credentials, raw queue payloads, or unredacted request bodies by default. Local HTTP error-response capture is intentionally local-environment behavior; do not rely on it as a production payload-dump mechanism.
-
 ## Export Application Logs
 
-To send logs to a remote HTTP/protobuf collector, set the endpoint and enable log export in the App's environment.
+To send logs to an OTLP HTTP collector, set these values in the app's environment and restart it.
 
 ```dotenv
 OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com:4318
 OTEL_LOGS_EXPORTER=otlp
 ```
 
-Restart the App, then request a route with access logging enabled. Check the collector for the request log. When traces are exported too, correlate the log with the request span using its trace ID. See [OpenTelemetry settings](/reference/env-vars#opentelemetry) for authentication, TLS, and log-specific overrides.
+Request a route and check the collector for its log entry. Use the trace ID to find the matching span if trace export is enabled.
 
-## Failure Modes
+<span id="next-steps"></span>
 
-| Symptom | Likely meaning | Operator action |
-| --- | --- | --- |
-| Repeated low-level connection errors | A required dependency may be unreachable, or an optional one may be degraded. | Find the one high-level readiness/degraded warning and repair the dependency; do not alert on every reconnect line. |
-| Missing App identity in a multi-App Project | Logs cannot be attributed to the owning App. | Correct logger wiring before using a shared sink for deployment decisions. |
-| No request evidence during an incident | Access logs were disabled or not collected. | Use metrics and Inspects immediately; restore a safe access-log policy after the incident. |
-| Secret appears in output | A log field or payload capture is unsafe. | Restrict access, rotate the secret, and remove/redact the emitting field. |
-
-## Production Checklist
-
-- Service output is collected and retained by the platform log system.
-- Startup, shutdown, readiness failure, and degraded-resource lines are searchable by App and Runtime.
-- Access-log volume is an intentional policy, not accidental suppression.
-- Secret and payload redaction has been reviewed for application-owned logs.
-
-## Next Steps
-
-- [Inspects](/operations/metrics#inspects)
-- [Metrics](/operations/metrics)
-- [HTTP Runtime](/operations/runtime-processes#http)
+See [OpenTelemetry settings](/reference/env-vars#opentelemetry) for TLS, authentication, and signal-specific endpoints.
