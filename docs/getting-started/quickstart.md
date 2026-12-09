@@ -1,100 +1,74 @@
 ---
 title: Quickstart
-description: Create, run, request, and test a new GoForj Project.
+description: Create a GoForj HTTP app, run it locally, and check its health endpoint.
 ---
 
 # Quickstart
 
-Create a small HTTP app, send it a request, and run its tests. GoForj is available in [public beta](/versions/#public-beta).
+Create a local HTTP app and send your first request.
 
-## Prerequisites
+::: info
+GoForj is in 0.x [public beta](/versions/#public-beta). While it runs production workloads today, updates before v1.0 may include breaking changes.
+:::
 
-You need [Go 1.27 or newer](https://go.dev/doc/install) and a shell. The CLI and Web API components run directly on your machine.
+<span id="prerequisites"></span>
 
 ## Install GoForj
+
+You need [Go 1.27 or newer](https://go.dev/doc/install). Install the CLI and check its version.
 
 ```bash
 go install github.com/goforj/goforj/cmd/forj@latest
 forj --version
 ```
 
-If your shell reports `forj: command not found`, add Go's binary directory to `PATH` and run `forj --version` again.
+<span id="generate-the-project"></span>
 
-```bash
-export PATH="$(go env GOPATH)/bin:$PATH"
-```
+## Create the app
 
-## Generate the Project
-
-```bash
+```bash:no-line-numbers
 forj new
 ```
 
-Name the Project `photodrop` and accept the suggested module path. On the Components screen, press `c`, then select **Web API**. **CLI** stays selected. Choose **Skip** at the Atlas prompt and use `photodrop` as the destination. Accept the other defaults.
+Use these settings and accept the other defaults.
 
-When the wizard reports a successful render, enter the directory containing `.goforj.yml`.
+| Wizard prompt | Your choice |
+| --- | --- |
+| Project Name | `my-app` |
+| Components | Press `c` to clear the defaults, then select **Web API**. |
+| Atlas - Agent Support | **Skip** |
+| Project Path | `./my-app` |
+
+The wizard saves your choices in `my-app/.goforj.yml`. The `forj` CLI uses this file during development and builds. The compiled app runs without it.
+
+<span id="start-the-app"></span>
+
+## Run the app
 
 ```bash
-cd photodrop
-```
-
-## Start the App
-
-::: warning Port 3000
-If port 3000 is busy, set [`API_HTTP_PORT`](/reference/env-vars#http-and-openapi) in `.env` to a free port. Use that port in the requests below and in the next guide.
-:::
-
-From the Project root, start the development loop:
-
-```bash
+cd my-app
 forj dev
 ```
 
-The first build downloads Go modules before compiling the app. Wait for `Dev ready`. The line below it gives your app's URL, which looks like this with the default port.
+When you see `Dev ready`, leave the app running.
 
-```text
-✔ Dev ready
-  → App: http://localhost:3000
-```
+::: details If port 3000 is in use
+In the project's `.env` file, set `API_HTTP_PORT` to a free port and update `APP_URL` to match. Run `forj dev` again and use that port for the health check and in the next guide.
+:::
 
-Leave `forj dev` running.
+<span id="make-the-first-request"></span>
 
-## Make the First Request
-
-In a second terminal, run this from the Project root.
+In a second terminal, request the health endpoint.
 
 ```bash
 curl http://localhost:3000/-/health
 # {"status":"ok"}
 ```
 
-## List the Routes
+<span id="run-the-first-test"></span>
 
-From the same terminal, list the routes registered by the default App.
+To run the tests, use `go test ./...` from the `my-app` directory.
 
-```bash
-forj route:list
-```
+<span id="next-steps"></span>
 
-Look for `/-/health` in the route table.
-
-The `forj` shorthand runs App commands from your current source.
-
-| From source | From a built binary |
-| --- | --- |
-| `forj route:list` | `./bin/app route:list` |
-| `forj admin route:list` | `./bin/admin route:list` |
-
-## Run the First Test
-
-In the same terminal, run the generated tests.
-
-```bash
-go test ./...
-```
-
-A successful run reports `ok` or `[no test files]` for each package.
-
-## Next Steps
-
-Keep `forj dev` running and [add your first route](/getting-started/first-route) in this Project. The route returns a sample user as JSON.
+Next, [add a route that returns a user as JSON](/getting-started/first-route).
