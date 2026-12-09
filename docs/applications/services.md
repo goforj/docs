@@ -34,9 +34,62 @@ func NewService(repo *Repository, queue Queue, cache Cache, events Events) *Serv
 
 Required dependencies stay required. Optional dependencies should be modeled explicitly.
 
-## One Service, Multiple Callers
+<span id="one-service-multiple-callers"></span>
 
-In [Your First Route](/getting-started/first-route), Wire supplies `users.Service` and the controller calls `Find`. You can [test the lookup directly](/testing/unit-tests#service-tests). A command, job handler, subscriber, or schedule can call the same typed service method without importing `web` or copying the workflow.
+## Share the User Lookup
+
+If a command also needs the user from [Your First Route](/getting-started/first-route), move the lookup into a service that both callers can use. Keep the existing `User` type in the `users` package.
+
+Create `internal/users/service.go`.
+
+<!-- go-example: illustrative-fragment -->
+```go
+package users
+
+import "errors"
+
+// Service owns user lookup.
+type Service struct{}
+
+// NewService provides the lookup service to Wire.
+func NewService() *Service {
+	return &Service{}
+}
+
+// Find returns the sample user for ID 42.
+func (*Service) Find(id string) (User, error) {
+	if id != "42" {
+		return User{}, errors.New("user not found")
+	}
+	return User{ID: id, Name: "Ada Lovelace", Email: "ada@example.test"}, nil
+}
+```
+
+In `internal/users/controller.go`, replace the controller struct, its constructor, and `Show`. Remove the unused logger import.
+
+<!-- go-example: illustrative-fragment -->
+```go
+// Controller handles user requests.
+type Controller struct {
+	service *Service
+}
+
+// NewController connects the user lookup to its HTTP handler.
+func NewController(service *Service) *Controller {
+	return &Controller{service: service}
+}
+
+// Show returns the user or a 404 when the lookup fails.
+func (c *Controller) Show(ctx web.Context) error {
+	user, err := c.service.Find(ctx.Param("id"))
+	if err != nil {
+		return ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})
+	}
+	return ctx.JSON(http.StatusOK, user)
+}
+```
+
+In `app/wire/inject_services_app.go`, import your module's `internal/users` package and add `users.NewService,` to the existing `appSet`. This supplies the new constructor dependency. See [Dependency Injection](/core/dependency-injection) for how Wire connects the two constructors.
 
 Verify a service-first change before running the HTTP runtime:
 
