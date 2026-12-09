@@ -7,7 +7,7 @@ description: Register a WebSocket route in an App controller and test a JSON exc
 
 Use a WebSocket when a client needs a connection that can carry messages in both directions. Register it with `web.NewWebSocketRoute` in the same controller route list as your HTTP endpoints.
 
-This example extends [Your First Route](/getting-started/first-route) with a connection that echoes one JSON message, then closes.
+This example extends the [service-backed users controller](/applications/services#share-the-user-lookup) with a connection that echoes one JSON message, then closes.
 
 ## Add the Handler
 
