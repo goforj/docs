@@ -7,7 +7,7 @@ description: Write HTTP handlers, group them in controllers, and inject the serv
 
 A handler is a function or method with the signature `func(web.Context) error`. It reads HTTP input, calls the application service, and writes a response. In GoForj, a controller groups the handlers for a feature and exposes their routes through `Routes()`.
 
-For a runnable endpoint that calls a service, follow [Your First Route](/getting-started/first-route).
+For a runnable endpoint that returns JSON, follow [Your First Route](/getting-started/first-route).
 
 ## Generate a Controller
 
@@ -23,7 +23,7 @@ The command creates `internal/reports/controller.go`, adds its constructor to `a
 
 The [Make Command Reference](/reference/make-commands#make-controller) shows the full generated output. It also covers [grouped package placement](/reference/make-commands#organize-by-package-ownership), [removal](/reference/make-commands#removing-generated-resources), and [output overrides](/reference/make-commands#output-overrides).
 
-Replace the starter handler with a call to your service. This example assumes a `reports.Service` with a `Find` method. For the full implementation pattern, see [Your First Route](/getting-started/first-route#step-2-add-the-service).
+Replace the starter handler with a call to your service. This example assumes a `reports.Service` with a `Find` method. For the full implementation pattern, see [Share the User Lookup](/applications/services#share-the-user-lookup).
 
 <!-- go-example: illustrative-fragment -->
 ```go
