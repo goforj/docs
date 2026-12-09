@@ -72,7 +72,9 @@ func (r *Repository) AdjustBalance(ctx context.Context, id string, delta int64) 
 }
 ```
 
-Replace `myapp` with the generated module path. `WithTransaction` creates a repository bound to GORM's transaction handle; returning an error from the callback rolls back every write made through that bound repository.
+Replace `myapp` with the generated module path. `WithTransaction` creates a repository bound to GORM's transaction handle; returning an error from the callback rolls back every write made through that bound repository. Inside the callback, call methods on `tx`. Calls on the original repository run outside the transaction.
+
+<span id="common-mistakes"></span>
 
 ## Service Boundary
 
@@ -143,17 +145,6 @@ Treat cache invalidation as part of the workflow. Cache misses should remain nor
 File/blob storage is not automatically transactional with the database.
 
 If a workflow writes both database state and storage objects, define cleanup and retry behavior explicitly.
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not hide transaction boundaries in controllers.
-- Do not perform external irreversible side effects inside a transaction without a clear reason.
-- Do not assume queue dispatch, event publication, and storage writes roll back with SQL.
-- Do not call the root repository from inside `WithTransaction`; use the transaction-bound callback value.
-- Do not use cache as the consistency authority.
-- Do not spread one transaction across unrelated runtime boundaries.
-:::
 
 ## Next Steps
 
