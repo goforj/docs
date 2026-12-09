@@ -11,7 +11,7 @@ A missing user and an unavailable database need different HTTP responses. In Pho
 
 Keep status decisions in the controller. Services return ordinary Go errors so HTTP, commands, and jobs can handle the same outcome differently.
 
-The [users lookup handler](/getting-started/first-route#step-3-replace-the-starter-controller) returns `404` when the sample lookup fails. If your lookup can also fail for other reasons, declare `var ErrUserNotFound = errors.New("user not found")` in `internal/users/service.go` and return it for missing users. Import `errors` in `controller.go` so `Show` can recognize a wrapped error with `errors.Is`.
+The [users lookup handler](/applications/services#share-the-user-lookup) returns `404` when the sample lookup fails. If your lookup can also fail for other reasons, declare `var ErrUserNotFound = errors.New("user not found")` in `internal/users/service.go` and return it for missing users. Import `errors` in `controller.go` so `Show` can recognize a wrapped error with `errors.Is`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
