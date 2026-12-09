@@ -33,7 +33,7 @@ Keep the session running as you [add a route](/getting-started/first-route). Aft
 | You change | GoForj does |
 | --- | --- |
 | Go code or a `.templ` file | Rebuilds the app. The templ starter kit watches `.templ` files and ignores the generated `*_templ.go` files. |
-| A Vue or React file | Builds the app's frontend first. A successful frontend build triggers the Go rebuild. |
+| A Vue or React file | With `vite: true`, Vite updates the browser and the Go process keeps running. Otherwise, a successful frontend build triggers the Go rebuild. |
 | A root `.env` or `.env.*` file | Reloads the environment and coordinates rebuilds for the apps in the session, including apps with custom build watch lists. |
 
 With the standard runtime, a build failure leaves the last working process running. A failed frontend build also prevents the dependent Go rebuild. Read the first error in the transcript, fix it, and save again.
@@ -82,7 +82,7 @@ Press Ctrl+C to stop the session. GoForj runs the configured `dev.down` tasks wh
 
 <span id="common-mistakes"></span>
 
-Press `?` in the interactive session to find commands for restarting watchers, rendering the Project, and opening local URLs. If your build depends on a local Go module, check its path under [module replacements](/reference/configuration#module-replaces). You can also follow the transcript in [Lighthouse](/operations/lighthouse) when devwatch support is enabled.
+Press `u` to show the current frontend and Go URLs. Press `?` in the interactive session to find commands for restarting watchers, rendering the Project, and opening local URLs. If your build depends on a local Go module, check its path under [module replacements](/reference/configuration#module-replaces). You can also follow the transcript in [Lighthouse](/operations/lighthouse) when devwatch support is enabled.
 
 ## Next Steps
 

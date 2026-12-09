@@ -48,27 +48,23 @@ Do not select the starter kit over an existing custom frontend unless replacing 
 
 ## Development
 
-The Vue starter kit adds a frontend dependency setup task:
-
-```bash
-cd cmd/app/frontend && npm install
-```
-
-It also adds an App-owned SPA build under `dev.apps.<app>.spas`. That lifecycle builds frontend assets before the owning App build and reruns after matching source changes.
-
-Use:
+From the Project root, start the Go App and Vite together.
 
 ```bash
 forj dev
 ```
 
-for the default local App lifecycle.
+Open the URL labeled **Frontend (hot reload)** for your App. Edit a Vue component and save it. Vite updates the page while the Go API keeps running. Relative `/api` requests go through Vite to Go. Open **Go App (embedded frontend)** to see the frontend bundled into the running Go binary.
+
+Each frontend reports its own URL after it starts. If another App already uses the preferred port, use the address printed for this App. Press `u` in the interactive terminal to show the URLs again.
+
+New Vue Apps enable this with `vite: true` under `dev.apps.<app>.spas.frontend` in `.goforj.yml`. To opt in with an existing Vue App, add the same field to its [SPA configuration](/reference/configuration#spa-fields) and restart `forj dev`.
 
 ## Build for Deployment
 
 The default deployment remains one App binary. Vue compiles into `frontend/dist`, then `forj build` embeds those assets alongside the Go application.
 
-`forj dev` already performs this sequence while you work. In CI or a release build, use the same Project build entry point:
+To package your latest frontend edits, run the Project build from the root directory.
 
 ```bash
 forj build
@@ -96,10 +92,10 @@ Open the App URL and request one nested client route directly. Expected result: 
 
 ## Additional Apps
 
-To create an additional app with the same frontend stack:
+To create an additional App and include its frontend in the dev session, run this from the Project root.
 
 ```bash
-forj make:app admin --components web-api,web-ui --starter-kit vue
+forj make:app admin --components web-api,web-ui --starter-kit vue --dev-run run
 ```
 
 Its frontend lives in `cmd/admin/frontend/`.

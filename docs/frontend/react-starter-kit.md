@@ -51,27 +51,23 @@ Keep credentials and server-only secrets out of frontend variables.
 
 ## Development
 
-Use the normal Project loop:
+From the Project root, start the Go App and Vite together.
 
 ```bash
 forj dev
 ```
 
-Generated development tasks install frontend dependencies. The App-owned SPA lifecycle builds frontend assets, then rebuilds the Go binary and restarts the selected App after successful changes.
+Open the URL labeled **Frontend (hot reload)** for your App. Edit a React component and save it. Vite updates the page while the Go API keeps running. Relative `/api` requests go through Vite to Go. Open **Go App (embedded frontend)** to see the frontend bundled into the running Go binary.
 
-The default App lifecycle does not start the Vite development server. Run it directly when you want Vite-specific development behavior; a custom `dev.watches` entry can manage it when needed:
+Each frontend reports its own URL after it starts. If another App already uses the preferred port, use the address printed for this App. Press `u` in the interactive terminal to show the URLs again.
 
-```bash
-cd cmd/app/frontend
-npm install
-npm run dev
-```
+New React Apps enable this with `vite: true` under `dev.apps.<app>.spas.frontend` in `.goforj.yml`. To opt in with an existing React App, add the same field to its [SPA configuration](/reference/configuration#spa-fields) and restart `forj dev`.
 
 ## Build for Deployment
 
 The default deployment remains one App binary. React compiles into `frontend/dist`, then `forj build` embeds those assets alongside the Go application.
 
-`forj dev` already performs this sequence while you work. In CI or a release build, use the same Project build entry point:
+To package your latest frontend edits, run the Project build from the root directory.
 
 ```bash
 forj build
@@ -97,10 +93,10 @@ Rendering the React starter kit writes its conventional frontend files. Review a
 
 ## Additional Apps
 
-To create an additional app with the same frontend stack:
+To create an additional App and include its frontend in the dev session, run this from the Project root.
 
 ```bash
-forj make:app admin --components web-api,web-ui --starter-kit react
+forj make:app admin --components web-api,web-ui --starter-kit react --dev-run run
 ```
 
 Its frontend lives in `cmd/admin/frontend/`. App-specific frontend variables use the app prefix, such as `ADMIN_FRONTEND_BACKEND_URL`.
