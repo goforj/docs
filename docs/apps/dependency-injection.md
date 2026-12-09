@@ -1,15 +1,17 @@
 ---
 title: Dependency Injection
-description: Follow a service constructor through an App's Wire graph to the controller that uses it.
+description: See how Wire supplies a service to a controller and where to look when a provider is missing.
 ---
 
 # Dependency Injection
 
-A controller needs a service before it can handle a request. In GoForj, you declare that dependency in the controller's constructor and register the service constructor in the App's provider set. Wire generates the Go calls that connect them.
+When a controller needs a service, ask for it in the controller's constructor. GoForj uses Wire to generate the calls that create the service and pass it to the controller.
 
-## One Dependency, End to End
+<span id="one-dependency-end-to-end"></span>
 
-[Application Services](/applications/services#share-the-user-lookup) adds a lookup service to the users controller. This excerpt from `internal/users/controller.go` declares the connection.
+## Follow a Constructor
+
+In [Share the User Lookup](/applications/services#share-the-user-lookup), the controller in `internal/users/controller.go` receives its lookup service as an argument.
 
 <!-- go-example: source-backed-excerpt -->
 ```go
@@ -18,53 +20,28 @@ func NewController(service *Service) *Controller {
 }
 ```
 
-`NewController` requires a `*users.Service`. The guide registers `users.NewService` in the existing `appSet` in `app/wire/inject_services_app.go`. The controller generator has already registered `users.NewController` in `app/wire/inject_http_controllers_app.go`.
+The controller generator registers `users.NewController` for you. The example also registers `users.NewService` because it adds the service by hand. A function that supplies a dependency this way is called a *provider*.
 
-When you run `forj build`, Wire matches the service constructor's return type to the controller's parameter. It writes calls to `users.NewService()` and `users.NewController(service)` into `app/wire/wire_gen.go`. Those calls run when the App is constructed. Each request then uses the service held by the controller.
-
-A provider is the constructor or function that supplies a value. A provider set groups those functions for Wire. The graph is the set of dependencies Wire follows to construct the App. Wire determines construction order from constructor parameters.
-
-## Where the Graph Lives
-
-Follow the users connection through these files.
-
-| File | Role |
-| --- | --- |
-| `internal/users/service.go` | Defines `NewService` and the application behavior |
-| `internal/users/controller.go` | Defines `NewController`, its required service, and HTTP handlers |
-| `app/wire/inject_services_app.go` | Registers the service constructor in `appSet` |
-| `app/wire/inject_http_controllers_app.go` | Registers the controller constructor |
-| `app/wire/wire_gen.go` | Contains Wire's generated constructor calls |
-| `app/routes.go` | Composes the app's routes |
-
-Edit constructors and the matching App-owned `_app.go` sets. Regenerate `wire_gen.go` with `forj build`. Repository constructors belong in `inject_repositories_app.go`. [Wiring Recipes](/developer-tools/wiring-recipes) maps the other provider files.
-
-## Reading a Failure
-
-If Wire reports a missing `*users.Service`, [add `users.NewService` to `appSet`](/applications/services#share-the-user-lookup). Then run this from the Project root.
-
-```bash
-forj route:list
-```
-
-GoForj checks the current wiring before listing routes. Look for `/api/v1/users/:id` with method `GET`. See [Reading Wire Errors](/developer-tools/reading-wire-errors) for other provider errors.
-
-## Construction and Startup {#construction-is-not-execution}
-
-A provider can return `(T, error)`. An error stops App construction, so configuration errors should name the missing setting or resource. Only providers required by the graph run during construction.
-
-Keep request behavior in the service. Put process startup and shutdown in lifecycle hooks or the owning runtime. A successful build checks the wiring. Starting the App checks the configuration and runtime behavior.
-
+<span id="where-the-graph-lives"></span>
+<span id="construction-is-not-execution"></span>
 <span id="share-a-service-between-apps"></span>
-<span id="when-a-dedicated-provider-helps"></span>
 <span id="organize-your-own-injector-sets"></span>
 <span id="provider-boundaries"></span>
+
+## What Wire Builds {#providers}
+
+During `forj build`, Wire matches the `*users.Service` returned by `users.NewService` to the argument of `users.NewController`. It writes those calls to `app/wire/wire_gen.go`.
+
+When the app starts, it creates the service, then the controller. Each request uses the service the controller already holds. Each app constructs its own instance. If a provider returns an error, construction stops before the command runs.
+
+<span id="reading-a-failure"></span>
 <span id="common-mistakes"></span>
+<span id="when-a-dedicated-provider-helps"></span>
 
-## More Provider Choices {#providers}
+## If Wire Can't Find the Service
 
-Keep dependencies explicit in constructors so tests can supply them directly. Each App has its own graph and constructs its own service instances. See [Wiring Recipes](/developer-tools/wiring-recipes#provide-the-usable-value) when a provider needs configuration, an interface binding, or a grouped set.
+If the build reports a missing provider for `*users.Service`, check that `users.NewService` is in `appSet` in `app/wire/inject_services_app.go`. Run `forj build` again after fixing the provider set. For other build failures, see [Reading Wire Errors](/developer-tools/reading-wire-errors).
 
-## Next Steps
+<span id="next-steps"></span>
 
-Continue to [App Lifecycle](/apps/app-lifecycle) to follow the constructed App through startup and shutdown. Use the standalone [Wire reference](/wire) when you need its provider-set API.
+Once Wire has constructed the app, [App Lifecycle](/apps/app-lifecycle) explains when the command runs and how its resources are closed.
