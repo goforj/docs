@@ -28,10 +28,22 @@ With Node.js and npm installed, start the app from your new project directory.
 forj dev
 ```
 
-When you see `Dev ready`, open `http://localhost:3000` to see your dashboard.
+For Vue or React, open the **Frontend (hot reload)** URL. For templ + htmx, open the Go app URL.
 
 <span id="change-a-kit-deliberately"></span>
 
 ## Switching Kits Later {#understand-ownership}
 
-Commit your frontend edits before switching kits. When you change `render.starter_kit` in `.goforj.yml` and run `forj render`, GoForj overwrites matching files. Choosing `none` leaves your existing frontend in place.
+To switch between Vue and React in the default app, move `cmd/app/frontend/` outside the project so you can carry over your edits. Set `render.starter_kit` in `.goforj.yml` to `vue` or `react`.
+
+If Web UI is your only optional component, render it from the project root.
+
+```bash
+forj render --components web_ui
+```
+
+This creates the new frontend and refreshes shared HTTP files and wiring. If your app uses other components, choose the new kit in a separate `forj new` project and copy its `cmd/app/frontend/` into yours. Run `forj dev` to try the new dashboard.
+
+Switching to or from **templ + htmx** also changes Go routes and controller registration. Use a fresh project with the same components and the target kit to compare `internal/starterui/`, `app/routes.go`, and `app/wire/inject_http_controllers_app.go`.
+
+Choosing `none` leaves your existing frontend in place.
