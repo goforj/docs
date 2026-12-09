@@ -4,6 +4,8 @@
 
 This file provides reusable templates for future GoForj documentation pages.
 
+Place a warning beside the action it affects. Use a troubleshooting section when readers have a specific symptom to look up.
+
 Templates are starting points. Adjust them when the page type requires it, but preserve the conceptual order.
 
 ## Feature Page Template
@@ -46,10 +48,6 @@ Explain lifecycle, commands, metrics, logs, inspects, and failure behavior.
 ## Advanced Usage
 
 Show optional customization, driver swaps, or escape hatches.
-
-## Common Mistakes
-
-List concrete mistakes and corrections.
 
 ## Next Steps
 
@@ -114,10 +112,6 @@ State the default way to use the concept.
 ## Boundaries
 
 Explain what this concept is and is not.
-
-## Common Mistakes
-
-List common misunderstandings.
 
 ## Related Concepts
 

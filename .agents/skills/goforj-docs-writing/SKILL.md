@@ -17,6 +17,7 @@ Read `../technical-writing/SKILL.md` and `../unslop/SKILL.md` alongside this ski
 ## Edit for the Reader
 
 - Read the draft in order as someone who knows Go and has just reached this page. Check that the title and opening tell them what they can do. Follow the commands and file edits without inferring a missing step from source.
+- Break a procedure where the reader changes tasks, switches terminals, or waits for output. Keep a command beside the result the reader needs before continuing. When readers look up several values as they work, such as choices in a project wizard, use short prompt-and-answer rows. Read the rendered page as if you had just returned from the terminal. Can you find your place without rereading a paragraph?
 - Match each proof to the claim. A route listing establishes that a route is registered. A request made without credentials can show how that route handles an unauthenticated caller. Distinguish verification steps readers can run from checks you actually ran.
 - Make each section answer the question its heading suggests. Replace repeated definitions with how the behavior affects the current example. Link to the exact section or scenario that answers the reader's next question.
 - Apply `unslop` after checking behavior and flow. Keep natural sentence rhythm and a single source line per Markdown paragraph. Preserve GoForj's heading conventions and keep exact code, configuration, and output together.

@@ -77,7 +77,7 @@ Mark an answer missing if you have to guess or consult source code to complete t
 - Configuration appears before driver matrices.
 - Testing appears before advanced customization.
 - Operations and lifecycle are covered for long-running features.
-- Common mistakes are specific and actionable.
+- Readers see consequential warnings before they act and can find recovery instructions by symptom.
 - Reference links are present but not used as onboarding.
 
 ## Library Page Checklist

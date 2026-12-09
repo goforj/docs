@@ -49,7 +49,7 @@ Do not load the entire context tree by default. Choose the smallest set needed.
 8. Identify the production tradeoff.
 9. Draft the golden path before alternatives.
 10. Add verification.
-11. Add common mistakes.
+11. Place a consequential failure or recovery instruction beside the step where it applies.
 12. Link to next steps, Libraries, and Reference as appropriate.
 
 ## Accuracy Rules
