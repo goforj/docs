@@ -57,7 +57,7 @@ From the Project root, start the Go App and Vite together.
 forj dev
 ```
 
-Open the URL labeled **Frontend (hot reload)** for your App. Edit a React component and save it. Vite updates the page while the Go API keeps running. Relative `/api` requests go through Vite to Go.
+Open the URL labeled **Frontend (hot reload)** for your App. Edit a React component and save it. Vite updates the page while the Go API keeps running. Relative `/api` requests go through Vite to Go. Open **Go App (embedded frontend)** to see the frontend bundled into the running Go binary.
 
 Each frontend reports its own URL after it starts. If another App already uses the preferred port, use the address printed for this App. Press `u` in the interactive terminal to show the URLs again.
 
