@@ -440,9 +440,9 @@ const libraryRewrites: Record<string, string> = {
 
 const pageRewrites = libraryRewrites
 
-// VitePress excludes archived sources from the build but can still render them by URL in development.
-const archivedScenariosPlugin = {
-  name: 'goforj-hide-archived-scenarios',
+// Return a real 404 for retired guide URLs before Vite serves its development fallback.
+const retiredScenariosPlugin = {
+  name: 'goforj-retired-scenario-urls',
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       const pathname = new URL(req.originalUrl || req.url || '/', 'http://localhost').pathname
@@ -578,7 +578,7 @@ const collectMarkdownFiles = (dir: string, base = ''): string[] => {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) {
       files.push(...collectMarkdownFiles(full, rel))
-    } else if (entry.name.endsWith('.md') && !rel.startsWith('scenarios/')) {
+    } else if (entry.name.endsWith('.md')) {
       files.push(rel)
     }
   }
@@ -1845,7 +1845,6 @@ export default defineConfig({
   titleTemplate: "GoForj - The composable stack for building with Go",
   description: siteDescription,
   cleanUrls: true,
-  srcExclude: ['scenarios/**/*.md'],
   // Give the switch the same initial state on the server and during hydration.
   appearance: { initialValue: 'dark', storageKey: null, attribute: 'data-vitepress-appearance' },
   transformPageData(pageData) {
@@ -1862,7 +1861,7 @@ export default defineConfig({
       // Built Markdown exports must not enter the development search watcher.
       watch: { ignored: ['**/.vitepress/dist/**'] }
     },
-    plugins: [iconSubsetPlugin, devDependencyCachePlugin, archivedScenariosPlugin, consolidatedRedirectPlugin, pageMarkdownPlugin, themePreferencePlugin],
+    plugins: [iconSubsetPlugin, devDependencyCachePlugin, retiredScenariosPlugin, consolidatedRedirectPlugin, pageMarkdownPlugin, themePreferencePlugin],
     build: {
       // The generated local-search index is intentionally the largest chunk; this budget still flags growth beyond the current corpus.
       chunkSizeWarningLimit: 1600

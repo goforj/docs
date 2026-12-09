@@ -25,7 +25,6 @@ Controllers return a `[]web.Route` with each method, path, and handler.
 func (c *Controller) Routes() []web.Route {
 	return []web.Route{
 		web.NewRoute(http.MethodGet, "/users/:id", c.Show),
-		web.NewRoute(http.MethodPost, "/users", c.Store),
 	}
 }
 ```

@@ -21,7 +21,7 @@ test('exports rewritten libraries and section indexes to distinct paths', () => 
   assert.equal(markdownPath('apps/index.md'), 'markdown/apps/index.md')
 })
 
-test('the development server publishes the first route and excludes archived scenarios', async (t) => {
+test('the development server publishes the first route and returns 404 for retired scenario URLs', async (t) => {
   const docsRoot = fileURLToPath(new URL('../../', import.meta.url))
   const cacheDir = await mkdtemp(path.join(tmpdir(), 'goforj-docs-vite-'))
   const config = await resolveConfig(docsRoot)

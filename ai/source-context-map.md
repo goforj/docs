@@ -84,29 +84,8 @@ Use for:
 
 - contributor docs
 - generated app smoke testing
-- template change validation
+- template change validation and executable framework examples
 - `forj render` and `forj generate` behavior
-- executable scenario docs
-- generated scenario markdown
-
-### Runnable Scenarios
-
-Read:
-
-- `./ai/runnable-scenarios.md`
-- `../goforj/internal/scenarios/scenarios.go`
-- `../goforj/internal/scenarios/specs/*.yaml`
-- `../goforj/internal/forj/scenario_cmd.go`
-
-Use for:
-
-- `docs/scenarios/*.md`
-- runnable examples
-- scenario diagrams
-- scenario command shapes
-- automated docs validation
-
-Generated scenario markdown is derived from specs. Change specs first, then regenerate docs.
 
 ### Repo Boundaries
 

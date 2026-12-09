@@ -229,8 +229,6 @@ Runnable scenarios:
 - Must include setup assumptions.
 - Must include commands.
 - Must include expected behavior.
-- Must be covered by executable scenario specs when published under `docs/scenarios`.
-- Must preserve diagrams in the spec, not by hand-editing generated markdown.
 
 ## Commands
 
@@ -247,14 +245,6 @@ Use confirmed generated command names:
 - `forj make:event`
 - `forj migrate`
 - `forj migrate:rollback`
-
-For maintained scenario docs, use hidden maintainer commands from the GoForj CLI:
-
-- `forj scenario:list`
-- `forj scenario:test <id>`
-- `forj scenario:test --all`
-- `forj scenario:generate <id>`
-- `forj scenario:generate --all --check`
 
 Only use command names after checking current generated templates or CLI source.
 
