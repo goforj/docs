@@ -5,24 +5,20 @@ description: Add a POST endpoint that binds JSON, validates input, and calls an 
 
 # Validation {#requests-and-validation}
 
-Add `POST /api/v1/users` to the app with the [shared user lookup](/applications/services#share-the-user-lookup). The new endpoint accepts a display name, email, and password. It returns a sample user so you can work through the request and response without a database.
+Add `POST /api/v1/users` to the app from [Share the User Lookup](/applications/services#share-the-user-lookup). The endpoint accepts a name, email, and password and returns a sample user. It does not store an account.
 
-## Map Binding and Validation Separately
+## Which Status to Return {#map-binding-and-validation-separately}
 
-`ctx.Bind` [decodes the request](/applications/requests#read-a-json-body) into a Go value. The controller then checks the decoded fields before calling the service.
-
-| What happened | Response |
+| Input | Response |
 | --- | --- |
-| The request exceeded the route's body limit | `413 Content Too Large` |
-| The body could not be decoded | `400 Bad Request` with `invalid_payload` |
-| At least one decoded field failed validation | `422 Unprocessable Entity` with `validation_failed` and field codes |
-| The service returned a user | `201 Created` with the user as JSON |
-
-Keep binder errors private. A stable error code lets clients handle bad input without relying on the adapter's error text.
+| Body exceeds 16 KiB | `413` |
+| Body cannot be decoded | `400` with `invalid_payload` |
+| Decoded fields fail validation | `422` with a code for each invalid field |
+| Valid fields | `201` with the user as JSON |
 
 ## Define the Service Input
 
-Add `internal/users/create_user.go`. The service takes ordinary Go fields and returns the `User` type from the lookup route.
+Create `internal/users/create_user.go`. The handler will pass normalized values into `Create`. The response uses the existing `User` type and excludes the password.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -43,11 +39,9 @@ func (*Service) Create(_ context.Context, input CreateUserInput) (User, error) {
 }
 ```
 
-A real service can apply business rules and write through a repository. Use the [Auth guide](/security/auth) when you need account storage and authentication.
-
 ## Bind, Normalize, and Validate
 
-Add `internal/users/store.go`. The request type defines the JSON field names. `Store` maps errors to responses and passes the request context to the service.
+Create `internal/users/store.go`. Start with the request types and the handler. The handler returns a short public error code when binding fails.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -99,7 +93,12 @@ func (c *Controller) Store(ctx web.Context) error {
 	}
 	return ctx.JSON(http.StatusCreated, user)
 }
+```
 
+In the same file, add the `input` method. Trim the name and email. Preserve the password exactly as supplied, including spaces.
+
+<!-- go-example: illustrative-fragment -->
+```go
 // input normalizes identifiers and leaves credential bytes intact.
 func (r createUserRequest) input() (CreateUserInput, map[string]string) {
 	input := CreateUserInput{
@@ -125,13 +124,9 @@ func (r createUserRequest) input() (CreateUserInput, map[string]string) {
 }
 ```
 
-The example treats email addresses as case-insensitive identifiers and checks for a bare address. Pass passwords through byte for byte so callers can use meaningful whitespace. The example counts whitespace toward the length minimum. Apply stricter credential rules explicitly if your application needs them.
-
-Field errors use the request's JSON keys and one code per field. Check `required` first so clients can distinguish missing input from a format or length problem.
-
 ## Register the POST Route
 
-In `internal/users/controller.go`, add `"github.com/goforj/web/middleware"` to the imports. Update `Routes` to register the lookup and creation endpoints.
+In `internal/users/controller.go`, import `github.com/goforj/web/middleware` and update `Routes`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -145,11 +140,11 @@ func (c *Controller) Routes() []web.Route {
 }
 ```
 
-The [body limit middleware](/applications/middleware#route-middleware) rejects a declared size over 16 KiB before `Store` runs. It also caps reads when the size is unknown. In that case `Store` maps a size error during binding to `413`.
+The middleware rejects a declared body larger than 16 KiB. If the length is unknown, `Store` can receive the size error while reading the body and return `413`.
 
 ## Test Invalid and Valid Requests
 
-Wait for `forj dev` to finish rebuilding. In a second terminal, use the same port as in [Your First Route](/getting-started/first-route#try-the-route). Send an invalid request and check the `422` status and field codes.
+After `forj dev` rebuilds, use a second terminal. This request should return `422`.
 
 ```bash
 curl -i http://localhost:3000/api/v1/users \
@@ -161,7 +156,7 @@ curl -i http://localhost:3000/api/v1/users \
 {"error":"validation_failed","fields":{"display_name":"required","email":"invalid_format","password":"too_short"}}
 ```
 
-Send valid fields and check the `201` status and normalized response.
+A valid request returns `201`. The response uses the trimmed name and normalized email.
 
 ```bash
 curl -i http://localhost:3000/api/v1/users \
@@ -173,14 +168,10 @@ curl -i http://localhost:3000/api/v1/users \
 {"id":"user_123","name":"Ada Lovelace","email":"ada@example.test"}
 ```
 
-Add [HTTP tests for both routes](/testing/http-tests#route-tests) to cover the body limit, malformed JSON, field errors, and the successful response.
+<span id="validation-boundary"></span>
 
-## Validation Boundary
+The handler checks the request format. Rules that need stored data, such as whether an email is already in use, belong in the service. Use [HTTP route tests](/testing/http-tests#route-tests) to check the status and body for each case.
 
-Check required fields, field formats, and path or query parameters at the HTTP boundary. Keep rules that depend on persisted data, permissions, or workflows in [application services](/applications/services). Pass `ctx.Context()` so cancellation and deadlines reach those services and their dependencies.
+<span id="next-steps"></span>
 
-## Next Steps
-
-Next, [enable SQLite](/data/migrations#enable-sqlite) in the same Project. You'll create a `photos` table and add endpoints that save and list records.
-
-See [Responses](/applications/responses-errors) and [Error Handling](/applications/error-handling) for how `Store` and `Show` turn service results into HTTP responses.
+To start storing records, [enable SQLite](/data/migrations#enable-sqlite).
