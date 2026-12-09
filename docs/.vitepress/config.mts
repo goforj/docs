@@ -1600,6 +1600,7 @@ const appsSidebar = sectionSidebar('Apps', [
 const applicationsSidebar = sectionSidebar('The Basics', [
   { text: 'Routing', link: '/applications/routes' },
   { text: 'Handlers', link: '/applications/controllers' },
+  { text: 'Application Services', link: '/applications/services' },
   { text: 'Middleware', link: '/applications/middleware' },
   { text: 'Requests', link: '/applications/requests' },
   { text: 'Validation', link: '/applications/requests-validation' },
