@@ -76,6 +76,8 @@ Use [Crypt](/crypt) for application encryption and key-rotation primitives. Do n
 - Restrict database, cache, queue, storage, and broker networks to expected runtimes.
 - Back up source-of-truth data and test restoration.
 
+<span id="common-mistakes"></span>
+
 ## Release Verification
 
 Use `forj about` to review App configuration. Inspect the registered routes with this command.
@@ -93,16 +95,6 @@ Then [check the release binary](/operations/#verify-before-sending-traffic) and 
 - worker and scheduler startup
 - metrics, logs, inspects, and Lighthouse access policy
 - graceful shutdown
-
-## Common Mistakes
-
-::: warning Common mistakes
-- Do not deploy generated local secrets or bootstrap passwords.
-- Do not expose detailed diagnostics, metrics, or Lighthouse publicly by default.
-- Do not assume local process drivers share state across replicas.
-- Do not retain auth tokens or sensitive bodies in logs and inspects.
-- Do not treat a successful build as a substitute for deployment-environment verification.
-:::
 
 ## Next Steps
 
