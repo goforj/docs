@@ -5,24 +5,23 @@ description: Create a blog posts table with a Go migration, preview the SQL, and
 
 # Migrations
 
-When your App needs a new table or column, write a migration and commit it alongside the code that uses it. Each database keeps track of the migrations it has applied, so your teammates and your deployed App can run the same changes in order.
+A migration records a schema change in Go. Commit it with your App so every database can apply the same change. The blog starts with a table for posts.
 
 ## Create a Migration
 
 <span id="enable-sqlite"></span>
 
-From the Project root, generate a migration to store your blog posts. This example uses a [database-enabled App](/data/database-strategy#enable-sqlite). If `dev.auto_migrate` is enabled, stop `forj dev` first so you can preview the change.
+From the root of your [database-enabled App](/data/database-strategy#enable-sqlite), generate the posts migration. If `dev.auto_migrate` is enabled, stop `forj dev` first to preview the SQL before it runs.
 
 ```bash
 forj make:migration create_posts
 ```
 
-GoForj creates a timestamped Go file under `migrations/app/default/` and registers it for you. If the command generates a pair of SQL files, follow the [SQL-file walkthrough](https://github.com/goforj/docs/blob/7aea780/docs/data/migrations.md#create-a-migration).
-
-In the generated file, edit `Up` to create the table and `Down` to drop it.
+Open the timestamped file in `migrations/app/default/`. GoForj registers it for you. Edit its two methods. If your maker generated SQL files, use the [SQL-file walkthrough](https://github.com/goforj/docs/blob/7aea780/docs/data/migrations.md#create-a-migration).
 
 <!-- go-example: illustrative-fragment -->
 ```go
+// Up creates the table for blog posts.
 func (CreatePosts) Up(s *schema.Editor) {
 	s.CreateTable("posts",
 		schema.ID("id"),
@@ -32,6 +31,7 @@ func (CreatePosts) Up(s *schema.Editor) {
 	)
 }
 
+// Down drops the posts table and its contents.
 func (CreatePosts) Down(s *schema.Editor) {
 	s.DropTable("posts")
 }
@@ -41,7 +41,7 @@ func (CreatePosts) Down(s *schema.Editor) {
 <span id="safe-migration-practice"></span>
 <span id="common-mistakes"></span>
 
-Commit the files the maker added. Once a migration has run on a shared database, keep its name and contents. To add a column or index later, create another migration. See the [schema editor](https://github.com/goforj/goforj/tree/68ce2b22c407b559196292b8fa2f93ed5dfff0e1/schema) for available operations.
+Commit the files the maker added. After a shared database has applied a migration, use a new migration for later changes. The [schema editor](https://github.com/goforj/goforj/tree/68ce2b22c407b559196292b8fa2f93ed5dfff0e1/schema) also supports columns, indexes, and raw SQL.
 
 ## Run Migrations
 
@@ -54,15 +54,10 @@ Preview the pending changes for this single-App Project.
 forj migrate --dry-run
 ```
 
-Look for `would apply`, the name ending in `create_posts`, and the SQL to create the table. Apply the pending migrations when the SQL looks right.
+Look for `would apply` followed by the migration name and a `CREATE TABLE` statement. Apply the change, then verify that nothing is pending.
 
 ```bash
 forj migrate
-```
-
-Verify that the database is up to date.
-
-```bash
 forj migrate --dry-run
 # dry-run complete (0)
 ```
@@ -73,13 +68,13 @@ With the table in place, you can [generate a post repository](/data/repositories
 
 ## Roll Back a Migration
 
-Undo the last migration you applied to your local database.
+To undo the last migration on your local database, run the rollback command. For the posts migration, this deletes the table and its rows.
 
 ```bash
 forj migrate:rollback
 ```
 
-GoForj runs that migration's `Down` method. In this example, it drops `posts` and its rows. Running `forj migrate` again creates an empty table.
+Run `forj migrate` again to recreate the empty table before adding comments.
 
 ## Add Comments to Posts
 
@@ -93,6 +88,7 @@ Use a foreign key so each `post_id` refers to a row in `posts`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
+// Up adds comments linked to their parent posts.
 func (CreateComments) Up(s *schema.Editor) {
 	s.CreateTable("comments",
 		schema.ID("id"),
@@ -101,6 +97,7 @@ func (CreateComments) Up(s *schema.Editor) {
 	)
 }
 
+// Down removes the comments table and keeps the posts.
 func (CreateComments) Down(s *schema.Editor) {
 	s.DropTable("comments")
 }
