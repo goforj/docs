@@ -9,7 +9,7 @@ noAutoTitle: true
 # Atlas Library for Go {#goforj-atlas}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/goforj/main/atlas/docs/assets/banner.png" alt="Atlas guides AI coding agents through GoForj scaffolding and App wiring, version-aware docs search, and read-only runtime inspection.">
+  <img src="https://raw.githubusercontent.com/goforj/goforj/main/internal/atlas/docs/assets/banner.png" alt="Atlas guides AI coding agents through GoForj scaffolding and App wiring, version-aware docs search, and read-only runtime inspection.">
 </p>
 
 <p align="center">
@@ -97,9 +97,9 @@ Atlas evaluates how coding agents work in generated Projects. Run `forj atlas:ev
 Atlas ships in the GoForj root module and uses the installed `forj` version. From the GoForj repository root, run the package, CLI, and scenario preparation tests together:
 
 ```sh
-go test ./atlas/... ./internal/forj/atlas ./internal/forj/atlaseval
+go test ./internal/atlas/...
 ```
 
-Change built-in skills in `atlas/skills`, agent configuration in `atlas/agents`, and MCP tools in `atlas/mcp`. The top-level `atlas` package builds Project inventory and diagnostics for the CLI. Keep changes to generated conventions, their guidance, and their verifiers in the same GoForj pull request.
+Change built-in skills in `internal/atlas/skills`, agent configuration in `internal/atlas/agents`, and MCP tools in `internal/atlas/mcp`. The CLI and MCP server are the supported interfaces. The Go packages are private to the framework. Keep changes to generated conventions, their guidance, and their verifiers in the same GoForj pull request.
 
 Atlas reads documentation from `GOFORJ_DOCS_PATH` when set. Otherwise it uses a local Git cache of the GoForj docs repository. See the [Atlas guide](https://goforj.dev/developer-tools/atlas) for docs ref selection and installation options.

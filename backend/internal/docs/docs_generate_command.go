@@ -267,7 +267,7 @@ func (c *GenerateCommand) Run() error {
 			Description: "Project context, skills, diagnostics, and MCP tooling for GoForj coding agents.",
 			CloneURL:    "https://github.com/goforj/goforj.git",
 			RepoName:    "goforj",
-			ReadmePath:  "atlas/README.md",
+			ReadmePath:  "internal/atlas/README.md",
 			Branch:      "main",
 			OutputPath:  filepath.Join("libraries", "atlas.md"),
 		},

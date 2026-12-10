@@ -398,15 +398,15 @@ func TestRewriteHeadingAnchorsPreservesIndentedCode(t *testing.T) {
 
 // TestNestedReadmeSource verifies a migrated package keeps its public page and resolves assets in the new repository.
 func TestNestedReadmeSource(t *testing.T) {
-	repo := RepoConfig{Slug: "atlas", Title: "Atlas", CloneURL: "https://github.com/goforj/goforj.git", RepoName: "goforj", Branch: "main", ReadmePath: "atlas/README.md"}
+	repo := RepoConfig{Slug: "atlas", Title: "Atlas", CloneURL: "https://github.com/goforj/goforj.git", RepoName: "goforj", Branch: "main", ReadmePath: "internal/atlas/README.md"}
 	if repo.checkoutName() == (RepoConfig{Slug: "atlas"}).checkoutName() {
 		t.Fatal("migrated repository shares its old clone")
 	}
-	got := transformReadme("# Atlas\n\n![Banner](docs/banner.png)\n[Tools](mcp/) [Guide](../docs/guide.md#install) [License](/LICENSE)\n", repo, rawGithubBase(repo, repo.Branch))
+	got := transformReadme("# Atlas\n\n![Banner](docs/banner.png)\n[Tools](mcp/) [Guide](../../docs/guide.md#install) [License](/LICENSE)\n", repo, rawGithubBase(repo, repo.Branch))
 	for _, want := range []string{
 		"repoSlug: atlas", "repoUrl: https://github.com/goforj/goforj",
-		"https://raw.githubusercontent.com/goforj/goforj/main/atlas/docs/banner.png",
-		"https://github.com/goforj/goforj/tree/main/atlas/mcp",
+		"https://raw.githubusercontent.com/goforj/goforj/main/internal/atlas/docs/banner.png",
+		"https://github.com/goforj/goforj/tree/main/internal/atlas/mcp",
 		"https://github.com/goforj/goforj/blob/main/docs/guide.md#install",
 		"https://github.com/goforj/goforj/blob/main/LICENSE",
 	} {
