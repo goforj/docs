@@ -9,33 +9,33 @@ A repository gives application services methods for reading and writing records.
 
 ## Generate a Repository
 
-Apply the [`photos` migration](/data/migrations#create-a-migration) before generating the repository. `make:model` reads the table from the default database connection.
+Apply the [`posts` migration](/data/migrations#create-a-migration) before generating the repository. `make:model` reads the table from the default database connection.
 
 ```bash
-forj make:model photos --package photos
+forj make:model posts --package posts
 ```
 
-The command writes `Photo` and `PhotoRepo` to `internal/photos/photo.go` and registers the repository constructor in `app/wire/inject_repositories_app.go`. For relationships and regeneration behavior, see the [`make:model` reference](/reference/make-commands#make-model).
+The command writes `Post` and `PostRepo` to `internal/posts/post.go` and registers the repository constructor in `app/wire/inject_repositories_app.go`. For relationships and regeneration behavior, see the [`make:model` reference](/reference/make-commands#make-model).
 
-Add `internal/photos/queries.go` for the lookup your feature needs. Pass the caller's context to `Builder(ctx)` so the query shares its cancellation and deadline. Existing repositories can adopt these signatures using the [model repository migration steps](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context).
+Add `internal/posts/queries.go` for the lookup your feature needs. Pass the caller's context to `Builder(ctx)` so the query shares its cancellation and deadline. Existing repositories can adopt these signatures using the [model repository migration steps](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context).
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package photos
+package posts
 
 import "context"
 
-// ListNewest returns photos in reverse creation order.
-func (r *PhotoRepo) ListNewest(ctx context.Context) ([]Photo, error) {
+// ListNewest returns posts in reverse creation order.
+func (r *PostRepo) ListNewest(ctx context.Context) ([]Post, error) {
 	db, err := r.Builder(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var photos []Photo
-	if err := db.Order("created_at DESC").Find(&photos).Error; err != nil {
+	var posts []Post
+	if err := db.Order("created_at DESC").Find(&posts).Error; err != nil {
 		return nil, err
 	}
-	return photos, nil
+	return posts, nil
 }
 ```
 
@@ -43,11 +43,11 @@ Run `forj build` to compile the query and refresh the App's Wire graph. Then tes
 
 ## Test the Query {#testing}
 
-Add `internal/photos/queries_test.go`. Replace `your/module` in the import with the module path from `go.mod`. The test opens SQLite in `t.TempDir()` and creates its fixture table from `Photo`. Use [Migrations](/data/migrations#create-a-migration) to apply schema changes to the App database.
+Add `internal/posts/queries_test.go`. Replace `your/module` in the import with the module path from `go.mod`. The test opens SQLite in `t.TempDir()` and creates its fixture table from `Post`. Use [Migrations](/data/migrations#create-a-migration) to apply schema changes to the App database.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package photos
+package posts
 
 import (
 	"context"
@@ -57,7 +57,7 @@ import (
 	"your/module/internal/resources/database"
 )
 
-// TestListNewest verifies the query orders persisted photos newest first.
+// TestListNewest verifies the query orders persisted posts newest first.
 func TestListNewest(t *testing.T) {
 	connections := database.NewIsolatedSQLiteConnections(t.TempDir(), "app")
 	t.Cleanup(func() {
@@ -69,15 +69,15 @@ func TestListNewest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&Photo{}); err != nil {
+	if err := db.AutoMigrate(&Post{}); err != nil {
 		t.Fatal(err)
 	}
 
 	ctx := t.Context()
-	repo := NewPhotoRepo(connections)
-	for index, key := range []string{"older.jpg", "newer.jpg"} {
-		photo := Photo{StorageKey: key, CreatedAt: time.Unix(int64(index), 0).UTC()}
-		if err := repo.Create(ctx, &photo); err != nil {
+	repo := NewPostRepo(connections)
+	for index, title := range []string{"First post", "Second post"} {
+		post := Post{Title: title, CreatedAt: time.Unix(int64(index), 0).UTC()}
+		if err := repo.Create(ctx, &post); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -85,8 +85,8 @@ func TestListNewest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[0].StorageKey != "newer.jpg" || got[1].StorageKey != "older.jpg" {
-		t.Fatalf("photos = %+v, want newer.jpg then older.jpg", got)
+	if len(got) != 2 || got[0].Title != "Second post" || got[1].Title != "First post" {
+		t.Fatalf("posts = %+v, want Second post then First post", got)
 	}
 }
 ```
@@ -94,7 +94,7 @@ func TestListNewest(t *testing.T) {
 From the Project root, run the focused test. A pass means the repository read the two saved rows in the expected order.
 
 ```bash
-go test ./internal/photos -run '^TestListNewest$'
+go test ./internal/posts -run '^TestListNewest$'
 ```
 
 Run `go test ./...` to verify callers too. Use an [integration test](/testing/integration-tests) against MySQL or PostgreSQL when you depend on that database's SQL, locking, or transaction behavior.
@@ -105,7 +105,7 @@ When a repository needs custom construction, take the App's generated database c
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package users
+package posts
 
 type Repository struct {
 	db *gorm.DB
@@ -138,7 +138,7 @@ Repositories should not own HTTP behavior, CLI output, queue dispatch policy, ev
 
 ## Service Boundary
 
-When a service needs this query, add `*PhotoRepo` to the service's constructor. Wire can supply it because `make:model` registered the constructor in the App's repository set. Keep the service inputs independent of database records unless a record is intentionally your application type.
+When a service needs this query, add `*PostRepo` to the service's constructor. Wire can supply it because `make:model` registered the constructor in the App's repository set. Keep the service inputs independent of database records unless a record is intentionally your application type.
 
 ## Named Connections
 
@@ -146,7 +146,7 @@ Use a [named connection](/data/database-strategy#named-connections) when the fea
 
 ## Next Steps
 
-- [Save and List Photos](/data/save-photos) uses the repository from a service and verifies persistence after a restart.
+- [Save and List Photos](/data/save-photos) applies this pattern to a photo library and verifies persistence after a restart.
 - [Transactions](/data/transactions) explains consistency boundaries.
 - [Application Services](/applications/services) explains service orchestration.
 - [Database Connections](/data/database-strategy) explains generated connections.

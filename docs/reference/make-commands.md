@@ -246,24 +246,24 @@ Generated query and write methods take the caller's context as their first argum
 <span id="make-migration-card"></span><span id="make-migration-usage-tab"></span><span id="make-migration-usage-panel"></span>
 
 ```bash
-forj make:migration create_invoice_tables
+forj make:migration create_posts
 ```
 
-The maker writes one timestamped Go file for the selected App and connection. The default connection is `default`. To select another stream, run `forj admin make:migration create_invoice_tables --connection archive`.
+The maker writes one timestamped Go file for the selected App and connection. The default connection is `default`. To select another stream, run `forj admin make:migration create_posts --connection archive`.
 
 <span id="make-migration-files"></span><span id="make-migration-card-files"></span><span id="make-migration-files-tab"></span><span id="make-migration-files-panel"></span>
 
 The unqualified example writes this file. The timestamp uses UTC in `YYYY_MM_DD_HHMMSS` format.
 
 ```text
-migrations/app/default/<timestamp>_create_invoice_tables.go
+migrations/app/default/<timestamp>_create_posts.go
 ```
 
 On first use, commit the new stream's `migration_stream_gen.go` and the updated `migrations/migration_catalog_gen.go`. Each later migration in that stream adds only its own Go file.
 
 <span id="make-migration-generated"></span><span id="make-migration-card-generated"></span><span id="make-migration-generated-tab"></span><span id="make-migration-generated-panel"></span>
 
-The file declares `CreateInvoiceTables` and registers it with `Migrations.Add(CreateInvoiceTables{})` in `init`. Edit `Up` and `Down` to describe the schema change and rollback. See [Create a Migration](/data/migrations#create-a-migration) for a working example.
+The file declares `CreatePosts` and registers it with `Migrations.Add(CreatePosts{})` in `init`. Edit `Up` and `Down` to describe the schema change and rollback. See [Create a Migration](/data/migrations#create-a-migration) for a working example.
 
 Use `--remove --dry-run` to list matching migration files in the selected stream and `--remove` to delete them. Removal changes the source tree. Use `migrate:rollback` to reverse an applied migration, and keep files whose names are still recorded in a deployed database.
 

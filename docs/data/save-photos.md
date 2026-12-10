@@ -7,9 +7,37 @@ description: Wire a SQLite repository into a service and verify that photo recor
 
 Add two endpoints to the App from [Your First Route](/getting-started/first-route). `POST /api/v1/photos` saves a photo's storage key in SQLite. `GET /api/v1/photos` lists saved records, newest first, even after you restart the App.
 
-## Prerequisites
+## Create the Photos Table
 
-[Enable SQLite](/data/database-strategy#enable-sqlite), apply the [`photos` migration](/data/migrations#create-a-migration), then generate [`PhotoRepo` and add `ListNewest`](/data/repositories#generate-a-repository). Work in the same Project and keep `forj dev` stopped while you add the service and controller.
+In your [SQLite-enabled App](/data/database-strategy#enable-sqlite), stop `forj dev` and create a migration.
+
+```bash
+forj make:migration create_photos
+```
+
+In the generated file under `migrations/app/default/`, define the columns for each photo and its rollback.
+
+<!-- go-example: illustrative-fragment -->
+```go
+func (CreatePhotos) Up(s *schema.Editor) {
+	s.CreateTable("photos",
+		schema.ID("id"),
+		schema.Text("storage_key"),
+		schema.DateTime("created_at"),
+	)
+}
+
+func (CreatePhotos) Down(s *schema.Editor) {
+	s.DropTable("photos")
+}
+```
+
+Apply the migration, then generate the repository from the new table.
+
+```bash
+forj migrate --connection default
+forj make:model photos --package photos
+```
 
 ## Save Photo Metadata
 
@@ -46,19 +74,30 @@ func (s *Service) Save(ctx context.Context, key string) (Summary, error) {
 	if err := s.repo.Create(ctx, &photo); err != nil {
 		return Summary{}, err
 	}
-	return Summary{ID: photo.Id.ValueOrZero(), StorageKey: photo.StorageKey}, nil
+	return Summary{ID: int64(photo.Id), StorageKey: photo.StorageKey}, nil
+}
+
+// listNewest reads photo records in reverse creation order.
+func (r *PhotoRepo) listNewest(ctx context.Context) ([]Photo, error) {
+	db, err := r.Builder(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var photos []Photo
+	err = db.Order("created_at DESC").Find(&photos).Error
+	return photos, err
 }
 
 // ListNewest returns saved photos newest first.
 func (s *Service) ListNewest(ctx context.Context) ([]Summary, error) {
-	photos, err := s.repo.ListNewest(ctx)
+	photos, err := s.repo.listNewest(ctx)
 	if err != nil {
 		return nil, err
 	}
 	result := make([]Summary, 0, len(photos))
 	for _, photo := range photos {
 		result = append(result, Summary{
-			ID: photo.Id.ValueOrZero(), StorageKey: photo.StorageKey,
+			ID: int64(photo.Id), StorageKey: photo.StorageKey,
 		})
 	}
 	return result, nil
