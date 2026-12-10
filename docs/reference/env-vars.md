@@ -651,7 +651,8 @@ Shutdown flushes telemetry within the app's shutdown context. Collector failures
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `LIGHTHOUSE_ENABLED` | `true` | Enable Lighthouse runtime integration. |
-| `LIGHTHOUSE_URL` | `ws://localhost:3000/lighthouse/ws/agent` | Lighthouse agent websocket URL. |
+| `LIGHTHOUSE_URL` | `ws://localhost:3000/lighthouse/ws/agent` | WebSocket destination for outbound agent connections. |
+| `LIGHTHOUSE_ALLOW_REMOTE` | `false` | On the HTTP App serving Lighthouse, accept remote connections to the dashboard, login, API, and WebSockets. Restart the App after changing this setting. Available from scaffold version `0.21.0`. |
 | `LIGHTHOUSE_SECRET` | Empty; generated locally | Shared agent/server authentication secret. |
 | `LIGHTHOUSE_DEBUG` | Disabled | Enable Lighthouse debug output. |
 | `LIGHTHOUSE_VSCODE_CMD` | `code` | VS Code command used by Lighthouse source links. |

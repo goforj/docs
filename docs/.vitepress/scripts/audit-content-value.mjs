@@ -676,20 +676,25 @@ function auditFrameworkContracts() {
   auditLatestFrameworkTag()
 }
 
-// auditMakeCommandReference derives the generated App command surface from its
-// templates so the exhaustive reference cannot silently drift as generators evolve.
+// auditMakeCommandReference verifies the reference against the command implementations in the framework checkout.
 function auditMakeCommandReference(reference) {
+  // Older releases scaffolded the same commands inside each Project.
+  const shared = fs.existsSync(path.join(frameworkRoot, 'makecmd'))
+  const commandPath = (name) => shared
+    ? `makecmd/make_${name}_cmd.go`
+    : `templates/internal/makecmd/make_${name}_cmd.go.tmpl`
+
   const commandSources = [
     ['internal/forj/makeapp/cmd.go', 'make:app'],
-    ['templates/internal/makecmd/make_controller_cmd.go.tmpl', 'make:controller'],
-    ['templates/internal/makecmd/make_command_cmd.go.tmpl', 'make:command'],
-    ['templates/internal/makecmd/make_job_cmd.go.tmpl', 'make:job'],
-    ['templates/internal/makecmd/make_queue_cmd.go.tmpl', 'make:queue'],
-    ['templates/internal/makecmd/make_schedule_cmd.go.tmpl', 'make:schedule'],
-    ['templates/internal/makecmd/make_event_cmd.go.tmpl', 'make:event'],
-    ['templates/internal/makecmd/make_subscriber_cmd.go.tmpl', 'make:subscriber'],
-    ['templates/internal/makecmd/make_model_cmd.go.tmpl', 'make:model'],
-    ['templates/internal/makecmd/make_migration_cmd.go.tmpl', 'make:migration']
+    [commandPath('controller'), 'make:controller'],
+    [commandPath('command'), 'make:command'],
+    [commandPath('job'), 'make:job'],
+    [commandPath('queue'), 'make:queue'],
+    [commandPath('schedule'), 'make:schedule'],
+    [commandPath('event'), 'make:event'],
+    [commandPath('subscriber'), 'make:subscriber'],
+    [commandPath('model'), 'make:model'],
+    [commandPath('migration'), 'make:migration']
   ]
 
   for (const [relativePath, expectedCommand] of commandSources) {
@@ -724,13 +729,13 @@ function auditMakeCommandReference(reference) {
   }
 
   const outputContracts = [
-    ['templates/internal/makecmd/make_controller_cmd.go.tmpl', 'controller.go'],
-    ['templates/internal/makecmd/make_command_cmd.go.tmpl', 'inject_cmd_app.go'],
-    ['templates/internal/makecmd/make_job_cmd.go.tmpl', 'inject_jobs_app.go'],
-    ['templates/internal/makecmd/make_schedule_cmd.go.tmpl', 'schedules.go'],
-    ['templates/internal/makecmd/make_subscriber_cmd.go.tmpl', 'inject_subscribers_app.go'],
-    ['templates/internal/makecmd/make_model_cmd.go.tmpl', 'inject_repositories_app.go'],
-    ['templates/internal/makecmd/make_migration_cmd.go.tmpl', '.up.sql']
+    [commandPath('controller'), 'controller.go'],
+    [commandPath('command'), 'inject_cmd_app.go'],
+    [commandPath('job'), 'inject_jobs_app.go'],
+    [commandPath('schedule'), 'schedules.go'],
+    [commandPath('subscriber'), 'inject_subscribers_app.go'],
+    [commandPath('model'), 'inject_repositories_app.go'],
+    [commandPath('migration'), '.up.sql']
   ]
   for (const [relativePath, outputToken] of outputContracts) {
     if (!readFramework(relativePath).includes(outputToken)) {

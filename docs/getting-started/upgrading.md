@@ -63,6 +63,12 @@ forj resources:migrate --apply
 
 If publication is interrupted, wait for the applying process to stop and run `forj resources:migrate --recover` from the Project root. See the [resource package upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#internal-resource-packages) for workspace checks and rollback details.
 
+## Migrate Lighthouse
+
+When upgrading a Project with `internal/lighthouse` to scaffold version `0.21.0` or later, archive that directory and the old Lighthouse files under `internal/http`, `internal/jobs`, and `internal/schedules` outside the Project before rendering. The renderer stops if it finds any of them. The [framework migration guide](https://github.com/goforj/goforj/blob/a12aa5180d1e550f6d9cb18fd2e5d0071f399362/docs/upgrades/lighthouse-ui.md#migrate-the-local-lighthouse-package) lists the exact files and shows how to preserve custom commands.
+
+The framework supplies the standard dashboard. If you maintain a custom dashboard, put its compiled `index.html` and `assets/` in `internal/http/lighthouse-ui/` before running `forj render`. Build and test the App, then open `/lighthouse` and confirm that your agents appear. For agents on other hosts or access through a proxy, enable [remote access](/operations/lighthouse#connect-remote-agents-or-operators) on the serving App before restarting it.
+
 ## Update Model Repositories
 
 If `internal/makecmd/model.tmpl` still defines `WithContext`, refresh it before generating new models with a release that supports context-first repositories. Use the target CLI to run `forj render` in a disposable copy of your Project, and review the template diff before applying it. For a template-only update, follow the [model repository upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context) at your target tag.

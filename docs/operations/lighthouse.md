@@ -17,30 +17,37 @@ Open Lighthouse to inspect a live App, see its queue and schedule state, or act 
 
 ## Connect an App {#connection-and-access}
 
-For a built App that includes Lighthouse, supply the agent settings through the deployment environment and secret store.
-
-```dotenv
-LIGHTHOUSE_ENABLED=true
-LIGHTHOUSE_URL=wss://ops.example.com/lighthouse/ws/agent
-LIGHTHOUSE_SECRET=<shared-secret-from-your-secret-store>
-APP_INSTANCE_ID=admin-worker-1
-```
-
-Use a unique `APP_INSTANCE_ID` for each process. Agents send the shared secret as a Bearer credential to the server's `/lighthouse/ws/agent` endpoint. Use the same secret on both sides. A missing secret disables the agent, and connection failures leave the App running while the agent reconnects.
-
-Open `/lighthouse` on the server that hosts the UI. Sign in as `admin` with `LIGHTHOUSE_SECRET` and check that the expected App, source, and instance appear. Source identifies the role, such as `http` or `jobs`. A combined App can expose several roles.
+Start an HTTP App with Lighthouse enabled and open `http://localhost:3000/lighthouse` on the same machine. Use the App's HTTP port if it differs. Sign in as `admin` with `LIGHTHOUSE_SECRET`. In the dashboard, check the App name, instance, and role. A combined App can show separate HTTP, jobs, and scheduler agents.
 
 <LighthouseImage name="overview" />
 
-Restrict browser and agent access to an operator network or authenticated proxy. Use HTTPS and WSS. Protected API and websocket routes accept the HTTP-only, SameSite=Lax login cookie or the Bearer credential. Each operator uses the same credential. Coordinate secret rotation with the agents and sign in again after rotation.
+Starting with scaffold version `0.21.0`, an HTTP App serves the dashboard embedded in the framework. By default, the dashboard, login, API, and WebSockets accept only direct loopback connections. Use `localhost` or a loopback IP address. If your Project still has an `internal/lighthouse` directory, follow the [Lighthouse upgrade steps](/getting-started/upgrading#migrate-lighthouse) when adopting this version.
 
-To check the access boundary on a local App, confirm the [registered routes](/applications/routes#framework-routes) with `forj route:list`, then probe without credentials.
+From the App host, request the agent list without credentials. A running console returns HTTP 401.
 
 ```bash
 curl --silent --output /dev/null --write-out '%{http_code}\n' \
   http://127.0.0.1:3000/lighthouse/api/agents
 # 401
 ```
+
+### Connect Remote Agents or Operators
+
+For an agent on another host, access through a container gateway, or an operator reverse proxy, set the following on the **HTTP App serving Lighthouse** and restart it. This enables remote connections to the whole console, including sign-in, the API, and WebSockets. Restrict access to your operator network and use HTTPS and WSS.
+
+```dotenv
+LIGHTHOUSE_ALLOW_REMOTE=true
+```
+
+On each remote agent, set its destination and give each process a unique instance ID. Supply the same `LIGHTHOUSE_SECRET` to the server and agents through your secret store.
+
+```dotenv
+LIGHTHOUSE_ENABLED=true
+LIGHTHOUSE_URL=wss://ops.example.com/lighthouse/ws/agent
+APP_INSTANCE_ID=admin-worker-1
+```
+
+Open `https://ops.example.com/lighthouse` in the example deployment and check that the instance appears. Agents authenticate with the shared secret as a Bearer credential. If an agent loses its connection, the App keeps running while the agent reconnects. The protected API and WebSockets accept the operator's HTTP-only login cookie or a Bearer credential. Coordinate rotation across the server and agents, then sign in again.
 
 <span id="operational-workflow"></span>
 
@@ -71,7 +78,7 @@ Run the action once and verify the result in the resource's state, logs, or metr
 | Symptom | Check |
 | --- | --- |
 | Agent logs a missing secret or HTTP 401 | Confirm the server and agents receive the same current `LIGHTHOUSE_SECRET`. |
-| Agent receives HTTP 404 or no websocket upgrade | Check the agent URL, component enablement, and proxy upgrade routing. |
+| Agent receives HTTP 404 or no websocket upgrade | With scaffold `0.21.0` or later, remote and forwarded requests receive 404 by default. Check `LIGHTHOUSE_ALLOW_REMOTE` on the serving App, then check the agent URL, Lighthouse enablement, and proxy WebSocket routing. |
 | An instance is missing | Check the process, agent logs, and network. Use direct health checks, metrics, and App commands while Lighthouse is unavailable. |
 | A resource control is unavailable | Check the selected App's compiled components and driver capabilities. |
 
