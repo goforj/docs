@@ -6,7 +6,7 @@ description: How to choose local and production drivers for database, cache, sto
 
 # Driver Selection
 
-Driver selection should change infrastructure behavior without changing application business logic.
+Your blog can use SQLite on a laptop and PostgreSQL in production. The same repository reads and writes posts in both environments.
 
 GoForj separates compile-time driver support from runtime driver selection.
 
@@ -120,7 +120,7 @@ When it is not already supported:
 4. run `forj build`
 5. verify the runtime with metrics, inspects, logs, and smoke commands
 
-Database switches also require compatible migrations and an explicit data-movement plan. Swapping drivers avoids a business-logic rewrite, but it does not remove operational migration work.
+When moving the blog to PostgreSQL, apply the schema migrations there and copy the existing posts and comments. Verify the row counts and try saving a new post before switching traffic.
 
 ## Apply a Driver Change
 
