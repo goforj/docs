@@ -5,19 +5,23 @@ description: Create a blog posts table with a Go migration, preview the SQL, and
 
 # Migrations
 
-A migration records a schema change in Go. Commit it with your App so every database can apply the same change. The blog starts with a table for posts.
+When you add posts to a blog, every copy of the App needs a `posts` table. A migration describes that change in Go. Each database records the migrations it has applied, so you can run the same command locally and in production.
 
 ## Create a Migration
 
 <span id="enable-sqlite"></span>
 
-From the root of your [database-enabled App](/data/database-strategy#enable-sqlite), generate the posts migration. If `dev.auto_migrate` is enabled, stop `forj dev` first to preview the SQL before it runs.
+Start with an App that has a [database connection](/data/database-strategy#enable-sqlite). If you enabled `dev.auto_migrate`, stop `forj dev` before creating the migration so you can preview the SQL.
+
+From the Project root, generate the migration for the default App.
 
 ```bash
 forj make:migration create_posts
 ```
 
-Open the timestamped file in `migrations/app/default/`. GoForj registers it for you. Edit its two methods. If your maker generated SQL files, use the [SQL-file walkthrough](https://github.com/goforj/docs/blob/7aea780/docs/data/migrations.md#create-a-migration).
+Open the file ending in `_create_posts.go` in `migrations/app/default/`. The timestamp puts it in order, and the generator registers it with the App.
+
+Define the change in `Up` and its rollback in `Down`. For blog posts, those methods create and drop the same table.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -37,73 +41,76 @@ func (CreatePosts) Down(s *schema.Editor) {
 }
 ```
 
-<span id="schema-changes-and-raw-sql"></span>
-<span id="safe-migration-practice"></span>
-<span id="common-mistakes"></span>
-
-Commit the files the maker added. After a shared database has applied a migration, use a new migration for later changes. The [schema editor](https://github.com/goforj/goforj/tree/68ce2b22c407b559196292b8fa2f93ed5dfff0e1/schema) also supports columns, indexes, and raw SQL.
+Commit the generated files with your App. For table operations and column types, see the [Schema editor reference](https://pkg.go.dev/github.com/goforj/goforj/schema#pkg-index).
 
 ## Run Migrations
 
 <span id="commands"></span>
-<span id="migration-table"></span>
 
-Preview the pending changes for this single-App Project.
+Preview the SQL that GoForj will run on your database.
 
 ```bash
 forj migrate --dry-run
 ```
 
-Look for `would apply` followed by the migration name and a `CREATE TABLE` statement. Apply the change, then verify that nothing is pending.
+Look for `would apply` beside the timestamped migration name, followed by the SQL to create `posts`. Apply the pending migrations.
 
 ```bash
 forj migrate
+```
+
+The `posts` table is ready for a [post repository](/data/repositories#generate-a-repository). Run the preview again to check for pending changes.
+
+```bash
 forj migrate --dry-run
 # dry-run complete (0)
 ```
 
 <span id="next-steps"></span>
 
-With the table in place, you can [generate a post repository](/data/repositories#generate-a-repository).
-
-## Roll Back a Migration
-
-To undo the last migration on your local database, run the rollback command. For the posts migration, this deletes the table and its rows.
-
-```bash
-forj migrate:rollback
-```
-
-Run `forj migrate` again to recreate the empty table before adding comments.
-
 ## Add Comments to Posts
 
-Each comment belongs to one post. After applying the posts migration, create a second migration.
+<span id="schema-changes-and-raw-sql"></span>
+<span id="safe-migration-practice"></span>
+<span id="common-mistakes"></span>
+
+Once a teammate or a deployed App has run `create_posts`, editing its `Up` method won't change that database. Give the next change its own migration.
 
 ```bash
 forj make:migration create_comments
 ```
 
-Use a foreign key so each `post_id` refers to a row in `posts`.
+In `Up`, create the `comments` table with `schema.ID("id")` and `schema.Text("body")`. Include this column in the same `CreateTable` call to link each comment to its post.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Up adds comments linked to their parent posts.
-func (CreateComments) Up(s *schema.Editor) {
-	s.CreateTable("comments",
-		schema.ID("id"),
-		schema.ForeignID("post_id").References("posts", "id"),
-		schema.Text("body"),
-	)
-}
-
-// Down removes the comments table and keeps the posts.
-func (CreateComments) Down(s *schema.Editor) {
-	s.DropTable("comments")
-}
+schema.ForeignID("post_id").References("posts", "id"),
 ```
 
-Run `forj migrate` to create the table. The [transaction example](/data/transactions) shows how to delete a post and its comments together.
+In `Down`, call `s.DropTable("comments")`.
+
+Run `forj migrate` to create `comments`. GoForj skips the posts migration because this database has already applied it. You can now [delete a post and its comments in one transaction](/data/transactions).
+
+## Roll Back a Migration
+
+On your local blog database, roll back the most recent migration to try its `Down` method. With both migrations applied, this drops `comments` and deletes its rows. The posts stay in place.
+
+```bash
+forj migrate:rollback
+# rollback complete (1)
+```
+
+Run `forj migrate` again to recreate the empty comments table.
+
+## Check Migration History {#migration-table}
+
+To see which changes a database has applied, open a [database shell](/data/database-strategy#shell-options) and query its `migrations` table.
+
+```sql
+SELECT name, applied_at FROM migrations ORDER BY id;
+```
+
+After both blog migrations run, you'll see a row for each one.
 
 ## Choose an App or Connection {#multi-app-projects}
 
@@ -125,4 +132,6 @@ Migrations compile into the App binary. After deploying your build, preview and 
 
 ## Upgrade Existing SQL Migrations
 
-If your Project already has SQL migrations, keep their recorded names when moving them to Go. Before your first full render, follow the [SQL migration upgrade guide](https://github.com/goforj/goforj/blob/68ce2b22c407b559196292b8fa2f93ed5dfff0e1/docs/upgrades/migrations.md).
+If your maker generates `.up.sql` and `.down.sql` files, follow the [SQL-file walkthrough](https://github.com/goforj/docs/blob/7aea780/docs/data/migrations.md#create-a-migration).
+
+When you move those migrations to Go, preserve their recorded names so GoForj recognizes them. Follow the [SQL migration upgrade guide](https://github.com/goforj/goforj/blob/68ce2b22c407b559196292b8fa2f93ed5dfff0e1/docs/upgrades/migrations.md) before your first full render.
