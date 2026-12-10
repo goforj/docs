@@ -98,7 +98,14 @@ func (c *Controller) Index(ctx web.Context) error {
 
 ## Try the API {#save-a-post}
 
-Start `forj dev`. In a second terminal, create a post.
+Record the new validation import in the Project's `go.mod` and start the App.
+
+```bash
+go mod tidy
+forj dev
+```
+
+In a second terminal, create a post.
 
 ```bash
 curl http://localhost:3000/api/v1/posts \
