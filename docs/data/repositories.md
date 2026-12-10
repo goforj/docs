@@ -146,7 +146,7 @@ Use a [named connection](/data/database-strategy#named-connections) when the fea
 
 ## Next Steps
 
-- [Save and List Photos](/data/save-photos) applies this pattern to a photo library and verifies persistence after a restart.
+- [Save and List Posts](/data/save-posts) uses this repository to save a blog post and list it after restarting the App.
 - [Transactions](/data/transactions) explains consistency boundaries.
 - [Application Services](/applications/services) explains service orchestration.
 - [Database Connections](/data/database-strategy) explains generated connections.
