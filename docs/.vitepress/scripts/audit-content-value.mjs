@@ -51,7 +51,7 @@ for (const relativePath of taskPages) {
   const body = stripFrontmatter(source)
   const checks = relativePath === 'getting-started/quickstart.md' ? [
     ['the Go prerequisite', /Go [\d.]+ or newer/.test(body)],
-    ['CLI installation', body.includes('go install github.com/goforj/goforj/cmd/forj@latest')],
+    ['CLI installation', body.includes('go install goforj.dev/forj@latest')],
     ['project creation and startup', body.includes('\nforj new\n') && body.includes('\nforj dev\n')],
     ['a health check with its expected response', /curl .*\/-\/health\n# \{"status":"ok"\}/.test(body)],
     ['a link to the first route lesson', body.includes('](/getting-started/first-route)')]
