@@ -5,7 +5,7 @@ description: How GoForj Apps model database connections, driver support, and dur
 
 # Database Connections
 
-Database connections are the source-of-truth path for durable relational data in a GoForj App.
+A blog can keep posts and comments in its default database and use a separate connection for readership analytics.
 
 The `internal/resources/database` connection registry opens and caches connections on first access.
 
@@ -156,18 +156,18 @@ The printed command is useful for checking the selected client, host, port, data
 
 ### Non-Interactive Queries
 
-Use `--exec` for a single SQL string:
+After applying the [posts migration](/data/migrations#create-a-migration), count the posts in the default database. If you track page views in an analytics database, query that connection by name.
 
 ```bash
-forj db --exec "select count(*) from users"
-forj db analytics --exec "select count(*) from events"
+forj db --exec "select count(*) from posts"
+forj db analytics --exec "select count(*) from page_views"
 ```
 
 Use `--` to pass client-native arguments directly after GoForj adds the configured connection arguments:
 
 ```bash
-forj db -- --batch -e "select count(*) from users"
-forj db analytics -- -c "select count(*) from events"
+forj db -- --batch -e "select count(*) from posts"
+forj db analytics -- -c "select count(*) from page_views"
 forj db --connection analytics -- -c "select now()"
 ```
 
@@ -210,7 +210,7 @@ A non-zero exit means the instance should remain out of traffic while the failed
 
 ## Source of Truth
 
-Use the database for durable business state.
+Store posts and comments in the database. A cached post list can be rebuilt from those rows.
 
 Do not use cache as the source of truth. Do not use object storage as a replacement for relational state unless the data is actually file/blob data.
 
