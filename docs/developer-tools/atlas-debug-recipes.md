@@ -189,7 +189,7 @@ Atlas tools:
 ```text
 database-connections
 database-schema connection="default"
-generated-file-policy path="migrations/app/default/001_change.sql"
+generated-file-policy path="migrations/app/default/2026_12_09_140000_create_photos.go"
 workflow-plan task="add repository and migration"
 ```
 

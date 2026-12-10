@@ -735,7 +735,9 @@ function auditMakeCommandReference(reference) {
     [commandPath('schedule'), 'schedules.go'],
     [commandPath('subscriber'), 'inject_subscribers_app.go'],
     [commandPath('model'), 'inject_repositories_app.go'],
-    [commandPath('migration'), '.up.sql']
+    fs.existsSync(path.join(frameworkRoot, 'schema/migrationfile/files.go'))
+      ? ['schema/migrationfile/files.go', 'migration_stream_gen.go']
+      : [commandPath('migration'), '.up.sql']
   ]
   for (const [relativePath, outputToken] of outputContracts) {
     if (!readFramework(relativePath).includes(outputToken)) {

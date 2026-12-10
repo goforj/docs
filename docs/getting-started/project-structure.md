@@ -48,7 +48,7 @@ Configured resources live under `internal/resources/`. For example, `internal/re
 
 <span id="application-owned-files"></span>
 
-The users controller is yours to edit. `forj render` preserves your changes to `internal/users/controller.go`, your SQL migrations, and app registration files such as `app/routes.go`.
+The users controller is yours to edit. `forj render` preserves your changes to `internal/users/controller.go`, your timestamped migration files, and app registration files such as `app/routes.go`.
 
 <span id="framework-managed-files"></span>
 <span id="tool-owned-and-build-output"></span>
