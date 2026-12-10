@@ -36,7 +36,7 @@
     "height": 20
   },
   "https://codecov.io/gh/goforj/workflow/graph/badge.svg?flag=unit": {
-    "width": 137,
+    "width": 122,
     "height": 20
   },
   "https://codecov.io/github/goforj/collection/graph/badge.svg": {
@@ -128,7 +128,7 @@
     "height": 20
   },
   "https://github.com/goforj/search/actions/workflows/ci.yml/badge.svg": {
-    "width": 90,
+    "width": 83,
     "height": 20
   },
   "https://github.com/goforj/storage/actions/workflows/ci.yml/badge.svg": {
@@ -153,14 +153,6 @@
   },
   "https://github.com/goforj/workflow/actions/workflows/ci.yml/badge.svg?branch=main": {
     "width": 90,
-    "height": 20
-  },
-  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fatlas%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
-    "width": 72,
-    "height": 20
-  },
-  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fatlas%2Frelease-badges%2Frelease.json&query=%24.display&label=version&color=blue": {
-    "width": 104,
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcache%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
@@ -303,10 +295,6 @@
     "width": 83,
     "height": 20
   },
-  "https://img.shields.io/badge/integration_tests-603-blue": {
-    "width": 132,
-    "height": 20
-  },
   "https://img.shields.io/badge/integration_tests-719-blue": {
     "width": 132,
     "height": 20
@@ -343,10 +331,6 @@
     "width": 68,
     "height": 20
   },
-  "https://img.shields.io/badge/tests-487-brightgreen": {
-    "width": 68,
-    "height": 20
-  },
   "https://img.shields.io/badge/unit_tests-1071-brightgreen": {
     "width": 98,
     "height": 20
@@ -357,10 +341,6 @@
   },
   "https://img.shields.io/badge/unit_tests-37-brightgreen": {
     "width": 84,
-    "height": 20
-  },
-  "https://img.shields.io/badge/unit_tests-436-brightgreen": {
-    "width": 92,
     "height": 20
   },
   "https://img.shields.io/badge/unit_tests-447-brightgreen": {
@@ -397,6 +377,10 @@
   },
   "https://img.shields.io/github/v/tag/goforj/godump?label=version&sort=semver": {
     "width": 104,
+    "height": 20
+  },
+  "https://img.shields.io/github/v/tag/goforj/goforj": {
+    "width": 80,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/mail?label=version&sort=semver&filter=%21mailses%2A": {
