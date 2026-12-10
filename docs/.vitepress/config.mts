@@ -2000,6 +2000,7 @@ export default defineConfig({
 
     return [
       ['link', { rel: 'canonical', href: pageUrl(page) }],
+      ...(page === 'httpclient.md' ? [['meta', { name: 'go-import', content: 'goforj.dev/httpclient git https://github.com/goforj/httpclient vanity' }]] : []),
       ...(preloadImage ? [['link', { rel: 'preload', as: 'image', href: preloadImage, fetchpriority: 'high' }]] : []),
       ['meta', { property: 'og:type', content: 'website' }],
       ['meta', { property: 'og:site_name', content: 'GoForj' }],

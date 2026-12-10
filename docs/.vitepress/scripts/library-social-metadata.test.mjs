@@ -31,6 +31,13 @@ const metaContent = (html, key, value) => {
   return ''
 }
 
+test('Go discovery maps the HTTP client to its independent tag series', () => {
+  const head = route => fs.readFileSync(path.join(distRoot, route), 'utf8').split('</head>')[0]
+  assert.equal(metaContent(head('httpclient.html'), 'name', 'go-import'),
+    'goforj.dev/httpclient git https://github.com/goforj/httpclient vanity')
+  assert.equal(metaContent(head('web.html'), 'name', 'go-import'), '')
+})
+
 const libraryFiles = fs.readdirSync(librariesRoot)
   .filter((name) => name.endsWith('.md'))
   .sort()
