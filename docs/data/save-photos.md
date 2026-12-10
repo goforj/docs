@@ -74,7 +74,7 @@ func (s *Service) Save(ctx context.Context, key string) (Summary, error) {
 	if err := s.repo.Create(ctx, &photo); err != nil {
 		return Summary{}, err
 	}
-	return Summary{ID: photo.Id.ValueOrZero(), StorageKey: photo.StorageKey}, nil
+	return Summary{ID: int64(photo.Id), StorageKey: photo.StorageKey}, nil
 }
 
 // listNewest reads photo records in reverse creation order.
@@ -97,7 +97,7 @@ func (s *Service) ListNewest(ctx context.Context) ([]Summary, error) {
 	result := make([]Summary, 0, len(photos))
 	for _, photo := range photos {
 		result = append(result, Summary{
-			ID: photo.Id.ValueOrZero(), StorageKey: photo.StorageKey,
+			ID: int64(photo.Id), StorageKey: photo.StorageKey,
 		})
 	}
 	return result, nil
