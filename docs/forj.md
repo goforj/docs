@@ -4,7 +4,7 @@ description: Install the forj command with Go and check its version.
 head:
   - - meta
     - name: go-import
-      content: goforj.dev/forj git https://github.com/goforj/goforj forj
+      content: goforj.dev/forj git https://github.com/goforj/goforj cmd/forj
 ---
 
 # Install the GoForj CLI
