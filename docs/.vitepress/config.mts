@@ -1652,8 +1652,8 @@ const frontendSidebar = sectionSidebar('Frontend', [
 ])
 
 const dataSidebar = sectionSidebar('Database', [
-  { text: 'Migrations', link: '/data/migrations' },
   { text: 'Database Connections', link: '/data/database-strategy' },
+  { text: 'Migrations', link: '/data/migrations' },
   { text: 'Repositories', link: '/data/repositories' },
   { text: 'Save and List Posts', link: '/data/save-posts' },
   { text: 'Transactions', link: '/data/transactions' },
