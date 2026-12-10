@@ -81,6 +81,33 @@ forj migrate:rollback
 
 GoForj runs that migration's `Down` method. In this example, it drops `posts` and its rows. Running `forj migrate` again creates an empty table.
 
+## Add Comments to Posts
+
+Each comment belongs to one post. After applying the posts migration, create a second migration.
+
+```bash
+forj make:migration create_comments
+```
+
+Use a foreign key so each `post_id` refers to a row in `posts`.
+
+<!-- go-example: illustrative-fragment -->
+```go
+func (CreateComments) Up(s *schema.Editor) {
+	s.CreateTable("comments",
+		schema.ID("id"),
+		schema.ForeignID("post_id").References("posts", "id"),
+		schema.Text("body"),
+	)
+}
+
+func (CreateComments) Down(s *schema.Editor) {
+	s.DropTable("comments")
+}
+```
+
+Run `forj migrate` to create the table. The [transaction example](/data/transactions) shows how to delete a post and its comments together.
+
 ## Choose an App or Connection {#multi-app-projects}
 
 In a multi-App Project, an unqualified `forj migrate` runs migrations across all registered Apps and connections. To run only the migrations in `migrations/admin/archive/`, select the `admin` App and its `archive` connection.

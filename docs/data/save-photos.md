@@ -5,7 +5,7 @@ description: Wire a SQLite repository into a service and verify that photo recor
 
 # Save and List Photos
 
-Add two endpoints to the App from [Your First Route](/getting-started/first-route). `POST /api/v1/photos` saves a photo's storage key in SQLite. `GET /api/v1/photos` lists saved records, newest first, even after you restart the App.
+Give blog authors a library of cover photos. Add two endpoints to the App from [Your First Route](/getting-started/first-route). `POST /api/v1/photos` saves a photo's storage key in SQLite. `GET /api/v1/photos` lists saved records, newest first, even after you restart the App.
 
 ## Create the Photos Table
 

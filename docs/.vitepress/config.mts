@@ -1655,7 +1655,7 @@ const dataSidebar = sectionSidebar('Database', [
   { text: 'Migrations', link: '/data/migrations' },
   { text: 'Database Connections', link: '/data/database-strategy' },
   { text: 'Repositories', link: '/data/repositories' },
-  { text: 'Save and List Photos', link: '/data/save-photos' },
+  { text: 'Save and List Posts', link: '/data/save-posts' },
   { text: 'Transactions', link: '/data/transactions' },
   { text: 'Driver Selection', link: '/data/driver-selection' }
 ])

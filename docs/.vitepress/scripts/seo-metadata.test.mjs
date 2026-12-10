@@ -147,7 +147,8 @@ test('each onboarding lesson links to the next action in the article', () => {
     ['applications/requests-validation', '/data/database-strategy#enable-sqlite'],
     ['data/database-strategy', '/data/migrations#create-a-migration'],
     ['data/migrations', '/data/repositories#generate-a-repository'],
-    ['data/repositories', '/data/save-photos'],
+    ['data/repositories', '/data/save-posts'],
+    ['data/save-posts', '/data/migrations#add-comments-to-posts'],
     ['data/save-photos', '/async/photo-job'],
     ['async/photo-job', '/testing/job-queue-tests#dispatch-tests']
   ]
