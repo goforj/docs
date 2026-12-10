@@ -1,23 +1,25 @@
 ---
 title: Repositories
-description: How repositories isolate persistence behavior from services and runtime boundaries.
+description: Generate a repository for blog posts, add a newest-first query, and test it against SQLite.
 ---
 
 # Repositories
 
-A repository gives application services methods for reading and writing records. Keep database queries in the repository so the same service can run from a controller, command, job, or schedule.
+A repository gives your App Go methods for reading and writing a table. Generate one from the blog's `posts` table, then add a query that lists the newest posts first.
 
 ## Generate a Repository
 
-Apply the [`posts` migration](/data/migrations#create-a-migration) before generating the repository. `make:model` reads the table from the default database connection.
+Apply the [posts migration](/data/migrations#create-a-migration), then run the model generator from the Project root.
 
 ```bash
 forj make:model posts --package posts
 ```
 
-The command writes `Post` and `PostRepo` to `internal/posts/post.go` and registers the repository constructor in `app/wire/inject_repositories_app.go`. For relationships and regeneration behavior, see the [`make:model` reference](/reference/make-commands#make-model).
+GoForj writes `Post` and `PostRepo` to `internal/posts/post.go` and registers the repository with the App. A controller or service can now take `*PostRepo` in its constructor. Use the generated `Create` method to save a post and `ByID` to look one up.
 
-Add `internal/posts/queries.go` for the lookup your feature needs. Pass the caller's context to `Builder(ctx)` so the query shares its cancellation and deadline. Existing repositories can adopt these signatures using the [model repository migration steps](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context).
+## List the Newest Posts
+
+Put custom queries in `internal/posts/queries.go`. Pass the caller's context to `Builder` so cancellation reaches the database.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -32,18 +34,21 @@ func (r *PostRepo) ListNewest(ctx context.Context) ([]Post, error) {
 		return nil, err
 	}
 	var posts []Post
-	if err := db.Order("created_at DESC").Find(&posts).Error; err != nil {
+	if err := db.Order("created_at DESC, id DESC").Find(&posts).Error; err != nil {
 		return nil, err
 	}
 	return posts, nil
 }
 ```
 
-Run `forj build` to compile the query and refresh the App's Wire graph. Then test the query with two rows in a temporary database.
+The ID breaks ties when two posts have the same creation time. Use this method in [Save and List Posts](/data/save-posts).
 
 ## Test the Query {#testing}
 
-Add `internal/posts/queries_test.go`. Replace `your/module` in the import with the module path from `go.mod`. The test opens SQLite in `t.TempDir()` and creates its fixture table from `Post`. Use [Migrations](/data/migrations#create-a-migration) to apply schema changes to the App database.
+Save two posts in a temporary SQLite database and verify that `ListNewest` returns the newer one first.
+
+::: details Test file: internal/posts/queries_test.go
+Use your module path from `go.mod` in the database import.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -90,64 +95,12 @@ func TestListNewest(t *testing.T) {
 	}
 }
 ```
+:::
 
-From the Project root, run the focused test. A pass means the repository read the two saved rows in the expected order.
+Run the test from the Project root.
 
 ```bash
 go test ./internal/posts -run '^TestListNewest$'
 ```
 
-Run `go test ./...` to verify callers too. Use an [integration test](/testing/integration-tests) against MySQL or PostgreSQL when you depend on that database's SQL, locking, or transaction behavior.
-
-## Repository Shape
-
-When a repository needs custom construction, take the App's generated database connections as a constructor dependency.
-
-<!-- go-example: illustrative-fragment -->
-```go
-package posts
-
-type Repository struct {
-	db *gorm.DB
-}
-
-func NewRepository(conns *database.Connections) (*Repository, error) {
-	db, err := conns.Default()
-	if err != nil {
-		return nil, err
-	}
-	return &Repository{db: db}, nil
-}
-```
-
-Use the database accessors generated for your App. Keep backend connection selection outside business logic.
-
-Register repository constructors through `app/wire/inject_repositories_app.go`. Additional apps use the owning app's `app/<name>/wire/inject_repositories_app.go`.
-
-## Responsibilities
-
-Repositories should own:
-
-- query construction
-- persistence-specific models
-- transaction participation
-- mapping between database rows and application types
-- database error interpretation
-
-Repositories should not own HTTP behavior, CLI output, queue dispatch policy, event fan-out policy, or scheduler behavior.
-
-## Service Boundary
-
-When a service needs this query, add `*PostRepo` to the service's constructor. Wire can supply it because `make:model` registered the constructor in the App's repository set. Keep the service inputs independent of database records unless a record is intentionally your application type.
-
-## Named Connections
-
-Use a [named connection](/data/database-strategy#named-connections) when the feature uses a separate database, such as one for analytics. Select the generated accessor in the repository's constructor.
-
-## Next Steps
-
-- [Save and List Posts](/data/save-posts) uses this repository to save a blog post and list it after restarting the App.
-- [Transactions](/data/transactions) explains consistency boundaries.
-- [Application Services](/applications/services) explains service orchestration.
-- [Database Connections](/data/database-strategy) explains generated connections.
-- [Integration Tests](/testing/integration-tests) covers Driver-specific persistence behavior.
+For queries that depend on database-specific SQL or locking, run an [integration test](/testing/integration-tests) against the engine you deploy.

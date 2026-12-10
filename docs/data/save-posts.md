@@ -5,17 +5,17 @@ description: Save a blog post in SQLite and list posts newest first through the 
 
 # Save and List Posts
 
-Give your blog two endpoints. `POST /api/v1/posts` saves a post's title and body. `GET /api/v1/posts` lists the posts, newest first.
+Let an author save a post with `POST /api/v1/posts` and let readers browse the blog with `GET /api/v1/posts`. Both handlers use `PostRepo`.
 
 ## Add the Routes
 
-Start with the [posts table](/data/migrations#create-a-migration) and the [post repository with its `ListNewest` query](/data/repositories#generate-a-repository). In your Web API App, generate the controller.
+With the [posts table](/data/migrations#create-a-migration) and [repository query](/data/repositories#list-the-newest-posts) in place, generate a controller in your Web API App.
 
 ```bash
 forj make:controller posts
 ```
 
-GoForj registers the controller for you. Replace `internal/posts/controller.go` with the following code.
+GoForj registers the controller. Replace `internal/posts/controller.go` with the following declarations, then add the two handlers below.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -46,7 +46,14 @@ func (c *Controller) Routes() []web.Route {
 		web.NewRoute(http.MethodGet, "/posts", c.Index),
 	}
 }
+```
 
+## Save the Title and Body
+
+Add `Store` to the same file. Read only the fields the author supplies. The database assigns the ID.
+
+<!-- go-example: illustrative-fragment -->
+```go
 // Store accepts the fields a blog author can set.
 func (c *Controller) Store(ctx web.Context) error {
 	var input struct {
@@ -66,7 +73,14 @@ func (c *Controller) Store(ctx web.Context) error {
 	}
 	return ctx.JSON(http.StatusCreated, post)
 }
+```
 
+## List Posts Newest First
+
+Add `Index` below `Store`. Pass the request context to the repository so the query can stop if the reader disconnects.
+
+<!-- go-example: illustrative-fragment -->
+```go
 // Index lists posts in the order readers see them on the blog.
 func (c *Controller) Index(ctx web.Context) error {
 	posts, err := c.repo.ListNewest(ctx.Context())
@@ -77,9 +91,9 @@ func (c *Controller) Index(ctx web.Context) error {
 }
 ```
 
-## Save a Post
+## Try the API {#save-a-post}
 
-Start `forj dev`. In a second terminal, send the title and body as JSON.
+Start `forj dev`. In a second terminal, create a post.
 
 ```bash
 curl http://localhost:3000/api/v1/posts \
@@ -89,9 +103,9 @@ curl http://localhost:3000/api/v1/posts \
 
 Expect `201 Created` and the saved post, including its database ID.
 
-## Verify Persistence
+<span id="verify-persistence"></span>
 
-Restart `forj dev`, then list the posts.
+To verify persistence, restart `forj dev` and list the posts.
 
 ```bash
 curl http://localhost:3000/api/v1/posts

@@ -5,7 +5,7 @@ description: Delete a blog post and its comments in one database transaction.
 
 # Transactions
 
-When a blog author deletes a post, its comments should disappear too. A transaction makes the two deletes one change. If either delete fails, the database keeps both the post and its comments.
+Delete a blog post and its comments in one transaction. If either delete fails, the database restores the rows it changed.
 
 ## Delete a Post and Its Comments {#repository-transaction-helper}
 
@@ -15,7 +15,7 @@ Start with the [posts and comments tables](/data/migrations#add-comments-to-post
 forj make:model comments --package posts
 ```
 
-Add `internal/posts/delete.go`. Delete the comments first because their foreign key points to the post.
+Add `internal/posts/delete.go`. Use the transaction handle for both writes.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -34,6 +34,7 @@ func (r *PostRepo) DeleteWithComments(ctx context.Context, postID int) error {
 		return err
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
+		// Comments must be removed before the post they reference.
 		if err := tx.Where("post_id = ?", postID).Delete(&Comment{}).Error; err != nil {
 			return err
 		}
@@ -49,16 +50,23 @@ func (r *PostRepo) DeleteWithComments(ctx context.Context, postID int) error {
 }
 ```
 
-Both deletes use `tx`. Returning `nil` commits them. Returning an error rolls them back.
+GORM commits when the callback returns `nil` and rolls back when it returns an error.
 
 <span id="common-mistakes"></span>
 <span id="service-boundary"></span>
 
 ## Verify Rollback
 
-In a test database, create a post with two comments. Call `DeleteWithComments` and check that all three rows are gone. Repeat with a database constraint or trigger that rejects the post deletion. The call should return an error, and both comments should still be there. See [Integration Tests](/testing/integration-tests) for isolated database setup.
+In a test database, create a post with two comments. Check both outcomes of `DeleteWithComments`.
 
-## Side Effects
+| When | Expected result |
+| --- | --- |
+| Both deletes succeed | The post and its comments are gone. |
+| A database trigger rejects the post deletion | The call returns an error. The post and both comments remain. |
+
+See [Integration Tests](/testing/integration-tests) for isolated database setup.
+
+## After Commit {#side-effects}
 
 <span id="cache-and-transactions"></span>
 <span id="storage-and-transactions"></span>
