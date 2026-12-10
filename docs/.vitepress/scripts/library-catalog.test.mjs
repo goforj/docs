@@ -35,7 +35,7 @@ test('published compatibility, coverage and test badges retain their original sc
   assert.equal(search.filter(item => item.kind === 'coverage').length, 1)
   assert.match(search.find(item => item.kind === 'coverage').image, /goforj\/search\/main\/docs\/assets\/badges\/coverage\.svg$/)
   assert.equal(libraryProofBadges(read('notification')).find(item => item.kind === 'go').label, 'Go 1.24+')
-  assert.deepEqual(libraryProofBadges(read('atlas')).map(badge => badge.kind), ['version', 'release_count'])
+  assert.equal(libraryProofBadges(read('atlas')).find(badge => badge.kind === 'version')?.image, 'https://img.shields.io/github/v/tag/goforj/goforj')
 })
 
 test('Console retains its published test workflow and the alternate Codecov badge URL', () => {
@@ -162,11 +162,17 @@ test('release badges come from repository-owned README images, with no catalog c
 })
 
 
-test('every library pairs its original version badge with its repository release count', () => {
+test('independently released libraries pair version and release count, and framework packages use the host version', () => {
   for (const file of fs.readdirSync(path.join(docs, 'libraries')).filter(name => name.endsWith('.md') && name !== 'index.md')) {
     const source = read(file.slice(0, -3))
     const repo = source.match(/^repoSlug: ([a-z0-9-]+)$/m)[1]
     const releases = libraryProofBadges(source).filter(badge => ['version', 'release_count'].includes(badge.kind))
+    const owner = source.match(/^repoUrl: https:\/\/github\.com\/goforj\/([a-z0-9-]+)$/m)[1]
+    if (owner !== repo) {
+      assert.deepEqual(releases.map(badge => badge.kind), ['version'], repo)
+      assert.equal(releases[0].image, `https://img.shields.io/github/v/tag/goforj/${owner}`, repo)
+      continue
+    }
     assert.equal(releases.length, 2, repo)
     assert.ok(!source.includes('label=latest'), `${repo} duplicates the version badge`)
     const proof = libraryProofBadges(source).map(badge => badge.kind)
