@@ -21,7 +21,7 @@ Follow that release's upgrading-goforj skill and UPGRADING.md.
 <span id="inspect-the-upgrade"></span>
 <span id="before-you-start"></span>
 
-To apply and verify migrations yourself, follow the [framework upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md).
+To apply and verify migrations yourself, follow the [framework upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md). If a package moved into the framework, follow its [component migration guide](https://github.com/goforj/goforj/tree/%%LATEST_RELEASE%%/docs/upgrades) before removing the local copy.
 
 <span id="migrate-lighthouse"></span>
 <span id="port-sql-migrations"></span>
