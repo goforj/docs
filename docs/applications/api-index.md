@@ -152,6 +152,8 @@ This means a failed compile or process-start attempt cannot replace the last wor
 
 Run `forj build` to embed the App's OpenAPI document and reference viewer in the executable. Start the App and open `/openapi` to browse its endpoints, parameters, and response schemas. The viewer serves its scripts, styles, and fonts locally. Request `GET /openapi/doc.json` for the raw document.
 
+After building the App, run `forj openapi:validate` from the Project root to validate the generated document. For a named App such as `admin`, run `forj admin openapi:validate`. The command exits with an error if the document is missing or invalid, so you can use it as a CI step.
+
 If the binary has no embedded document, the HTTP runtime looks for the App's build artifact.
 
 | App | Fallback document |

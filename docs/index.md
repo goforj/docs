@@ -747,7 +747,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <div class="gf-home-workflow__showcase">
 <div data-reveal>
 <h2 id="openapi-heading" class="gf-home-h2">OpenAPI out of the box</h2>
-<p><code>forj build</code> reads your Go routes and handlers and embeds the OpenAPI document and its viewer in your binary. Open <code>/openapi</code> on the running app to browse endpoints, inspect parameters, and see response schemas, even offline.</p>
+<p><code>forj build</code> generates an OpenAPI document from your Go routes and handlers and embeds it with the viewer in your binary. Browse the reference offline at <code>/openapi</code>. Run <code>forj openapi:validate</code> to check the document locally or in CI.</p>
 <div class="gf-home-links"><a href="/applications/api-index#serve-openapi">Read the OpenAPI guide →</a></div>
 </div>
 <div class="gf-home-workflow__screen" data-reveal>
