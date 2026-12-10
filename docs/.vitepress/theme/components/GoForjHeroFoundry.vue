@@ -16,7 +16,7 @@ const focusedDriver = ref(null)
 const exploded = ref(false)
 const paused = ref(false)
 const installStatus = ref('')
-const INSTALL_COMMAND = 'go install github.com/goforj/goforj/cmd/forj@latest'
+const INSTALL_COMMAND = 'go install goforj.dev/forj@latest'
 
 // copyInstall keeps the landing page's quick start available beside its primary action.
 async function copyInstall() {
