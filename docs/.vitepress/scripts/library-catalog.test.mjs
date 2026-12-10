@@ -9,12 +9,28 @@ const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`), 'utf8')
 
 test('catalog installs retain root module commands and standalone installs', () => {
-  assert.equal(libraryInstallCommand(read('httpclient'), 'httpclient'), 'go get github.com/goforj/httpclient')
+  const httpclient = read('httpclient')
+  const documented = httpclient.match(/^go get (?:github\.com\/goforj|goforj\.dev)\/httpclient$/m)
+  assert.ok(documented, 'httpclient documents a root install command')
+  assert.equal(libraryInstallCommand(httpclient, 'httpclient'), documented[0])
   assert.equal(libraryInstallCommand(read('storage'), 'storage'), 'go get github.com/goforj/storage')
   assert.equal(libraryInstallCommand(read('secret'), 'secret'), 'go get github.com/goforj/secret')
   assert.equal(libraryInstallCommand(read('strings'), 'str'), 'go get github.com/goforj/str/v3')
   assert.equal(libraryInstallCommand(read('atlas'), 'atlas'), 'forj atlas:install --agent codex')
   assert.equal(libraryInstallCommand('go get github.com/goforj/storage/driver/localstorage github.com/goforj/storage/driver/s3storage', 'storage'), '')
+})
+
+test('catalog installs preserve the documented module path and version', () => {
+  for (const host of ['github.com/goforj', 'goforj.dev']) {
+    const root = `${host}/storage/v2@v2.1.0`
+    const driver = `${host}/storage/driver/localstorage`
+    for (const verb of ['get', 'install']) {
+      const command = `go ${verb} ${root}`
+      assert.equal(libraryInstallCommand(command, 'storage'), command)
+    }
+    assert.equal(libraryInstallCommand(`go get ${root} ${driver}`, 'storage'), `go get ${root}`)
+    assert.equal(libraryInstallCommand(`go get ${driver} ${driver}`, 'storage'), '')
+  }
 })
 
 test('Atlas installation preserves the documented agent selection', () => {
