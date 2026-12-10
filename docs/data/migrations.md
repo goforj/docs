@@ -1,6 +1,6 @@
 ---
 title: Migrations
-description: Create a photos table with a Go migration, preview the SQL, and run or roll back the change.
+description: Create a blog posts table with a Go migration, preview the SQL, and run or roll back the change.
 ---
 
 # Migrations
@@ -11,10 +11,10 @@ When your App needs a new table or column, write a migration and commit it along
 
 <span id="enable-sqlite"></span>
 
-To add a `photos` table to a [database-enabled App](/data/database-strategy#enable-sqlite), run this command from the Project root. If `dev.auto_migrate` is enabled, stop `forj dev` first so you can preview the change.
+From the Project root, generate a migration to store your blog posts. This example uses a [database-enabled App](/data/database-strategy#enable-sqlite). If `dev.auto_migrate` is enabled, stop `forj dev` first so you can preview the change.
 
 ```bash
-forj make:migration create_photos
+forj make:migration create_posts
 ```
 
 GoForj creates a timestamped Go file under `migrations/app/default/` and registers it for you. If the command generates a pair of SQL files, follow the [SQL-file walkthrough](https://github.com/goforj/docs/blob/7aea780/docs/data/migrations.md#create-a-migration).
@@ -23,16 +23,17 @@ In the generated file, edit `Up` to create the table and `Down` to drop it.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-func (CreatePhotos) Up(s *schema.Editor) {
-	s.CreateTable("photos",
+func (CreatePosts) Up(s *schema.Editor) {
+	s.CreateTable("posts",
 		schema.ID("id"),
-		schema.Text("storage_key"),
+		schema.Text("title"),
+		schema.Text("body"),
 		schema.DateTime("created_at"),
 	)
 }
 
-func (CreatePhotos) Down(s *schema.Editor) {
-	s.DropTable("photos")
+func (CreatePosts) Down(s *schema.Editor) {
+	s.DropTable("posts")
 }
 ```
 
@@ -53,7 +54,7 @@ Preview the pending changes for this single-App Project.
 forj migrate --dry-run
 ```
 
-Look for `would apply`, the name ending in `create_photos`, and the SQL to create the table. Apply the pending migrations when the SQL looks right.
+Look for `would apply`, the name ending in `create_posts`, and the SQL to create the table. Apply the pending migrations when the SQL looks right.
 
 ```bash
 forj migrate
@@ -68,7 +69,7 @@ forj migrate --dry-run
 
 <span id="next-steps"></span>
 
-With the table in place, you can [generate a photo repository](/data/repositories#generate-a-repository).
+With the table in place, you can [generate a post repository](/data/repositories#generate-a-repository).
 
 ## Roll Back a Migration
 
@@ -78,7 +79,7 @@ Undo the last migration you applied to your local database.
 forj migrate:rollback
 ```
 
-GoForj runs that migration's `Down` method. In this example, it drops `photos` and its rows. Running `forj migrate` again creates an empty table.
+GoForj runs that migration's `Down` method. In this example, it drops `posts` and its rows. Running `forj migrate` again creates an empty table.
 
 ## Choose an App or Connection {#multi-app-projects}
 
