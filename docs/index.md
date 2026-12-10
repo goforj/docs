@@ -61,7 +61,7 @@ function setSwapMode(mode) {
 
 const SWAP_TABS = [
   { id: 'http', icon: 'globe', label: 'HTTP', href: '/applications/controllers', guide: 'Write a controller' },
-  { id: 'database', icon: 'database', label: 'Database', file: 'internal/photos/repository.go', env: 'DB_DRIVER', href: '/data/database-strategy', guide: 'Connect a database' },
+  { id: 'database', icon: 'database', label: 'Database', file: 'internal/photos/service.go', env: 'DB_DRIVER', href: '/data/repositories', guide: 'Use a repository' },
   { id: 'cache', icon: 'zap', label: 'Cache', file: 'internal/photos/feed.go', env: 'CACHE_DRIVER', href: '/data/cache-patterns', guide: 'Cache a result' },
   { id: 'storage', icon: 'hard-drive', label: 'Storage', file: 'internal/photos/service.go', env: 'STORAGE_PHOTOS_DRIVER', href: '/data/storage-patterns', guide: 'Store a file' },
   { id: 'queue', icon: 'rows-3', label: 'Jobs', file: 'internal/photos/thumbnail_job.go', env: 'QUEUE_DRIVER', href: '/async/jobs', guide: 'Write a queue job' },
@@ -90,14 +90,15 @@ const EXAMPLE_DETAILS = {
     lead: 'Serve photos through a small controller and your Go service.',
     points: ['Routes and handlers in one controller', 'Constructor injection for your business logic'],
     label: 'Create the controller',
-    commands: ['forj make:controller photos']
+    commands: ['forj make:controller photos'],
+    note: 'Inject the photo service and register Show on GET /photos/:id in the controller.'
   },
   database: {
-    lead: 'Query photos with GORM through your configured database.',
+    lead: 'Look up a photo by ID with the repository GoForj generates from your photos table.',
     points: ['Context-aware queries', 'SQLite, MySQL, or Postgres'],
-    label: 'Create a model from your table',
+    label: 'Generate the model and repository',
     commands: ['forj make:model photos --package photos'],
-    note: 'Reads the schema of your existing photos table.'
+    note: 'The service receives the generated *PhotoRepo.'
   },
   cache: {
     lead: 'Cache typed results and query the database on a miss.',
@@ -110,7 +111,8 @@ const EXAMPLE_DETAILS = {
     lead: 'Move thumbnail processing into the background. Dispatch and handle a typed payload in the same job.',
     points: ['Queue and handler registered by make:job', 'Run workers together with HTTP or separately'],
     label: 'Create the job',
-    commands: ['forj make:job photos:thumbnail --queue media']
+    commands: ['forj make:job photos:thumbnail --queue media'],
+    note: 'Add Path to the generated payload and configure a worker for the media queue.'
   },
   events: {
     lead: 'Connect photo uploads to thumbnail processing with typed events.',
@@ -141,9 +143,9 @@ const EXAMPLE_DETAILS = {
   storage: {
     lead: 'Store photos through a named disk with a configurable driver.',
     points: ['A storage dependency you can see', 'Local files today, object storage when you need it'],
-    label: 'Configure the photos disk',
+    label: 'Declare the photos disk in .env',
     commands: ['STORAGE_PHOTOS_DRIVER=local'],
-    note: 'Set in your .env file.'
+    note: 'Run forj build to generate the Photos disk accessor.'
   },
   mail: {
     lead: 'Compose welcome mail in Go and deliver it through your configured driver.',
@@ -155,12 +157,14 @@ const EXAMPLE_DETAILS = {
   feature: {
     lead: 'Switch the photo gallery to a grid layout with a flag loaded from a JSON file.',
     label: 'Select a flag source in .env',
-    commands: ['FEATURE_DRIVER=file', 'FEATURE_PATH=storage/flags/photos.json']
+    commands: ['FEATURE_DRIVER=file', 'FEATURE_PATH=storage/flags/photos.json'],
+    note: 'Define the photo-grid flag in that JSON file.'
   },
   search: {
     lead: 'Find photos by title in a named search index and decode the results into Go structs.',
     label: 'Select the local search driver in .env',
-    commands: ['SEARCH_DRIVER=bleve']
+    commands: ['SEARCH_DRIVER=bleve', 'SEARCH_PHOTOS_PATH=storage/search/photos'],
+    note: 'Define the photos index in app/search.go and provision it before searching.'
   },
   notification: {
     lead: 'Send a photo-ready alert through local log capture, a webhook, or a native Notification library sender such as Discord or Twilio.',
@@ -442,12 +446,9 @@ func (s *Service) Store(ctx context.Context, path string, body []byte) error {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Recent returns the newest photos with a bounded query.
-func (r *Repository) Recent(ctx context.Context, limit int) ([]Photo, error) {
-	var photos []Photo
-	err := r.db.WithContext(ctx).
-		Order("created_at desc").Limit(limit).Find(&photos).Error
-	return photos, err
+// Find looks up the photo requested by the controller or CLI.
+func (s *Service) Find(ctx context.Context, id string) (*Photo, error) {
+	return s.photos.ByID(ctx, id)
 }
 ```
 
@@ -457,10 +458,10 @@ func (r *Repository) Recent(ctx context.Context, limit int) ([]Photo, error) {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Recent caches the ten newest photos for five minutes.
-func (f *Feed) Recent(ctx context.Context) ([]Photo, error) {
-	return f.cache.Remember(ctx, "photos:recent", 5*time.Minute, func() ([]Photo, error) {
-		return f.photos.Recent(ctx, 10)
+// Find caches each photo by ID for five minutes.
+func (f *Feed) Find(ctx context.Context, id string) (*Photo, error) {
+	return f.cache.Remember(ctx, "photos:"+id, 5*time.Minute, func() (*Photo, error) {
+		return f.photos.ByID(ctx, id)
 	})
 }
 ```
@@ -713,7 +714,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <div data-reveal>
 <p class="gf-home-eyebrow">Your development loop</p>
 <h2 class="gf-home-h2">One command.<br><em>Everything running.</em></h2>
-<p class="gf-home-lead"><code>forj dev</code> builds your App, runs migrations, and starts its runtimes. Keep editing. It rebuilds as your code changes.</p>
+<p class="gf-home-lead"><code>forj dev</code> builds your App and starts its runtimes. It rebuilds when your code changes and runs pending migrations when auto-migrate is enabled.</p>
 <div class="gf-home-development__steps">
 <div><span>01</span><strong>Choose your stack</strong><code>forj new</code></div>
 <div><span>02</span><strong>Start building</strong><code>forj dev</code></div>

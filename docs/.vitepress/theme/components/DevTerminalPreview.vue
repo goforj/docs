@@ -1,6 +1,6 @@
 <!-- Consecutive preparation and startup output captured from the local CLI on
      2026-10-07, using templ + htmx with standalone drivers and SQLite.
-     Only the isolated HTTP port 5196 is normalized to the default 3000.
+     The HTTP port is shown at its default and the API docs link uses the current CLI label.
      Terminal control sequences, transient progress frames, and preparation timings are omitted. -->
 <template>
   <figure class="gf-dev-terminal" aria-label="Captured forj dev preparation and startup output">
@@ -9,7 +9,7 @@
 <span class="gf-dev-terminal__rail">┃</span> <span class="t-ok">+</span> Build
 <span class="gf-dev-terminal__rail">┃</span> <span class="t-ok">+</span> Migrations <span class="t-dim">· 5</span>
 <span class="gf-dev-terminal__rail gf-dev-terminal__rail--end">┗</span> <span class="t-ok">+</span> Prepared</code></pre>
-    <div class="gf-dev-terminal__tools"><span class="t-dim">1</span> App <span class="t-dim">2</span> Lighthouse <span class="t-dim">3</span> Swagger</div>
+    <div class="gf-dev-terminal__tools"><span class="t-dim">1</span> App <span class="t-dim">2</span> Lighthouse <span class="t-dim">3</span> OpenAPI</div>
     <pre class="gf-dev-terminal__output"><code><span class="gf-dev-terminal__rail gf-dev-terminal__rail--start">┏</span> App startup <span class="t-dim">· Build App · Run App</span>
 <span class="gf-dev-terminal__rail">┃</span> <span class="t-dim">03:18:58.651</span> <span class="t-jobs">Jobs        </span> Queue worker started <span class="t-dim">→ default · 30 workers</span>
 <span class="gf-dev-terminal__rail">┃</span> <span class="t-dim">03:18:58.651</span> <span class="t-scheduler">Scheduler   </span> Scheduler started
