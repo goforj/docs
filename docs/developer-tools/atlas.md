@@ -169,7 +169,7 @@ forj atlas:mcp
 
 Open the Project root in the agent. Its Project configuration starts `forj atlas:mcp` over stdio, so `forj` must be on the agent process's `PATH` inside the container. A host installation covers agents running on the host. Codex can start with guidance and skills even when the Atlas MCP server is unavailable. Run `forj atlas:update` once to refresh an older Project that still marks Atlas as required.
 
-For a Go development image, build the CLI into the image from the version already pinned in the Project's `go.mod`. Add these instructions to the Go build stage with the Project root as the Docker build context:
+For a Go development image, build the CLI into the image from the version pinned in the Project's `go.mod`. Update that pin when adopting a release with new Atlas behavior. Add these instructions to the Go build stage with the Project root as the Docker build context:
 
 ```dockerfile
 WORKDIR /setup
@@ -204,9 +204,7 @@ forj atlas:mcp
 
 Use a tag or commit only when that ref exists in the docs repository. Framework release tags and docs repository refs are separate namespaces.
 
-Atlas reports the active docs version and revision through `application-info` and `docs-section-pack`, so an agent can tell which docs bundle it used.
-
-Use `version-alignment` when an agent needs to compare the project GoForj version, Atlas version, and active docs bundle before following docs from a branch or release.
+Use `version-alignment` to load and inspect the active docs revision. After a docs request succeeds, `application-info` includes that revision with the Project metadata.
 
 ## Workflow skills
 
