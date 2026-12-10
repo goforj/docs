@@ -28,7 +28,7 @@ if (Object.values(searchData.documentIds).some((id) => /^\/scenarios(?:\/|#|$)/.
 }
 const index = MiniSearch.loadJS(searchData, options)
 const expectations = [
-  ['install goforj', ['/getting-started/quickstart']],
+  ['install goforj', ['/forj', '/getting-started/quickstart']],
   ['create project', ['/getting-started/quickstart']],
   ['first app', ['/getting-started/quickstart']],
   ['add route', ['/applications/routes']],
