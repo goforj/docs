@@ -3,7 +3,7 @@
   "totals": {
     "unitTests": 1461,
     "integrationTests": 952,
-    "testFunctions": 4078,
+    "testFunctions": 4043,
     "benchmarks": 88,
     "drivers": 48,
     "libraries": 18
@@ -75,9 +75,9 @@
       "repo": "atlas",
       "unit": null,
       "integration": null,
-      "testFns": 602,
+      "testFns": 567,
       "benchmarks": 0,
-      "sourceRevision": "5fa91c2fbd721e32926a827cafcb5c6c3768bf02"
+      "sourceRevision": "cfbae7be88df16998e5080886015df2f6100b5ae"
     },
     {
       "repo": "cache",
