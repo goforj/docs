@@ -23,9 +23,9 @@ package posts
 
 import (
 	"net/http"
-	"strings"
 	"time"
 
+	"github.com/goforj/validation/input"
 	"github.com/goforj/web"
 )
 
@@ -54,25 +54,30 @@ Add `Store` to the same file. Read only the fields the author supplies. The data
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Store accepts the fields a blog author can set.
+var createPost = input.Define(func(p *Post, r *input.Rules) {
+	r.Field(&p.Title).NotBlank()
+	r.Field(&p.Body).NotBlank()
+})
+
+// Store saves a post and returns its database-assigned ID.
 func (c *Controller) Store(ctx web.Context) error {
-	var input struct {
-		Title string `json:"title"`
-		Body  string `json:"body"`
-	}
-	if err := ctx.Bind(&input); err != nil {
-		return ctx.Text(http.StatusBadRequest, "invalid post")
-	}
-	if strings.TrimSpace(input.Title) == "" || strings.TrimSpace(input.Body) == "" {
-		return ctx.Text(http.StatusUnprocessableEntity, "title and body are required")
+	post, err := web.BindValid(ctx, createPost)
+	if err != nil {
+		return err
 	}
 
-	post := Post{Title: input.Title, Body: input.Body, CreatedAt: time.Now().UTC()}
-	if err := c.repo.Create(ctx.Context(), &post); err != nil {
+	post.CreatedAt = time.Now().UTC()
+	if err := c.repo.Create(ctx.Context(), post); err != nil {
 		return err
 	}
 	return ctx.JSON(http.StatusCreated, post)
 }
+```
+
+The definition uses the JSON tags on `Post`. Each call to `BindValid` returns a fresh post containing only the declared fields. A submitted `id` or `created_at` is ignored. Malformed JSON returns `400`. If an author sends a blank body, the response has status `422`.
+
+```json
+{"error":"validation_failed","fields":{"body":"not_blank"}}
 ```
 
 ## List Posts Newest First
