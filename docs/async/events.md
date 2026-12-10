@@ -58,7 +58,7 @@ In `Save`, replace the final return after `Create` succeeds with this code.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-saved := Summary{ID: photo.Id.ValueOrZero(), StorageKey: photo.StorageKey}
+saved := Summary{ID: int64(photo.Id), StorageKey: photo.StorageKey}
 if err := s.bus.Publish(ctx, SavedEvent{PhotoID: saved.ID}); err != nil {
 	log.Printf("publish %s failed for photo id=%d", SavedEventTopic, saved.ID)
 }

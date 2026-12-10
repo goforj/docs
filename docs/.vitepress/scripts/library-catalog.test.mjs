@@ -9,12 +9,28 @@ const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`), 'utf8')
 
 test('catalog installs retain root module commands and standalone installs', () => {
-  assert.equal(libraryInstallCommand(read('httpclient'), 'httpclient'), 'go get github.com/goforj/httpclient')
+  const httpclient = read('httpclient')
+  const documented = httpclient.match(/^go get (?:github\.com\/goforj|goforj\.dev)\/httpclient$/m)
+  assert.ok(documented, 'httpclient documents a root install command')
+  assert.equal(libraryInstallCommand(httpclient, 'httpclient'), documented[0])
   assert.equal(libraryInstallCommand(read('storage'), 'storage'), 'go get github.com/goforj/storage')
   assert.equal(libraryInstallCommand(read('secret'), 'secret'), 'go get github.com/goforj/secret')
   assert.equal(libraryInstallCommand(read('strings'), 'str'), 'go get github.com/goforj/str/v3')
   assert.equal(libraryInstallCommand(read('atlas'), 'atlas'), 'forj atlas:install --agent codex')
   assert.equal(libraryInstallCommand('go get github.com/goforj/storage/driver/localstorage github.com/goforj/storage/driver/s3storage', 'storage'), '')
+})
+
+test('catalog installs preserve the documented module path and version', () => {
+  for (const host of ['github.com/goforj', 'goforj.dev']) {
+    const root = `${host}/storage/v2@v2.1.0`
+    const driver = `${host}/storage/driver/localstorage`
+    for (const verb of ['get', 'install']) {
+      const command = `go ${verb} ${root}`
+      assert.equal(libraryInstallCommand(command, 'storage'), command)
+    }
+    assert.equal(libraryInstallCommand(`go get ${root} ${driver}`, 'storage'), `go get ${root}`)
+    assert.equal(libraryInstallCommand(`go get ${driver} ${driver}`, 'storage'), '')
+  }
 })
 
 test('Atlas installation preserves the documented agent selection', () => {
@@ -35,7 +51,7 @@ test('published compatibility, coverage and test badges retain their original sc
   assert.equal(search.filter(item => item.kind === 'coverage').length, 1)
   assert.match(search.find(item => item.kind === 'coverage').image, /goforj\/search\/main\/docs\/assets\/badges\/coverage\.svg$/)
   assert.equal(libraryProofBadges(read('notification')).find(item => item.kind === 'go').label, 'Go 1.24+')
-  assert.deepEqual(libraryProofBadges(read('atlas')).map(badge => badge.kind), ['version', 'release_count'])
+  assert.equal(libraryProofBadges(read('atlas')).find(badge => badge.kind === 'version')?.image, 'https://img.shields.io/github/v/tag/goforj/goforj')
 })
 
 test('Console retains its published test workflow and the alternate Codecov badge URL', () => {
@@ -162,11 +178,17 @@ test('release badges come from repository-owned README images, with no catalog c
 })
 
 
-test('every library pairs its original version badge with its repository release count', () => {
+test('independently released libraries pair version and release count, and framework packages use the host version', () => {
   for (const file of fs.readdirSync(path.join(docs, 'libraries')).filter(name => name.endsWith('.md') && name !== 'index.md')) {
     const source = read(file.slice(0, -3))
     const repo = source.match(/^repoSlug: ([a-z0-9-]+)$/m)[1]
     const releases = libraryProofBadges(source).filter(badge => ['version', 'release_count'].includes(badge.kind))
+    const owner = source.match(/^repoUrl: https:\/\/github\.com\/goforj\/([a-z0-9-]+)$/m)[1]
+    if (owner !== repo) {
+      assert.deepEqual(releases.map(badge => badge.kind), ['version'], repo)
+      assert.equal(releases[0].image, `https://img.shields.io/github/v/tag/goforj/${owner}`, repo)
+      continue
+    }
     assert.equal(releases.length, 2, repo)
     assert.ok(!source.includes('label=latest'), `${repo} duplicates the version badge`)
     const proof = libraryProofBadges(source).map(badge => badge.kind)

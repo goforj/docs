@@ -4,6 +4,7 @@ const props = defineProps({ kind: { type: String, required: true } })
 const setups = {
   process: { label: 'In process', title: 'Runs inside the application process.' },
   local: { label: 'Local disk', title: 'Uses local files or an embedded engine on disk.' },
+  loopback: { label: 'Loopback', title: 'Sends HTTP requests over a local socket.' },
   service: { label: 'Service', title: 'Uses a backend service endpoint.' },
 }
 </script>

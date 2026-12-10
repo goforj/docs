@@ -8,7 +8,7 @@ description: Discover, publish, and serve an App-scoped HTTP contract and its Op
 
 The API Index is the source-derived contract for one App's HTTP surface. OpenAPI is a projection of that contract, not a separate source of truth.
 
-The index records discovered operations, handler identities, middleware, request inputs, response outputs, typed schemas, human-authored metadata, and deterministic diagnostics. GoForj projects it into an OpenAPI 3.0.3 document that the generated HTTP runtime can serve through a version-pinned Scalar API reference.
+The index records discovered operations, handler identities, middleware, request inputs, response outputs, typed schemas, human-authored metadata, and deterministic diagnostics. GoForj uses the index to generate an OpenAPI 3.0.3 document for the App.
 
 ## Generate the Contract
 
@@ -150,9 +150,13 @@ This means a failed compile or process-start attempt cannot replace the last wor
 
 ## Serve the API reference {#serve-openapi}
 
-When the API reference is enabled, open `/openapi` to browse it in Scalar. Request `GET /openapi/doc.json` to read the running app's OpenAPI document.
+Run `forj build` to embed the App's OpenAPI document and reference viewer in the executable. Start the App and open `/openapi` to browse its endpoints, parameters, and response schemas. The viewer serves its scripts, styles, and fonts locally. Request `GET /openapi/doc.json` for the raw document.
 
-| App | Document |
+After building the App, run `forj openapi:validate` from the Project root to validate the generated document. For a named App such as `admin`, run `forj admin openapi:validate`. The command exits with an error if the document is missing or invalid, so you can use it as a CI step.
+
+If the binary has no embedded document, the HTTP runtime looks for the App's build artifact.
+
+| App | Fallback document |
 | --- | --- |
 | Default app | `build/openapi.json` |
 | Named app | `build/<app>/openapi.json` |

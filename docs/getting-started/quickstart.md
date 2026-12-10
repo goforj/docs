@@ -18,7 +18,7 @@ GoForj is in 0.x [public beta](/versions/#public-beta). While it runs production
 You need [Go 1.27 or newer](https://go.dev/doc/install). Install the CLI and check its version.
 
 ```bash
-go install github.com/goforj/goforj/cmd/forj@latest
+go install goforj.dev/forj@latest
 forj --version
 ```
 

@@ -440,9 +440,9 @@ const libraryRewrites: Record<string, string> = {
 
 const pageRewrites = libraryRewrites
 
-// VitePress excludes archived sources from the build but can still render them by URL in development.
-const archivedScenariosPlugin = {
-  name: 'goforj-hide-archived-scenarios',
+// Return a real 404 for retired guide URLs before Vite serves its development fallback.
+const retiredScenariosPlugin = {
+  name: 'goforj-retired-scenario-urls',
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       const pathname = new URL(req.originalUrl || req.url || '/', 'http://localhost').pathname
@@ -526,7 +526,7 @@ const llmsSectionOrder = [
   'versions/',
   'getting-started/',
   'cookbook.md',
-  'core/',
+  'apps/',
   'applications/',
   'data/',
   'async/',
@@ -548,7 +548,7 @@ const llmsSectionTitles: Record<string, string> = {
   'versions/': 'Versions',
   'getting-started/': 'Getting Started',
   'cookbook.md': 'Cookbook',
-  'core/': 'Core Concepts',
+  'apps/': 'Apps',
   'applications/': 'The Basics',
   'data/': 'Database',
   'async/': 'Background Work',
@@ -578,7 +578,7 @@ const collectMarkdownFiles = (dir: string, base = ''): string[] => {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) {
       files.push(...collectMarkdownFiles(full, rel))
-    } else if (entry.name.endsWith('.md') && !rel.startsWith('scenarios/')) {
+    } else if (entry.name.endsWith('.md')) {
       files.push(rel)
     }
   }
@@ -701,7 +701,7 @@ async function generateLlmsFiles(siteConfig: { srcDir: string; outDir: string })
 
 type ConsolidatedPageRedirect = {
   to: string
-  fragments: Record<string, string>
+  fragments?: Record<string, string>
 }
 
 const namingConventionsRedirect: ConsolidatedPageRedirect = {
@@ -722,6 +722,7 @@ const namingConventionsRedirect: ConsolidatedPageRedirect = {
 }
 
 const sectionRedirects: Record<string, ConsolidatedPageRedirect> = {
+  core: { to: '/apps/' },
   'getting-started': {
     to: '/getting-started/quickstart',
     fragments: {
@@ -792,6 +793,9 @@ const sectionRedirects: Record<string, ConsolidatedPageRedirect> = {
 const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
   ...sectionRedirects,
   ...Object.fromEntries(Object.entries(sectionRedirects).map(([route, redirect]) => [`${route}/index`, redirect])),
+  'core/app-lifecycle': { to: '/apps/app-lifecycle' },
+  'core/dependency-injection': { to: '/apps/dependency-injection' },
+  'core/named-resources': { to: '/apps/named-resources' },
   'core/naming-conventions': namingConventionsRedirect,
   'reference/naming-conventions': namingConventionsRedirect,
   'reference/generation-commands': {
@@ -1076,7 +1080,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/app': {
-    to: '/core/',
+    to: '/apps/',
     fragments: {
       'default-app': 'the-default-app',
       'named-apps': 'add-another-app',
@@ -1088,7 +1092,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/apps': {
-    to: '/core/',
+    to: '/apps/',
     fragments: Object.fromEntries([
       'apps', 'apps-and-runtimes', 'why-apps-exist', 'the-default-app',
       'what-belongs-where', 'app-owned-composition', 'add-a-named-app',
@@ -1098,7 +1102,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     ].map(fragment => [fragment, fragment]))
   },
   'core/code-generation': {
-    to: '/core/',
+    to: '/apps/',
     fragments: {
       '': 'build-the-app',
       'code-generation': 'build-the-app',
@@ -1124,7 +1128,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/generated-components': {
-    to: '/core/',
+    to: '/apps/',
     fragments: {
       '': 'build-the-app',
       'why-they-exist': 'build-the-app',
@@ -1141,7 +1145,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/generated-extension-points': {
-    to: '/core/',
+    to: '/apps/',
     fragments: {
       '': 'app-owned-composition',
       'ownership-model': 'app-owned-composition',
@@ -1157,7 +1161,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/drivers-and-adapters': {
-    to: '/core/named-resources',
+    to: '/apps/named-resources',
     fragments: {
       '': 'drivers-and-http-adapters',
       'drivers-and-adapters': 'drivers-and-http-adapters',
@@ -1169,7 +1173,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/local-first-development': {
-    to: '/core/named-resources',
+    to: '/apps/named-resources',
     fragments: Object.fromEntries([
       '', 'local-first-development', 'default-path', 'run-one-app-directly',
       'local-drivers', 'upgrade-path', 'development-workflow', 'production-shape',
@@ -1211,7 +1215,7 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
     }
   },
   'core/providers': {
-    to: '/core/dependency-injection',
+    to: '/apps/dependency-injection',
     fragments: {
       shape: 'providers',
       'what-providers-build': 'providers',
@@ -1389,7 +1393,11 @@ const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
 
 function consolidatedRedirectPage({ to, fragments }: ConsolidatedPageRedirect) {
   const canonicalURL = `${siteUrl}${to.replace(/\/$/, '')}`
-  const fallback = escapeHtml(fragments[''] ? `${to}#${fragments['']}` : to)
+  // A moved page keeps its headings. Consolidated pages map headings to the new guide.
+  const hashScript = fragments
+    ? `const fragments=${JSON.stringify(fragments)};const old=location.hash.slice(1);const fragment=Object.hasOwn(fragments,old)?fragments[old]:fragments[""];const hash=fragment?"#"+fragment:"";`
+    : 'const hash=location.hash;'
+  const fallback = escapeHtml(fragments?.[''] ? `${to}#${fragments['']}` : to)
   return [
     '<!doctype html>',
     '<html lang="en-US">',
@@ -1401,7 +1409,7 @@ function consolidatedRedirectPage({ to, fragments }: ConsolidatedPageRedirect) {
     '<title>Redirecting… | GoForj</title>',
     '</head>',
     '<body>',
-    `<script>const fragments=${JSON.stringify(fragments)};const old=location.hash.slice(1);const fragment=Object.hasOwn(fragments,old)?fragments[old]:fragments[""];location.replace(${JSON.stringify(to)}+location.search+(fragment?"#"+fragment:""))</script>`,
+    `<script>${hashScript}location.replace(${JSON.stringify(to)}+location.search+hash)</script>`,
     `<p>This guide moved to <a href="${fallback}">${fallback}</a>.</p>`,
     '</body>',
     '</html>',
@@ -1439,7 +1447,7 @@ function validateConsolidatedPageRedirects(outDir: string) {
       ? path.join(outDir, route, 'index.html')
       : path.join(outDir, `${route}.html`)
     const targetHTML = fs.readFileSync(targetPath, 'utf8')
-    for (const fragment of new Set(Object.values(fragments))) {
+    for (const fragment of new Set(Object.values(fragments ?? {}))) {
       const attribute = fragment.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
       if (!targetHTML.includes(`id="${attribute}"`)) {
         throw new Error(`consolidated redirect target is missing: ${to}#${fragment}`)
@@ -1582,16 +1590,17 @@ const gettingStartedSidebar = sectionSidebar('Getting Started', [
   { text: 'Upgrading', link: '/getting-started/upgrading' }
 ])
 
-const coreSidebar = sectionSidebar('Core Concepts', [
-  { text: 'Apps', link: '/core/' },
-  { text: 'Dependency Injection', link: '/core/dependency-injection' },
-  { text: 'App Lifecycle', link: '/core/app-lifecycle' },
-  { text: 'Resources', link: '/core/named-resources' }
+const appsSidebar = sectionSidebar('Apps', [
+  { text: 'Apps', link: '/apps/' },
+  { text: 'Dependency Injection', link: '/apps/dependency-injection' },
+  { text: 'App Lifecycle', link: '/apps/app-lifecycle' },
+  { text: 'Resources', link: '/apps/named-resources' }
 ])
 
 const applicationsSidebar = sectionSidebar('The Basics', [
   { text: 'Routing', link: '/applications/routes' },
   { text: 'Handlers', link: '/applications/controllers' },
+  { text: 'Application Services', link: '/applications/services' },
   { text: 'Middleware', link: '/applications/middleware' },
   { text: 'Requests', link: '/applications/requests' },
   { text: 'Validation', link: '/applications/requests-validation' },
@@ -1643,10 +1652,10 @@ const frontendSidebar = sectionSidebar('Frontend', [
 ])
 
 const dataSidebar = sectionSidebar('Database', [
-  { text: 'Migrations', link: '/data/migrations' },
   { text: 'Database Connections', link: '/data/database-strategy' },
+  { text: 'Migrations', link: '/data/migrations' },
   { text: 'Repositories', link: '/data/repositories' },
-  { text: 'Save and List Photos', link: '/data/save-photos' },
+  { text: 'Save and List Posts', link: '/data/save-posts' },
   { text: 'Transactions', link: '/data/transactions' },
   { text: 'Driver Selection', link: '/data/driver-selection' }
 ])
@@ -1755,7 +1764,7 @@ const blogSidebar = sectionSidebar('Blog', [
 
 const documentationSidebars = [
   gettingStartedSidebar,
-  coreSidebar,
+  appsSidebar,
   applicationsSidebar,
   frontendSidebar,
   diggingDeeperSidebar,
@@ -1814,7 +1823,7 @@ const pathScopedSidebar = {
   )),
   '/getting-started/': hybridSidebar(gettingStartedSidebar),
   '/cookbook': hybridSidebar(developerToolsSidebar),
-  '/core/': hybridSidebar(coreSidebar),
+  '/apps/': hybridSidebar(appsSidebar),
   '/applications/': hybridSidebar(applicationsSidebar),
   '/security/': hybridSidebar(securitySidebar),
   '/frontend/': hybridSidebar(frontendSidebar),
@@ -1836,7 +1845,6 @@ export default defineConfig({
   titleTemplate: "GoForj - The composable stack for building with Go",
   description: siteDescription,
   cleanUrls: true,
-  srcExclude: ['scenarios/**/*.md'],
   // Give the switch the same initial state on the server and during hydration.
   appearance: { initialValue: 'dark', storageKey: null, attribute: 'data-vitepress-appearance' },
   transformPageData(pageData) {
@@ -1853,7 +1861,7 @@ export default defineConfig({
       // Built Markdown exports must not enter the development search watcher.
       watch: { ignored: ['**/.vitepress/dist/**'] }
     },
-    plugins: [iconSubsetPlugin, devDependencyCachePlugin, archivedScenariosPlugin, consolidatedRedirectPlugin, pageMarkdownPlugin, themePreferencePlugin],
+    plugins: [iconSubsetPlugin, devDependencyCachePlugin, retiredScenariosPlugin, consolidatedRedirectPlugin, pageMarkdownPlugin, themePreferencePlugin],
     build: {
       // The generated local-search index is intentionally the largest chunk; this budget still flags growth beyond the current corpus.
       chunkSizeWarningLimit: 1600
@@ -2092,7 +2100,7 @@ export default defineConfig({
       {
         text: 'Docs',
         link: '/getting-started/quickstart',
-        activeMatch: '^/(?:(?:getting-started|core|applications|frontend|async|data|security|testing|operations|developer-tools|reference|versions)(?:/|$)|cookbook$)'
+        activeMatch: '^/(?:(?:getting-started|apps|applications|frontend|async|data|security|testing|operations|developer-tools|reference|versions)(?:/|$)|cookbook$)'
       },
       { text: 'Starter Kits', link: '/starter-kits' },
       { text: 'Observability', link: '/observability' },

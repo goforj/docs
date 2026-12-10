@@ -176,6 +176,6 @@ Successful provider submission confirms that the provider accepted the message, 
 
 - [Mail Library](/mail) covers message composition and transport APIs.
 - [Environment Reference](/reference/env-vars#mail) lists sender, driver, and provider settings.
-- [Named Resources](/core/named-resources) explains generated accessors.
+- [Named Resources](/apps/named-resources) explains generated accessors.
 - [Driver Selection](/data/driver-selection) explains compile-time support and runtime selection.
 - [Auth](/security/auth) explains generated account email flows.

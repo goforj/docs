@@ -1,16 +1,17 @@
 ---
 title: Cookies
-description: Read, write, and clear browser cookies through GoForj web.Context with explicit security and expiry settings.
+description: Read, set, and clear a browser theme preference with Go cookie helpers.
 ---
 
 # Cookies
 
-Use cookies for small browser preferences that must survive another request. GoForj exposes `Cookie` and `SetCookie` on `web.Context`, using Go's `http.Cookie`. Auth owns its own [session cookies](/security/sessions-cookies#cookie-policy). Do not overwrite `auth_access` or `auth_refresh`.
+Use a cookie when a browser preference, such as a light or dark theme, should survive another request. Read the value with `web.Context.Cookie` and validate it before use. For sign-in, use the [Auth session cookies](/security/sessions-cookies#cookie-policy).
 
 ## Read and Write a Preference
 
-Add `internal/browser/theme.go` to an app with Web API enabled. This complete file defines helpers for a theme preference. `ReadTheme` treats the cookie as untrusted input and falls back to `light`.
+The helpers in `internal/browser/theme.go` accept `light` and `dark`. A missing or unrecognized cookie falls back to `light`.
 
+::: details Complete theme cookie helpers
 <!-- go-example: compilable-file -->
 ```go
 package browser
@@ -62,23 +63,21 @@ func ClearTheme(r web.Context, secure bool) error {
 	return r.NoContent(http.StatusNoContent)
 }
 ```
+:::
 
-Call `ReadTheme(r)` while rendering a page. Call `SetTheme(r, "dark", true)` or `ClearTheme(r, true)` from a state-changing handler protected by [CSRF middleware](/applications/csrf-protection). Pass `false` only for plain-HTTP local development. Set cookies before writing the response body.
+Call `ReadTheme(r)` when rendering a page. From a [CSRF-protected POST handler](/applications/csrf-protection#add-protected-browser-routes), return `SetTheme(r, "dark", true)` to save the preference or `ClearTheme(r, true)` to remove it. Pass `false` for plain HTTP on localhost.
 
 ## Verify the Cookie
 
-Check that the helpers compile from the Project root.
-
-```bash
-go test ./internal/browser
-```
-
-In the [CSRF example](/applications/csrf-protection#add-protected-browser-routes), import your module's `internal/browser` package and return `browser.SetTheme(r, "dark", false)` from `savePreference` for local HTTP. Send the example's protected POST. Its `204` response sets `theme=dark` at `/`. With `browser.ClearTheme(r, false)` in the same handler, the `204` response expires the cookie. Inspect the `Set-Cookie` header in the browser's network panel.
+In the CSRF guide's `savePreference` handler, import your module's `internal/browser` package and return `browser.SetTheme(r, "dark", false)` for the local check. Send the [POST with its token](/applications/csrf-protection#verify-the-token-check). Inspect the response for `204 No Content` and a `Set-Cookie` header containing `theme=dark`.
 
 ## Choose the Cookie Policy
 
-Keep `Secure` enabled in production HTTPS deployments. `HttpOnly` prevents JavaScript from reading the cookie. Remove that flag only when browser code needs the preference and the value is safe to expose. `SameSite=Lax` limits cross-site submission but does not replace CSRF checks.
+| Setting | Effect |
+| --- | --- |
+| `Secure` | The browser sends the cookie over HTTPS. |
+| `HttpOnly` | JavaScript cannot read the cookie. |
+| `SameSite=Lax` | Limits when the browser sends the cookie across sites. State-changing routes still need CSRF protection. |
+| `MaxAge` | A positive value sets a lifetime in seconds. A negative value expires the cookie. |
 
-Omitting `Domain` keeps the cookie host-scoped. To delete an existing cookie, match its name, path, and domain. `MaxAge` is in seconds. A negative value deletes the cookie. Zero omits `Max-Age` and creates a browser-session cookie when no expiry is set.
-
-Application cookies are not automatically encrypted or signed. Never trust a cookie value as a user ID, a permission, or a price. Keep sensitive state on the server and use the [Auth session service](/security/sessions-cookies) for identity.
+Omit `Domain` to keep the cookie on the current host. When clearing it, match the name, path, and domain used to set it. Anyone controlling the browser can change a preference cookie. Keep permissions and other trusted state on the server.

@@ -41,7 +41,7 @@ The HTTP suite repeatedly sends `GET` requests. Do not point it at a route that 
 
 Open **Benchmarks** in Lighthouse, then:
 
-1. Confirm the selected agent. Lighthouse prefers a connected jobs Runtime when one is available because the generated benchmark runner lives with App job infrastructure.
+1. Confirm the selected agent. Lighthouse prefers a connected jobs Runtime. Switching agents loads the targets available on the new instance.
 2. Select one target first. Each configured cache, queue, storage, or database instance appears as its own target.
 3. Keep the initial duration, concurrency, and payload settings unchanged so the first result is a baseline rather than a tuning experiment.
 4. Select **Run Baseline** and keep the page attached until the target finishes.
@@ -53,7 +53,7 @@ If the target does not appear, confirm that the component and resource instance 
 
 ## Repeat the Baseline from the Artifact
 
-The built App exposes the same generated runner for repeatable release checks. For an HTTP-only baseline:
+An App built with Jobs exposes the same benchmark suites through `benchmark:run`. To run just the HTTP suite from the built App, use this command.
 
 ```bash
 ./bin/app benchmark:run \
@@ -63,7 +63,7 @@ The built App exposes the same generated runner for repeatable release checks. F
   --payload-size 512
 ```
 
-Expected result: the command prints the system baseline, one HTTP result row, and suite details with throughput, operation count, errors, p50, p95, p99, and elapsed time. Add `--json` when a comparison pipeline needs structured output. The command runs the same App-owned suite as Lighthouse; it does not make a production target safer.
+Expected result: the command prints the system baseline, one HTTP result row, and suite details with throughput, operation count, errors, p50, p95, p99, and elapsed time. Add `--json` when a comparison pipeline needs structured output.
 
 ## Compare One Change
 

@@ -34,11 +34,11 @@ Pages:
 - Configuration
 - Choose a Starter Kit
 
-Teach the local HTTP App first. Offer starter kits when the reader wants a frontend. Publish the first route as a Getting Started lesson and keep the remaining scenarios in source control for maintainers.
+Teach the local HTTP App first. Offer starter kits when the reader wants a frontend. Publish the first route as a Getting Started lesson. Use the framework's executable specs to verify examples. Review guides missing from navigation for overlap before adding a sidebar entry.
 
-### Core Concepts
+### Apps
 
-Open Core Concepts on Apps. Connect Your First Route to the files it uses and the build that produces its binary, then follow the App through construction and runtime.
+Start with the default app. Connect Your First Route to the files it uses and the build that produces its binary, then follow the App through construction and runtime.
 
 1. Apps
 2. Dependency Injection

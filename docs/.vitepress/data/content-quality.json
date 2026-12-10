@@ -1,6 +1,6 @@
 {
   "pageTypes": {
-    "allowed": ["landing", "concept", "task", "feature", "operations", "reference", "generated-library", "generated-scenario"],
+    "allowed": ["landing", "concept", "task", "feature", "operations", "reference", "generated-library"],
     "rules": [
       ["index.md", "landing"],
       ["operations/index.md", "operations"],
@@ -13,12 +13,11 @@
       ["site-preview-original.md", "landing"],
       ["hero-*.md", "landing"],
       ["libraries/**/*.md", "generated-library"],
-      ["scenarios/**/*.md", "generated-scenario"],
       ["operations/**/*.md", "operations"],
       ["reference/**/*.md", "reference"],
       ["versions/**/*.md", "reference"],
       ["blog/**/*.md", "reference"],
-      ["core/**/*.md", "concept"],
+      ["apps/**/*.md", "concept"],
       ["getting-started/**/*.md", "task"],
       ["developer-tools/atlas-evaluations.md", "reference"],
       ["developer-tools/**/*.md", "task"],
@@ -47,15 +46,13 @@
       "operations": ["concrete-description", "outcome", "structured-content", "actionable-evidence"],
       "concept": ["concrete-description", "outcome", "structured-content"],
       "reference": ["concrete-description", "structured-content"],
-      "generated-library": [],
-      "generated-scenario": ["concrete-description"]
+      "generated-library": []
     }
   },
   "examples": {
     "allowed": ["compilable-file", "complete-program", "generated-output", "illustrative-fragment", "runnable-scenario", "source-backed-excerpt"],
     "rules": [
-      ["libraries/**/*.md", "generated-output"],
-      ["scenarios/**/*.md", "runnable-scenario"]
+      ["libraries/**/*.md", "generated-output"]
     ],
     "compilableFiles": [
       {
@@ -94,12 +91,12 @@
       {
         "page": "applications/routes.md",
         "example": 1,
-        "source": "scenarios/users-created-event.md"
+        "source": "getting-started/first-route.md"
       },
       {
-        "page": "core/dependency-injection.md",
+        "page": "apps/dependency-injection.md",
         "example": 1,
-        "source": "scenarios/file-upload-storage.md"
+        "source": "applications/services.md"
       }
     ]
   },
@@ -107,12 +104,12 @@
     "core/make-commands": "reference/make-commands",
     "core/naming-conventions": "reference/make-commands#naming-conventions",
     "core/reading-wire-errors": "developer-tools/reading-wire-errors",
-    "core/runtime-lifecycle": "core/app-lifecycle",
+    "core/runtime-lifecycle": "apps/app-lifecycle",
     "core/wiring-recipes": "developer-tools/wiring-recipes"
   },
   "headingStyle": {
     "lowercaseConnectors": ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "nor", "of", "on", "or", "per", "the", "to", "versus", "via", "with", "yet"],
-    "generatedPageTypes": ["generated-library", "generated-scenario"]
+    "generatedPageTypes": ["generated-library"]
   },
   "reviewTerms": {
     "surface": 59,

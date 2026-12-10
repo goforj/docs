@@ -1,147 +1,137 @@
 ---
 title: Migrations
-description: How GoForj Apps create, run, rollback, and organize database migrations.
+description: Create a blog posts table with a Go migration, preview the SQL, and run or roll back the change.
 ---
 
 # Migrations
 
-Migrations record database changes as ordered SQL files. Add a `photos` table to the App from [Your First Route](/getting-started/first-route), then generate a repository from the resulting schema.
-
-## Enable SQLite
-
-If the Quickstart App already has SQLite, go to [Create a Migration](#create-a-migration). Otherwise, stop `forj dev` and add `database_sqlite` to the existing `render.components` list in `.goforj.yml`.
-
-```yaml
-render:
-  components: [cli, web_api, database_sqlite]
-```
-
-From the Project root, render the database support and check the default connection.
-
-```bash
-forj render &&
-  forj db --method local --print
-```
-
-With the default SQLite settings, the second command prints `sqlite3 _data/sqlite/app.db`. For a new Project, select **Database (SQLite)** in `forj new`. See [Database Connections](/data/database-strategy#default-connection) to change the database path or use another driver.
+When you add posts to a blog, every copy of the App needs a `posts` table. A migration describes that change in Go. Each database records the migrations it has applied, so you can run the same command locally and in production.
 
 ## Create a Migration
 
-From the Project root, generate the migration files.
+<span id="enable-sqlite"></span>
+
+Start with an App that has a [database connection](/data/database-strategy#enable-sqlite). If you enabled `dev.auto_migrate`, stop `forj dev` before creating the migration so you can preview the SQL.
+
+From the Project root, generate the migration for the default App.
 
 ```bash
-forj make:migration create_photos
+forj make:migration create_posts
 ```
 
-The command creates matching `migrations/<timestamp>_create_photos.up.sql` and `.down.sql` files. Replace the starter comment in the up file with the table definition.
+Open the file ending in `_create_posts.go` in `migrations/app/default/`. The timestamp puts it in order, and the generator registers it with the App.
 
-```sql
-CREATE TABLE photos (
-    id INTEGER PRIMARY KEY,
-    storage_key TEXT NOT NULL,
-    created_at DATETIME NOT NULL
-);
+Define the change in `Up` and its rollback in `Down`. For blog posts, those methods create and drop the same table.
+
+<!-- go-example: illustrative-fragment -->
+```go
+// Up creates the table for blog posts.
+func (CreatePosts) Up(s *schema.Editor) {
+	s.CreateTable("posts",
+		schema.ID("id"),
+		schema.Text("title"),
+		schema.Text("body"),
+		schema.DateTime("created_at"),
+	)
+}
+
+// Down drops the posts table and its contents.
+func (CreatePosts) Down(s *schema.Editor) {
+	s.DropTable("posts")
+}
 ```
 
-Put the rollback in the down file.
+Commit the generated files with your App. For table operations and column types, see the [Schema editor reference](https://pkg.go.dev/github.com/goforj/goforj/schema#pkg-index).
 
-```sql
-DROP TABLE photos;
-```
+## Run Migrations
 
-Apply the schema through the App's migration command.
+<span id="commands"></span>
 
-```bash
-forj migrate
-```
-
-Expect an `applied` line for `create_photos` followed by `migrations complete (1)` in the Quickstart Project. Once `photos` exists, [generate the repository](/data/repositories#generate-a-repository) from the live schema.
-
-## Commands
-
-Run `forj migrate` to apply pending migrations. For an additional App named `admin`, run `forj admin migrate`.
-
-Use `--connection analytics` on `make:migration` to target a named connection. The [`make:migration` reference](/reference/make-commands#make-migration) has the generated paths, UTC timestamp format, driver suffixes, and `--remove` behavior for the up/down pair.
-
-To undo an applied migration, run the App's rollback command.
-
-```bash
-forj migrate:rollback
-```
-
-For an additional app:
-
-```bash
-forj admin migrate:rollback
-```
-
-The generated migration command supports options such as step count, dry run, and connection selection.
-
-## Multi-App Projects
-
-App-prefixed commands scope execution to that app:
-
-```bash
-forj admin migrate
-forj admin migrate --connection archive
-```
-
-The first command runs every migration stream under `migrations/admin/*`. The second runs only `migrations/admin/archive`.
-
-Migration streams map to the generated flat connection registry:
-
-| Migration stream | Database configuration |
-| --- | --- |
-| `migrations/app/default/*` | Default `DB_*` connection |
-| `migrations/app/analytics/*` | `DB_ANALYTICS_*` |
-| `migrations/admin/default/*` | `DB_ADMIN_*` |
-| `migrations/admin/archive/*` | `DB_ADMIN_ARCHIVE_*` |
-
-Adding another App expands the original App's streams beneath `migrations/app/` so every migration has an explicit App and connection owner. The additional App's name becomes part of its database connection name even when the migration stream is named `default`.
-
-If two apps share one physical database, pick one app to own that database's migration stream. Do not duplicate the same schema history under two app directories. Migration records use a unique migration name within each physical database, so migration filenames across App streams that intentionally share one database must also remain unique.
-
-## Migration Table
-
-The migration table records which migrations have run in each database. Let the App's migrate and rollback commands update that history. Editing a record by hand can cause a later migration to be skipped or run twice.
-
-<span id="common-mistakes"></span>
-
-## Safe Migration Practice
-
-Prefer migrations that are:
-
-- explicit
-- reversible when practical
-- small enough to review
-- driver-specific when SQL differs by backend
-- run through the App command path
-
-Use dry run before applying migrations when you need visibility:
+Preview the SQL that GoForj will run on your database.
 
 ```bash
 forj migrate --dry-run
 ```
 
-Expected result: each pending migration is printed with its app, connection, and database connection, followed by `dry-run complete (<count>)`. The command creates the migration table when needed but does not apply pending migration SQL.
-
-## Release Handoff
-
-Use the built artifact and the release environment for deployment:
+Look for `would apply` beside the timestamped migration name, followed by the SQL to create `posts`. Apply the pending migrations.
 
 ```bash
-./bin/app migrate --dry-run
-./bin/app migrate
-./bin/app migrate --dry-run
+forj migrate
 ```
 
-The first command is the reviewable plan. The second applies it. The final command should report `dry-run complete (0)`. Run the same sequence with `--connection <name>` when a release owns only one named stream.
+The `posts` table is ready for a [post repository](/data/repositories#generate-a-repository). Run the preview again to check for pending changes.
 
-Do not use rollback as the first production recovery test. Exercise each new down migration against disposable data before release, and restore from backup when a destructive forward migration cannot be reversed safely.
+```bash
+forj migrate --dry-run
+# dry-run complete (0)
+```
 
-## Next Steps
+<span id="next-steps"></span>
 
-- [Database Connections](/data/database-strategy) explains connection configuration.
-- [Repositories](/data/repositories) explains where query code should live.
-- [Choose a Test Layer](/testing/unit-tests#choose-a-test-layer) explains GoForj App testing direction.
-- [`make:migration` Reference](/reference/make-commands#make-migration) lists connection selection, removal, and shared options.
+## Add Comments to Posts
+
+<span id="schema-changes-and-raw-sql"></span>
+<span id="safe-migration-practice"></span>
+<span id="common-mistakes"></span>
+
+Once a teammate or a deployed App has run `create_posts`, editing its `Up` method won't change that database. Give the next change its own migration.
+
+```bash
+forj make:migration create_comments
+```
+
+In `Up`, create the `comments` table with `schema.ID("id")` and `schema.Text("body")`. Include this column in the same `CreateTable` call to link each comment to its post.
+
+<!-- go-example: illustrative-fragment -->
+```go
+schema.ForeignID("post_id").References("posts", "id"),
+```
+
+In `Down`, call `s.DropTable("comments")`.
+
+Run `forj migrate` to create `comments`. GoForj skips the posts migration because this database has already applied it. You can now [delete a post and its comments in one transaction](/data/transactions).
+
+## Roll Back a Migration
+
+On your local blog database, roll back the most recent migration to try its `Down` method. With both migrations applied, this drops `comments` and deletes its rows. The posts stay in place.
+
+```bash
+forj migrate:rollback
+# rollback complete (1)
+```
+
+Run `forj migrate` again to recreate the empty comments table.
+
+## Check Migration History {#migration-table}
+
+To see which changes a database has applied, open a [database shell](/data/database-strategy#shell-options) and query its `migrations` table.
+
+```sql
+SELECT name, applied_at FROM migrations ORDER BY id;
+```
+
+After both blog migrations run, you'll see a row for each one.
+
+## Choose an App or Connection {#multi-app-projects}
+
+In a multi-App Project, an unqualified `forj migrate` runs migrations across all registered Apps and connections. To run only the migrations in `migrations/admin/archive/`, select the `admin` App and its `archive` connection.
+
+```bash
+forj admin migrate --connection archive --dry-run
+forj admin migrate --connection archive
+```
+
+## Run Migrations in Production {#release-handoff}
+
+Migrations compile into the App binary. After deploying your build, preview and apply its pending changes against the production database.
+
+```bash
+./bin/app migrate --connection default --dry-run
+./bin/app migrate --connection default
+```
+
+## Upgrade Existing SQL Migrations
+
+If your maker generates `.up.sql` and `.down.sql` files, follow the [SQL-file walkthrough](https://github.com/goforj/docs/blob/7aea780/docs/data/migrations.md#create-a-migration).
+
+When you move those migrations to Go, preserve their recorded names so GoForj recognizes them. Follow the [SQL migration upgrade guide](https://github.com/goforj/goforj/blob/68ce2b22c407b559196292b8fa2f93ed5dfff0e1/docs/upgrades/migrations.md) before your first full render.

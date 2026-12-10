@@ -20,7 +20,7 @@ Use this page when deciding whether to edit a file or change the input that crea
 | `app/schedules.go` | App | Initial render | Yes |
 | `app/wire/inject_*_app.go` | App | Initial render and make commands | Yes |
 | `app/<app>/...` | Additional App | Same conventions as the default App | Follow the matching default-App file |
-| `migrations/` | Application | `forj make:migration` and application changes | Yes |
+| `migrations/<app>/<connection>/<timestamp>_<name>.go` | Application | `forj make:migration` and application changes | Yes |
 
 ## Framework-Managed Project Files
 
@@ -28,6 +28,7 @@ These files implement the selected Project configuration. Change `.goforj.yml`, 
 
 | Path | Created or refreshed by | Edit? |
 | --- | --- | --- |
+| `migrations/migration_catalog_gen.go`, `migrations/<app>/<connection>/migration_stream_gen.go` | Migration maker and render | No |
 | `cmd/app/main.go` | `forj render` | No; use App registration files |
 | `cmd/<app>/main.go` | `forj render` | No; use that App's registration files |
 | `app/root_cmd.go` | `forj render` | No |
@@ -78,8 +79,8 @@ Project inputs such as `.goforj.yml`, `.env`, and `go.mod` are configuration rat
 
 ## Related Pages
 
-- [Apps](/core/)
+- [Apps](/apps/)
 - [Project Structure](/getting-started/project-structure)
-- [App Extension Points](/core/#app-owned-composition)
-- [Build the App](/core/#build-the-app)
+- [App Extension Points](/apps/#app-owned-composition)
+- [Build the App](/apps/#build-the-app)
 - [Backup and Restore](/operations/backups)

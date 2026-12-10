@@ -24,13 +24,6 @@ const sourceCheckedExamplePages = [
   'testing/event-tests.md'
 ]
 
-const scenarioRoot = path.join(docsRoot, 'scenarios')
-for (const entry of fs.readdirSync(scenarioRoot, { withFileTypes: true })) {
-  if (entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'index.md') {
-    taskPages.push(path.posix.join('scenarios', entry.name))
-  }
-}
-
 const editorialFailures = []
 const sourceFailures = []
 const exampleCounts = new Map()
@@ -58,7 +51,7 @@ for (const relativePath of taskPages) {
   const body = stripFrontmatter(source)
   const checks = relativePath === 'getting-started/quickstart.md' ? [
     ['the Go prerequisite', /Go [\d.]+ or newer/.test(body)],
-    ['CLI installation', body.includes('go install github.com/goforj/goforj/cmd/forj@latest')],
+    ['CLI installation', body.includes('go install goforj.dev/forj@latest')],
     ['project creation and startup', body.includes('\nforj new\n') && body.includes('\nforj dev\n')],
     ['a health check with its expected response', /curl .*\/-\/health\n# \{"status":"ok"\}/.test(body)],
     ['a link to the first route lesson', body.includes('](/getting-started/first-route)')]
@@ -122,7 +115,7 @@ console.log('Editorial contract checks: task outcomes, verification evidence, sa
 console.log('Source contract checks: framework, event-source, dependency-path, and local task-import parity passed where source is available.')
 reportExampleCounts()
 reportReviewTermCounts()
-console.log('Declared compilable files are type-checked, source-backed excerpts are matched exactly, and rendered scenarios retain end-to-end compilation ownership.')
+console.log('Declared compilable files are type-checked and source-backed excerpts are matched against their guides.')
 
 // reportFailures keeps editorial guidance separate from source-backed failures so a content edit is not mistaken for executable proof.
 function reportFailures(heading, failures) {
@@ -236,7 +229,7 @@ function auditPageClassification() {
     const required = qualityManifest.pageTypes.contracts[pageType] ?? []
     const source = readDoc(relativePath)
     const body = stripFrontmatter(source)
-    const hasRunnableExample = /\]\(\/(?:scenarios\/[^)]*|getting-started\/first-route(?:#[^)]*)?)\)/.test(body)
+    const hasRunnableExample = /\]\(\/getting-started\/first-route(?:#[^)]*)?\)/.test(body)
     if (required.includes('concrete-description') && !readFrontmatter(source).description) {
       editorialFailures.push(`${relativePath}: ${pageType} pages need a concrete frontmatter description`)
     }
@@ -251,7 +244,7 @@ function auditPageClassification() {
       !/^```(?:bash|go|text|yaml|dotenv)\b/m.test(body) &&
       !hasRunnableExample
     ) {
-      editorialFailures.push(`${relativePath}: ${pageType} pages need an actionable example or a runnable-scenario handoff`)
+      editorialFailures.push(`${relativePath}: ${pageType} pages need an actionable example or a link to the first route lesson`)
     }
     if (
       required.includes('verification-handoff') &&
@@ -260,7 +253,7 @@ function auditPageClassification() {
       !/\]\(\/testing\/[^)]*\)/.test(body) &&
       !/\b(?:Expected result|Success means|Verify|Confirm|Assert)\b/i.test(body)
     ) {
-      editorialFailures.push(`${relativePath}: ${pageType} pages need verification guidance or an exact testing/scenario handoff`)
+      editorialFailures.push(`${relativePath}: ${pageType} pages need verification guidance or an link to a test or the first route lesson`)
     }
   }
 }
@@ -369,10 +362,10 @@ function auditCompilableGoExample(relativePath, index, content, specification) {
   }
 }
 
-// auditSourceBackedGoExcerpt requires an excerpt to remain an exact contiguous slice of its declared executable scenario.
+// auditSourceBackedGoExcerpt requires an excerpt to remain an exact contiguous slice of the guide that owns the example.
 function auditSourceBackedGoExcerpt(relativePath, index, content, specification) {
-  if (!specification.source || !specification.source.startsWith('scenarios/')) {
-    sourceFailures.push(`${relativePath}: source-backed Go example ${index} must name a scenario source`)
+  if (!specification.source || specification.source === relativePath) {
+    sourceFailures.push(`${relativePath}: source-backed Go example ${index} must name a separate source guide`)
     return
   }
   const sourcePath = path.join(docsRoot, specification.source)
@@ -422,11 +415,11 @@ function auditNavigationLinks() {
   const config = fs.readFileSync(path.join(docsRoot, '.vitepress', 'config.mts'), 'utf8')
   const routes = new Set(['/'])
   for (const relativePath of publicMarkdownFiles(docsRoot)) {
-    if (relativePath === 'index.md' || relativePath.startsWith('scenarios/')) continue
+    if (relativePath === 'index.md') continue
     const route = `/${relativePath.replace(/(?:^|\/)index\.md$/, '').replace(/\.md$/, '')}`.replace(/\/$/, '')
     routes.add(route || '/')
   }
-  for (const match of config.matchAll(/'(?:libraries|scenarios)\/[^']+\.md':\s*'([^']+)\.md'/g)) {
+  for (const match of config.matchAll(/'libraries\/[^']+\.md':\s*'([^']+)\.md'/g)) {
     routes.add(`/${match[1]}`)
   }
 
@@ -448,7 +441,7 @@ function auditReviewTerms() {
   for (const term of Object.keys(qualityManifest.reviewTerms ?? {})) reviewTermCounts.set(term, 0)
   for (const relativePath of publicMarkdownFiles(docsRoot)) {
     const pageType = classify(relativePath, qualityManifest.pageTypes.rules)
-    if (pageType === 'generated-library' || pageType === 'generated-scenario') continue
+    if (pageType === 'generated-library') continue
     const prose = stripFrontmatter(readDoc(relativePath))
       .replace(/^```[\s\S]*?^```\s*$/gm, '')
       .replace(/`[^`\n]+`/g, '')
@@ -683,20 +676,25 @@ function auditFrameworkContracts() {
   auditLatestFrameworkTag()
 }
 
-// auditMakeCommandReference derives the generated App command surface from its
-// templates so the exhaustive reference cannot silently drift as generators evolve.
+// auditMakeCommandReference verifies the reference against the command implementations in the framework checkout.
 function auditMakeCommandReference(reference) {
+  // Older releases scaffolded the same commands inside each Project.
+  const shared = fs.existsSync(path.join(frameworkRoot, 'makecmd'))
+  const commandPath = (name) => shared
+    ? `makecmd/make_${name}_cmd.go`
+    : `templates/internal/makecmd/make_${name}_cmd.go.tmpl`
+
   const commandSources = [
     ['internal/forj/makeapp/cmd.go', 'make:app'],
-    ['templates/internal/makecmd/make_controller_cmd.go.tmpl', 'make:controller'],
-    ['templates/internal/makecmd/make_command_cmd.go.tmpl', 'make:command'],
-    ['templates/internal/makecmd/make_job_cmd.go.tmpl', 'make:job'],
-    ['templates/internal/makecmd/make_queue_cmd.go.tmpl', 'make:queue'],
-    ['templates/internal/makecmd/make_schedule_cmd.go.tmpl', 'make:schedule'],
-    ['templates/internal/makecmd/make_event_cmd.go.tmpl', 'make:event'],
-    ['templates/internal/makecmd/make_subscriber_cmd.go.tmpl', 'make:subscriber'],
-    ['templates/internal/makecmd/make_model_cmd.go.tmpl', 'make:model'],
-    ['templates/internal/makecmd/make_migration_cmd.go.tmpl', 'make:migration']
+    [commandPath('controller'), 'make:controller'],
+    [commandPath('command'), 'make:command'],
+    [commandPath('job'), 'make:job'],
+    [commandPath('queue'), 'make:queue'],
+    [commandPath('schedule'), 'make:schedule'],
+    [commandPath('event'), 'make:event'],
+    [commandPath('subscriber'), 'make:subscriber'],
+    [commandPath('model'), 'make:model'],
+    [commandPath('migration'), 'make:migration']
   ]
 
   for (const [relativePath, expectedCommand] of commandSources) {
@@ -731,13 +729,15 @@ function auditMakeCommandReference(reference) {
   }
 
   const outputContracts = [
-    ['templates/internal/makecmd/make_controller_cmd.go.tmpl', 'controller.go'],
-    ['templates/internal/makecmd/make_command_cmd.go.tmpl', 'inject_cmd_app.go'],
-    ['templates/internal/makecmd/make_job_cmd.go.tmpl', 'inject_jobs_app.go'],
-    ['templates/internal/makecmd/make_schedule_cmd.go.tmpl', 'schedules.go'],
-    ['templates/internal/makecmd/make_subscriber_cmd.go.tmpl', 'inject_subscribers_app.go'],
-    ['templates/internal/makecmd/make_model_cmd.go.tmpl', 'inject_repositories_app.go'],
-    ['templates/internal/makecmd/make_migration_cmd.go.tmpl', '.up.sql']
+    [commandPath('controller'), 'controller.go'],
+    [commandPath('command'), 'inject_cmd_app.go'],
+    [commandPath('job'), 'inject_jobs_app.go'],
+    [commandPath('schedule'), 'schedules.go'],
+    [commandPath('subscriber'), 'inject_subscribers_app.go'],
+    [commandPath('model'), 'inject_repositories_app.go'],
+    fs.existsSync(path.join(frameworkRoot, 'schema/migrationfile/files.go'))
+      ? ['schema/migrationfile/files.go', 'migration_stream_gen.go']
+      : [commandPath('migration'), '.up.sql']
   ]
   for (const [relativePath, outputToken] of outputContracts) {
     if (!readFramework(relativePath).includes(outputToken)) {

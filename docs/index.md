@@ -11,6 +11,9 @@ description: Build APIs, workers, CLIs, and full web products in Go. Explicit wi
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { VPImage } from 'vitepress/theme'
+import openapiDark from './assets/openapi/openapi-dark.png'
+import openapiLight from './assets/openapi/openapi-light.png'
 import { lucideIconBodies } from 'virtual:goforj-icons'
 import HomeExamplePanel from './.vitepress/theme/components/HomeExamplePanel.vue'
 import StarterKitLogos from './.vitepress/theme/components/StarterKitLogos.vue'
@@ -36,7 +39,7 @@ const swapMode = ref('local')
 const SWAP_DRIVERS = [
   { key: 'DB_DRIVER', local: 'sqlite', production: 'postgres', options: ['sqlite', 'mysql', 'postgres'] },
   { key: 'CACHE_DRIVER', local: 'memory', production: 'redis', options: ['memory', 'file', 'null', 'redis', 'memcached', 'dynamodb', 'sqlite', 'postgres', 'mysql', 'nats'] },
-  { key: 'STORAGE_PHOTOS_DRIVER', local: 'local', production: 's3', options: ['local', 'memory', 'redis', 'ftp', 'sftp', 's3', 'gcs', 'dropbox', 'rclone'] },
+  { key: 'STORAGE_COVERS_DRIVER', local: 'local', production: 's3', options: ['local', 'memory', 'redis', 'ftp', 'sftp', 's3', 'gcs', 'dropbox', 'rclone'] },
   { key: 'QUEUE_DRIVER', local: 'workerpool', production: 'redis', options: ['null', 'sync', 'workerpool', 'redis', 'nats', 'sqs', 'rabbitmq', 'sqlite', 'postgres', 'mysql'] },
   { key: 'EVENTS_DRIVER', local: 'inproc', production: 'nats', options: ['inproc', 'null', 'redis', 'nats', 'natsjetstream', 'kafka', 'gcppubsub', 'sns'] },
   { key: 'FEATURE_DRIVER', local: 'memory', production: 'file', options: ['memory', 'file'] },
@@ -58,17 +61,17 @@ function setSwapMode(mode) {
 
 const SWAP_TABS = [
   { id: 'http', icon: 'globe', label: 'HTTP', href: '/applications/controllers', guide: 'Write a controller' },
-  { id: 'database', icon: 'database', label: 'Database', file: 'internal/photos/repository.go', env: 'DB_DRIVER', href: '/data/database-strategy', guide: 'Connect a database' },
-  { id: 'cache', icon: 'zap', label: 'Cache', file: 'internal/photos/feed.go', env: 'CACHE_DRIVER', href: '/data/cache-patterns', guide: 'Cache a result' },
-  { id: 'storage', icon: 'hard-drive', label: 'Storage', file: 'internal/photos/service.go', env: 'STORAGE_PHOTOS_DRIVER', href: '/data/storage-patterns', guide: 'Store a file' },
-  { id: 'queue', icon: 'rows-3', label: 'Jobs', file: 'internal/photos/thumbnail_job.go', env: 'QUEUE_DRIVER', href: '/async/jobs', guide: 'Write a queue job' },
+  { id: 'database', icon: 'database', label: 'Database', file: 'internal/posts/service.go', env: 'DB_DRIVER', href: '/data/repositories', guide: 'Use a repository' },
+  { id: 'cache', icon: 'zap', label: 'Cache', file: 'internal/posts/feed.go', env: 'CACHE_DRIVER', href: '/data/cache-patterns', guide: 'Cache a result' },
+  { id: 'storage', icon: 'hard-drive', label: 'Storage', file: 'internal/posts/service.go', env: 'STORAGE_COVERS_DRIVER', href: '/data/storage-patterns', guide: 'Store a file' },
+  { id: 'queue', icon: 'rows-3', label: 'Jobs', file: 'internal/posts/publish_job.go', env: 'QUEUE_DRIVER', href: '/async/jobs', guide: 'Write a queue job' },
   { id: 'events', icon: 'radio', label: 'Events', env: 'EVENTS_DRIVER', href: '/async/events', guide: 'Handle an event' },
-  { id: 'schedule', icon: 'clock', label: 'Schedules', file: 'internal/photos/cleanup_schedule.go', href: '/async/scheduler', guide: 'Schedule recurring work' },
-  { id: 'command', icon: 'terminal', label: 'Commands', file: 'internal/photos/show_cmd.go', href: '/applications/commands', guide: 'Write an app command' },
-  { id: 'feature', icon: 'flag', label: 'Feature Flags', file: 'internal/photos/gallery.go', env: 'FEATURE_DRIVER', href: '/applications/feature-flags', guide: 'Roll out a feature' },
-  { id: 'search', icon: 'search', label: 'Search', file: 'internal/photos/catalog.go', env: 'SEARCH_DRIVER', href: '/applications/search', guide: 'Set up a search index' },
-  { id: 'mail', icon: 'mail', label: 'Mail', file: 'internal/photos/welcome.go', env: 'MAIL_DRIVER', href: '/applications/mail', guide: 'Send a message' },
-  { id: 'notification', icon: 'bell', label: 'Notifications', file: 'internal/photos/ready_alert.go', env: 'NOTIFICATION_DRIVER', href: '/applications/notifications', guide: 'Send a notification' }
+  { id: 'schedule', icon: 'clock', label: 'Schedules', file: 'internal/posts/cleanup_schedule.go', href: '/async/scheduler', guide: 'Schedule recurring work' },
+  { id: 'command', icon: 'terminal', label: 'Commands', file: 'internal/posts/show_cmd.go', href: '/applications/commands', guide: 'Write an app command' },
+  { id: 'feature', icon: 'flag', label: 'Feature Flags', file: 'internal/posts/blog.go', env: 'FEATURE_DRIVER', href: '/applications/feature-flags', guide: 'Roll out a feature' },
+  { id: 'search', icon: 'search', label: 'Search', file: 'internal/posts/catalog.go', env: 'SEARCH_DRIVER', href: '/applications/search', guide: 'Set up a search index' },
+  { id: 'mail', icon: 'mail', label: 'Mail', file: 'internal/posts/welcome.go', env: 'MAIL_DRIVER', href: '/applications/mail', guide: 'Send a message' },
+  { id: 'notification', icon: 'bell', label: 'Notifications', file: 'internal/posts/published_alert.go', env: 'NOTIFICATION_DRIVER', href: '/applications/notifications', guide: 'Send a notification' }
 ]
 
 const EXAMPLE_FILES = {
@@ -77,24 +80,25 @@ const EXAMPLE_FILES = {
     { id: 'test', name: 'controller_test.go', details: 'testing' }
   ],
   events: [
-    { id: 'event', name: 'uploaded_event.go' },
-    { id: 'subscriber', name: 'uploaded_subscriber.go' }
+    { id: 'event', name: 'approved_event.go' },
+    { id: 'subscriber', name: 'approved_subscriber.go' }
   ]
 }
 
 const EXAMPLE_DETAILS = {
   http: {
-    lead: 'Serve photos through a small controller and your Go service.',
+    lead: 'Serve a blog post by ID. The controller reads the route parameter and calls the post service.',
     points: ['Routes and handlers in one controller', 'Constructor injection for your business logic'],
     label: 'Create the controller',
-    commands: ['forj make:controller photos']
+    commands: ['forj make:controller posts'],
+    note: 'Inject the post service and register Show on GET /posts/:id in the controller.'
   },
   database: {
-    lead: 'Query photos with GORM through your configured database.',
+    lead: 'Look up a post by ID with the repository GoForj generates from your posts table.',
     points: ['Context-aware queries', 'SQLite, MySQL, or Postgres'],
-    label: 'Create a model from your table',
-    commands: ['forj make:model photos --package photos'],
-    note: 'Reads the schema of your existing photos table.'
+    label: 'Generate the model and repository',
+    commands: ['forj make:model posts --package posts'],
+    note: 'The service receives the generated *PostRepo.'
   },
   cache: {
     lead: 'Cache typed results and query the database on a miss.',
@@ -104,63 +108,66 @@ const EXAMPLE_DETAILS = {
     note: 'Set in your .env file.'
   },
   queue: {
-    lead: 'Move thumbnail processing into the background. Dispatch and handle a typed payload in the same job.',
+    lead: 'Queue an approved post for publication. The worker receives its ID and publishes it.',
     points: ['Queue and handler registered by make:job', 'Run workers together with HTTP or separately'],
     label: 'Create the job',
-    commands: ['forj make:job photos:thumbnail --queue media']
+    commands: ['forj make:job posts:publish --queue publishing'],
+    note: 'Add PostID to the generated payload and configure a worker for the publishing queue.'
   },
   events: {
-    lead: 'Connect photo uploads to thumbnail processing with typed events.',
+    lead: 'When an editor approves a post, the subscriber queues it for publication.',
     points: ['Typed events with stable topics', 'Subscriber registration handled by make:subscriber'],
     label: 'Create the event and subscriber',
-    commands: ['forj make:event photos:uploaded', 'forj make:subscriber photos:uploaded']
+    commands: ['forj make:event posts:approved', 'forj make:subscriber posts:approved']
   },
   schedule: {
-    lead: 'Run photo cleanup every day through your Go service.',
+    lead: 'Remove expired drafts once a day.',
     points: ['A named schedule with an explicit interval', 'Registered with the scheduler by make:schedule'],
     label: 'Create the schedule',
-    commands: ['forj make:schedule photos:cleanup --every 24h']
+    commands: ['forj make:schedule posts:cleanup --every 24h']
   },
   command: {
-    lead: 'Bring your app to the command line. Parse arguments and call the same service used by your HTTP controller.',
+    lead: 'Print a post title from the command line using the same service as the HTTP controller.',
     points: ['Arguments, flags, and help with Kong', 'Dependencies supplied through your constructor'],
     label: 'Create it, then run your implementation',
-    commands: ['forj make:command photos:show', 'forj photos:show 42']
+    commands: ['forj make:command posts:show', 'forj posts:show 42']
   },
   testing: {
-    lead: 'Test the behavior that matters. Call your controller directly with your photo service and test data.',
+    lead: 'Request a seeded post and check the HTTP response.',
     points: ['No HTTP listener required', 'Standard Go tests with webtest request helpers'],
-    label: 'Run the photo package tests',
-    commands: ['go test ./internal/photos'],
+    label: 'Run the post package tests',
+    commands: ['go test ./internal/posts'],
     href: '/testing/http-tests',
     guide: 'Test a controller'
   },
   storage: {
-    lead: 'Store photos through a named disk with a configurable driver.',
-    points: ['A storage dependency you can see', 'Local files today, object storage when you need it'],
-    label: 'Configure the photos disk',
-    commands: ['STORAGE_PHOTOS_DRIVER=local'],
-    note: 'Set in your .env file.'
+    lead: 'Save a post’s cover image to the covers disk.',
+    points: ['One disk for cover images', 'Local files today, object storage when you need it'],
+    label: 'Declare the covers disk in .env',
+    commands: ['STORAGE_COVERS_DRIVER=local'],
+    note: 'Run forj build to generate the Covers disk accessor.'
   },
   mail: {
-    lead: 'Compose welcome mail in Go and deliver it through your configured driver.',
+    lead: 'Welcome a reader when they subscribe to the blog.',
     points: ['Fluent message composition', 'Log mail locally, configure delivery for production'],
     label: 'Configure local mail',
     commands: ['MAIL_DRIVER=log'],
     note: 'Set in your .env file.'
   },
   feature: {
-    lead: 'Switch the photo gallery to a grid layout with a flag loaded from a JSON file.',
+    lead: 'Use a feature flag to open comments to readers.',
     label: 'Select a flag source in .env',
-    commands: ['FEATURE_DRIVER=file', 'FEATURE_PATH=storage/flags/photos.json']
+    commands: ['FEATURE_DRIVER=file', 'FEATURE_PATH=storage/flags/blog.json'],
+    note: 'Define the comments-enabled flag in that JSON file.'
   },
   search: {
-    lead: 'Find photos by title in a named search index and decode the results into Go structs.',
+    lead: 'Find posts by title in a named search index and decode the results into Go structs.',
     label: 'Select the local search driver in .env',
-    commands: ['SEARCH_DRIVER=bleve']
+    commands: ['SEARCH_DRIVER=bleve', 'SEARCH_POSTS_PATH=storage/search/posts'],
+    note: 'Define the posts index in app/search.go and provision it before searching.'
   },
   notification: {
-    lead: 'Send a photo-ready alert through local log capture, a webhook, or a native Notification library sender such as Discord or Twilio.',
+    lead: 'Send a notification when a post goes live.',
     label: 'Capture notifications locally in .env',
     commands: ['NOTIFICATION_DRIVER=log']
   }
@@ -371,7 +378,7 @@ onBeforeUnmount(() => {
 </div>
 <div class="gf-home-demo__window">
 <div v-if="exampleFiles" class="gf-home-code-header gf-home-code-header--files" role="tablist" :aria-label="`${activeSwapTab.label} example files`" @keydown="onExampleTabKeydown">
-<button v-for="file in exampleFiles" :key="file.id" :id="`home-${swapTab}-file-${file.id}`" type="button" role="tab" class="gf-home-code-file" :class="{ 'is-active': activeFileId === file.id }" :title="`internal/photos/${file.name}`" :aria-selected="activeFileId === file.id" :aria-controls="`home-${swapTab}-code-${file.id}`" :tabindex="activeFileId === file.id ? 0 : -1" @click="setExampleFile(file.id)">
+<button v-for="file in exampleFiles" :key="file.id" :id="`home-${swapTab}-file-${file.id}`" type="button" role="tab" class="gf-home-code-file" :class="{ 'is-active': activeFileId === file.id }" :title="`internal/posts/${file.name}`" :aria-selected="activeFileId === file.id" :aria-controls="`home-${swapTab}-code-${file.id}`" :tabindex="activeFileId === file.id ? 0 : -1" @click="setExampleFile(file.id)">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="gf-home-code-file__name">{{ file.name }}</span>
 </button>
 </div>
@@ -386,11 +393,11 @@ onBeforeUnmount(() => {
 ```go
 // Show delegates lookup to the injected service.
 func (c *Controller) Show(ctx web.Context) error {
-	photo, err := c.service.Find(ctx.Context(), ctx.Param("id"))
+	post, err := c.service.Find(ctx.Context(), ctx.Param("id"))
 	if err != nil {
 		return err
 	}
-	return ctx.JSON(http.StatusOK, photo)
+	return ctx.JSON(http.StatusOK, post)
 }
 ```
 
@@ -401,13 +408,13 @@ func (c *Controller) Show(ctx web.Context) error {
 ```go
 // TestControllerShow checks the status without a running server.
 func TestControllerShow(t *testing.T) {
-	service := newTestPhotoService(t) // Seeds photo 42 for this test.
+	service := newTestPostService(t) // Seeds post 42 for this test.
 	controller := NewController(service)
 
-	req := httptest.NewRequest(http.MethodGet, "/photos/42", nil)
+	req := httptest.NewRequest(http.MethodGet, "/posts/42", nil)
 	rec := httptest.NewRecorder()
 	params := webtest.PathParams{"id": "42"}
-	ctx := webtest.NewContext(req, rec, "/photos/:id", params)
+	ctx := webtest.NewContext(req, rec, "/posts/:id", params)
 
 	if err := controller.Show(ctx); err != nil {
 		t.Fatal(err)
@@ -427,8 +434,8 @@ func TestControllerShow(t *testing.T) {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Store writes photo bytes to an application-owned path.
-func (s *Service) Store(ctx context.Context, path string, body []byte) error {
+// StoreCover saves the cover image for a post.
+func (s *Service) StoreCover(ctx context.Context, path string, body []byte) error {
 	return s.disk.Put(ctx, path, body)
 }
 ```
@@ -439,12 +446,9 @@ func (s *Service) Store(ctx context.Context, path string, body []byte) error {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Recent returns the newest photos with a bounded query.
-func (r *Repository) Recent(ctx context.Context, limit int) ([]Photo, error) {
-	var photos []Photo
-	err := r.db.WithContext(ctx).
-		Order("created_at desc").Limit(limit).Find(&photos).Error
-	return photos, err
+// Find looks up the post requested by the controller or CLI.
+func (s *Service) Find(ctx context.Context, id string) (*Post, error) {
+	return s.posts.ByID(ctx, id)
 }
 ```
 
@@ -454,10 +458,10 @@ func (r *Repository) Recent(ctx context.Context, limit int) ([]Photo, error) {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Recent caches the ten newest photos for five minutes.
-func (f *Feed) Recent(ctx context.Context) ([]Photo, error) {
-	return f.cache.Remember(ctx, "photos:recent", 5*time.Minute, func() ([]Photo, error) {
-		return f.photos.Recent(ctx, 10)
+// Find caches each post by ID for five minutes.
+func (f *Feed) Find(ctx context.Context, id string) (*Post, error) {
+	return f.cache.Remember(ctx, "posts:"+id, 5*time.Minute, func() (*Post, error) {
+		return f.posts.ByID(ctx, id)
 	})
 }
 ```
@@ -468,21 +472,21 @@ func (f *Feed) Recent(ctx context.Context) ([]Photo, error) {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Queue dispatches the payload to the media queue.
-func (t *ThumbnailJob) Queue(ctx context.Context, p ThumbnailJobPayload) error {
-	_, err := t.queues.Dispatch(ctx,
-		queue.NewJob(ThumbnailJobTypeName).Payload(p).OnQueue("media"),
+// Queue sends an approved post to the publishing worker.
+func (j *PublishJob) Queue(ctx context.Context, p PublishJobPayload) error {
+	_, err := j.queues.Dispatch(ctx,
+		queue.NewJob(PublishJobTypeName).Payload(p).OnQueue("publishing"),
 	)
 	return err
 }
 
 // HandleTask decodes the payload before processing it.
-func (t *ThumbnailJob) HandleTask(ctx context.Context, msg queue.Message) error {
-	var p ThumbnailJobPayload
+func (j *PublishJob) HandleTask(ctx context.Context, msg queue.Message) error {
+	var p PublishJobPayload
 	if err := msg.Bind(&p); err != nil {
-		return fmt.Errorf("decode thumbnail payload: %w", err)
+		return fmt.Errorf("decode publish payload: %w", err)
 	}
-	return createThumbnail(ctx, p.Path)
+	return publishPost(ctx, p.PostID)
 }
 ```
 
@@ -493,17 +497,17 @@ func (t *ThumbnailJob) HandleTask(ctx context.Context, msg queue.Message) error 
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// UploadedEventTopic is the stable routing key for uploads.
-const UploadedEventTopic = "photos.uploaded"
+// ApprovedEventTopic identifies posts approved for publication.
+const ApprovedEventTopic = "posts.approved"
 
-// UploadedEvent carries the uploaded photo's path.
-type UploadedEvent struct {
-	Path string `json:"path"`
+// ApprovedEvent identifies the post the editor approved.
+type ApprovedEvent struct {
+	PostID string `json:"post_id"`
 }
 
-// Topic routes uploads to their subscribers.
-func (UploadedEvent) Topic() string {
-	return UploadedEventTopic
+// Topic routes approval events to their subscribers.
+func (ApprovedEvent) Topic() string {
+	return ApprovedEventTopic
 }
 ```
 
@@ -512,9 +516,9 @@ func (UploadedEvent) Topic() string {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Handle queues a thumbnail when a photo is uploaded.
-func (s *UploadedSubscriber) Handle(ctx context.Context, event UploadedEvent) error {
-	return s.thumbnails.Queue(ctx, ThumbnailJobPayload{Path: event.Path})
+// Handle queues the approved post for publication.
+func (s *ApprovedSubscriber) Handle(ctx context.Context, event ApprovedEvent) error {
+	return s.publisher.Queue(ctx, PublishJobPayload{PostID: event.PostID})
 }
 ```
 
@@ -530,9 +534,9 @@ func (s *CleanupSchedule) Interval() (time.Duration, error) {
 	return time.ParseDuration("24h")
 }
 
-// Handle delegates cleanup to the photo service.
+// Handle removes drafts whose retention period has expired.
 func (s *CleanupSchedule) Handle(ctx context.Context) error {
-	return s.service.Cleanup(ctx)
+	return s.service.CleanupDrafts(ctx)
 }
 ```
 
@@ -542,25 +546,25 @@ func (s *CleanupSchedule) Handle(ctx context.Context) error {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// ShowCmd handles the photos:show app command.
+// ShowCmd handles the posts:show app command.
 type ShowCmd struct {
-	ID string `arg:"" help:"Photo ID"`
+	ID string `arg:"" help:"Post ID"`
 	service *Service
 }
 
 // Signature defines the public command and its help text.
 func (*ShowCmd) Signature() string {
-	return `name:"photos:show" help:"Show a photo"`
+	return `name:"posts:show" help:"Show a post"`
 }
 
-// Run looks up the photo after Kong parses the arguments.
+// Run looks up the post after Kong parses the arguments.
 func (c *ShowCmd) Run(ctx context.Context) error {
-	photo, err := c.service.Find(ctx, c.ID)
+	post, err := c.service.Find(ctx, c.ID)
 	if err != nil {
 		return err
 	}
-	fmt.Println(photo.Path)
-	// photos/42.jpg
+	fmt.Println(post.Title)
+	// Hello, blog
 	return nil
 }
 ```
@@ -571,12 +575,9 @@ func (c *ShowCmd) Run(ctx context.Context) error {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Layout selects the gallery layout from the configured evaluator.
-func (g *Gallery) Layout(ctx context.Context) string {
-	if g.flags.Enabled(ctx, "photo-grid") {
-		return "grid"
-	}
-	return "list"
+// CommentsEnabled reports whether readers can comment on posts.
+func (b *Blog) CommentsEnabled(ctx context.Context) bool {
+	return b.flags.Enabled(ctx, "comments-enabled")
 }
 ```
 
@@ -586,9 +587,9 @@ func (g *Gallery) Layout(ctx context.Context) string {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Find searches the photo catalog for matching titles.
-func (c *Catalog) Find(ctx context.Context, q string) (search.Page[Photo], error) {
-	return search.SearchAs[Photo](ctx, c.index, search.Query{
+// Find searches the post catalog for matching titles.
+func (c *Catalog) Find(ctx context.Context, q string) (search.Page[Post], error) {
+	return search.SearchAs[Post](ctx, c.index, search.Query{
 		Text: q,
 	})
 }
@@ -604,8 +605,8 @@ func (c *Catalog) Find(ctx context.Context, q string) (search.Page[Photo], error
 func (w *Welcome) Greet(ctx context.Context, user User) error {
 	return w.mailer.Message().
 		To(user.Email, user.Name).
-		Subject("Welcome to photodrop").
-		Text("Your photos have a home now.").
+		Subject("Welcome to the blog").
+		Text("Thanks for subscribing.").
 		Send(ctx)
 }
 ```
@@ -616,11 +617,11 @@ func (w *Welcome) Greet(ctx context.Context, user User) error {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Send alerts the configured destination when a photo is ready.
-func (a *ReadyAlert) Send(ctx context.Context, id string) error {
+// Send alerts the configured destination when a post goes live.
+func (a *PublishedAlert) Send(ctx context.Context, id string) error {
 	return a.sender.Send(ctx, notification.Message{
-		Title: "Photo ready",
-		Body:  fmt.Sprintf("Photo %s is ready to view.", id),
+		Title: "Post published",
+		Body:  fmt.Sprintf("Post %s is now live.", id),
 	})
 }
 ```
@@ -710,7 +711,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <div data-reveal>
 <p class="gf-home-eyebrow">Your development loop</p>
 <h2 class="gf-home-h2">One command.<br><em>Everything running.</em></h2>
-<p class="gf-home-lead"><code>forj dev</code> builds your App, runs migrations, and starts its runtimes. Keep editing. It rebuilds as your code changes.</p>
+<p class="gf-home-lead"><code>forj dev</code> builds your App and starts its runtimes. It rebuilds when your code changes and runs pending migrations when auto-migrate is enabled.</p>
 <div class="gf-home-development__steps">
 <div><span>01</span><strong>Choose your stack</strong><code>forj new</code></div>
 <div><span>02</span><strong>Start building</strong><code>forj dev</code></div>
@@ -725,7 +726,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 
 <section class="gf-home-section gf-home-workflow gf-home-lighthouse">
 <div class="gf-home-section__inner">
-<div class="gf-home-workflow__lighthouse">
+<div class="gf-home-workflow__showcase">
 <div class="gf-home-workflow__lighthouse-copy" data-reveal>
 <p class="gf-home-eyebrow">Lighthouse</p>
 <h3>See what your app is doing</h3>
@@ -734,6 +735,21 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 </div>
 <div class="gf-home-workflow__screen" data-reveal>
 <LighthouseImage name="requests" />
+</div>
+</div>
+</div>
+</section>
+
+<section id="openapi" class="gf-home-section gf-home-workflow" aria-labelledby="openapi-heading">
+<div class="gf-home-section__inner">
+<div class="gf-home-workflow__showcase">
+<div data-reveal>
+<h2 id="openapi-heading" class="gf-home-h2">OpenAPI out of the box</h2>
+<p><code>forj build</code> generates an OpenAPI document from your Go routes and handlers and embeds it with the viewer in your binary. Browse the reference offline at <code>/openapi</code>. Run <code>forj openapi:validate</code> to check the document locally or in CI.</p>
+<div class="gf-home-links"><a href="/applications/api-index#serve-openapi">Read the OpenAPI guide →</a></div>
+</div>
+<div class="gf-home-workflow__screen" data-reveal>
+<VPImage :image="{ light: openapiLight, dark: openapiDark }" alt="The Get a project endpoint with its required project ID, response codes, and example JSON response" width="1440" height="920" loading="lazy" decoding="async" />
 </div>
 </div>
 </div>
@@ -748,7 +764,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <p class="gf-home-lead">Start together. Scale independently.</p>
 <p>Run HTTP, workers, schedules, and your own custom runtimes together, or give each its own process.</p>
 <p>Add an app with <code>forj make:app admin</code>. Share your Go code, with separate wiring and a binary for each app.</p>
-<div class="gf-home-links"><a href="/operations/runtime-processes">Runtime guide →</a><a href="/core/">Multi-app Projects →</a></div>
+<div class="gf-home-links"><a href="/operations/runtime-processes">Runtime guide →</a><a href="/apps/">Multi-app Projects →</a></div>
 </div>
 <div data-reveal><RuntimeTopology /></div>
 </div>
@@ -798,7 +814,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <p class="gf-home-eyebrow">Your next application</p>
 <h2 class="gf-home-h2">From an idea.<br><em>To your first feature</em></h2>
 <p class="gf-home-lead">Start with an HTTP API or <a href="/getting-started/starter-kits">choose a starter kit</a> for a web frontend.</p>
-<pre class="gf-home-close__cmd"><code><span class="t-prompt">$</span> go install github.com/goforj/goforj/cmd/forj@latest
+<pre class="gf-home-close__cmd"><code><span class="t-prompt">$</span> go install goforj.dev/forj@latest
 <span class="t-prompt">$</span> forj new</code></pre>
 <p class="gf-home-close__version"><a href="/versions/#public-beta">Public beta</a><span aria-hidden="true"> · </span><code>@latest</code> installs the latest tagged release.</p>
 <p class="gf-home-close__version">Building something with GoForj? <a href="mailto:chris@milestech.co?subject=GoForj%20early%20adopter">Work with the maintainer</a> and help shape the framework before 1.0.</p>
@@ -811,7 +827,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <a class="gf-home-close__step" href="/getting-started/first-route">
 <span class="gf-home-close__number" aria-hidden="true">02</span><span><strong>Build your first feature</strong><span>Add a controller, service, and test.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
 </a>
-<a class="gf-home-close__step" href="/core/">
+<a class="gf-home-close__step" href="/apps/">
 <span class="gf-home-close__number" aria-hidden="true">03</span><span><strong>Understand how it works</strong><span>See how GoForj wires dependencies and starts your app.</span></span><span class="gf-home-close__arrow" aria-hidden="true">↗</span>
 </a>
 </nav>

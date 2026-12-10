@@ -147,7 +147,7 @@ Suggested top-level surfaces over time:
 
 - Home
 - Getting Started
-- Core Concepts
+- Apps
 - Applications
 - Operations
 - Libraries

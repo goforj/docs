@@ -21,7 +21,7 @@ var frameworkGuideHeadingRegex = regexp.MustCompile(`(?m)^## Using [Ww]ith GoFor
 var markdownHeadingRegex = regexp.MustCompile(`^(#{1,6})\s+(.+?)\s*$`)
 
 func transformReadme(readme string, repo RepoConfig, rawBase string) string {
-	updated := rewriteImageLinks(readme, rawBase)
+	updated := rewriteImageLinks(readme, rawBase, path.Dir(repo.ReadmePath))
 	updated = rewriteMarkdownLinks(updated, repo)
 	updated = appendFrameworkGuide(updated, repo.FrameworkGuide)
 	updated = libraryPageHeading(updated, repo)
@@ -81,13 +81,13 @@ func appendFrameworkGuide(content string, guide FrameworkGuide) string {
 	)
 }
 
-func rewriteImageLinks(content string, rawBase string) string {
+func rewriteImageLinks(content, rawBase, readmeDir string) string {
 	withMarkdownImages := markdownImageRegex.ReplaceAllStringFunc(content, func(match string) string {
 		parts := markdownImageRegex.FindStringSubmatch(match)
 		if len(parts) < 2 {
 			return match
 		}
-		return strings.Replace(match, parts[1], rewriteImageURL(parts[1], rawBase), 1)
+		return strings.Replace(match, parts[1], rewriteImageURL(parts[1], rawBase, readmeDir), 1)
 	})
 
 	withHTMLImages := htmlImageRegex.ReplaceAllStringFunc(withMarkdownImages, func(match string) string {
@@ -95,13 +95,13 @@ func rewriteImageLinks(content string, rawBase string) string {
 		if len(parts) < 2 {
 			return match
 		}
-		return strings.Replace(match, parts[1], rewriteImageURL(parts[1], rawBase), 1)
+		return strings.Replace(match, parts[1], rewriteImageURL(parts[1], rawBase, readmeDir), 1)
 	})
 
 	return withHTMLImages
 }
 
-func rewriteImageURL(url string, rawBase string) string {
+func rewriteImageURL(url, rawBase, readmeDir string) string {
 	trimmed := strings.TrimSpace(url)
 	lower := strings.ToLower(trimmed)
 	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "data:") {
@@ -111,9 +111,19 @@ func rewriteImageURL(url string, rawBase string) string {
 		return trimmed
 	}
 
-	trimmed = strings.TrimPrefix(trimmed, "./")
-	trimmed = strings.TrimPrefix(trimmed, "/")
-	return rawBase + trimmed
+	return rawBase + readmeTarget(readmeDir, trimmed)
+}
+
+// readmeTarget resolves a README-relative link within its repository and keeps rooted links at the root.
+func readmeTarget(dir, target string) string {
+	if strings.HasPrefix(target, "/") {
+		return strings.TrimPrefix(target, "/")
+	}
+	resolved := strings.TrimPrefix(path.Join("/", dir, target), "/")
+	if strings.HasSuffix(target, "/") && resolved != "" {
+		resolved += "/"
+	}
+	return resolved
 }
 
 func rewriteMarkdownLinks(content string, repo RepoConfig) string {
@@ -133,24 +143,24 @@ func rewriteMarkdownLinks(content string, repo RepoConfig) string {
 		if inCode {
 			continue
 		}
-		line = rewriteLineLinks(line, base, branch)
-		lines[i] = rewriteHTMLLineLinks(line, base, branch)
+		line = rewriteLineLinks(line, base, branch, path.Dir(repo.ReadmePath))
+		lines[i] = rewriteHTMLLineLinks(line, base, branch, path.Dir(repo.ReadmePath))
 	}
 	return strings.Join(lines, "\n")
 }
 
 // rewriteHTMLLineLinks rewrites repository-relative anchor targets embedded in raw HTML.
-func rewriteHTMLLineLinks(line string, base string, branch string) string {
+func rewriteHTMLLineLinks(line, base, branch, readmeDir string) string {
 	return htmlAnchorLinkRegex.ReplaceAllStringFunc(line, func(match string) string {
 		parts := htmlAnchorLinkRegex.FindStringSubmatch(match)
 		if len(parts) != 4 {
 			return match
 		}
-		return parts[1] + rewriteLinkURL(parts[2], base, branch) + parts[3]
+		return parts[1] + rewriteLinkURL(parts[2], base, branch, readmeDir) + parts[3]
 	})
 }
 
-func rewriteLineLinks(line string, base string, branch string) string {
+func rewriteLineLinks(line, base, branch, readmeDir string) string {
 	var out strings.Builder
 	start := 0
 	for {
@@ -180,7 +190,7 @@ func rewriteLineLinks(line string, base string, branch string) string {
 		closeParen += closeBracket + 2
 		out.WriteString(line[start : closeBracket+2])
 		url := line[closeBracket+2 : closeParen]
-		out.WriteString(rewriteLinkURL(url, base, branch))
+		out.WriteString(rewriteLinkURL(url, base, branch, readmeDir))
 		out.WriteString(")")
 		start = closeParen + 1
 	}
@@ -209,7 +219,7 @@ func linkLabelEnd(label string) int {
 	return -1
 }
 
-func rewriteLinkURL(url string, base string, branch string) string {
+func rewriteLinkURL(url, base, branch, readmeDir string) string {
 	trimmed := strings.TrimSpace(url)
 	lower := strings.ToLower(trimmed)
 	if strings.HasPrefix(lower, "http://") ||
@@ -228,13 +238,12 @@ func rewriteLinkURL(url string, base string, branch string) string {
 		anchor = trimmed[hashIndex:]
 	}
 
-	pathPart = strings.TrimPrefix(pathPart, "./")
-	pathPart = strings.TrimPrefix(pathPart, "/")
+	mode := repositoryLinkMode(pathPart)
+	pathPart = readmeTarget(readmeDir, pathPart)
 	if pathPart == "" {
 		return trimmed
 	}
 
-	mode := repositoryLinkMode(pathPart)
 	return base + mode + "/" + branch + "/" + pathPart + anchor
 }
 

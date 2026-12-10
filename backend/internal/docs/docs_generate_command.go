@@ -265,7 +265,9 @@ func (c *GenerateCommand) Run() error {
 			Slug:        "atlas",
 			Title:       "Atlas",
 			Description: "Project context, skills, diagnostics, and MCP tooling for GoForj coding agents.",
-			CloneURL:    "https://github.com/goforj/atlas.git",
+			CloneURL:    "https://github.com/goforj/goforj.git",
+			RepoName:    "goforj",
+			ReadmePath:  "internal/atlas/README.md",
 			Branch:      "main",
 			OutputPath:  filepath.Join("libraries", "atlas.md"),
 		},
@@ -317,7 +319,7 @@ func (c *GenerateCommand) Run() error {
 			}
 			errMu.Unlock()
 
-			repoDir := filepath.Join(tempRoot, repo.Slug)
+			repoDir := filepath.Join(tempRoot, repo.checkoutName())
 			if localSource != "" {
 				repoDir = localSource
 				c.logger.Info().Any("repo", repo.Slug).Any("dir", repoDir).Msg("Using local repo source")

@@ -70,5 +70,5 @@ render:
 ## Next Steps
 
 - [Integration Tests](/testing/integration-tests) covers backend and rendered integration.
-- [Build the App](/core/#build-the-app) explains generated file ownership.
-- [Practical maintainer workflows are tracked internally in GoForj context files.](/core/#app-owned-composition)
+- [Build the App](/apps/#build-the-app) explains generated file ownership.
+- [Practical maintainer workflows are tracked internally in GoForj context files.](/apps/#app-owned-composition)

@@ -20,7 +20,7 @@ export default createContentLoader('libraries/*.md', {
         repoUrl: page.frontmatter.repoUrl,
         benchmarks: libraryBenchmarkLink(page.src, slug, performance),
         benchmarkPreview: libraryBenchmarkPreview(slug, performance),
-        banner: slug === 'atlas' ? page.src.match(/<img\b[^>]*\bsrc="(https:\/\/raw\.githubusercontent\.com\/goforj\/atlas\/[^"]+\/banner\.png)"/)?.[1] : undefined,
+        banner: slug === 'atlas' ? artwork[`${slug}.webp`].source : undefined,
         install: libraryInstallCommand(page.src, page.frontmatter.repoSlug),
         installHref: `/${slug}${installSection ? '#' + installSection : ''}`,
         drivers: libraryDrivers(page.src, slug),

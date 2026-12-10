@@ -246,7 +246,7 @@ Use the [storage library reference](/storage) for the supported driver and capab
 
 ## Next Steps
 
-- [Named Resources](/core/named-resources) explains named disks.
+- [Named Resources](/apps/named-resources) explains named disks.
 - [Driver Selection](/data/driver-selection) compares backend requirements.
 - [Environment Reference](/reference/env-vars#file-storage) lists disk settings.
 - [Storage](/storage) documents standalone construction and the full package API.

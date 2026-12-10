@@ -1,88 +1,49 @@
 ---
 title: Choose a Starter Kit
-description: Choose a frontend starting point and understand what changing it replaces.
+description: Choose Vue, React, templ + htmx, or a plain starting page for your GoForj app.
 ---
 
 # Choose a Starter Kit
 
-A starter kit supplies the first frontend for an app with Web UI enabled. Choose it during app creation based on where you want rendering and interaction logic to live.
+In `forj new`, enable **Web UI** to see the **Starter Kit** screen. If you're building an API or CLI without a frontend, leave **Web UI** off.
 
-## Choose the Rendering Model
+<span id="choose-the-rendering-model"></span>
 
-| Starter kit | Rendering model | Choose it when |
-| --- | --- | --- |
-| [Vue](/frontend/vue-starter-kit) | Vue 3 client application with Vite, TypeScript, Tailwind, and shadcn-vue | Your team wants Vue components and client-side routing. |
-| [React](/frontend/react-starter-kit) | React 19 client application with Vite, TypeScript, Tailwind, and shadcn/ui | Your team wants React components and client-side routing. |
-| [templ + htmx](/frontend/templ-htmx-starter-kit) | Server-rendered templ pages with htmx, Tailwind, and Basecoat | Your team wants routes, view models, and HTML rendering to remain in Go. |
-| None | Plain Web UI placeholder | You already have a frontend or want to build one without starter scaffolding. |
+| Starter kit | What you get |
+| --- | --- |
+| [Vue](/frontend/vue-starter-kit) | Vue components with client-side routing. |
+| [React](/frontend/react-starter-kit) | React components with client-side routing. |
+| [templ + htmx](/frontend/templ-htmx-starter-kit) | HTML rendered in Go, with htmx for partial page updates. |
+| None | A placeholder page for your own frontend. |
 
-All three first-party kits produce app-owned source. The choice changes the frontend implementation, not GoForj's route, service, configuration, or dependency-injection model.
+<span id="select-a-kit"></span>
 
-## Select a Kit
+Leave **Component library** on for a dashboard with example components. Press `Space` to turn it off and start with an empty dashboard. On the next screen, leave **Demo App** off to keep your selection.
 
-All three first-party kits use Node.js and npm to install packages and build browser assets. Run the Project wizard:
+## Try Your Kit {#run-it}
 
-```bash
-forj new
-```
-
-Enable **Web UI** on the **Components** screen to see the **Starter Kit** screen. It is skipped when **Web UI** is off.
-
-Highlight a first-party kit, then choose whether to include its **Component library** on the same screen. Leave it **On** for the full dashboard and component showcase, or press `Space` to switch it **Off** for a smaller shell with an empty dashboard and no showcase pages. Press `Enter` to continue. The component library defaults to `On` when omitted from configuration.
-
-On the following **Extras · Demo App** screen, choosing **Uptime Gopher** replaces your starter-kit selection with the demo's own frontend (`none`). Choosing **Gopher Eats** selects the Vue starter kit with `component_library` turned off.
-
-The default app places frontend source under `cmd/app/frontend/`. An additional app such as `admin` uses `cmd/admin/frontend/`.
-
-## Run It
-
-For the default app:
+With Node.js and npm installed, start the app from your new project directory.
 
 ```bash
 forj dev
 ```
 
-The generated development configuration installs the kit's frontend dependencies and runs its App-owned SPA build. A successful build writes browser assets to `cmd/app/frontend/dist`, then the Go build embeds them in the app binary. Outside the development loop, `forj build` installs dependencies and rebuilds stale SPA assets before compiling the binary.
+For Vue or React, open the **Frontend (hot reload)** URL. For templ + htmx, open the Go app URL.
 
-Open `http://localhost:3000` after `forj dev` reports that the app is ready. The page you see depends on the selected kit and enabled components.
+<span id="change-a-kit-deliberately"></span>
 
-## Change a Kit Deliberately
+## Switching Kits Later {#understand-ownership}
 
-The default App selects its kit with `render.starter_kit` in `.goforj.yml`. When you change kits and run `forj render`, GoForj copies the new kit into the frontend directory and overwrites matching files. Review local files left from the previous kit as part of the migration.
+To switch between Vue and React in the default app, move `cmd/app/frontend/` outside the project so you can carry over your edits. Set `render.starter_kit` in `.goforj.yml` to `vue` or `react`.
 
-::: warning Preserve Application Code
-Treat a starter-kit change as a frontend migration. Commit or copy customized files from `cmd/app/frontend/` first, change `render.starter_kit`, run `forj render`, then port your product-specific pages and components into the new frontend. Do not use a kit change as an in-place dependency upgrade.
-:::
-
-Valid values are:
-
-```yaml
-render:
-  starter_kit: vue # vue, react, templ_htmx, or none
-  starter_kit_options:
-    component_library: false
-```
-
-`starter_kit_options.component_library` applies to the selected first-party kit. Omit it, or set it to `true`, to include the component showcase. Set it to `false` to keep the kit's working shell while omitting the showcase navigation and pages.
-
-Setting the value to `none` stops starter-kit scaffolding on later renders. It does not delete an existing frontend.
-
-The `templ_htmx` kit also includes framework-managed UI files under `internal/starterui/` that a full `forj render` refreshes. Include that package in your migration review when switching to or from the server-rendered kit.
-
-After the render, verify the replacement before restoring application changes:
+If Web UI is your only optional component, render it from the project root.
 
 ```bash
-forj dev
+forj render --components web_ui
 ```
 
-Confirm that the app starts and that `/` serves the new frontend. Then run the frontend-specific build and test commands documented by the selected kit.
+This creates the new frontend and refreshes shared HTTP files and wiring. If your app uses other components, choose the new kit in a separate `forj new` project and copy its `cmd/app/frontend/` into yours. Run `forj dev` to try the new dashboard.
 
-## Understand Ownership
+Switching to or from **templ + htmx** also changes Go routes and controller registration. Use a fresh project with the same components and the target kit to compare `internal/starterui/`, `app/routes.go`, and `app/wire/inject_http_controllers_app.go`.
 
-Edit starter-kit source like normal application code. Keep your changes in version control so you can restore files that a later render refreshes. Keep credentials out of browser-visible environment variables and test frontend changes in the selected framework.
-
-## Next Steps
-
-- Learn how to upgrade an existing Project safely in [Upgrading](/getting-started/upgrading).
-- Read [Build Frontend Assets](/frontend/) to inspect and verify the embedded deployment artifact.
-- Open the guide for your selected kit: [Vue](/frontend/vue-starter-kit), [React](/frontend/react-starter-kit), or [templ + htmx](/frontend/templ-htmx-starter-kit).
+Choosing `none` leaves your existing frontend in place.

@@ -5,11 +5,11 @@ description: Read path parameters, query values, headers, and JSON bodies in a G
 
 # Requests
 
-A handler receives a `web.Context` for one request. Use it to read HTTP input and obtain the Go context your service needs.
+Use `web.Context` to read the part of the HTTP request your handler needs.
 
 ## Read a Path or Query Parameter
 
-In [Your First Route](/getting-started/first-route), `Show` reads the ID from `ctx.Param("id")`. To let callers ask for just the user's name, add this block in `internal/users/controller.go` after the lookup succeeds and before the existing JSON response.
+In [Your First Route](/getting-started/first-route), `ctx.Param("id")` reads `42` from `/users/42`. A query parameter can change how you present that user. In `internal/users/controller.go`, add this check in `Show` after the lookup succeeds, just before the final JSON response.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -18,23 +18,27 @@ if ctx.Query("view") == "name" {
 }
 ```
 
-With `forj dev` running, request that view from a second terminal. Use your configured HTTP port if you changed it.
+With `forj dev` running, try it from another terminal.
 
 ```bash
-curl -fsS 'http://localhost:3000/api/v1/users/42?view=name'
+curl 'http://localhost:3000/api/v1/users/42?view=name'
 # {"name":"Ada Lovelace"}
 ```
 
-`ctx.Query("view")` returns an empty string when the parameter is absent. The existing response still returns all fields in the default view. Use `ctx.Request().URL.Query()["view"]` when a request can supply several values for the same key.
+Omit `?view=name` and the handler returns the full user. For a key with repeated values, use `ctx.Request().URL.Query()["view"]`.
 
 ## Read Headers and Pass Context
 
-Read a header with `ctx.Header("Content-Type")`. For a standard-library API that takes an `*http.Request`, use `ctx.Request()`. Pass `ctx.Context()` to database queries and other cancellable work. Keep HTTP reads and writes in the handler. The standard Go context can cross goroutine boundaries when needed.
+| When you need | Use |
+| --- | --- |
+| A header value | `ctx.Header("Content-Type")` |
+| The original HTTP request | `ctx.Request()` |
+| Cancellation and deadlines for a service call | `ctx.Context()` |
 
 ## Read a JSON Body
 
-Set `Content-Type: application/json` on the client. Use `ctx.Bind(&input)` in the handler to decode fields into a request struct with `json` tags. Apply a [body limit](/applications/middleware#route-middleware) on routes that read bodies. Treat decoded values as input and check their rules before calling the service.
+The client sends `Content-Type: application/json`. In the handler, `ctx.Bind(&input)` decodes the body into a struct with `json` tags. A successful decode tells you the body is readable. You still need to check the field values.
 
-## Next Steps
+<span id="next-steps"></span>
 
-Add the POST endpoint in [Validation](/applications/requests-validation) to decode a body, report field errors, and pass normalized input to the service.
+[Validation](/applications/requests-validation) shows how to limit the body, check its fields, and return useful errors.

@@ -85,7 +85,7 @@ Follow [Task Scheduling](/async/scheduler#generate-a-schedule) to apply the chan
 
 ## When to Rebuild or Restart
 
-`forj dev` rebuilds and restarts configured Apps when it sees relevant source or environment changes. Restart the development loop after changing its own command configuration. Use `forj build` to rebuild explicitly outside that loop. [Build the App](/core/#build-the-app) explains which changes affect compiled code.
+`forj dev` rebuilds and restarts configured Apps when it sees relevant source or environment changes. Restart the development loop after changing its own command configuration. Use `forj build` to rebuild explicitly outside that loop. [Build the App](/apps/#build-the-app) explains which changes affect compiled code.
 
 ## Next Steps
 
@@ -93,4 +93,4 @@ Follow [Task Scheduling](/async/scheduler#generate-a-schedule) to apply the chan
 - [Configuration Reference](/reference/configuration) lists `.goforj.yml`, environment resolution, and build-time configuration behavior.
 - [Environment Reference](/reference/env-vars) lists every public environment variable.
 - [Local Development](/developer-tools/forj-dev) explains local build, frontend, runtime, and custom-watch lifecycles.
-- [Build the App](/core/#build-the-app) explains generated ownership and rebuild boundaries.
+- [Build the App](/apps/#build-the-app) explains generated ownership and rebuild boundaries.

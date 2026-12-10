@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/alecthomas/kong v1.17.0
-	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/gammazero/workerpool v1.3.0
 	github.com/goforj/env v1.1.0
 	github.com/google/wire v0.7.0

@@ -5,11 +5,14 @@ description: Build relative links, encode path and query values, and use APP_URL
 
 # URL Generation
 
-Use a shared Go helper to build links to your app's routes. Keep relative links for HTTP responses and use the configured `APP_URL` when an email or background job needs an absolute URL.
+For a link inside your app, build a path such as `/api/v1/users/42`. For a link in an email, include the public origin from `APP_URL` so the recipient can open it outside the app.
 
 ## Build a Relative Link
 
-Start with the [users route](/getting-started/first-route), which serves `GET /api/v1/users/:id`. Add `internal/links/users.go` in your project. This complete file uses only the Go standard library.
+For the users route, build the path with `"/api/v1/users/" + url.PathEscape(id)`. An ID of `"user 123"` gives `/api/v1/users/user%20123`. The helper assumes your app is served at the root of its domain.
+
+::: details Complete helper for relative and absolute links
+Save this file as `internal/links/users.go`. `NewPublic` checks that `APP_URL` is an HTTP or HTTPS origin.
 
 <!-- go-example: compilable-file -->
 ```go
@@ -49,14 +52,11 @@ func (p *Public) UserURL(id string) string {
 	return p.origin + UserPath(id)
 }
 ```
-
-`UserPath("42")` returns `/api/v1/users/42`. Pass a validated user ID and escape each dynamic path segment with `url.PathEscape`. Keep the route's `/` separators intact.
-
-This helper assumes the app is served at the origin root. If your deployment mounts the app under a path prefix, extend the helper and its tests to include that prefix.
+:::
 
 ## Add Query Parameters
 
-Use `url.Values.Encode` for query values. It escapes values and sorts keys. The following fragment uses the `links` package above and the standard library's `fmt` and `net/url` packages.
+Use `url.Values` for query parameters. In this example, `Encode` escapes the ampersand inside the value.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -68,13 +68,13 @@ fmt.Println(relative)
 
 ## Generate an Absolute URL
 
-Set `APP_URL` to the public origin in your [app configuration](/getting-started/configuration). The generated Web API configuration defaults to `http://localhost:3000`. For a public deployment, use its HTTPS origin.
+Set the public origin in your deployment environment.
 
 ```dotenv
 APP_URL=https://app.example.test
 ```
 
-Construct `links.Public` once in the provider that creates your email or notification service. Return configuration errors from that provider and pass the resulting dependency to the service's constructor. This provider fragment assumes imports for `os` and your module's `internal/links` package.
+In the provider for your email or notification service, construct the helper once and return any configuration error.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -84,11 +84,11 @@ if err != nil {
 }
 ```
 
-With that configuration, `publicLinks.UserURL("42")` returns `https://app.example.test/api/v1/users/42`. Use a configured origin for links sent outside the app. [HTTP Runtime](/operations/runtime-processes#http) covers the separate listener address and port settings.
+With this setting, `publicLinks.UserURL("42")` returns `https://app.example.test/api/v1/users/42`.
 
 ## Link to a Created Resource
 
-When your [create-user handler](/applications/requests-validation) saves a user that the GET route can look up, set `Location` before writing the JSON response. In `internal/users/store.go`, import your module's `internal/links` package.
+After saving a user that your GET route can retrieve, set `Location` before writing the response. Import your module's `internal/links` package in the handler.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -96,13 +96,9 @@ ctx.SetHeader("Location", links.UserPath(user.ID))
 return ctx.JSON(http.StatusCreated, user)
 ```
 
-The response has status `201` and a `Location` such as `/api/v1/users/42`. For a browser redirect after a POST, pass the application-built path to `ctx.Redirect(http.StatusSeeOther, links.UserPath(user.ID))`.
-
-Build redirect targets from known routes and validated IDs. For a user-selected destination, validate it against an allowlist before redirecting.
-
 ## Verify the URLs
 
-Add `internal/links/users_test.go` beside the helper to check the URL encoding.
+Save this example in `internal/links/users_test.go`. The space in the ID checks that the helper escapes a single path segment.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -118,10 +114,4 @@ func ExampleUserPath() {
 }
 ```
 
-Run the tests from the project root.
-
-```bash
-go test ./internal/links
-```
-
-The test passes when the helper returns the encoded path. Add a [handler test](/testing/http-tests#route-tests) for a `Location` header by following it and checking the resource returned.
+Run `go test ./internal/links` from the project root. The test compares the path with the expected output.

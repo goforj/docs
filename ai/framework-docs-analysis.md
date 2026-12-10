@@ -228,7 +228,7 @@ GoForj should support both paths deliberately:
 Recommended GoForj top-level IA:
 
 - Getting Started
-- Core Concepts
+- Apps
 - Libraries
 - Building Applications
 - Data and Persistence
@@ -246,7 +246,7 @@ Group pages by the questions developers ask.
 Recommended grouping:
 
 - Getting Started: installation, quickstart, project structure, configuration
-- Core Concepts: app, runtime, lifecycle, dependency injection, providers, drivers
+- Apps: app, runtime, lifecycle, dependency injection, providers, drivers
 - Building Applications: HTTP, controllers, middleware, commands, services, validation, error handling
 - Data and Persistence: database, repositories, migrations, cache, storage
 - Async and Workflows: queues, jobs, events, scheduler, events versus queues
@@ -306,7 +306,7 @@ Recommended GoForj page names:
 - `getting-started/quickstart.md`
 - `getting-started/project-structure.md`
 - `core/lifecycle.md`
-- `core/dependency-injection.md`
+- `apps/dependency-injection.md`
 - `core/drivers-and-providers.md`
 - `applications/http.md`
 - `applications/controllers.md`

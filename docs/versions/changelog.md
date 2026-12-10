@@ -37,6 +37,14 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.46.0
+
+Web API handlers can validate writable fields and receive a populated model with `web.BindValid`. The release also adds typed Go migrations, shared repository transactions, and an embedded OpenAPI reference. Database-backed Projects must translate their SQL migrations before the first render. [Save a post](/data/save-posts#save-the-title-and-body) · [Upgrade guide](https://github.com/goforj/goforj/blob/v0.46.0/UPGRADING.md) · [Release notes](https://github.com/goforj/goforj/releases/tag/v0.46.0)
+
+## v0.45.6
+
+Published December 10, 2026. Install the CLI with `go install goforj.dev/forj@latest`. The existing GitHub install path builds the same command. [Install guide](/forj) · [Release notes](https://github.com/goforj/goforj/releases/tag/v0.45.6)
+
 ## v0.45.5
 
 Published December 8, 2026. New projects use `internal/resources` and omit `resource_layout` from `.goforj.yml`. Existing settings still work. Use `forj resources:migrate --diff` to preview changes before applying them. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.5/UPGRADING.md#resource-layout-settings)

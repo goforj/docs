@@ -59,7 +59,7 @@ Do not create a frozen snapshot until there is a second active documentation lin
 Snapshot framework behavior pages:
 
 - Getting Started
-- Core Concepts
+- Apps
 - Applications
 - Data and Persistence
 - Async and Workflows

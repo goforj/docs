@@ -59,10 +59,7 @@ docs-performance-refresh: ##@documentation Refresh checked-in performance statis
 docs-performance-check: ##@documentation Verify checked-in performance statistics
 	@cd docs && npm run performance:check
 
-docs-scenarios-check: ##@documentation Verify generated scenario pages match framework specs
-	@cd ../goforj && go run ./cmd/forj scenario:generate --all --check
-
-docs-build: docs-proof-check docs-performance-check docs-scenarios-check ##@documentation Verify generated evidence and build VitePress docs
+docs-build: docs-proof-check docs-performance-check ##@documentation Verify generated evidence and build VitePress docs
 	@cd docs && npm run build
 
 docs-embed: ##@documentation Copy built docs into backend embed folder

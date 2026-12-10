@@ -1,7 +1,7 @@
 ---
 title: Performance
 description: Compare GoForj benchmarks for HTTP, cache, queues, events, storage, mail, databases, search, and feature flags.
-ogImage: /assets/goforj-performance-og-20261206-web-logo-light.png
+ogImage: /assets/goforj-performance-og-20261210.png
 ogImageAlt: GoForj performance benchmarks, with recorded HTTP timings for GoForj Web, Laravel Go, Goravel, and other Go HTTP stacks.
 ogImageWidth: 2400
 ogImageHeight: 1260

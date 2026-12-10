@@ -1,27 +1,18 @@
 ---
 title: Middleware
-description: How middleware is applied around HTTP handlers in GoForj Apps.
+description: Apply a policy to one HTTP route or to a whole group and check the resulting response.
 ---
 
 # Middleware
 
-Middleware runs around a handler. For example, the [create-user endpoint](/applications/requests-validation#register-the-post-route) limits the request body before its controller decodes JSON.
+Middleware runs around a handler. Use it for rules several requests share, such as requiring a session or limiting how much data a route accepts.
 
-## Where Middleware Applies
-
-Middleware can be applied:
-
-- globally by the HTTP runtime
-- to route groups
-- to individual routes
-
-The generated HTTP runtime provides request IDs, access logging, metrics, Inspects, and local error response capture. See [Error Handling](/applications/error-handling#panics) for adding panic recovery to an app route or group.
-
-Application route groups own application policy such as authentication.
+<span id="where-middleware-applies"></span>
+<span id="middleware-responsibilities"></span>
 
 ## Route Group Middleware
 
-In an [Auth-enabled App](/security/auth#enable-and-verify-auth), attach `authService.RequireAuth` to a group in `app/routes.go`.
+To protect several routes at once, attach middleware to their group in `app/routes.go`. In an [Auth-enabled app](/security/auth#enable-and-verify-auth), this group requires a valid session.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -31,11 +22,9 @@ groups = append(groups,
 )
 ```
 
-Names make middleware visible in route reports and operational views.
-
 ## Route Middleware
 
-Pass a limit to the POST route so the lookup route can keep its own policy. Import `github.com/goforj/web/middleware` in `internal/users/controller.go`.
+To limit just the [create-user request](/applications/requests-validation#register-the-post-route), import `github.com/goforj/web/middleware` in `internal/users/controller.go` and attach `BodyLimit` to the POST route.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -43,132 +32,32 @@ web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")).
 	WithMiddlewareNames("middleware.BodyLimit")
 ```
 
-Use group middleware when the same policy applies to several routes. The [HTTP route test](/testing/http-tests#route-tests) registers the actual users routes and checks that the POST limit returns `413`.
+The lookup route keeps its existing behavior. `WithMiddlewareNames` makes the policy visible in route reports.
 
-## Implement Application Middleware
+<span id="common-middleware-needs"></span>
+<span id="implement-application-middleware"></span>
 
-Keep transport policy small and explicit. For example, `internal/reports/middleware.go` can require a configured reports token:
+## Write Your Own Middleware
+
+A `web.Middleware` wraps the next handler. For example, this wrapper adds a header to every response on its route. Import `github.com/goforj/web` in the package that owns the route.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package reports
-
-import (
-	"net/http"
-
-	"github.com/goforj/web"
-)
-
-// RequireToken rejects requests that do not carry the configured reports token.
-func RequireToken(expected string) web.Middleware {
-	return func(next web.Handler) web.Handler {
-		return func(ctx web.Context) error {
-			if expected == "" || ctx.Request().Header.Get("X-Reports-Token") != expected {
-				return ctx.JSON(http.StatusUnauthorized, map[string]string{
-					"error": "unauthorized",
-				})
-			}
-			return next(ctx)
-		}
+// NoStore keeps browsers and shared caches from retaining a private response.
+func NoStore(next web.Handler) web.Handler {
+	return func(ctx web.Context) error {
+		ctx.SetHeader("Cache-Control", "no-store")
+		return next(ctx)
 	}
 }
 ```
 
-Resolve `expected` from App configuration and reject an empty value in its provider. The middleware should receive resolved policy rather than reading environment variables for every request.
-
-## Middleware Responsibilities
-
-Middleware is a good fit for:
-
-- authentication
-- authorization gates
-- request IDs
-- recovery
-- CORS
-- body size limits
-- rate limits
-- metrics
-- request logging
-- timeout policy
-
-Middleware is not a good place for business workflows.
-
-## Common Middleware Needs
-
-The Web library provides reusable middleware; App route setup decides where each policy applies:
-
-- [CORS](/web#middleware-cors) for explicit browser origins
-- [body limits](/web#middleware-bodylimit) before binding large request payloads
-- [timeouts](/web#middleware-timeout) around bounded request work
-- [client IP behind a proxy](/applications/rate-limiting#choose-the-client-key-and-store) when a policy depends on it
-- [secure response headers](/web#middleware-secure) and [CSRF protection](/applications/csrf-protection) for browser-facing routes
-- [compression](/web#compression-middleware) for suitable response bodies
-- [Rate Limiting](/applications/rate-limiting) to cap requests to a route and verify the `429` response
+Pass `NoStore` to `web.NewRoute` or `web.NewRouteGroup` just like the built-in middleware. To reject a request, return an error response before calling `next`.
 
 ## Testing Middleware
 
-Use the `webtest` helpers from [Web](/web) to prove both the rejected and accepted paths. Create `internal/reports/middleware_test.go`:
+Test the route with the policy attached. The [users route test](/testing/http-tests#route-tests) sends both a valid body and a body over the limit. It expects `201` for the valid request and `413` for the oversized one.
 
-<!-- go-example: illustrative-fragment -->
-```go
-package reports
+<span id="next-steps"></span>
 
-import (
-	"net/http"
-	"net/http/httptest"
-	"testing"
-
-	"github.com/goforj/web"
-	"github.com/goforj/web/webtest"
-)
-
-// TestRequireToken verifies the middleware stops unauthorized requests and continues authorized ones.
-func TestRequireToken(t *testing.T) {
-	next := func(ctx web.Context) error {
-		return ctx.NoContent(http.StatusNoContent)
-	}
-
-	tests := []struct {
-		name       string
-		expected   string
-		token      string
-		wantStatus int
-	}{
-		{name: "missing token", expected: "reports-secret", wantStatus: http.StatusUnauthorized},
-		{name: "unconfigured policy", wantStatus: http.StatusUnauthorized},
-		{name: "valid token", expected: "reports-secret", token: "reports-secret", wantStatus: http.StatusNoContent},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/api/v1/reports", nil)
-			req.Header.Set("X-Reports-Token", tt.token)
-			rec := httptest.NewRecorder()
-			ctx := webtest.NewContext(req, rec, "/api/v1/reports", nil)
-			handler := RequireToken(tt.expected)(next)
-
-			if err := handler(ctx); err != nil {
-				t.Fatalf("handler returned error: %v", err)
-			}
-			if rec.Code != tt.wantStatus {
-				t.Fatalf("status = %d, want %d", rec.Code, tt.wantStatus)
-			}
-		})
-	}
-}
-```
-
-For full App behavior, also prefer HTTP tests against the generated route surface when route grouping or middleware order is the behavior under test.
-
-Run the App suite from its root:
-
-```bash
-go test ./...
-```
-
-Expected result: all tests pass. Add a route-level test that asserts the policy's status code and response when changing application middleware; use a direct handler test only when route composition is not the behavior under test.
-
-## Next Steps
-
-- [Routes](/applications/routes) explains route grouping.
-- [Controllers](/applications/controllers) explains handler boundaries.
-- [Web](/web) covers standalone middleware primitives.
+See [CSRF Protection](/applications/csrf-protection) for cookie-authenticated writes and [Rate Limiting](/applications/rate-limiting) to cap requests by client.

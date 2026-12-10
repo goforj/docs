@@ -159,7 +159,7 @@ Use native VitePress info callouts for recurring workflow context such as automa
 Recommended public docs:
 
 - `core/generated-components.md`
-- `core/named-resources.md`
+- `apps/named-resources.md`
 - `core/code-generation.md`
 - `core/driver-support.md`
 

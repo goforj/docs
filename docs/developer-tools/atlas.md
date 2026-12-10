@@ -11,6 +11,8 @@ It is optional, but first-class. During `forj new`, the `Atlas - Agent Support` 
 
 See the [Atlas Evaluation Program](/developer-tools/atlas-evaluations) for the evaluation method, complete scenario portfolio, latest four-profile scorecard, and current trust limitations.
 
+Atlas ships in the `forj` binary. Upgrade the CLI to receive new Atlas tools and built-in skills, then run `forj atlas:update` to refresh the files installed in your Project. The source lives in the [GoForj repository](https://github.com/goforj/goforj/tree/main/internal/atlas).
+
 ## Install and Verify
 
 During project creation, run the wizard:
@@ -102,7 +104,7 @@ Atlas copies those skills into each selected agent's native location:
 .gemini/skills/checkout-rules/SKILL.md             # Gemini CLI
 ```
 
-Use project-owned skills for conventions that only exist in your repo: package boundaries, domain naming, deployment rules, generated file ownership, review expectations, or local testing habits. See [Upgrading](/getting-started/upgrading) to use the `upgrading-goforj` skill with new or existing Projects.
+Use project-owned skills for conventions that only exist in your repo: package boundaries, domain naming, deployment rules, generated file ownership, review expectations, or local testing habits. For a framework upgrade, give your agent the [upgrade prompt](/getting-started/upgrading#upgrade-with-a-coding-agent).
 
 Keep them short and specific. A good project skill tells the agent what to do differently in this codebase.
 
@@ -163,6 +165,29 @@ The server is run by the GoForj CLI:
 forj atlas:mcp
 ```
 
+### Running an agent in a container
+
+Open the Project root in the agent. Its Project configuration starts `forj atlas:mcp` over stdio, so `forj` must be on the agent process's `PATH` inside the container. A host installation covers agents running on the host. Codex can start with guidance and skills even when the Atlas MCP server is unavailable. Run `forj atlas:update` once to refresh an older Project that still marks Atlas as required.
+
+For a Go development image, build the CLI into the image from the version pinned in the Project's `go.mod`. Update that pin when adopting a release with new Atlas behavior. Add these instructions to the Go build stage with the Project root as the Docker build context:
+
+```dockerfile
+WORKDIR /setup
+COPY go.mod .
+RUN version="$(go list -m -f '{{.Version}}' github.com/goforj/goforj)" && \
+    GOBIN=/usr/local/bin go install "github.com/goforj/goforj/cmd/forj@${version}"
+```
+
+If the agent runs in a later image stage, copy `/usr/local/bin/forj` into that stage. Rebuild the image after updating the Project's GoForj dependency. From the mounted Project root, as the user running the agent, run:
+
+```sh
+forj atlas:doctor
+```
+
+Look for `executable=true`, `protocol=true`, and `ready=true` in the MCP server line. These confirm the CLI starts, negotiates MCP, and advertises the Project inspection tool. An offline container can use Project tools such as `project-layout`. To use docs tools offline, include a docs checkout in the container and set `GOFORJ_DOCS_PATH` in the agent's environment.
+
+### Choosing a docs source
+
 Atlas keeps the docs in a local cache and updates them from the GoForj docs repository. If you are working from a local docs checkout, point Atlas at it:
 
 ```bash
@@ -179,9 +204,7 @@ forj atlas:mcp
 
 Use a tag or commit only when that ref exists in the docs repository. Framework release tags and docs repository refs are separate namespaces.
 
-Atlas reports the active docs version and revision through `application-info` and `docs-section-pack`, so an agent can tell which docs bundle it used.
-
-Use `version-alignment` when an agent needs to compare the project GoForj version, Atlas version, and active docs bundle before following docs from a branch or release.
+Use `version-alignment` to load and inspect the active docs revision. After a docs request succeeds, `application-info` includes that revision with the Project metadata.
 
 ## Workflow skills
 
@@ -294,5 +317,5 @@ forj atlas:mcp
 - [Atlas Evaluation Program](/developer-tools/atlas-evaluations)
 - [Quickstart](/getting-started/quickstart)
 - [Make Command Reference](/reference/make-commands)
-- [Apps](/core/)
+- [Apps](/apps/)
 - [Organizing Generated Code](/reference/make-commands#organize-by-package-ownership)

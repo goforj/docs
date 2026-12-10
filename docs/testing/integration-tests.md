@@ -82,7 +82,7 @@ go test -tags=integration ./internal/photos -run TestPhotoServicePersistsAcrossC
 
 Expected result: the package reports `ok`; a fresh connection reads the same ID and storage key. The test exercises the actual service, generated repository, and database accessor without starting HTTP. The [repository query test](/data/repositories#testing) separately checks ordering with two records.
 
-`AutoMigrate` creates only this test's fixture table. Verify the application's SQL migrations separately against a disposable database. Use the deployment database driver when testing SQL behavior that can differ from SQLite. Add runtime checks when generated registration, readiness, middleware, or worker delivery is the behavior under test.
+`AutoMigrate` creates only this test's fixture table. Verify the application's migrations separately against a disposable database. Use the deployment database driver when testing SQL behavior that can differ from SQLite. Add runtime checks when generated registration, readiness, middleware, or worker delivery is the behavior under test.
 
 ## Testcontainers
 

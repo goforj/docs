@@ -1,153 +1,76 @@
 ---
 title: Transactions
-description: How to reason about database transaction boundaries in GoForj services.
+description: Delete a blog post and its comments in one database transaction.
 ---
 
 # Transactions
 
-Transactions protect groups of database changes that must succeed or fail together.
+Delete a blog post and its comments in one transaction. If either delete fails, the database restores the rows it changed.
 
-In GoForj Apps, transaction policy should live near the service method that owns the workflow.
+## Delete a Post and Its Comments {#repository-transaction-helper}
 
-## Repository Transaction Helper
+Start with the [posts and comments tables](/data/migrations#add-comments-to-posts) and the [post repository](/data/repositories#generate-a-repository). Generate the comment model in the same package.
 
-The generated database accessor returns `*gorm.DB`. A repository can preserve its normal methods while rebinding them to GORM's transaction handle:
+```bash
+forj make:model comments --package posts
+```
+
+Add `internal/posts/delete.go`. Use the transaction handle for both writes.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package accounts
+package posts
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
 	"gorm.io/gorm"
-	"myapp/internal/resources/database"
 )
 
-// ErrAccountNotFound reports that a transfer referenced an unknown account.
-var ErrAccountNotFound = errors.New("account not found")
-
-// Account is the persisted balance used by this transaction example.
-type Account struct {
-	ID           string `gorm:"primaryKey"`
-	BalanceCents int64
-}
-
-// Repository owns account persistence through one database handle.
-type Repository struct {
-	db *gorm.DB
-}
-
-// NewRepository resolves the generated default database connection.
-func NewRepository(conns *database.Connections) (*Repository, error) {
-	db, err := conns.Default()
+// DeleteWithComments removes the post and its replies together.
+func (r *PostRepo) DeleteWithComments(ctx context.Context, postID int) error {
+	db, err := r.Builder(ctx)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return &Repository{db: db}, nil
-}
-
-// WithTransaction rebinds repository methods to one GORM transaction.
-func (r *Repository) WithTransaction(ctx context.Context, fn func(*Repository) error) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return fn(&Repository{db: tx})
-	})
-}
-
-// AdjustBalance changes one balance and rejects missing accounts.
-func (r *Repository) AdjustBalance(ctx context.Context, id string, delta int64) error {
-	result := r.db.WithContext(ctx).
-		Model(&Account{}).
-		Where("id = ?", id).
-		UpdateColumn("balance_cents", gorm.Expr("balance_cents + ?", delta))
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected != 1 {
-		return fmt.Errorf("%w: %s", ErrAccountNotFound, id)
-	}
-	return nil
-}
-```
-
-Replace `myapp` with the generated module path. `WithTransaction` creates a repository bound to GORM's transaction handle; returning an error from the callback rolls back every write made through that bound repository. Inside the callback, call methods on `tx`. Calls on the original repository run outside the transaction.
-
-<span id="common-mistakes"></span>
-
-## Service Boundary
-
-The service owns the workflow and decides which repository calls are atomic:
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Service owns account workflows.
-type Service struct {
-	accounts *Repository
-}
-
-// NewService creates the account service with its required repository.
-func NewService(accounts *Repository) *Service {
-	return &Service{accounts: accounts}
-}
-
-// Transfer moves a positive amount between two accounts atomically.
-func (s *Service) Transfer(ctx context.Context, fromID, toID string, amountCents int64) error {
-	if amountCents <= 0 {
-		return errors.New("transfer amount must be positive")
-	}
-	return s.accounts.WithTransaction(ctx, func(tx *Repository) error {
-		if err := tx.AdjustBalance(ctx, fromID, -amountCents); err != nil {
+	return db.Transaction(func(tx *gorm.DB) error {
+		// Comments must be removed before the post they reference.
+		if err := tx.Where("post_id = ?", postID).Delete(&Comment{}).Error; err != nil {
 			return err
 		}
-		return tx.AdjustBalance(ctx, toID, amountCents)
+		result := tx.Where("id = ?", postID).Delete(&Post{})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
 	})
 }
 ```
 
-Test the failure branch by making the credit fail and then reading both balances through a fresh connection. Expected result: neither balance changes, proving the debit used the same transaction and rolled back.
+GORM commits when the callback returns `nil` and rolls back when it returns an error.
 
-Keep that test at the service boundary and use the production database engine in integration coverage when isolation, locking, or SQL dialect affects the workflow. Also test the success path and a canceled `context.Context`; a passing rollback test alone does not prove that commit and cancellation behave correctly.
+<span id="common-mistakes"></span>
+<span id="service-boundary"></span>
 
-## Side Effects
+## Verify Rollback
 
-Be deliberate when a transaction also relates to:
+In a test database, create a post with two comments. Check both outcomes of `DeleteWithComments`.
 
-- queued jobs
-- published events
-- cache invalidation
-- storage writes
-- external API calls
+| When | Expected result |
+| --- | --- |
+| Both deletes succeed | The post and its comments are gone. |
+| A database trigger rejects the post deletion | The call returns an error. The post and both comments remain. |
 
-Dispatching a job before commit can expose work that depends on data not yet durable. For best-effort follow-up work, return successfully from `WithTransaction` first, then dispatch or publish.
+See [Integration Tests](/testing/integration-tests) for isolated database setup.
 
-When the database change and asynchronous follow-up must succeed as one durable workflow, use an outbox:
+## After Commit {#side-effects}
 
-1. write the business rows and an outbox row in the same database transaction
-2. commit
-3. let a worker publish or dispatch pending outbox rows
-4. mark an outbox row delivered only after the queue or event operation succeeds
-5. make the dispatcher idempotent because it can stop after dispatch and before marking delivery
+<span id="cache-and-transactions"></span>
+<span id="storage-and-transactions"></span>
 
-An outbox closes the commit-versus-dispatch gap; an ordinary after-commit call does not.
+After the transaction commits, invalidate the cached post list. A database rollback cannot undo an email, queue message, or file deletion.
 
-For an outbox deployment, the operational handoff is not complete until one row is observed through its full lifecycle: committed with the business change, dispatched by the worker, and marked delivered. Alert on the age and count of undelivered rows; HTTP readiness alone cannot reveal a stalled dispatcher.
-
-## Cache and Transactions
-
-Cache should usually be updated after durable state changes.
-
-Treat cache invalidation as part of the workflow. Cache misses should remain normal and recoverable.
-
-## Storage and Transactions
-
-File/blob storage is not automatically transactional with the database.
-
-If a workflow writes both database state and storage objects, define cleanup and retry behavior explicitly.
-
-## Next Steps
-
-- [Repositories](/data/repositories) explains persistence methods.
-- [Cache](/data/cache-patterns) explains derived data.
-- [File Storage](/data/storage-patterns) explains file/blob consistency.
+If every deleted post must trigger a notification, record the notification in an outbox table inside the same transaction. A worker delivers pending notifications and marks them sent. Make delivery safe to retry in case the worker stops between those steps.
