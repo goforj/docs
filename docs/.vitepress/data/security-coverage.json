@@ -37,9 +37,9 @@
     }
   },
   "repositories": [
-    { "name": "goforj", "role": "Framework, generator, and application templates", "profile": "framework", "group": "framework-applications" },
+    { "name": "goforj", "role": "Framework, Atlas, generator, and application templates", "profile": "framework", "group": "framework-applications" },
     { "name": "docs", "role": "Documentation frontend and Go backend", "profile": "go-application", "group": "framework-applications" },
-    { "name": "atlas", "role": "Documentation indexing and generation", "profile": "go-library", "group": "developer-tooling" },
+    { "name": "atlas", "role": "Historical standalone Atlas module", "profile": "go-library", "group": "developer-tooling" },
     { "name": "cache", "role": "Cache contracts and drivers", "profile": "go-library", "group": "data-workflows" },
     { "name": "collection", "role": "Collection helpers", "profile": "go-library", "group": "developer-tooling" },
     { "name": "console", "role": "Console output", "profile": "go-library", "group": "developer-tooling" },

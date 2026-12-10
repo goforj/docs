@@ -2,22 +2,19 @@
 title: Atlas Library for Go
 description: "Project context, skills, diagnostics, and MCP tooling for GoForj coding agents."
 repoSlug: atlas
-repoUrl: https://github.com/goforj/atlas
+repoUrl: https://github.com/goforj/goforj
 noAutoTitle: true
 ---
 
 # Atlas Library for Go {#goforj-atlas}
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/atlas/main/docs/assets/banner.png" alt="Atlas guides AI coding agents through GoForj scaffolding and App wiring, version-aware docs search, and read-only runtime inspection.">
+  <img src="https://raw.githubusercontent.com/goforj/goforj/main/atlas/docs/assets/banner.png" alt="Atlas guides AI coding agents through GoForj scaffolding and App wiring, version-aware docs search, and read-only runtime inspection.">
 </p>
 
-<!-- goforj:release-badges:start -->
 <p align="center">
-  <a href="https://github.com/goforj/atlas/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fatlas%2Frelease-badges%2Frelease.json&amp;query=%24.display&amp;label=version&amp;color=blue" alt="Published version or module tag"></a>
-  <a href="https://github.com/goforj/atlas/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fatlas%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
+  <a href="https://github.com/goforj/goforj/tags"><img src="https://img.shields.io/github/v/tag/goforj/goforj" alt="GoForj CLI version"></a>
 </p>
-<!-- goforj:release-badges:end -->
 
 Atlas guides AI coding agents through GoForj conventions, libraries, and best
 practices. It shows agents how to put business behavior in domain packages
@@ -93,71 +90,16 @@ creates `internal/billing/invoices/controller.go`, registers its routes in
 
 ## Live Agent Evaluation {#live-agent-evaluation}
 
-Atlas includes a diagnostic harness for measuring how fresh coding agents turn
-natural requests into working, maintainable GoForj Projects. The promoted
-portfolio can compare four cumulative guidance profiles: no framework
-guidance, `AGENTS.md`, recommended skills, and Atlas MCP. Start with the
-smallest adjacent smoke comparison that answers the question instead of paying
-for the complete portfolio:
-
-```bash
-make -C /path/to/clean/goforj eval-runner EVAL_RUNNER=/tmp/forj-eval
-
-openssl rand -out /tmp/goforj-eval-artifact.key -hex 32
-chmod 600 /tmp/goforj-eval-artifact.key
-
-/tmp/forj-eval atlas:eval suite core \
-  --tier smoke \
-  --control agents \
-  --treatment agents-skills \
-  --model <model> \
-  --workers 4 \
-  --trials 1 \
-  --credential /path/to/disposable-auth.json \
-  --artifact-key /tmp/goforj-eval-artifact.key \
-  --artifacts /tmp/goforj-eval-artifacts
-```
-
-The credential must be disposable, revocable, and restricted to this
-diagnostic; the current unconfined backend cannot keep file-backed provider
-authority secret from candidate processes. Keep the artifact key outside the
-artifact directory; it authenticates retained evidence and should remain
-readable only by the evaluation operator. The command retains redacted
-evidence with post-run integrity checks and verifies the final Project after
-the agent session. Missing supervisor-grade isolation and observation keep
-top-level outcomes ineligible rather than promoting local diagnostics to an
-authoritative claim. See [the implementation plan](https://github.com/goforj/atlas/blob/main/docs/live-agent-evaluation-plan.md)
-and [Codex adapter qualification](https://github.com/goforj/atlas/blob/main/docs/codex-adapter-feasibility.md) for the
-boundary and release sequence.
-
-Maintainers resuming evaluation work should begin with the implementation
-plan's **Maintainer Handoff**, then read GoForj's
-[maintainer guide](https://github.com/goforj/goforj/blob/main/docs/maintainer/atlas-live-evaluations.md)
-and [recorded benchmark](https://github.com/goforj/goforj/blob/main/docs/maintainer/atlas-evaluation-benchmark.md)
-before interpreting pass rates or starting provider sessions.
+Atlas evaluates how coding agents work in generated Projects. Run `forj atlas:eval list` to inspect the bundled evaluations. The [maintainer guide](https://github.com/goforj/goforj/blob/main/docs/maintainer/atlas-live-evaluations.md) explains how to change a scenario and its verifier together. The [benchmark](https://github.com/goforj/goforj/blob/main/docs/maintainer/atlas-evaluation-benchmark.md) records the evidence for published measurements.
 
 ## Development {#development}
 
-```bash
-make build
-make release-check
-make test
-make vet
+Atlas ships in the GoForj root module and uses the installed `forj` version. From the GoForj repository root, run the package, CLI, and scenario preparation tests together:
+
+```sh
+go test ./atlas/... ./internal/forj/atlas ./internal/forj/atlaseval
 ```
 
-At runtime, Atlas reads docs from `GOFORJ_DOCS_PATH` when set. Otherwise it
-clones or refreshes `github.com/goforj/docs` in the user's cache directory,
-loads the Markdown tree into memory, and serves MCP docs tools from memory.
-Atlas uses the `git` executable when it is available and silently falls back to
-native Go git support when it is not.
+Change built-in skills in `atlas/skills`, agent configuration in `atlas/agents`, and MCP tools in `atlas/mcp`. The top-level `atlas` package builds Project inventory and diagnostics for the CLI. Keep changes to generated conventions, their guidance, and their verifiers in the same GoForj pull request.
 
-Atlas is consumed by GoForj as a Go module, not as a prebuilt binary. A release
-should run `make release-check`, tag the module, and then bump GoForj to that
-tag. The normal docs path is a local git cache loaded into memory by the MCP
-server, so Atlas does not need to commit a copied docs tree.
-
-Equivalent direct validation:
-
-```bash
-GOCACHE=/tmp/gocache GOMODCACHE=/tmp/gomodcache go test ./...
-```
+Atlas reads documentation from `GOFORJ_DOCS_PATH` when set. Otherwise it uses a local Git cache of the GoForj docs repository. See the [Atlas guide](https://goforj.dev/developer-tools/atlas) for docs ref selection and installation options.

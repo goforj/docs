@@ -1,6 +1,6 @@
 {
   "atlas.webp": {
-    "source": "https://raw.githubusercontent.com/goforj/atlas/main/docs/assets/banner.png",
+    "source": "https://raw.githubusercontent.com/goforj/goforj/main/atlas/docs/assets/banner.png",
     "sourceSha256": "26cf7405ffb5e5df7de5e3432a2c66e3951be11ff8f679bd18f4e6a7f40a54b9",
     "width": 2400,
     "height": 912,

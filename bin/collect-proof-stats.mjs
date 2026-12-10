@@ -152,12 +152,15 @@ const badgeCount = (readme, kind) => {
 
 // sourceRevision ties the checked-in totals to exact source trees so a normal
 // docs build can reject evidence that no longer describes its inputs.
-const sourceRevision = (dir) =>
-  execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+const sourceRevision = (dir, lib) => {
+  // Framework commits outside atlas/ do not change the evidence for this package.
+  const args = lib === 'atlas' ? ['log', '-1', '--format=%H', '--', '.'] : ['rev-parse', 'HEAD']
+  return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
+}
 
 const repos = []
 for (const lib of LIBS) {
-  const dir = path.join(root, lib)
+  const dir = lib === 'atlas' ? path.join(root, 'goforj/atlas') : path.join(root, lib)
   if (!fs.existsSync(dir)) {
     console.error(`skip ${lib}: not found at ${dir}`)
     continue
@@ -177,7 +180,7 @@ for (const lib of LIBS) {
     integration: badgeCount(readme, 'integration'),
     testFns,
     benchmarks,
-    sourceRevision: sourceRevision(dir)
+    sourceRevision: sourceRevision(dir, lib)
   })
 }
 

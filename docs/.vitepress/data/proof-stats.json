@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-08-01",
+  "generatedAt": "2026-12-10",
   "totals": {
     "unitTests": 1461,
     "integrationTests": 952,
-    "testFunctions": 3401,
-    "benchmarks": 85,
+    "testFunctions": 3894,
+    "benchmarks": 88,
     "drivers": 48,
     "libraries": 18
   },
@@ -75,9 +75,9 @@
       "repo": "atlas",
       "unit": null,
       "integration": null,
-      "testFns": 78,
+      "testFns": 418,
       "benchmarks": 0,
-      "sourceRevision": "f2029e5346cf9e28eb01802cbbb3f77efef61dc7"
+      "sourceRevision": "f8e164fab8440bb4d273919ebd37393006a31478"
     },
     {
       "repo": "cache",
@@ -128,14 +128,6 @@
       "sourceRevision": "93b83a2bf8aafdd525406e04104b0d77a4a83ca8"
     },
     {
-      "repo": "execx",
-      "unit": null,
-      "integration": null,
-      "testFns": 129,
-      "benchmarks": 2,
-      "sourceRevision": "2de4f085fa92416d133c472ef6e0d53857e5a3ed"
-    },
-    {
       "repo": "godump",
       "unit": null,
       "integration": null,
@@ -144,7 +136,7 @@
       "sourceRevision": "ee749adbc2002d28df33d1f0ae5d5afce77fb9e9"
     },
     {
-      "repo": "httpx",
+      "repo": "httpclient",
       "unit": null,
       "integration": null,
       "testFns": 124,
@@ -166,6 +158,14 @@
       "testFns": 61,
       "benchmarks": 10,
       "sourceRevision": "49e7417dc921b77a63852d341d128ea249b4c24c"
+    },
+    {
+      "repo": "process",
+      "unit": null,
+      "integration": null,
+      "testFns": 282,
+      "benchmarks": 5,
+      "sourceRevision": "77c38b9e5cb241aeffd2cc9d4ed9e0cdbe78beee"
     },
     {
       "repo": "queue",

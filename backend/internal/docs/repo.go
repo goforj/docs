@@ -22,6 +22,14 @@ type FrameworkGuide struct {
 	Summary string
 }
 
+// checkoutName keeps each page's clone separate when its upstream repository changes.
+func (repo RepoConfig) checkoutName() string {
+	if repo.RepoName != "" && repo.RepoName != repo.Slug {
+		return repo.Slug + "-" + repo.RepoName
+	}
+	return repo.Slug
+}
+
 func webGithubBase(repo RepoConfig) string {
 	if repo.RepoName != "" {
 		return ensureTrailingSlash("https://github.com/goforj/" + repo.RepoName)

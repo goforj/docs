@@ -276,4 +276,4 @@ Two attempted reruns were excluded because their manifests revealed a stale Atla
 
 - [Atlas](/developer-tools/atlas) explains installation, project instructions, skills, and MCP context.
 - [The recorded benchmark](https://github.com/goforj/goforj/blob/03cd5f6355f28cf1cfb2b7a9d9ff412824536e73/docs/maintainer/atlas-evaluation-benchmark.md) records the detailed 32-evaluation scorecard and its exact measurement identity.
-- [The evaluation program plan](https://github.com/goforj/atlas/blob/main/docs/live-agent-evaluation-plan.md) records implementation ownership, validation, and the trust model.
+- [The maintainer guide](https://github.com/goforj/goforj/blob/main/docs/maintainer/atlas-live-evaluations.md) records implementation ownership, validation, and the trust model.

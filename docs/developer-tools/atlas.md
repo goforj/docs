@@ -11,6 +11,8 @@ It is optional, but first-class. During `forj new`, the `Atlas - Agent Support` 
 
 See the [Atlas Evaluation Program](/developer-tools/atlas-evaluations) for the evaluation method, complete scenario portfolio, latest four-profile scorecard, and current trust limitations.
 
+Atlas ships in the `forj` binary. Upgrade the CLI to receive new Atlas tools and built-in skills, then run `forj atlas:update` to refresh the files installed in your Project. The source lives in the [GoForj Atlas package](https://github.com/goforj/goforj/tree/main/atlas).
+
 ## Install and Verify
 
 During project creation, run the wizard:
