@@ -77,6 +77,7 @@ const driverCategories = Object.fromEntries(Object.entries(info).map(([id, meta]
   }
   return [id, { id, label: meta.title, logo: meta.logo, chart }]
 }))
+const laravelVersion = evidence.web.metadata.dependencies.find(dep => dep.module === 'go.laravel.com').version
 const httpWorkloads = {
   path_param_json: {
     tab: 'JSON response',
@@ -93,14 +94,23 @@ const httpWorkloads = {
     title: 'Run request middleware',
     operation: 'Set request state, add a header, validate the request',
   },
+  live_plain_text: {
+    tab: 'HTTP loopback',
+    title: 'Serve text over HTTP',
+    operation: 'Return a plain text response over a local HTTP/1.1 connection',
+    kind: 'loopback',
+    columns: [{ id: 'ops', icon: 'activity', title: 'Requests / sec', direction: 'Higher is faster', log: true }],
+    note: 'The client reuses its connection. Throughput includes the client, server, and local socket.',
+  },
 }
 const httpCharts = Object.entries(httpWorkloads).map(([id, workload]) => ({
   id: `http-${id}`,
   tab: workload.tab,
   title: `Web: ${workload.title}`,
   operation: workload.operation,
-  rows: evidence.web.scenarios.find(s => s.id === id).rows.map(row => ({...row, driver: row.framework, value: row.nsOp, kind: 'router'})),
-  note: 'The same in-process router workload, without a socket, network, or application business logic.',
+  columns: workload.columns,
+  rows: evidence.web.scenarios.find(s => s.id === id).rows.map(row => ({...row, driver: row.framework, value: row.nsOp, kind: workload.kind ?? 'router'})),
+  note: workload.note ?? 'This workload calls the handler in process.',
 }))
 const databaseWorkloads = {
   point_read: {
@@ -172,7 +182,7 @@ const workloadGroups = {
   http: {
     id: 'http',
     label: 'Web',
-    description: "Same endpoint workload, different request pipelines. httprouter focuses on routing. GoForj Web includes Echo's context and response handling plus a bridge for Web middleware. Laravel Go uses its HTTP kernel. Goravel uses a pinned development build of its Gin driver.",
+    description: `Each stack serves the same endpoint. httprouter handles routing. GoForj Web uses Echo's context and response handling with Web middleware support. Laravel Go ${laravelVersion} uses its HTTP kernel. Goravel uses a pinned development build of its Gin driver.`,
     logo: webLogo,
     artifact: 'web',
     environment: environmentFor('web'),
