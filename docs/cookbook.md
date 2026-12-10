@@ -49,6 +49,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 - Use transactions safely. [Transactions](/data/transactions)
 - Cache an expensive read. [Cache Patterns](/data/cache-patterns)
 - Add locks, counters, or rate limits. [Cache Patterns](/data/cache-patterns)
+- Save and list cover photos for a blog. [Photo library example](/data/save-photos)
 - Store uploaded files. [Storage Patterns](/data/storage-patterns#access-storage-from-application-code)
 - Add a named storage disk. [Storage Patterns](/data/storage-patterns)
 - Query the database from a shell: `forj db`. [Database Shell](/data/database-strategy#shell-options)
