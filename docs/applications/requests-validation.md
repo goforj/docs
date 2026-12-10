@@ -5,6 +5,10 @@ description: Add a POST endpoint that binds JSON, validates input, and calls an 
 
 # Validation {#requests-and-validation}
 
+For model-backed JSON creation, declare the writable fields once with `input.Define` and pass the definition to `web.BindValid`. [Save and List Posts](/data/save-posts#save-the-title-and-body) shows a complete handler that saves the returned model. Declared fields are required unless marked `Optional()`. The binder checks presence before decoding, so an explicitly supplied `false` or `0` still goes through the field's rules.
+
+## Validate and normalize a service request
+
 Add `POST /api/v1/users` to the app from [Share the User Lookup](/applications/services#share-the-user-lookup). The endpoint accepts a name, email, and password and returns a sample user. It does not store an account.
 
 ## Which Status to Return {#map-binding-and-validation-separately}
