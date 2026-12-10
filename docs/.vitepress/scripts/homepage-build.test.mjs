@@ -47,6 +47,7 @@ test('the first paint defaults to light on marketing pages and follows the syste
 
 test('theme-dependent previews include both variants in the server-rendered page', () => {
   for (const [file, darkAsset, lightAsset] of [
+    ['index.html', 'openapi-dark', 'openapi-light'],
     ['index.html', 'request-inspect', 'request-inspect-light'],
     ['starter-kits.html', 'account-login', 'account-login-light'],
     ['observability.html', 'platform-dark', 'platform-light'],
