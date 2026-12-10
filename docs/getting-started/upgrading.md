@@ -63,6 +63,10 @@ forj resources:migrate --apply
 
 If publication is interrupted, wait for the applying process to stop and run `forj resources:migrate --recover` from the Project root. See the [resource package upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#internal-resource-packages) for workspace checks and rollback details.
 
+## Port SQL Migrations
+
+When moving a database-backed Project from SQL files to the Go migration editor, port the files before the first full render. Keep each recorded migration name, App, and connection. Compare the old and new pending lists on a restored database before applying changes. See [Upgrade Existing SQL Migrations](/data/migrations#upgrade-existing-sql-migrations) for the conversion guide.
+
 ## Migrate Lighthouse
 
 When upgrading a Project with `internal/lighthouse` to scaffold version `0.21.0` or later, archive that directory and the old Lighthouse files under `internal/http`, `internal/jobs`, and `internal/schedules` outside the Project before rendering. The renderer stops if it finds any of them. The [framework migration guide](https://github.com/goforj/goforj/blob/a12aa5180d1e550f6d9cb18fd2e5d0071f399362/docs/upgrades/lighthouse-ui.md#migrate-the-local-lighthouse-package) lists the exact files and shows how to preserve custom commands.
