@@ -18,14 +18,17 @@ export function libraryBenchmarkLink(source, slug, evidence) {
 
 // libraryInstallCommand returns the documented standalone command or root module install.
 export function libraryInstallCommand(source, repo) {
-  const command = source.match(/^(?:go (?:get|install) github\.com\/goforj\/[^\s]+|forj atlas:install(?:[ \t]+--agent[ \t]+[a-z][a-z0-9-]*)?)[ \t]*$/m)?.[0]
+  const command = source.match(/^(?:go (?:get|install) (?:github\.com\/goforj|goforj\.dev)\/\S+|forj atlas:install(?:[ \t]+--agent[ \t]+[a-z][a-z0-9-]*)?)[ \t]*$/m)?.[0]
   if (command) return command.trim()
 
   // The catalog copies the root module. The reference explains how to select a driver.
-  const root = `github.com/goforj/${repo}`
-  const combined = [...source.matchAll(/^go get (\S+)[ \t]+github\.com\/goforj\/\S+/gm)]
-    .find(([, module]) => module.replace(/@[^/]+$/, '').replace(/\/v\d+$/, '') === root)
-  return combined ? `go get ${combined[1]}` : ''
+  const roots = [`github.com/goforj/${repo}`, `goforj.dev/${repo}`]
+  const combined = source.matchAll(/^go get (\S+)[ \t]+(?:github\.com\/goforj|goforj\.dev)\/\S+/gm)
+  for (const [, module] of combined) {
+    const root = module.replace(/@[^/]+$/, '').replace(/\/v\d+$/, '')
+    if (roots.includes(root)) return `go get ${module}`
+  }
+  return ''
 }
 
 // plainLabel reads both badge-based Markdown tables and HTML driver tables.
