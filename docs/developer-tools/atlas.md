@@ -102,7 +102,7 @@ Atlas copies those skills into each selected agent's native location:
 .gemini/skills/checkout-rules/SKILL.md             # Gemini CLI
 ```
 
-Use project-owned skills for conventions that only exist in your repo: package boundaries, domain naming, deployment rules, generated file ownership, review expectations, or local testing habits. See [Upgrading](/getting-started/upgrading) to use the `upgrading-goforj` skill with new or existing Projects.
+Use project-owned skills for conventions that only exist in your repo: package boundaries, domain naming, deployment rules, generated file ownership, review expectations, or local testing habits. For a framework upgrade, give your agent the [upgrade prompt](/getting-started/upgrading#upgrade-with-a-coding-agent).
 
 Keep them short and specific. A good project skill tells the agent what to do differently in this codebase.
 

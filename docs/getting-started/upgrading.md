@@ -5,37 +5,35 @@ description: Inspect a GoForj upgrade, preserve Project changes, and verify each
 
 # Upgrading
 
-Choose the GoForj release you want to install, review its migration notes, and preview generated file changes before upgrading your Project.
+Upgrade your Project to the latest GoForj release. Preview the changes before applying them.
 
 ::: info
 GoForj is in 0.x [public beta](/versions/#public-beta). While it runs production workloads today, updates before v1.0 may include breaking changes.
 :::
 
-## Choose a Target Release
-
-Use your Project's CLI pin or Git history to find the last release that rendered your Project. Read the [framework changelog](/versions/changelog) for each release between that version and your target, and check the required Go version.
-
-The latest published release is `%%LATEST_RELEASE%%`. Read the [upgrade notes for %%LATEST_RELEASE%%](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md), or open `UPGRADING.md` at your target tag.
-
 ## Upgrade with a Coding Agent
 
-Ask your coding agent to use the `upgrading-goforj` skill.
+<span id="add-the-skill-to-an-existing-project"></span>
+
+Open your Project and give your agent this prompt.
 
 ```text:no-line-numbers
-Upgrade this GoForj Project to %%LATEST_RELEASE%%.
-Review the render plan first and test each affected App.
+Upgrade this Project to the latest GoForj release using https://goforj.dev/getting-started/upgrading.
+Preview the changes first, then apply them and test each affected App.
 ```
 
-Replace the tag in the prompt if you want a different release. If the skill is missing, [add it to your Project](#add-the-skill-to-an-existing-project).
+## Review the Upgrade Notes {#choose-a-target-release}
+
+Find the last CLI version that rendered your Project in its CLI pin or Git history. Read the [changelog](/versions/changelog) for changes since then. Check the required Go version and any migration steps in the [latest upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md).
 
 ## Inspect the Upgrade
 
 <span id="before-you-start"></span>
 
-Install the target CLI and run the plan from the Project root. Replace the tag in the example if you are installing a different release.
+From the Project root, install the latest CLI and preview the changes.
 
 ```bash
-go install github.com/goforj/goforj/cmd/forj@%%LATEST_RELEASE%%
+go install github.com/goforj/goforj/cmd/forj@latest
 forj render --plan
 ```
 
@@ -81,12 +79,6 @@ go test ./...
 ```
 
 Build affected additional Apps with `forj <app> build`. For HTTP Apps, confirm your routes appear in `forj route:list` or `forj <app> route:list`. Run integration tests for behavior the upgrade changes, then review the Git diff.
-
-## Add the Upgrade Skill {#add-the-skill-to-an-existing-project}
-
-When a CLI release includes the skill, `forj new` adds it automatically. To add or refresh it in an existing Project, save the [upgrade skill source](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/templates/.ai/skills/upgrading-goforj/SKILL.md.tmpl) as `.ai/skills/upgrading-goforj/SKILL.md`. If you customized the skill, review the source and bring over the updates you need.
-
-Point your agent to the skill file. If you use Atlas, run `forj atlas:update --skills` from the Project root to copy it to your selected agents.
 
 ## Next Steps
 
