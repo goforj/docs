@@ -27,3 +27,16 @@ To apply and verify migrations yourself, follow the [framework upgrade notes](ht
 <span id="port-sql-migrations"></span>
 
 For older Projects, see the guides to [porting SQL migrations](/data/migrations#upgrade-existing-sql-migrations) and [migrating a local Lighthouse dashboard](https://github.com/goforj/goforj/blob/a12aa5180d1e550f6d9cb18fd2e5d0071f399362/docs/upgrades/lighthouse-ui.md#migrate-the-local-lighthouse-package).
+
+## Upgrade the OpenAPI reference
+
+If your App still serves the Scalar viewer, use the CLI and framework versions in the [OpenAPI upgrade notes](https://github.com/goforj/goforj/blob/main/UPGRADING.md#use-the-embedded-api-reference). Update the Project's framework dependency first. Then run these commands from the Project root.
+
+```sh
+forj render --only openapi
+forj build
+```
+
+For a named App, run `forj <app> build`. Commit the generated changes, including `cmd/<app>/openapi_gen.go` and `cmd/<app>/openapi.json` for each API-enabled App. If the App already uses the embedded viewer, updating the framework dependency and rebuilding picks up viewer fixes.
+
+Start the rebuilt App and open `/openapi`. The binary serves the reference and its document at `/openapi/doc.json`. Existing `/swagger` bookmarks still work. Remove `OPENAPI_SPEC_PATH` from deployments that should use the embedded document.
