@@ -11,6 +11,9 @@ description: Build APIs, workers, CLIs, and full web products in Go. Explicit wi
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { VPImage } from 'vitepress/theme'
+import openapiDark from './assets/openapi/openapi-dark.png'
+import openapiLight from './assets/openapi/openapi-light.png'
 import { lucideIconBodies } from 'virtual:goforj-icons'
 import HomeExamplePanel from './.vitepress/theme/components/HomeExamplePanel.vue'
 import StarterKitLogos from './.vitepress/theme/components/StarterKitLogos.vue'
@@ -725,7 +728,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 
 <section class="gf-home-section gf-home-workflow gf-home-lighthouse">
 <div class="gf-home-section__inner">
-<div class="gf-home-workflow__lighthouse">
+<div class="gf-home-workflow__showcase">
 <div class="gf-home-workflow__lighthouse-copy" data-reveal>
 <p class="gf-home-eyebrow">Lighthouse</p>
 <h3>See what your app is doing</h3>
@@ -734,6 +737,21 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 </div>
 <div class="gf-home-workflow__screen" data-reveal>
 <LighthouseImage name="requests" />
+</div>
+</div>
+</div>
+</section>
+
+<section id="openapi" class="gf-home-section gf-home-workflow" aria-labelledby="openapi-heading">
+<div class="gf-home-section__inner">
+<div class="gf-home-workflow__showcase">
+<div data-reveal>
+<h2 id="openapi-heading" class="gf-home-h2">OpenAPI out of the box</h2>
+<p><code>forj build</code> generates an OpenAPI document from your Go routes and handlers and embeds it with the viewer in your binary. Browse the reference offline at <code>/openapi</code>. Run <code>forj openapi:validate</code> to check the document locally or in CI.</p>
+<div class="gf-home-links"><a href="/applications/api-index#serve-openapi">Read the OpenAPI guide →</a></div>
+</div>
+<div class="gf-home-workflow__screen" data-reveal>
+<VPImage :image="{ light: openapiLight, dark: openapiDark }" alt="The Get a project endpoint with its required project ID, response codes, and example JSON response" width="1440" height="920" loading="lazy" decoding="async" />
 </div>
 </div>
 </div>
