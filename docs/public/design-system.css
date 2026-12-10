@@ -505,6 +505,8 @@ body:has(.VPDoc.has-sidebar) .VPSidebar {
 }
 
 .gf-article-actions {
+    position: relative;
+    z-index: 1;
     float: right;
     display: flex;
     align-items: center;
