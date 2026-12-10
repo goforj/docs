@@ -17,7 +17,7 @@ forj make:model photos --package photos
 
 The command writes `Photo` and `PhotoRepo` to `internal/photos/photo.go` and registers the repository constructor in `app/wire/inject_repositories_app.go`. For relationships and regeneration behavior, see the [`make:model` reference](/reference/make-commands#make-model).
 
-Add `internal/photos/queries.go` for the lookup your feature needs. Pass the caller's context to `Builder(ctx)` so the query shares its cancellation and deadline. Existing repositories can adopt these signatures using the [upgrade guide](/getting-started/upgrading#update-model-repositories).
+Add `internal/photos/queries.go` for the lookup your feature needs. Pass the caller's context to `Builder(ctx)` so the query shares its cancellation and deadline. Existing repositories can adopt these signatures using the [model repository migration steps](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#model-repository-methods-take-context).
 
 <!-- go-example: illustrative-fragment -->
 ```go

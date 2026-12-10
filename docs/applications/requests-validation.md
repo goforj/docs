@@ -174,4 +174,4 @@ The handler checks the request format. Rules that need stored data, such as whet
 
 <span id="next-steps"></span>
 
-To start storing records, [enable SQLite](/data/migrations#enable-sqlite).
+To start storing records, [enable SQLite](/data/database-strategy#enable-sqlite).

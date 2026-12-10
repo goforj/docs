@@ -14,7 +14,7 @@ Run `forj <command> --help` for the options in your installed version. Run `./bi
 | `forj new` | Create a Project in the interactive wizard. Use `--allow-non-empty` for an existing non-empty destination. |
 | `forj dev` | Run the App development and watcher tasks from [`.goforj.yml`](/reference/configuration#app-development-lifecycles). |
 | `forj down` | Run the configured `dev.down` tasks. Like `dev`, it takes its behavior from the configuration file. |
-| `forj resources:migrate` | Preview a flat-layout upgrade. Use `--diff` for the source changes and `--apply` to publish them. See [Migrate Resource Packages](/getting-started/upgrading#migrate-resource-packages) for recovery. |
+| `forj resources:migrate` | Preview a flat-layout upgrade. Use `--diff` for the source changes and `--apply` to publish them. See [the resource migration notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md#internal-resource-packages) for recovery. |
 | `forj env:init` | Create a missing `.env` from `.env.example` with fresh local framework keys. |
 | `forj env:set <key>` | Set a private local value through a hidden prompt. |
 | `forj env:check` | Check the committed environment files for drift without rewriting them. |
@@ -74,7 +74,7 @@ Use the target CLI's `forj render --plan` for an experimental, read-only compari
 
 Pass `--from-renderer /path/to/previous/forj` if you have a compatible binary for the previous release. Use the CLI version recorded in Project history if available. The `render.goforj_version` setting records the scaffold version.
 
-Both renderers use current Project selections. Confirm local changes against Git history. Driver-dependent output uses component defaults, so check it against the drivers your Project uses. See [Upgrading](/getting-started/upgrading#inspect-the-upgrade).
+Both renderers use current Project selections. Confirm local changes against Git history. Driver-dependent output uses component defaults, so check it against the drivers your Project uses. For release-specific migrations, see the [framework upgrade notes](https://github.com/goforj/goforj/blob/%%LATEST_RELEASE%%/UPGRADING.md).
 
 <span id="when-to-regenerate"></span>
 

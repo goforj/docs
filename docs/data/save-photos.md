@@ -9,7 +9,7 @@ Add two endpoints to the App from [Your First Route](/getting-started/first-rout
 
 ## Prerequisites
 
-[Enable SQLite](/data/migrations#enable-sqlite), apply the [`photos` migration](/data/migrations#create-a-migration), then generate [`PhotoRepo` and add `ListNewest`](/data/repositories#generate-a-repository). Work in the same Project and keep `forj dev` stopped while you add the service and controller.
+[Enable SQLite](/data/database-strategy#enable-sqlite), apply the [`photos` migration](/data/migrations#create-a-migration), then generate [`PhotoRepo` and add `ListNewest`](/data/repositories#generate-a-repository). Work in the same Project and keep `forj dev` stopped while you add the service and controller.
 
 ## Save Photo Metadata
 
