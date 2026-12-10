@@ -816,7 +816,7 @@ func (a *ReadyAlert) Send(ctx context.Context, id string) error {
 <p class="gf-home-eyebrow">Your next application</p>
 <h2 class="gf-home-h2">From an idea.<br><em>To your first feature</em></h2>
 <p class="gf-home-lead">Start with an HTTP API or <a href="/getting-started/starter-kits">choose a starter kit</a> for a web frontend.</p>
-<pre class="gf-home-close__cmd"><code><span class="t-prompt">$</span> go install github.com/goforj/goforj/cmd/forj@latest
+<pre class="gf-home-close__cmd"><code><span class="t-prompt">$</span> go install goforj.dev/forj@latest
 <span class="t-prompt">$</span> forj new</code></pre>
 <p class="gf-home-close__version"><a href="/versions/#public-beta">Public beta</a><span aria-hidden="true"> · </span><code>@latest</code> installs the latest tagged release.</p>
 <p class="gf-home-close__version">Building something with GoForj? <a href="mailto:chris@milestech.co?subject=GoForj%20early%20adopter">Work with the maintainer</a> and help shape the framework before 1.0.</p>

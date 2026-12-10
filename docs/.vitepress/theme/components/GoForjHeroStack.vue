@@ -18,7 +18,7 @@ const motionReduced = ref(props.staticPreview)
 const hoveredBlock = ref(null)
 const installCopied = ref(false)
 const installCopyStatus = ref('')
-const INSTALL_COMMAND = 'go install github.com/goforj/goforj/cmd/forj@latest'
+const INSTALL_COMMAND = 'go install goforj.dev/forj@latest'
 
 let installCopyTimer = 0
 let mountTimer = 0
@@ -1130,7 +1130,7 @@ function adjustColor(color, amount) {
         >
           <span class="gf-hero-install__prompt" aria-hidden="true">$</span>
           <code class="gf-hero-install__cmd">
-            <span>go install</span><span class="gf-hero-install__package">github.com/goforj/goforj/cmd/forj@latest</span>
+            <span>go install</span><span class="gf-hero-install__package">goforj.dev/forj@latest</span>
           </code>
           <span class="gf-hero-install__state">{{ installCopied ? 'copied' : 'copy' }}</span>
         </button>
