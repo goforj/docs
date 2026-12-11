@@ -41,7 +41,7 @@ const driverLabels = { mailsmtp: 'SMTP', mailresend: 'Resend', mailpostmark: 'Po
 export function libraryDrivers(source, slug) {
   if (slug === 'web') {
     const packages = sectionText(source, /^Package map\b/i)?.[2] || source
-    const names = [...new Set([...packages.matchAll(/github\.com\/goforj\/web\/adapter\/([a-z0-9-]+)/g)].map(match => match[1] === 'echoweb' ? 'Echo' : match[1]))]
+    const names = [...new Set([...packages.matchAll(/(?:github\.com\/goforj|goforj\.dev)\/web\/adapter\/([a-z0-9-]+)/g)].map(match => match[1] === 'echoweb' ? 'Echo' : match[1]))]
     return { kind: 'adapter', anchor: 'choose-an-entry-point', names }
   }
   const section = [...source.matchAll(/^## (.+)\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)]

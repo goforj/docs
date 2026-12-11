@@ -9,13 +9,16 @@ const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`), 'utf8')
 
 test('catalog installs retain root module commands and standalone installs', () => {
-  const httpclient = read('httpclient')
-  const documented = httpclient.match(/^go get (?:github\.com\/goforj|goforj\.dev)\/httpclient$/m)
-  assert.ok(documented, 'httpclient documents a root install command')
-  assert.equal(libraryInstallCommand(httpclient, 'httpclient'), documented[0])
-  assert.equal(libraryInstallCommand(read('storage'), 'storage'), 'go get github.com/goforj/storage')
-  assert.equal(libraryInstallCommand(read('secret'), 'secret'), 'go get github.com/goforj/secret')
-  assert.equal(libraryInstallCommand(read('strings'), 'str'), 'go get github.com/goforj/str/v3')
+  for (const [page, module] of [
+    ['httpclient', 'httpclient'], ['storage', 'storage'], ['secret', 'secret'],
+    ['strings', 'str/v3'], ['feature', 'feature'], ['workflow', 'workflow']
+  ]) {
+    const source = read(page)
+    const install = libraryInstallCommand(source, module.split('/')[0])
+    const expected = ['github.com/goforj', 'goforj.dev'].map(host => `go get ${host}/${module}`)
+    assert.ok(expected.includes(install), `unexpected root install for ${page}: ${install}`)
+    assert.ok(source.split('\n').some(line => line === install || line.startsWith(install + ' ')))
+  }
   assert.equal(libraryInstallCommand(read('atlas'), 'atlas'), 'forj atlas:install --agent codex')
   assert.equal(libraryInstallCommand('go get github.com/goforj/storage/driver/localstorage github.com/goforj/storage/driver/s3storage', 'storage'), '')
 })
@@ -111,6 +114,13 @@ test('HTML tables and Markdown badges retain readable provider names', () => {
 })
 
 
+test('Web recognizes Echo under either documented module path', () => {
+  for (const host of ['github.com/goforj', 'goforj.dev']) {
+    const source = `[Echo](https://pkg.go.dev/${host}/web/adapter/echoweb)`
+    assert.deepEqual(libraryDrivers(source, 'web').names, ['Echo'])
+  }
+})
+
 test('every generated library appears in the catalog', () => {
   const pages = fs.readdirSync(path.join(docs, 'libraries'))
     .filter(name => name.endsWith('.md') && name !== 'index.md')
@@ -121,14 +131,12 @@ test('every generated library appears in the catalog', () => {
   assert.ok(read('index').includes('https://github.com/goforj/null'))
 })
 
-test('Feature retains its standalone install and both SDK drivers', () => {
-  assert.equal(libraryInstallCommand(read('feature'), 'feature'), 'go get github.com/goforj/feature')
+test('Feature retains both SDK drivers', () => {
   assert.deepEqual(libraryDrivers(read('feature'), 'feature').names, ['LaunchDarkly', 'OpenFeature'])
 })
 
-test('Workflow exposes its root install, driver badges, and unit coverage', () => {
+test('Workflow exposes its driver badges and unit coverage', () => {
   const source = read('workflow')
-  assert.equal(libraryInstallCommand(source, 'workflow'), 'go get github.com/goforj/workflow')
   assert.deepEqual(libraryDrivers(source, 'workflow'), {
     kind: 'driver',
     anchor: 'drivers',
