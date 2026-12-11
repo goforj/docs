@@ -18,8 +18,8 @@ package app
 import (
 	"net/http"
 
-	"github.com/goforj/web"
-	"github.com/goforj/web/middleware"
+	"goforj.dev/web"
+	"goforj.dev/web/middleware"
 )
 
 // browserRoutes keeps token issuance and validation under the same cookie policy.

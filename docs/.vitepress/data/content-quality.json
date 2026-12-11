@@ -69,7 +69,7 @@
         "file": "browser_routes.go",
         "module": "example.com/browsercsrf",
         "goVersion": "1.26.0",
-        "requires": [{ "module": "github.com/goforj/web", "version": "v0.6.5" }]
+        "requires": [{ "module": "goforj.dev/web", "version": "v0.10.1" }]
       },
       {
         "page": "applications/url-generation.md",
