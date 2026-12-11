@@ -39,7 +39,7 @@ The current documentation follows `main`. Changes remain in this section until t
 
 ## v0.47.2
 
-Generated Apps now use Scheduler v2.4.1. The React and Vue starter kits use Lucide 1.87.0, and the Vue templates and Lighthouse use Vue 3.5.47. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.47.2)
+The scheduler component now uses Scheduler v2.4.1. The React and Vue starter kits use Lucide 1.87.0, and the Vue templates and Lighthouse use Vue 3.5.47. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.47.2)
 
 ## v0.46.0
 
