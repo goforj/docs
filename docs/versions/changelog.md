@@ -37,6 +37,10 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.47.2
+
+Generated Apps now use Scheduler v2.4.1. The React and Vue starter kits use Lucide 1.87.0, and the Vue templates and Lighthouse use Vue 3.5.47. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.47.2)
+
 ## v0.46.0
 
 Web API handlers can validate writable fields and receive a populated model with `web.BindValid`. The release also adds typed Go migrations, shared repository transactions, and an embedded OpenAPI reference. Database-backed Projects must translate their SQL migrations before the first render. [Save a post](/data/save-posts#save-the-title-and-body) · [Upgrade guide](https://github.com/goforj/goforj/blob/v0.46.0/UPGRADING.md) · [Release notes](https://github.com/goforj/goforj/releases/tag/v0.46.0)
