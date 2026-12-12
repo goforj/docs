@@ -27,6 +27,8 @@ The current documentation follows `main`. Changes remain in this section until t
 
 ### Environment Contracts
 
+- New Projects on main use [Env v3](/env). Pass typed defaults to `env.Get` and use `env.MustGet[T]` for required settings. See [Upgrade to Env v3](/getting-started/upgrading#upgrade-to-env-v3) for existing Projects.
+
 - Added automatic private `.env` initialization with fresh values for present framework signing and diagnostic keys, plus hidden `forj env:set` value entry.
 - Made generation the single owner that synchronizes committed `.env.example` and `.env.testing` contracts, blanks newly discovered application values by default, rejects ambiguous dotenv keys, and refuses unsafe legacy test-profile migration before changing ignore rules.
 - Added deterministic test-friendly values and `forj env:check` so CI can verify and use the committed test profile instead of reconstructing a complete `.env`.
@@ -36,6 +38,10 @@ The current documentation follows `main`. Changes remain in this section until t
 - Added a default-on component-library choice for Vue, React, and templ + htmx starter kits, with a smaller working shell when the showcase is disabled.
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
+
+## v0.47.13
+
+[GoForj v0.47.13](https://github.com/goforj/goforj/releases/tag/v0.47.13) cleans up temporary binaries when a legacy `forj dev` watcher exits. A later launch of the same App removes abandoned copies while preserving binaries in use and the macOS warm-start cache.
 
 ## v0.47.2
 
@@ -349,7 +355,7 @@ The versions below reflect November 2, 2026 unless a later release is listed. Fr
 | [Collection](#collection) | [v4.0.0](https://github.com/goforj/collection/releases/tag/v4.0.0) | 1.27.0 | Slice-backed collections, fluent transformations, and explicit mutation. |
 | [Console](#console) | [v0.2.0](https://github.com/goforj/console/tree/v0.2.0) | 1.24.0 | Semantic CLI output, layouts, prompts, loaders, and progress. |
 | [Crypt](#crypt) | [v1.2.0](https://github.com/goforj/crypt/tree/v1.2.0) | 1.24.4 | Authenticated CBC encryption, compatible envelopes, and key rotation. |
-| [Env](#env) | [v2.6.1](https://github.com/goforj/env/tree/v2.6.1) | 1.24.4 | Typed environment values, layered loading, scoped keys, and reloads. |
+| [Env](#env) | [v3.0.0](https://github.com/goforj/env/tree/v3.0.0) | 1.24.4 | Typed environment values, layered loading, scoped keys, and reloads. |
 | [Events](#events) | [v0.2.1](https://github.com/goforj/events/releases/tag/v0.2.1) | 1.24.0 | Typed event delivery with local and distributed transports. |
 | [Execx](#execx) | [v1.1.4](https://github.com/goforj/execx/tree/v1.1.4) | 1.24.4 | Subprocess execution, output decoding, and TTY and PTY support. |
 | [GoDump](#godump) | [v1.10.0](https://github.com/goforj/godump/releases/tag/v1.10.0) | 1.18 | Debug dumps, diffs, type controls, and field redaction. |
@@ -460,6 +466,9 @@ v2.0.3 moves loader debugging to `ENV_DEBUG`. v2.5.0 makes loading transactional
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| [v3.0.0](https://github.com/goforj/env/releases/tag/v3.0.0) | 2026-12-12 | Consolidated scalar reads into `Get` and `MustGet[T]`. See the [migration guide](https://github.com/goforj/env/blob/v3.0.0/UPGRADING.md). |
+| [v2.8.0](https://github.com/goforj/env/releases/tag/v2.8.0) | 2026-12-12 | Added `Value` to infer the result type from a Go default. |
+| [v2.7.0](https://github.com/goforj/env/releases/tag/v2.7.0) | 2026-12-10 | Moved the module to `goforj.dev/env/v2`. |
 | [v2.6.1](https://github.com/goforj/env/commits/v2.6.1) | 2026-08-12 (source) | Expanded accepted boolean environment values. |
 | [v2.6.0](https://github.com/goforj/env/commits/v2.6.0) | 2026-07-23 (source) | Made process environment variables take precedence over dotenv files. |
 | [v2.5.0](https://github.com/goforj/env/commits/v2.5.0) | 2026-07-16 (source) | Made environment loading transactional and clarified its failure behavior. |

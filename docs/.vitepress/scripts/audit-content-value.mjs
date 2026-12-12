@@ -587,29 +587,24 @@ function auditFrameworkContracts() {
     'internal/forj/down_cmd.go',
     'internal/forj/project_describe_cmd.go',
     'internal/forj/makeapp/cmd.go',
-    'internal/forj/atlas/install.go',
-    'internal/forj/atlas/update.go',
-    'internal/forj/atlas/doctor.go',
-    'internal/forj/atlas/list_skills.go',
-    'internal/forj/atlas/make_skill.go',
-    'internal/backup/plan_cmd.go',
-    'internal/backup/list_cmd.go',
-    'internal/backup/create_cmd.go',
-    'internal/backup/verify_cmd.go',
-    'internal/backup/restore_cmd.go',
-    'internal/backup/prune_cmd.go',
-    'internal/backup/status_cmd.go'
+    'internal/atlas/install/install_cmd.go',
+    'internal/atlas/install/update_cmd.go',
+    'internal/atlas/install/doctor.go',
+    'internal/atlas/skills/list_skills.go',
+    'internal/atlas/skills/make_skill.go',
+    'internal/backupcli/commands.go'
   ]
 
   for (const relativePath of publicCommandSources) {
     const source = readFramework(relativePath)
-    const command = source.match(/return `name:"([^"]+)"\s+help:/)?.[1]
-    if (!command) {
+    const commands = [...source.matchAll(/return `name:"([^"]+)"\s+help:/g)].map(match => match[1])
+    if (!commands.length) {
       sourceFailures.push(`${relativePath}: cannot derive the public command name from Signature`)
-      continue
     }
-    if (!cliSource.includes(`\`forj ${command}`)) {
-      sourceFailures.push(`reference/cli.md: document framework command "forj ${command}"`)
+    for (const command of commands) {
+      if (!cliSource.includes(`\`forj ${command}`)) {
+        sourceFailures.push(`reference/cli.md: document framework command "forj ${command}"`)
+      }
     }
   }
 
@@ -624,9 +619,9 @@ function auditFrameworkContracts() {
     ['internal/forj/makeapp/cmd.go', 'name:"starter-kit"', '--starter-kit'],
     ['internal/forj/makeapp/cmd.go', 'name:"remove"', '--remove'],
     ['internal/forj/project_describe_cmd.go', 'name:"json"', '--json'],
-    ['internal/forj/atlas/options.go', 'AllAgents     bool', '--all-agents'],
-    ['internal/forj/atlas/options.go', 'NoInteraction bool', '--no-interaction'],
-    ['internal/forj/atlas/options.go', 'DryRun        bool', '--dry-run']
+    ['internal/atlas/install/install_cmd.go', 'AllAgents     bool', '--all-agents'],
+    ['internal/atlas/install/install_cmd.go', 'NoInteraction bool', '--no-interaction'],
+    ['internal/atlas/install/install_cmd.go', 'DryRun        bool', '--dry-run']
   ]
 
   for (const [relativePath, sourceToken, docsToken] of optionContracts) {
@@ -665,7 +660,7 @@ function auditFrameworkContracts() {
   auditFrameworkDriverOptions(envReference)
 
   const coreDependencies = readFramework('internal/coredeps/modules.go')
-  const httpClientModule = coreDependencies.match(/"(github\.com\/goforj\/httpclient(?:\/v\d+)?)"\s*:\s*"[^"]+"/)?.[1]
+  const httpClientModule = coreDependencies.match(/"(goforj\.dev\/httpclient(?:\/v\d+)?)"\s*:\s*"[^"]+"/)?.[1]
   const httpClientGuide = readDoc('applications/http-clients.md')
   if (!httpClientModule) {
     sourceFailures.push('internal/coredeps/modules.go: cannot derive the generated App HTTP client module')

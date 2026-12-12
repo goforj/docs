@@ -53,6 +53,30 @@ forj env:set DISCORD_TOKEN
 
 The next build adds the new key to the committed files with a blank value. Add safe shared defaults directly to `.env.example`. Run `forj env:check` in CI and review changes to committed environment files for secrets. The [Configuration Reference](/reference/configuration#environment-file-resolution) also covers upgrades from an unmanaged `.env.testing`.
 
+## Read a Setting in Go
+
+Check the Env import in your Project's `go.mod`. The example below uses [Env v3](/env). If your Project uses v2, follow the [upgrade guide](/getting-started/upgrading#upgrade-to-env-v3) before switching imports.
+
+Suppose a report can run for five seconds by default. In your App's startup code, import `time` and `goforj.dev/env/v3`. Read the timeout after the App loads its environment.
+
+<!-- go-example: illustrative-fragment -->
+```go
+timeout := env.Get("REPORT_TIMEOUT", 5*time.Second)
+```
+
+The default sets the Go type. Here `timeout` is a `time.Duration`. Set `REPORT_TIMEOUT=2s` in `.env` and restart the App to use two seconds. A missing, empty, or invalid value falls back to five seconds. An explicit `0s` returns zero.
+
+For a group of settings, use a prefix. This reads the same `REPORT_TIMEOUT` key and a separate `REPORT_ENABLED` flag.
+
+<!-- go-example: illustrative-fragment -->
+```go
+report := env.WithPrefix("REPORT")
+timeout := env.Get(report.Key("TIMEOUT"), 5*time.Second)
+enabled := env.Get(report.Key("ENABLED"), true)
+```
+
+If the App cannot start without a setting, use `env.MustGet[string]("REPORT_TOKEN")` at startup. It panics if the token is missing or empty. Keep the token out of logs.
+
 ## Select a Driver
 
 With the cache component enabled, set its supported drivers and choose one at startup.
