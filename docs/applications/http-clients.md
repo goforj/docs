@@ -9,7 +9,7 @@ Outbound HTTP clients call services outside your App.
 
 Use `httpclient` when application code needs typed request helpers, retries, request options, or diagnostic dumps around outbound HTTP calls.
 
-These examples use [httpclient v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0), the version in GoForj v0.42.0. You need Go 1.27 or newer. If your Project needs the dependency, run `go get github.com/goforj/httpclient@v0.2.0` from its root. See the [migration guide](https://github.com/goforj/httpclient/blob/v0.2.0/docs/migration/from-httpx.md) when upgrading from Httpx.
+GoForj v0.47.13 uses [httpclient v0.4.0](https://github.com/goforj/httpclient/tree/v0.4.0). If your Project needs the dependency, run `go get goforj.dev/httpclient@v0.4.0` from its root. See the [migration guide](https://github.com/goforj/httpclient/blob/v0.2.0/docs/migration/from-httpx.md) when upgrading from Httpx.
 
 ## Where Clients Live
 
@@ -35,7 +35,7 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/goforj/httpclient"
+	"goforj.dev/httpclient"
 )
 
 // Invoice is the billing response used by application services.
