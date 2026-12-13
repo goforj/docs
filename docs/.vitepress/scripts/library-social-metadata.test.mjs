@@ -16,8 +16,12 @@ const decodeHtmlEntities = (value) => value
   .replace(/&gt;/g, '>')
 
 const imageSrc = (source) => {
-  const htmlImage = source.match(/<img\b[^>]*\bsrc=(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i)
-  return decodeHtmlEntities(htmlImage?.slice(1).find(Boolean)?.trim() || '')
+  for (const htmlImage of source.matchAll(/<img\b[^>]*\bsrc=(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)) {
+    const src = decodeHtmlEntities(htmlImage.slice(1).find(Boolean)?.trim() || '')
+    if (/img\.shields\.io|pkg\.go\.dev\/badge|badge\.svg|\/badges\//.test(src)) continue
+    return src
+  }
+  return source.match(/!\[[^\]]*\]\(([^)]+)\)/)?.[1] || ''
 }
 
 const metaContent = (html, key, value) => {
@@ -39,9 +43,8 @@ for (const name of libraryFiles) {
   const source = fs.readFileSync(path.join(librariesRoot, name), 'utf8')
   if (!/^repoSlug:\s*\S+/m.test(source)) continue
 
-  test(`${name} publishes its library logo as social metadata`, () => {
-    const expectedLogo = imageSrc(source)
-    assert.ok(expectedLogo, `${name} must provide a leading library logo`)
+  test(`${name} publishes its source artwork or the GoForj fallback as social metadata`, () => {
+    const expectedLogo = imageSrc(source) || 'https://goforj.dev/assets/goforj-og-20261204-light.png'
 
     const outputName = `${path.basename(name, '.md')}.html`
     const outputPath = path.join(distRoot, outputName)
@@ -91,4 +94,11 @@ test('derived preview metadata uses the light image from themed screenshot pairs
     assert.ok(new URL(image).pathname.startsWith(`/assets/${asset}.`), `${file} uses ${image}`)
     assert.equal(metaContent(html, 'name', 'twitter:image'), image)
   }
+})
+
+test('libraries without repository artwork use the GoForj catalog mark', () => {
+  const html = fs.readFileSync(path.join(distRoot, 'libraries/index.html'), 'utf8')
+  const entry = html.match(/<article[^>]*data-library="sqlite"[\s\S]*?<\/article>/)?.[0]
+  assert.ok(entry, 'SQLite appears in the built catalog')
+  assert.match(entry, /src="\/favicon\.svg"/)
 })

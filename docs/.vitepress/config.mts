@@ -434,6 +434,7 @@ const libraryRewrites: Record<string, string> = {
   'libraries/cache.md': 'cache.md',
   'libraries/crypt.md': 'crypt.md',
   'libraries/storage.md': 'storage.md',
+  'libraries/sqlite.md': 'sqlite.md',
   'libraries/wire.md': 'wire.md',
   'libraries/atlas.md': 'atlas.md'
 }
@@ -1707,6 +1708,7 @@ const flatLibrarySidebarItems = [
   { text: 'Web', link: '/web' },
   { text: 'Cache', link: '/cache' },
   { text: 'Storage', link: '/storage' },
+  { text: 'SQLite', link: '/sqlite' },
   { text: 'Queue', link: '/queue' },
   { text: 'Workflow', link: '/workflow' },
   { text: 'Events', link: '/events' },
@@ -1733,7 +1735,7 @@ const flatLibrarySidebarItems = [
 // Set this to false to restore the original flat library list.
 const groupLibrarySidebar = true
 const librarySidebarGroups = [
-  { label: 'Infrastructure', routes: ['/web', '/cache', '/storage', '/queue', '/workflow', '/events', '/mail', '/notification', '/search', '/feature', '/scheduler', '/metrics'] },
+  { label: 'Infrastructure', routes: ['/web', '/cache', '/storage', '/sqlite', '/queue', '/workflow', '/events', '/mail', '/notification', '/search', '/feature', '/scheduler', '/metrics'] },
   { label: 'Foundation', routes: ['/env', '/crypt', '/secret', '/validation', '/wire'] },
   { label: 'Go utilities', routes: ['/httpclient', '/process', '/console', '/collection', '/strings', '/godump'] },
   { label: 'Developer tooling', routes: ['/atlas'] }
@@ -1818,6 +1820,7 @@ const libraryRoutes = [
   '/feature',
   '/secret',
   '/storage',
+  '/sqlite',
   '/strings',
   '/validation',
   '/web',

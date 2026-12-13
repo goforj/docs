@@ -16,7 +16,9 @@ export default createContentLoader('libraries/*.md', {
       return [slug, {
         name: page.frontmatter.title.replace(/ Library(?: for Go)?$/i, ''),
         repo: page.frontmatter.repoSlug,
-        mark: libraryArtworkURL(`/assets/library-marks/${slug}.webp`, artwork[`${slug}.webp`].sourceSha256),
+        mark: artwork[`${slug}.webp`]
+          ? libraryArtworkURL(`/assets/library-marks/${slug}.webp`, artwork[`${slug}.webp`].sourceSha256)
+          : '/favicon.svg',
         repoUrl: page.frontmatter.repoUrl,
         benchmarks: libraryBenchmarkLink(page.src, slug, performance),
         benchmarkPreview: libraryBenchmarkPreview(slug, performance),

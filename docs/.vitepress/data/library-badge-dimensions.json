@@ -231,6 +231,14 @@
     "width": 72,
     "height": 20
   },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fsqlite%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
+    "width": 170,
+    "height": 20
+  },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fsqlite%2Frelease-badges%2Frelease.json&query=%24.display&label=version&color=blue": {
+    "width": 166,
+    "height": 20
+  },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fstorage%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
     "width": 78,
     "height": 20
@@ -285,6 +293,10 @@
   },
   "https://img.shields.io/badge/go-1.25+-blue?logo=go": {
     "width": 83,
+    "height": 20
+  },
+  "https://img.shields.io/badge/go-1.26%2B-blue.svg": {
+    "width": 66,
     "height": 20
   },
   "https://img.shields.io/badge/go-1.26%2B-blue?logo=go": {

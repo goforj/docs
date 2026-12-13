@@ -74,6 +74,13 @@ Cache typed Go values, coordinate distributed locks, and enforce rate limits.
 Read and write files through the same API on local disk and object storage.
 
 </LibraryEntry>
+<LibraryEntry name="sqlite">
+
+### [SQLite](/sqlite)
+
+Use SQLite through database/sql or GORM with CGO-free builds and parallel compilation of the generated engine. Requires Go 1.26 or later.
+
+</LibraryEntry>
 <LibraryEntry name="queue">
 
 ### [Queue](/queue)
