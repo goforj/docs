@@ -13,10 +13,6 @@ GoForj is in public beta. Some early framework versions were assigned retrospect
 
 The current documentation follows `main`. Changes remain in this section until they are included in a tagged framework release.
 
-### Typed Queue Jobs
-
-`forj make:job` generates a typed payload, a definition, and one handler registration. Services and schedules can share a `queue.Sender[T]` through Wire. Existing message handlers can stay registered. [Upgrade instructions](/getting-started/upgrading#adopt-typed-jobs) · [Count Words in a Blog Post](/async/post-job)
-
 ### Maintenance Mode
 
 - Added live `maintenance:enable` and `maintenance:disable` commands that use an authenticated, loopback-only control endpoint to gate HTTP traffic while queue workers and scheduled tasks continue normally.
@@ -29,13 +25,7 @@ The current documentation follows `main`. Changes remain in this section until t
 - Made `forj build` prepare every stale SPA configured under `dev.apps` before compiling the App, while reusing successful `forj dev` output and skipping unchanged frontend work.
 - Kept the freshness check lightweight with metadata-only receipts and ran frontend preparation alongside independent backend build stages.
 
-### Cache, Feature and Search
-
-Test [cache hits](/data/cache-patterns#check-a-cache-hit-in-a-test) and [flag rules](/applications/feature-flags#test-a-targeted-rollout) in memory. Use [typed search](/applications/search#provision-and-query-the-index) to index and query blog posts through the App's existing manager.
-
 ### Environment Contracts
-
-- New Projects on main use [Env v3](/env). Pass typed defaults to `env.Get` and use `env.MustGet[T]` for required settings. See [Upgrade to Env v3](/getting-started/upgrading#upgrade-to-env-v3) for existing Projects.
 
 - Added automatic private `.env` initialization with fresh values for present framework signing and diagnostic keys, plus hidden `forj env:set` value entry.
 - Made generation the single owner that synchronizes committed `.env.example` and `.env.testing` contracts, blanks newly discovered application values by default, rejects ambiguous dotenv keys, and refuses unsafe legacy test-profile migration before changing ignore rules.
@@ -46,6 +36,22 @@ Test [cache hits](/data/cache-patterns#check-a-cache-hit-in-a-test) and [flag ru
 - Added a default-on component-library choice for Vue, React, and templ + htmx starter kits, with a smaller working shell when the showcase is disabled.
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
+
+## v0.48.0
+
+[GoForj v0.48.0](https://github.com/goforj/goforj/releases/tag/v0.48.0) generates typed queue jobs and uses Env v3, Crypt v2 and Web v0.12.0.
+
+### Typed Queue Jobs
+
+`forj make:job` generates a typed payload, a definition, and one handler registration. Services and schedules can share a `queue.Sender[T]` through Wire. Existing message handlers can stay registered. [Count Words in a Blog Post](/async/post-job)
+
+### Cache, Feature and Search
+
+Test [cache hits](/data/cache-patterns#check-a-cache-hit-in-a-test) and [flag rules](/applications/feature-flags#test-a-targeted-rollout) in memory. Use [typed search](/applications/search#provision-and-query-the-index) to index and query blog posts through the App's existing manager.
+
+### Settings and encrypted fields
+
+Read a port with `env.Get("PORT", 8080)` and a required value with `env.MustGet[string]("TOKEN")`. [Env](/env) infers the return type from the default. Use [Crypt](/security/encryption) to decrypt a post draft with `crypt.Decrypt[string](token)`.
 
 ## v0.47.13
 
