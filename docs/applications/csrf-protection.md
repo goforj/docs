@@ -61,7 +61,7 @@ Start `forj dev`. In another terminal, fetch a token and save its cookie.
 
 ```bash
 csrf_jar="$(mktemp)"
-csrf_token="$(curl -fsS -c "$csrf_jar" http://localhost:3000/browser/csrf)"
+csrf_token="$(curl -f -c "$csrf_jar" http://localhost:3000/browser/csrf)"
 ```
 
 Send the cookie alone. Expect `403 Forbidden`.
@@ -73,7 +73,8 @@ curl -i -b "$csrf_jar" -X POST http://localhost:3000/browser/preferences
 Send the same request with the token header. Expect `204 No Content`.
 
 ```bash
-curl -i -b "$csrf_jar" -H "X-CSRF-Token: $csrf_token" -X POST http://localhost:3000/browser/preferences
+curl -i -b "$csrf_jar" -X POST http://localhost:3000/browser/preferences \
+  -H "X-CSRF-Token: $csrf_token"
 ```
 
 Remove the temporary cookie file with `rm -f "$csrf_jar"` when you finish.

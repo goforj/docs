@@ -26,9 +26,7 @@ Starting with scaffold version `0.21.0`, an HTTP App serves the dashboard embedd
 From the App host, request the agent list without credentials. A running console returns HTTP 401.
 
 ```bash
-curl --silent --output /dev/null --write-out '%{http_code}\n' \
-  http://127.0.0.1:3000/lighthouse/api/agents
-# 401
+curl -i http://127.0.0.1:3000/lighthouse/api/agents
 ```
 
 ### Connect Remote Agents or Operators

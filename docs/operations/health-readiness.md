@@ -21,7 +21,7 @@ Send a `GET` request to the App's HTTP listener. Both endpoints accept `HEAD` wh
 For a local listener on port 3000, check readiness with this command.
 
 ```bash
-curl --fail-with-body http://127.0.0.1:3000/-/ready
+curl http://127.0.0.1:3000/-/ready
 ```
 
 Expect `{"status":"ready","app":"app"}` for the default App. If you receive HTTP 503, keep this instance out of traffic and look up the failed check. Readiness runs checks sequentially with a two-second timeout per check, so allow time for all configured dependencies in your load balancer.

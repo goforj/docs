@@ -188,8 +188,7 @@ Start the App with `forj dev`. After `Dev ready`, save a photo in a second termi
 
 ```bash
 curl -i http://localhost:3000/api/v1/photos \
-  -H 'Content-Type: application/json' \
-  --data '{"storage_key":"sunrise.jpg"}'
+  --json '{"storage_key":"sunrise.jpg"}'
 ```
 
 Expect `201 Created`. An empty table starts at ID `1`. Keep the ID the response actually returns for the next lesson.
