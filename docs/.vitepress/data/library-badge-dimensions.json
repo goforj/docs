@@ -343,12 +343,16 @@
     "width": 92,
     "height": 20
   },
+  "https://img.shields.io/badge/unit_tests-453-brightgreen": {
+    "width": 92,
+    "height": 20
+  },
   "https://img.shields.io/badge/version-v0.2.0-blue.svg": {
     "width": 96,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/cache?label=version&sort=semver": {
-    "width": 178,
+    "width": 96,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/collection?label=version&sort=semver": {

@@ -19,7 +19,7 @@ noAutoTitle: true
   <a href="https://github.com/goforj/feature/blob/main/LICENSE"><img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/license.svg" alt="MIT license"></a>
   <a href="https://go.dev"><img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/go.svg" alt="Go 1.24 or newer"></a>
   <!-- goforj:release-badges:start -->
-<img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/status.svg?v=version-label" alt="Version v0.1.0">
+<img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/status.svg?v=version-label" alt="Version v0.3.0">
   <a href="https://github.com/goforj/feature/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Ffeature%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
 <!-- goforj:release-badges:end -->
   <img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/unit.svg" alt="Executed unit tests">
@@ -35,41 +35,20 @@ noAutoTitle: true
 </p>
 <!-- goforj:navigation:end -->
 
-## Features {#features}
-
-<table>
-<thead><tr><th align="left" width="38%">Feature</th><th align="left">What you get</th></tr></thead>
-<tbody>
-<tr><td width="38%" valign="middle"><img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/check.svg" width="18" height="18" alt="" align="absmiddle"> Typed flags</td><td valign="middle">Boolean, string, integer, float, and object values with explicit fallbacks and ordered rules.</td></tr>
-<tr><td width="38%" valign="middle"><img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/rollout.svg" width="18" height="18" alt="" align="absmiddle"> Stable rollouts</td><td valign="middle">Stable percentages, named variants, weighted splits, and scheduled or progressive rules.</td></tr>
-<tr><td width="38%" valign="middle"><img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/snapshot.svg" width="18" height="18" alt="" align="absmiddle"> Immutable snapshots</td><td valign="middle">One captured revision for every decision in a request or job.</td></tr>
-<tr><td width="38%" valign="middle"><img src="https://raw.githubusercontent.com/goforj/feature/main/docs/assets/refresh.svg" width="18" height="18" alt="" align="absmiddle"> Live refresh</td><td valign="middle">Publish complete valid documents; retain the last valid snapshot after failures.</td></tr>
-</tbody>
-</table>
-
 ## Quick start {#quick-start}
 
-Enable the new checkout for pro tenants.
+Enable the new checkout for pro tenants. Each `When` checks one string attribute. The first matching rule wins. Other tenants get the default.
 
 ```go
-// Keep this flag local to the process for the demo.
 ctx := context.Background()
-document := feature.Document{
-	Schema: feature.TypedSchemaVersion,
-	Flags: map[string]feature.Flag{
-		"checkout-v2": {
-			Default: false,
-			Rules: []feature.Rule{
-				{Attributes: map[string]string{"plan": "pro"}, Value: true},
-			},
-		},
-	},
+definitions := map[string]feature.Flag{
+	"checkout-v2": feature.Default(false).When("plan", "pro", true),
+	"theme":       {Default: "midnight"},
+	"page-size":   {Default: 50},
+	"sample-rate": {Default: 0.25},
+	"layout":      {Default: map[string]any{"columns": 3}},
 }
-source, err := feature.NewMemorySource(document)
-if err != nil {
-	return err
-}
-engine, err := feature.Open(ctx, source)
+features, err := feature.NewMemory(ctx, definitions)
 if err != nil {
 	return err
 }
@@ -79,7 +58,6 @@ target := feature.Target{
 	Key:        "tenant:acme",
 	Attributes: map[string]any{"plan": "pro"},
 }
-features := feature.New(engine)
 flags := features.For(target)
 fmt.Println("New checkout:", flags.Enabled(ctx, "checkout-v2"))
 // New checkout: true
@@ -87,21 +65,9 @@ fmt.Println("New checkout:", flags.Enabled(ctx, "checkout-v2"))
 
 ### Read typed settings {#read-typed-settings}
 
-Continue with the same scope. Every typed read takes an explicit fallback.
+Read settings for the same tenant. Each call supplies a fallback for a missing flag or a type mismatch.
 
 ```go
-// Add typed settings to the same document and load the updated revision.
-document.Flags["theme"] = feature.Flag{Default: "midnight"}
-document.Flags["page-size"] = feature.Flag{Default: 50}
-document.Flags["sample-rate"] = feature.Flag{Default: 0.25}
-document.Flags["layout"] = feature.Flag{Default: map[string]any{"columns": 3}}
-if err := source.Replace(document); err != nil {
-	return err
-}
-if err := engine.Refresh(ctx); err != nil {
-	return err
-}
-
 fmt.Println("Theme:", flags.String(ctx, "theme", "classic").Value)
 // Theme: midnight
 
@@ -121,15 +87,27 @@ fmt.Println("Columns:", layout.Value.Columns)
 
 ### Keep one revision for a request {#keep-one-revision-for-a-request}
 
-Change the theme in the same process. New decisions adopt the update. A captured request keeps its original revision.
+To change flags while the application runs, open a refreshable source with the same definitions. Capture a snapshot before changing the theme. The current request keeps its theme after the refresh.
 
 ```go
+document := feature.Document{Schema: feature.TypedSchemaVersion, Flags: definitions}
+source, err := feature.NewMemorySource(document)
+if err != nil {
+	return err
+}
+engine, err := feature.Open(ctx, source)
+if err != nil {
+	return err
+}
+features = feature.New(engine)
+flags = features.For(target)
+
 snapshot, err := features.Snapshot()
 if err != nil {
 	return err
 }
 request := snapshot.For(target)
-document.Flags["theme"] = feature.Flag{Default: "sunrise"}
+document.Flags["theme"] = feature.Default("sunrise")
 if err := source.Replace(document); err != nil {
 	return err
 }
@@ -150,14 +128,14 @@ Use a file or HTTP source with the same engine to load external definitions. Ref
 The root package requires Go 1.24 or newer and has no external runtime dependencies. The complete example catalog includes optional SDK drivers and uses Go 1.26 or newer. Install the root module:
 
 ```sh
-go get github.com/goforj/feature
+go get goforj.dev/feature
 ```
 
 Optional SDK modules are independently versioned:
 
 ```sh
-go get github.com/goforj/feature/driver/launchdarklyfeature
-go get github.com/goforj/feature/driver/openfeaturefeature
+go get goforj.dev/feature/driver/launchdarklyfeature
+go get goforj.dev/feature/driver/openfeaturefeature
 ```
 
 The [complete program](https://github.com/goforj/feature/blob/main/examples/quickstart/main.go) includes the imports and setup.
@@ -190,27 +168,17 @@ Every runtime module requires exact 100% unit statement coverage. The separate [
 
 ## Runnable examples {#runnable-examples}
 
-Run from the repository root:
+Run the [quick start](https://github.com/goforj/feature/blob/main/examples/quickstart/main.go) from the repository root to see how a tenant's flags change after a refresh.
 
 ```sh
-go -C examples run ./quickstart   # Typed flags, tenant targeting, live updates, and snapshots.
-go -C examples run ./portable     # Portable checks and typed request targeting.
-go -C examples run ./typed        # Typed flags, application structs, arrays, and fallbacks.
-go -C examples run ./validation   # Definition paths and safe authoring diagnostics.
-go -C examples run ./rules        # Typed targeting, variants, weighted splits, and timed rollouts.
-go -C examples run ./events       # Observability, tracking, and change subscriptions.
-go -C examples run ./http         # HTTP configuration and webhook delivery.
-go -C examples run ./native-provider # Native engine through an ordinary OpenFeature SDK.
-go -C examples run ./targeting    # Attributes and stable percentage rollout.
-go -C examples run ./refresh      # File replacement and request snapshots.
-go -C examples run ./polling      # Owned, cancellable refresh loop.
-go -C examples run ./launchdarkly # Borrowed and owned SDK adapters, offline data.
-go -C examples run ./openfeature  # Borrowed and owned SDKs, memory provider.
+go -C examples/quickstart run .
 ```
 
-Tests execute every listed program and verify its output. [Browse the complete examples](https://github.com/goforj/feature/tree/main/examples), including [application structs and arrays](https://github.com/goforj/feature/blob/main/examples/typed/main.go), [definition validation](https://github.com/goforj/feature/blob/main/examples/validation/main.go), [variants, splits, and timed rollouts](https://github.com/goforj/feature/blob/main/examples/rules/main.go), and the [quick start](https://github.com/goforj/feature/blob/main/examples/quickstart/main.go).
+Replace `quickstart` with any [example directory](https://github.com/goforj/feature/tree/main/examples).
 
-The [portable example](https://github.com/goforj/feature/blob/main/examples/portable/main.go) shows the application-facing Features API. Native Client retains explicit source refresh and snapshot operations; Features borrows any Evaluator and provides short checks and owned targeting scopes.
+- Define [typed values](https://github.com/goforj/feature/blob/main/examples/typed/main.go), [validate flags](https://github.com/goforj/feature/blob/main/examples/validation/main.go), and configure [targeting](https://github.com/goforj/feature/blob/main/examples/targeting/main.go) or [rollout rules](https://github.com/goforj/feature/blob/main/examples/rules/main.go).
+- [Refresh a file](https://github.com/goforj/feature/blob/main/examples/refresh/main.go), [poll for changes](https://github.com/goforj/feature/blob/main/examples/polling/main.go), or [subscribe to events](https://github.com/goforj/feature/blob/main/examples/events/main.go). The [HTTP example](https://github.com/goforj/feature/blob/main/examples/http/main.go) covers remote configuration and webhooks.
+- Try [portable checks](https://github.com/goforj/feature/blob/main/examples/portable/main.go) with [LaunchDarkly](https://github.com/goforj/feature/blob/main/examples/launchdarkly/main.go) or [OpenFeature](https://github.com/goforj/feature/blob/main/examples/openfeature/main.go), or [use the native engine as an OpenFeature provider](https://github.com/goforj/feature/blob/main/examples/native-provider/main.go).
 
 ## How it works {#how-it-works}
 
@@ -233,7 +201,7 @@ The [portable example](https://github.com/goforj/feature/blob/main/examples/port
 | **HTTP** | [NewHTTPSource](#api-newhttpsource) · [NewHTTPExporter](#api-newhttpexporter) · [WithNotifier](#api-withnotifier) |
 | **LaunchDarkly** | [launchdarklyfeature.New](#api-launchdarklyfeature-new) · [launchdarklyfeature.Open](#api-launchdarklyfeature-open) |
 | **OpenFeature** | [openfeaturefeature.Open](#api-openfeaturefeature-open) · [openfeaturefeature.New](#api-openfeaturefeature-new) · [openfeaturefeature.NewProvider](#api-openfeaturefeature-newprovider) |
-| **Construction** | [NewMemorySource](#api-newmemorysource) · [Open](#api-open) |
+| **Construction** | [Default](#api-default) · [Flag.When](#api-flag-when) · [NewMemory](#api-newmemory) · [NewMemorySource](#api-newmemorysource) · [Open](#api-open) |
 | **Native compatibility** | [Enabled](#api-enabled) · [Evaluate](#api-evaluate) |
 | **Consistency** | [Features.Snapshot](#api-features-snapshot) |
 | **Sources** | [Decode](#api-decode) · [NewFileSource](#api-newfilesource) |
@@ -635,6 +603,35 @@ fmt.Println("OpenFeature theme:", theme)
 
 ## Construction {#construction}
 
+<a id="api-default"></a>
+
+<a id="api-flag-when"></a>
+
+<a id="api-newmemory"></a>
+
+### Default · Flag.When · NewMemory {#default-flag.when-newmemory}
+
+Default starts a flag with the value to return when no rule matches. NewMemory and Validate check that rule values match the default's type.
+
+When appends an exact string match to a copy of the flag. The first matching rule wins. Use one Rule with multiple Attributes to require all of them.
+
+NewMemory creates local features from a private copy of typed flag definitions. Use NewMemorySource and Open when you need to refresh flags at runtime.
+
+```go
+ctx := context.Background()
+definitions := map[string]feature.Flag{
+	"checkout-v2": feature.Default(false).When("plan", "pro", true),
+	"theme":       {Default: "midnight"},
+	"page-size":   {Default: 50},
+	"sample-rate": {Default: 0.25},
+	"layout":      {Default: map[string]any{"columns": 3}},
+}
+features, err := feature.NewMemory(ctx, definitions)
+if err != nil {
+	return err
+}
+```
+
 <a id="api-newmemorysource"></a>
 
 <a id="api-open"></a>
@@ -646,19 +643,7 @@ NewMemorySource validates and copies a document without starting background work
 Open loads and validates the initial document synchronously without starting workers.
 
 ```go
-// Keep this flag local to the process for the demo.
-ctx := context.Background()
-document := feature.Document{
-	Schema: feature.TypedSchemaVersion,
-	Flags: map[string]feature.Flag{
-		"checkout-v2": {
-			Default: false,
-			Rules: []feature.Rule{
-				{Attributes: map[string]string{"plan": "pro"}, Value: true},
-			},
-		},
-	},
-}
+document := feature.Document{Schema: feature.TypedSchemaVersion, Flags: definitions}
 source, err := feature.NewMemorySource(document)
 if err != nil {
 	return err
