@@ -37,6 +37,12 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.48.1
+
+[GoForj v0.48.1](https://github.com/goforj/goforj/releases/tag/v0.48.1) starts Docker Compose services while `forj dev` builds the App. A source edit during startup can trigger a rebuild before the App launches. Custom setup tasks keep their configured order.
+
+Lighthouse now logs a warning after three failed reconnect rounds. Rejected requests still return HTTP 401 and count toward HTTP metrics. Regenerate the HTTP and logger templates to pick up the logging change in an existing Project.
+
 ## v0.48.0
 
 [GoForj v0.48.0](https://github.com/goforj/goforj/releases/tag/v0.48.0) generates typed queue jobs and uses Env v3, Crypt v2 and Web v0.12.0.
