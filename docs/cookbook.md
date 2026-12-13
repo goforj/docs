@@ -69,7 +69,7 @@ Every entry answers one "how do I" question and links to the page that owns the 
 
 - Send and preview email. [Mail](/applications/mail)
 - Add login, sessions, and password reset. [Auth](/security/auth)
-- Encrypt values with key rotation. [Crypt](/crypt)
+- [Encrypt model fields and rotate keys](/security/encryption) with [Crypt](/crypt).
 
 ## Operations
 

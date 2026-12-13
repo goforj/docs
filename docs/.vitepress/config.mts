@@ -1634,6 +1634,7 @@ const diggingDeeperSidebar = sectionSidebar('Digging Deeper', [
 const securitySidebar = sectionSidebar('Security', [
   { text: 'Auth', link: '/security/auth' },
   { text: 'OAuth', link: '/security/oauth' },
+  { text: 'Encryption', link: '/security/encryption' },
   { text: 'Production Hardening', link: '/security/production-hardening' },
   { text: 'Security Assurance', link: '/security/assurance' },
   { text: 'Security Controls', link: '/security/controls' },
