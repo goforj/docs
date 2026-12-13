@@ -41,8 +41,8 @@ See [Driver Selection](/data/driver-selection) to compare local and shared backe
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `APP_NAME` | Project name when rendered | App display and service name. |
-| `APP_KEY` | Generated `base64:` key | Application encryption key read by `crypt.NewFromEnv`. Cache-backed maintenance also uses it with `APP_ENV` and the App name to derive its cache namespace. Keep it secret and stable. |
-| `APP_PREVIOUS_KEYS` | Empty | Comma-separated older `APP_KEY` values used by the Crypt library during key rotation. |
+| `APP_KEY` | Generated `base64:` key | Application encryption key read by `crypt.FromEnv()` in Crypt v2. Cache-backed maintenance also uses it with `APP_ENV` and the App name to derive its cache namespace. Keep it secret and stable. |
+| `APP_PREVIOUS_KEYS` | Empty | Comma-separated older `APP_KEY` values that Crypt accepts for reads during [key rotation](/security/encryption#rotate-the-application-key). |
 | `APP_ENV` | `local` | Environment name, such as `local`, `staging`, or `production`. |
 | `APP_TZ` | `UTC` | [App timezone](#app-timezone) for local dates, log timestamps, schedules, and generated local Compose services. |
 | `APP_DEBUG` | `0` | Numeric log verbosity from `0` through `3`. |

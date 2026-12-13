@@ -358,7 +358,7 @@ The versions below reflect November 2, 2026 unless a later release is listed. Fr
 | [Cache](#cache) | [v0.4.3](https://github.com/goforj/cache/releases/tag/v0.4.3) | 1.27.0 | Cache helpers, locks, inspectors, and local, distributed, and SQL drivers. |
 | [Collection](#collection) | [v4.0.0](https://github.com/goforj/collection/releases/tag/v4.0.0) | 1.27.0 | Slice-backed collections, fluent transformations, and explicit mutation. |
 | [Console](#console) | [v0.2.0](https://github.com/goforj/console/tree/v0.2.0) | 1.24.0 | Semantic CLI output, layouts, prompts, loaders, and progress. |
-| [Crypt](#crypt) | [v1.2.0](https://github.com/goforj/crypt/tree/v1.2.0) | 1.24.4 | Authenticated CBC encryption, compatible envelopes, and key rotation. |
+| [Crypt](#crypt) | [v2.0.0](https://github.com/goforj/crypt/tree/v2.0.0) | 1.27.0 | Typed decryption for text, bytes, and JSON values with key rotation. |
 | [Env](#env) | [v3.0.0](https://github.com/goforj/env/tree/v3.0.0) | 1.24.4 | Typed environment values, layered loading, scoped keys, and reloads. |
 | [Events](#events) | [v0.2.1](https://github.com/goforj/events/releases/tag/v0.2.1) | 1.24.0 | Typed event delivery with local and distributed transports. |
 | [Execx](#execx) | [v1.1.4](https://github.com/goforj/execx/tree/v1.1.4) | 1.24.4 | Subprocess execution, output decoding, and TTY and PTY support. |
@@ -460,6 +460,9 @@ v1.2.0 preserves Go signatures and reads of old ciphertext, but new writes use a
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| [v2.0.0](https://github.com/goforj/crypt/releases/tag/v2.0.0) | 2026-12-12 (release) | Unified encryption under `Encrypt` and typed `Decrypt[T]` in `goforj.dev/crypt/v2`. Requires Go 1.27. |
+| [v1.4.0](https://github.com/goforj/crypt/releases/tag/v1.4.0) | 2026-12-12 (release) | Added JSON helpers and support for encoded application keys. |
+| [v1.3.0](https://github.com/goforj/crypt/releases/tag/v1.3.0) | 2026-12-10 (release) | Moved the module to `goforj.dev/crypt`. |
 | [v1.2.0](https://github.com/goforj/crypt/commits/v1.2.0) | 2026-07-15 (source) | Changed CBC writes to the interoperable hex-MAC envelope, retained reads of historical ciphertext, and hardened key rotation. |
 | [v1.1.0](https://github.com/goforj/crypt/releases/tag/v1.1.0) | 2026-02-26 (release) | Added instance-based Cipher methods and separated examples from runtime dependencies. |
 | [v1.0.0](https://github.com/goforj/crypt/releases/tag/v1.0.0) | 2025-12-16 (release) | Established encryption, environment-backed key generation, and key rotation helpers. |

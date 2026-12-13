@@ -224,7 +224,7 @@ The command singularizes the table name to create or update `internal/billing/in
 | `--package` (`-p`) | Select a package under `internal`. Models use this instead of `-d`. |
 | `--output` | Set the output directory when `--package` is absent. Default: `./internal/models`. |
 | `--config` | Select relationship YAML. Default: `.db-relationships.yaml`. |
-| `--encrypt` | Add generated field encryption for comma-separated or repeated column names. |
+| `--encrypt` | Generate [encryption hooks](/security/encryption#encrypt-a-model-field) for string fields. Separate columns with commas or repeat the flag. |
 | `--compress` | Add generated field compression for comma-separated or repeated column names. |
 
 Relationships add model fields after validating columns and join keys against the database. These entries belong in `.db-relationships.yaml`:

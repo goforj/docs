@@ -13,14 +13,14 @@ noAutoTitle: true
 </p>
 
 <p align="center">
-    Authenticated AES-128/256 CBC for Go, with backward-compatible reads and key rotation.
+    Encrypt strings, bytes, and typed values in Go with authenticated AES-CBC and key rotation.
 </p>
 
 <p align="center">
-    <a href="https://pkg.go.dev/github.com/goforj/crypt"><img src="https://pkg.go.dev/badge/github.com/goforj/crypt.svg" alt="Go Reference"></a>
+    <a href="https://pkg.go.dev/goforj.dev/crypt/v2"><img src="https://pkg.go.dev/badge/goforj.dev/crypt/v2.svg" alt="Go Reference"></a>
     <a href="https://github.com/goforj/crypt/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/crypt/actions"><img src="https://github.com/goforj/crypt/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
-    <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.24+-blue?logo=go" alt="Go version"></a>
+    <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.27+-blue?logo=go" alt="Go version"></a>
     <!-- goforj:release-badges:start -->
 <img src="https://img.shields.io/github/v/tag/goforj/crypt?label=version&sort=semver" alt="Latest tag">
   <a href="https://github.com/goforj/crypt/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcrypt%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
@@ -32,6 +32,7 @@ noAutoTitle: true
 <!-- goforj:navigation:start -->
 <p align="center">
   <a href="#quickstart">Quick Start</a> ·
+  <a href="#upgrade-from-v1">Upgrade</a> ·
   <a href="#security-and-error-handling">Security</a> ·
   <a href="#runnable-examples">Examples</a> ·
   <a href="#api-index">API</a>
@@ -40,132 +41,106 @@ noAutoTitle: true
 
 ## Install {#install}
 
-```bash
-go get github.com/goforj/crypt
+Version 2 requires Go 1.27 for generic methods. Projects on older Go versions can keep using [v1.4](https://github.com/goforj/crypt/tree/v1.4.0).
+
+```sh
+go get goforj.dev/crypt/v2
 ```
-
-## Features {#features}
-
-**crypt** provides authenticated AES-CBC encryption for Go services and graceful key rotation through **APP_PREVIOUS_KEYS**. `Encrypt` uses one current wire format, while `Decrypt` remains backward-compatible with ciphertext written by earlier releases.
-
-- AES-128 / AES-256 CBC encryption
-- Authenticated encryption (AES-CBC + HMAC)
-- One canonical CBC write format
-- Backward-compatible reads of historical CBC envelopes
-- Transparent key rotation via `APP_PREVIOUS_KEYS`
-- Zero dependencies (stdlib only)
-- Instanced and global usage styles
-- Stable error identities for invalid keys, malformed payloads, and authentication failures
-
-## Why crypt? {#why-crypt}
-
-**crypt** exists to solve one problem well: encrypting small application payloads with safe defaults and painless key rotation.
-
-It is not a general-purpose cryptography library.
-
-It is a focused, application-layer utility designed to be boring and predictable.
 
 ## Quickstart {#quickstart}
 
-### Instanced (recommended) {#instanced-(recommended)}
+Import `goforj.dev/crypt/v2`. If your application sets `APP_KEY`, pass a value to `Encrypt` and specify the type you want back in `Decrypt[T]`.
 
 ```go
-package main
-
-import (
-	"fmt"
-	"log"
-
-	"github.com/goforj/crypt"
-)
-
-// main encrypts and decrypts a value with its own cipher.
-func main() {
-	// Generate a key for this run. Applications keep their key to decrypt later.
-	appKey, err := crypt.GenerateAppKey()
-	if err != nil {
-		log.Fatal(err)
-	}
-	key, err := crypt.ReadAppKey(appKey)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	c, err := crypt.New(key)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	// Keep the ciphertext wherever the original value would otherwise be stored.
-	ciphertext, err := c.Encrypt("delivery note")
-	if err != nil {
-		log.Fatal(err)
-	}
-	plaintext, err := c.Decrypt(ciphertext)
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(plaintext)
-	// delivery note
+type Preferences struct {
+	Delivery string `json:"delivery"`
 }
+
+encrypted, err := crypt.Encrypt(Preferences{Delivery: "pickup"})
+if err != nil {
+	return err
+}
+
+prefs, err := crypt.Decrypt[Preferences](encrypted)
+if err != nil {
+	return err
+}
+fmt.Println(prefs.Delivery)
+// pickup
 ```
 
-`c.Decrypt` also reads ciphertext written in crypt's historical format.
+For a new application, generate a key once with `crypt.GenerateKey()`. Store it in your secret manager and load the same key on every restart. The package reads the process environment. Load any `.env` file before calling it.
 
-### Global (env-based convenience) {#global-(env-based-convenience)}
+### Choose a type {#choose-a-type}
+
+| Value passed to `Encrypt` | Read it with | Plaintext format |
+| --- | --- | --- |
+| `"pickup"` | `crypt.Decrypt[string](https://github.com/goforj/crypt/tree/main/token)` | Original text |
+| `[]byte{0, 1, 255}` | `crypt.Decrypt[[]byte](https://github.com/goforj/crypt/tree/main/token)` | Original bytes |
+| `Preferences{Delivery: "pickup"}` | `crypt.Decrypt[Preferences](https://github.com/goforj/crypt/tree/main/token)` | JSON object |
+| `[]int{1, 2}` | `crypt.Decrypt[[]int](https://github.com/goforj/crypt/tree/main/token)` | JSON array |
+
+Only the built-in `string` and `[]byte` types and their aliases bypass JSON. All other types follow `encoding/json`, including defined types, pointers, and values with custom codecs. For example, `type Label string` uses JSON quotes. A nil `[]byte` and an empty `[]byte` both produce empty plaintext.
+
+The ciphertext carries no Go type. Choose the expected type from your application schema. `Decrypt[string]` and `Decrypt[[]byte]` always return the raw plaintext, even when it looks like JSON. On any error, `Decrypt[T]` returns the zero value of `T`.
+
+### Reuse a cipher {#reuse-a-cipher}
+
+Call `crypt.FromEnv()` at startup to validate the environment once. If your keys come from another source, pass them directly to `crypt.New`. You can share a cipher across goroutines.
 
 ```go
-package main
-
-import (
-	"fmt"
-	"log"
-	"os"
-
-	"github.com/goforj/crypt"
-)
-
-// main uses the application key through the package helpers.
-func main() {
-	// Generate a key for this run. Applications keep their key to decrypt later.
-	appKey, err := crypt.GenerateAppKey()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	// Set the key before the first call to a package-level helper.
-	if err := os.Setenv("APP_KEY", appKey); err != nil {
-		log.Fatal(err)
-	}
-
-	ciphertext, err := crypt.Encrypt("delivery note")
-	if err != nil {
-		log.Fatal(err)
-	}
-	plaintext, err := crypt.Decrypt(ciphertext)
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(plaintext)
-	// delivery note
+c, err := crypt.New(current, previous)
+if err != nil {
+	return err
 }
+
+encrypted, err := c.Encrypt("delivery note")
+if err != nil {
+	return err
+}
+note, err := c.Decrypt[string](encrypted)
+if err != nil {
+	return err
+}
+fmt.Println(note)
+// delivery note
 ```
 
 ## Key format & rotation {#key-format-&-rotation}
 
-`crypt` uses a base64-prefixed application-key syntax and supports graceful decryption during rotation.
+`New` accepts either `base64:` strings or raw key bytes. Use the same type for all arguments. A decoded key must be 16 or 32 bytes. `GenerateKey` returns a fresh 32-byte key encoded as a `base64:` string.
 
-* **`APP_KEY`** must be prefixed with `base64:` and decode to either **16 bytes (AES-128)** or **32 bytes (AES-256)**.
-* **`APP_PREVIOUS_KEYS`** is optional and may contain a comma-separated list of older keys in the same format.
-* During decryption, the current key is tried first, followed by any previous keys.
-* Encryption **always** uses the current `APP_KEY`; previous keys are never used for encryption.
+Set `APP_KEY` to the current key. Put older keys in `APP_PREVIOUS_KEYS` as a comma-separated list. Package functions read the environment on each call. Rebuild long-lived ciphers after changing the configuration.
 
-### Example {#example}
+Only the current key encrypts new data. Decryption tries the current key first and then each previous key. Keep old keys until the values that depend on them expire or you encrypt them again.
 
-```bash
-export APP_KEY="base64:J63qRTDLub5NuZvP+kb8YIorGS6qFYHKVo6u7179stY="
-export APP_PREVIOUS_KEYS="base64:2nLsGFGzyoae2ax3EF2Lyq/hH6QghBGLIq5uL+Gp8/w="
+## Upgrade from v1 {#upgrade-from-v1}
+
+Change the import to `goforj.dev/crypt/v2`. Existing keys and ciphertext remain usable. Test representative stored values before switching writers.
+
+| v1 | v2 |
+| --- | --- |
+| `crypt.Decrypt(token)` | `crypt.Decrypt[string](https://github.com/goforj/crypt/tree/main/token)` |
+| `crypt.EncryptJSON(prefs)` | `crypt.Encrypt(prefs)` for a struct or map |
+| `crypt.DecryptJSON(token, &prefs)` | `prefs, err := crypt.Decrypt[Preferences](https://github.com/goforj/crypt/tree/main/token)` |
+| `crypt.NewFromKey(key)` or `crypt.New(raw)` | `crypt.New(key)` or `crypt.New(raw)` |
+| `crypt.NewFromEnv()` | `crypt.FromEnv()` |
+| `crypt.GenerateAppKey()` | `crypt.GenerateKey()` |
+| `crypt.GenerateKeyToEnv(path)` | `envfile.Reset(path)` |
+| `crypt.RotateKeyInEnv(path)` | `envfile.Rotate(path)` |
+
+**Check top-level strings and byte slices written with v1 `EncryptJSON`.** Those values contain JSON quotes or base64 encoding. Use a defined type to preserve that representation on reads and writes. Fields inside structs already follow JSON rules.
+
+```go
+type JSONString string
+type JSONBytes []byte
 ```
+
+For example, `crypt.Decrypt[JSONString](https://github.com/goforj/crypt/tree/main/token)` decodes a JSON string. Use `crypt.Encrypt(JSONString(note))` while older readers still expect that encoding.
+
+`FromEnv` and `New` handle key parsing internally. They replace the setup work previously done with `GetAppKey`, `GetPreviousAppKeys`, and `ReadAppKey`. The historical `EncryptedPayload` struct is now private to compatibility tests. Store the returned ciphertext string intact.
+
+Generic methods cannot implement an interface method. If a repository needs a decoder callback, pass a concrete method value such as `c.Decrypt[Preferences]` with the signature `func(string) (Preferences, error)`.
 
 ## Wire-format compatibility {#wire-format-compatibility}
 
@@ -185,34 +160,24 @@ produce or consume PHP-serialized values from Laravel's generic `encrypt` method
 and it does not support Laravel's GCM ciphers. See Laravel's
 [encryption documentation](https://laravel.com/docs/12.x/encryption) for the upstream model.
 
-## Wire-format migration {#wire-format-migration}
-
-This release changes `Encrypt` and `(*Cipher).Encrypt` from crypt's original envelope
-to the hex-MAC envelope described above. Their Go signatures are unchanged, and `Decrypt` remains
-backward-compatible with existing ciphertext.
-
-Older crypt releases and external consumers that only understand the original MAC
-encoding cannot read new writes. Mixed-version deployments must either release the
-dual-format reader before switching writers or pause writes during a coordinated
-upgrade. Existing ciphertext does not need re-encryption unless a consumer that only
-accepts the hex-MAC envelope must read it. Keep required old keys in `APP_PREVIOUS_KEYS` until dependent
-ciphertext expires or is migrated.
-
-`EncryptedPayload` retains its original three-field Go shape for source compatibility,
-but ciphertext envelopes should be treated as opaque.
+Readers that only understand the original MAC encoding cannot read new writes. Upgrade those readers before switching writers.
 
 ## Security and error handling {#security-and-error-handling}
 
 - A fresh cryptographic IV is generated for every write. Payloads are authenticated before CBC decryption or padding inspection.
-- `ErrInvalidKey`, `ErrInvalidPayload`, and `ErrAuthentication` support `errors.Is`; error text never includes key, plaintext, or ciphertext values.
+- `ErrInvalidKey`, `ErrInvalidPayload`, and `ErrAuthentication` support `errors.Is`. Their messages omit keys, plaintext, and ciphertext.
+- Decryption authenticates the payload before decoding. For JSON failures, use `errors.As` to inspect the cause. Avoid logging unwrapped errors because custom codecs can include private data.
 - The library deliberately imposes no arbitrary payload-size cap. Encryption buffers the payload in memory, so callers should apply limits appropriate to their trust boundary.
+- Formatting a `Cipher` or `*Cipher` with `fmt` prints `crypt.Cipher[redacted]`. Avoid dumping structs that contain secrets. Tools that inspect fields directly can bypass formatting methods.
 - Treat `APP_KEY` and `APP_PREVIOUS_KEYS` as secrets. Do not log them, embed them in source, or remove a previous key while live ciphertext still depends on it.
 
 ## Mutating `.env` files {#mutating-`.env`-files}
 
-> **Warning:** `GenerateKeyToEnv` is a destructive reset. It replaces `APP_KEY` and
+Import `goforj.dev/crypt/v2/envfile` for local file operations. Reload the environment after changing the file.
+
+> **Warning:** `envfile.Reset` is a destructive reset. It replaces `APP_KEY` and
 > removes every active `APP_PREVIOUS_KEYS` assignment. Existing ciphertext may become
-> permanently unreadable. Use `RotateKeyInEnv` when retaining decryption history.
+> permanently unreadable. Use `envfile.Rotate` when retaining decryption history.
 
 Both helpers preserve comments, unrelated formatting, quote style, CRLF/LF endings,
 and an existing file's permission mode. New files are created with mode `0600`.
@@ -232,213 +197,201 @@ Encryption and both read formats can be benchmarked with `go test -bench=. -benc
 
 ## Runnable examples {#runnable-examples}
 
-Runnable examples for the documented workflows live under [`./examples`](https://github.com/goforj/crypt/tree/main/examples).
+Run `go run ./cipher_encrypt/main.go` from [the examples module](https://github.com/goforj/crypt/tree/main/examples) to try typed encryption with a temporary key.
 
 Examples are generated directly from function doc comments, and the same snippets power the README and GoDoc examples.
 
-An automated test builds every example so the docs stay valid as the API evolves.
+The example tests run each program and compare its output with the documented result.
 
 <!-- api:embed:start -->
 
 ## API Index {#api-index}
 
-Global = package-level functions (env-based convenience).
-Instanced = methods on `*crypt.Cipher` with injected keys.
-
-| Group | Namespace | Functions |
+| Group | API | Functions |
 |------:|-----------|-----------|
-| **Encryption** | Global | [Decrypt](#decrypt) · [Encrypt](#encrypt) |
-| **Encryption** | Instanced | [Cipher.Decrypt](#cipher-decrypt) · [Cipher.Encrypt](#cipher-encrypt) |
-| **Key management** | Global | [GenerateAppKey](#generateappkey) · [GenerateKeyToEnv](#generatekeytoenv) · [GetAppKey](#getappkey) · [GetPreviousAppKeys](#getpreviousappkeys) · [New](#new) · [NewFromEnv](#newfromenv) · [ReadAppKey](#readappkey) · [RotateKeyInEnv](#rotatekeyinenv) |
+| **Encryption** | Package functions | [Decrypt](#decrypt) · [Encrypt](#encrypt) |
+| **Encryption** | Cipher methods | [Cipher.Decrypt](#cipher-decrypt) · [Cipher.Encrypt](#cipher-encrypt) |
+| **Key management** | Package functions | [FromEnv](#fromenv) · [GenerateKey](#generatekey) · [New](#new) |
+| **Logging** | Cipher methods | [Cipher.Format](#cipher-format) |
 
 
 ## Encryption {#encryption}
 
-### Global {#global}
+### Package functions {#package-functions}
 
 #### Decrypt {#decrypt}
 
-Decrypt decrypts either supported payload format using APP_KEY and APP_PREVIOUS_KEYS.
-
-_Example: decrypt using current key_
-
 ```go
-appKey, _ := crypt.GenerateAppKey()
-_ = os.Setenv("APP_KEY", appKey)
-ciphertext, _ := crypt.Encrypt("secret")
-plaintext, _ := crypt.Decrypt(ciphertext)
-godump.Dump(plaintext)
-// #string "secret"
+func Decrypt[T any](ciphertext string) (T, error)
 ```
 
-_Example: decrypt ciphertext encrypted with a previous key_
+Decrypt authenticates with APP_KEY or a previous key and returns the requested type.
+Use string or []byte for the raw plaintext. Other types use json.Unmarshal.
+On failure the result is the zero value of T.
 
 ```go
-oldAppKey, _ := crypt.GenerateAppKey()
-newAppKey, _ := crypt.GenerateAppKey()
-
-// Encrypt with the old key first.
-_ = os.Setenv("APP_KEY", oldAppKey)
-rotatedCiphertext, _ := crypt.Encrypt("rotated")
-
-// Rotate to a new current key, but keep the old key in APP_PREVIOUS_KEYS.
-_ = os.Setenv("APP_KEY", newAppKey)
-_ = os.Setenv("APP_PREVIOUS_KEYS", oldAppKey)
-plaintext, err := crypt.Decrypt(rotatedCiphertext)
-godump.Dump(plaintext, err)
-// #string "rotated"
-// #error <nil>
+key, err := crypt.GenerateKey()
+if err != nil {
+	panic(err)
+}
+if err := os.Setenv("APP_KEY", key); err != nil {
+	panic(err)
+}
+encrypted, err := crypt.Encrypt("delivery note")
+if err != nil {
+	panic(err)
+}
+note, err := crypt.Decrypt[string](encrypted)
+if err != nil {
+	panic(err)
+}
+fmt.Println(note)
+// delivery note
 ```
 
 #### Encrypt {#encrypt}
 
-Encrypt encrypts plaintext with APP_KEY using the hex-MAC CBC envelope.
-The envelope signs the base64 IV and ciphertext, encodes the MAC as lowercase hex, and includes an empty tag.
-
 ```go
-appKey, _ := crypt.GenerateAppKey()
-_ = os.Setenv("APP_KEY", appKey)
-ciphertext, err := crypt.Encrypt("secret")
-godump.Dump(err == nil, ciphertext != "")
-// #bool true
-// #bool true
+func Encrypt(value any) (string, error)
 ```
 
-### Instanced {#instanced}
+Encrypt uses APP_KEY to encrypt a string, a byte slice, or a JSON value.
+Built-in strings and byte slices are stored verbatim. Other types, including
+defined types, use encoding/json.
+
+```go
+key, err := crypt.GenerateKey()
+if err != nil {
+	panic(err)
+}
+if err := os.Setenv("APP_KEY", key); err != nil {
+	panic(err)
+}
+encrypted, err := crypt.Encrypt("delivery note")
+if err != nil {
+	panic(err)
+}
+fmt.Println(encrypted != "")
+// true
+```
+
+### Cipher methods {#cipher-methods}
 
 #### Cipher.Decrypt {#cipher-decrypt}
 
-Decrypt decrypts current and historical CBC envelopes.
-It authenticates with the current key first, followed by configured previous keys.
+```go
+func (c *Cipher) Decrypt[T any](ciphertext string) (T, error)
+```
+
+Decrypt authenticates before decoding. On failure it discards any partial result.
 
 #### Cipher.Encrypt {#cipher-encrypt}
 
-Encrypt encrypts plaintext with the Cipher's current key using the hex-MAC CBC envelope.
-The envelope signs the base64 IV and ciphertext, encodes the MAC as lowercase hex, and includes an empty tag.
+```go
+func (c *Cipher) Encrypt(value any) (string, error)
+```
+
+Encrypt writes the same format as the package function using this cipher's current key.
 
 ```go
-key := make([]byte, 32)
-c, _ := crypt.New(key)
-ciphertext, err := c.Encrypt("secret")
-godump.Dump(err == nil, ciphertext != "")
-// #bool true
-// #bool true
+key, err := crypt.GenerateKey()
+if err != nil {
+	panic(err)
+}
+c, err := crypt.New(key)
+if err != nil {
+	panic(err)
+}
+encrypted, err := c.Encrypt(map[string]string{"delivery": "pickup"})
+if err != nil {
+	panic(err)
+}
+preferences, err := c.Decrypt[map[string]string](encrypted)
+if err != nil {
+	panic(err)
+}
+fmt.Println(preferences["delivery"])
+// pickup
 ```
 
 ## Key management {#key-management}
 
-### Global {#global-2}
+### Package functions {#package-functions-2}
 
-#### GenerateAppKey {#generateappkey}
-
-GenerateAppKey generates a random AES-256 key using the base64-prefixed APP_KEY syntax.
+#### FromEnv {#fromenv}
 
 ```go
-key, _ := crypt.GenerateAppKey()
-godump.Dump(key)
-// #string "base64:..."
+func FromEnv() (*Cipher, error)
 ```
 
-#### GenerateKeyToEnv {#generatekeytoenv}
+FromEnv captures APP_KEY and APP_PREVIOUS_KEYS for reuse across goroutines.
 
-GenerateKeyToEnv creates a new APP_KEY and destructively clears APP_PREVIOUS_KEYS.
-
-This operation is a reset, not a graceful rotation. Existing ciphertext that
-requires a cleared previous key becomes unreadable; use RotateKeyInEnv to retain
-decryption history. New files use mode 0600, while existing file permissions are
-preserved. Final-component symlinks are rejected. If the atomic rename commits but
-syncing its directory fails, the installed key is returned together with the error.
+#### GenerateKey {#generatekey}
 
 ```go
-dir, _ := os.MkdirTemp("", "crypt-reset-*")
-defer os.RemoveAll(dir)
-envPath := filepath.Join(dir, ".env")
-key, err := crypt.GenerateKeyToEnv(envPath)
-godump.Dump(err, key)
-// #error <nil>
-// #string "base64:..."
+func GenerateKey() (string, error)
 ```
 
-#### GetAppKey {#getappkey}
-
-GetAppKey retrieves the APP_KEY from the environment and parses it.
+GenerateKey returns a random AES-256 key in the base64-prefixed application format.
 
 ```go
-appKey, _ := crypt.GenerateAppKey()
-_ = os.Setenv("APP_KEY", appKey)
-key, err := crypt.GetAppKey()
-godump.Dump(len(key), err)
-// #int 32
-// #error <nil>
-```
-
-#### GetPreviousAppKeys {#getpreviousappkeys}
-
-GetPreviousAppKeys retrieves and parses APP_PREVIOUS_KEYS from the environment.
-Keys are expected to be comma-delimited and prefixed with "base64:".
-
-```go
-oldKeyA, _ := crypt.GenerateAppKey()
-oldKeyB, _ := crypt.GenerateAppKey()
-// APP_PREVIOUS_KEYS is a comma-separated list.
-_ = os.Setenv("APP_PREVIOUS_KEYS", oldKeyA+", "+oldKeyB)
-keys, err := crypt.GetPreviousAppKeys()
-godump.Dump(len(keys), err)
-// #int 2
-// #error <nil>
+key, err := crypt.GenerateKey()
+if err != nil {
+	panic(err)
+}
+fmt.Println(strings.HasPrefix(key, "base64:"))
+// true
 ```
 
 #### New {#new}
 
-New constructs a Cipher with an injected current key and optional previous keys.
-Keys must be 16 bytes (AES-128) or 32 bytes (AES-256). Inputs are copied.
-
-#### NewFromEnv {#newfromenv}
-
-NewFromEnv constructs a Cipher from APP_KEY and APP_PREVIOUS_KEYS.
-
-#### ReadAppKey {#readappkey}
-
-ReadAppKey parses a base64-prefixed AES-128 or AES-256 application key.
-
 ```go
-// Build a 16-byte (AES-128) key string manually.
-raw16 := make([]byte, 16)
-_, _ = rand.Read(raw16)
-key16 := "base64:" + base64.StdEncoding.EncodeToString(raw16)
-
-// Generate a 32-byte (AES-256) key string with the helper.
-key32, _ := crypt.GenerateAppKey()
-
-parsed16, _ := crypt.ReadAppKey(key16)
-parsed32, _ := crypt.ReadAppKey(key32)
-godump.Dump(len(parsed16), len(parsed32))
-// #int 16
-// #int 32
+func New[K ~string | ~[]byte](key K, previous ...K) (*Cipher, error)
 ```
 
-#### RotateKeyInEnv {#rotatekeyinenv}
-
-RotateKeyInEnv writes a new APP_KEY and prepends the old key to APP_PREVIOUS_KEYS.
-
-Same-path calls are serialized within this process so concurrent rotations retain
-every key. Atomic replacement prevents partial files, but unrelated processes must
-still coordinate their read-modify-write operations with the caller. If the atomic
-rename commits but syncing its directory fails, the installed key is returned with
-the error so callers do not lose track of active key material.
+New accepts base64-prefixed strings or raw AES key bytes. Supply all keys
+in the same form. Only the first key encrypts new values.
 
 ```go
-dir, _ := os.MkdirTemp("", "crypt-rotate-*")
-defer os.RemoveAll(dir)
-envPath := filepath.Join(dir, ".env")
-currentKey, _ := crypt.GenerateAppKey()
-// Seed a minimal .env with an existing APP_KEY.
-_ = os.WriteFile(envPath, []byte("APP_KEY="+currentKey+"\n"), 0o600)
-newKey, err := crypt.RotateKeyInEnv(envPath)
-godump.Dump(err == nil, newKey != "")
-// #bool true
-// #bool true
+previous, err := crypt.GenerateKey()
+if err != nil {
+	panic(err)
+}
+writer, err := crypt.New(previous)
+if err != nil {
+	panic(err)
+}
+note, err := writer.Encrypt("leave at reception")
+if err != nil {
+	panic(err)
+}
+current, err := crypt.GenerateKey()
+if err != nil {
+	panic(err)
+}
+reader, err := crypt.New(current, previous)
+if err != nil {
+	panic(err)
+}
+plaintext, err := reader.Decrypt[string](note)
+if err != nil {
+	panic(err)
+}
+fmt.Println(plaintext)
+// leave at reception
 ```
+
+## Logging {#logging}
+
+### Cipher methods {#cipher-methods-2}
+
+#### Cipher.Format {#cipher-format}
+
+```go
+func (Cipher) Format(state fmt.State, verb rune)
+```
+
+Format redacts both current and previous keys when fmt prints a Cipher or *Cipher.
 <!-- api:embed:end -->
 
 ## Development {#development}
