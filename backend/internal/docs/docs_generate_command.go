@@ -73,6 +73,14 @@ func (c *GenerateCommand) Run() error {
 			},
 		},
 		{
+			Slug:        "sqlite",
+			Title:       "SQLite",
+			Description: "SQLite for database/sql and GORM, with generated Go source for parallel compilation and CGO-free builds.",
+			CloneURL:    "https://github.com/goforj/sqlite.git",
+			Branch:      "main",
+			OutputPath:  filepath.Join("libraries", "sqlite.md"),
+		},
+		{
 			Slug:        "process",
 			Title:       "Process",
 			Description: "Command execution helpers with streaming, decoding, and TTY support.",

@@ -37,6 +37,24 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.49.0
+
+[GoForj v0.49.0](https://github.com/goforj/goforj/releases/tag/v0.49.0) uses [GoForj SQLite](/sqlite) for generated GORM connections and database backups. In a CLI and web API app on an Apple M4 Max, compiling and linking took 3.11 seconds instead of 4.73 seconds with SQLite uncached. Warm builds took about 0.9 seconds with either driver.
+
+Run `forj render` after upgrading to refresh generated imports. Keep your existing SQLite files and connection settings. The [upgrade notes](https://github.com/goforj/goforj/blob/v0.49.0/UPGRADING.md#v0490) cover Project-owned database code.
+
+### CLI and development workflow
+
+- Inspect configured resources without starting the App using `forj resources:list` and `forj resources:show`. Both commands support `--json`.
+- Project help and shell completion discover registered commands from source. Use `forj render --verbose` to see file counts or `--timings` for durations.
+- `forj dev` starts Docker Compose alongside the App build. Optional services can finish starting after the App launches.
+
+## v0.48.1
+
+[GoForj v0.48.1](https://github.com/goforj/goforj/releases/tag/v0.48.1) starts Docker Compose services while `forj dev` builds the App. A source edit during startup can trigger a rebuild before the App launches. Custom setup tasks keep their configured order.
+
+Lighthouse now logs a warning after three failed reconnect rounds. Rejected requests still return HTTP 401 and count toward HTTP metrics. Regenerate the HTTP and logger templates to pick up the logging change in an existing Project.
+
 ## v0.48.0
 
 [GoForj v0.48.0](https://github.com/goforj/goforj/releases/tag/v0.48.0) generates typed queue jobs and uses Env v3, Crypt v2 and Web v0.12.0.
