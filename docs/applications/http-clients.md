@@ -7,9 +7,9 @@ description: Build outbound HTTP clients in GoForj Apps with explicit constructi
 
 Outbound HTTP clients call services outside your App.
 
-Use `httpclient` when application code needs typed request helpers, retries, request options, or diagnostic dumps around outbound HTTP calls.
+Use `httpclient` when application code needs typed responses, retries, or diagnostics around outbound HTTP calls. Configure one client in a provider, then inject an application-owned billing client into services.
 
-GoForj v0.47.13 uses [httpclient v0.4.0](https://github.com/goforj/httpclient/tree/v0.4.0). If your Project needs the dependency, run `go get goforj.dev/httpclient@v0.4.0` from its root. See the [migration guide](https://github.com/goforj/httpclient/blob/v0.2.0/docs/migration/from-httpx.md) when upgrading from Httpx.
+GoForj v0.50.0 adopts [httpclient v0.5.0](https://github.com/goforj/httpclient/tree/v0.5.0), which uses `net/http` and requires Go 1.27 or newer. If your Project needs the dependency, run `go get goforj.dev/httpclient@v0.5.0` from its root. Existing v0.4.0 callers must move constructor and request options onto client methods. Follow the [v0.4 migration guide](https://github.com/goforj/httpclient/blob/v0.5.0/docs/migration/from-v0.4.md) before updating the pin.
 
 ## Where Clients Live
 
@@ -52,10 +52,9 @@ type Client struct {
 // NewClient constructs a billing client for one configured endpoint.
 func NewClient(baseURL string) *Client {
 	return &Client{
-		http: httpclient.New(
-			httpclient.BaseURL(baseURL),
-			httpclient.UserAgent("my-app/1.0"),
-		),
+		http: httpclient.New().
+			BaseURL(baseURL).
+			UserAgent("my-app/1.0"),
 	}
 }
 
@@ -202,103 +201,66 @@ For tests that need to inspect requests or script a sequence of failures and rep
 
 ## Timeouts and Response Metadata
 
-Pass the caller's context to every request. Set a deadline with `context.WithTimeout` to limit the entire operation, including retry delays. Use `httpclient.Timeout` to set the timeout for each individual HTTP attempt.
+Pass the caller's context to every request. Set a deadline with `context.WithTimeout` to limit the entire operation, including retry delays. The default timeout is ten seconds per attempt. Use `client.Timeout(duration)` to change that limit.
 
-Typed calls return the decoded body and an error. Use [`Client.Send`](/httpclient#client-send) when you need status codes, response headers, or a streaming body. For example, send `If-None-Match` with `httpclient.Header` and check the returned status for `http.StatusNotModified`. Close the response body after use.
+Typed calls return the decoded body and an error for statuses outside 2xx. Use [`client.CaptureResponse(&metadata)`](/httpclient#client-captureresponse) to retain status and headers alongside the decoded result. Give each concurrent request its own `httpclient.ResponseMetadata` destination.
+
+Use [`Client.Send`](/httpclient#client-send) for streaming or to handle every HTTP status yourself. For example, call `client.Header("If-None-Match", etag).Send(ctx, http.MethodGet, path)` and check for `http.StatusNotModified`. Close the returned response body after use.
+
+The default redirect policy follows only same-origin redirects. A change of host, port, or scheme returns the 3xx response from `Send`, or an HTTP error from a typed call. Use `client.Redirect` only when the integration needs a different policy.
+
+## Retries
+
+Use `client.RetryCount(count)` with `RetryBackoff` or `RetryFixedInterval` to retry transport failures for idempotent methods. A custom `RetryCondition` replaces the default policy. Check whether a write is safe to repeat before enabling retries for it.
+
+For 429 and 503 responses, the client honors `Retry-After` within the backoff ceiling and remaining context deadline. If the wait is too long, the client returns the last response. One-shot request streams cannot be replayed. See [Context and Retries](/httpclient#context-and-retries).
 
 ## Environment-Enabled Dumps
 
-`httpclient.New()` checks `HTTP_TRACE`. When the variable is present, the client enables request and response dump output for all requests made through that client.
-
-Set `HTTP_TRACE` for a command that uses the client. For example, if your App registers `sync:billing`, run:
-
-```bash
-HTTP_TRACE=1 forj sync:billing
-```
-
-If you exported `HTTP_TRACE` in your shell, run `unset HTTP_TRACE` before starting the next command. Use dumps for local diagnosis and temporary operator debugging.
+Starting with httpclient v0.5.0, `HTTP_TRACE` has no effect. Enable diagnostics explicitly for the client or request you want to inspect, using `Trace(&timing)` and `DumpTo(writer)`.
 
 ## Request-Scoped Diagnostics
 
-Use request-scoped options when only one call needs detail:
+Each configuration method returns a derived client that shares the transport. Add diagnostics to a local client for one billing lookup:
 
 <!-- go-example: illustrative-fragment -->
 ```go
-client := httpclient.New()
-body, err := client.Get[map[string]any](
-	ctx,
-	"https://httpbin.org/uuid",
-	httpclient.Trace(),
-	httpclient.Dump(),
-)
+client := httpclient.New().BaseURL("https://billing.internal")
+var timing httpclient.Trace
+var dump bytes.Buffer
+
+invoice, err := client.Trace(&timing).DumpTo(&dump).
+	Get[Invoice](ctx, "/api/v1/invoices/inv-42")
 if err != nil {
 	return err
 }
 
-fmt.Println(body["uuid"])
-// 00000000-0000-0000-0000-000000000000
+fmt.Println(invoice.ID)
+// inv-42
+log.Print(dump.String())
 ```
 
-Use client-level options when every request from one client needs diagnostic output:
-
-<!-- go-example: illustrative-fragment -->
-```go
-client := httpclient.New(
-	httpclient.DumpAll(),
-	httpclient.TraceAll(),
-)
-```
-
-Prefer the narrowest diagnostic scope that proves the issue.
+The shared `client` keeps its original settings. `timing` records the last attempt through response headers, with connection timings for the final redirect hop. Give each concurrent call its own trace destination. See [`Client.Trace`](/httpclient#client-trace).
 
 ## Capture Dumps
 
-For tests or command output, capture dumps into a buffer:
-
-<!-- go-example: illustrative-fragment -->
-```go
-var buf bytes.Buffer
-
-client := httpclient.New(httpclient.DumpEachRequestTo(&buf))
-
-if _, err := client.Get[map[string]any](ctx, "https://httpbin.org/uuid"); err != nil {
-	return err
-}
-
-log.Print(buf.String())
-```
-
-Captured output is useful when a test or one-shot command needs to preserve the exact outbound exchange.
+`DumpTo` writes the method, host, escaped path, status, and content headers for each attempt. It omits query strings, credentials in headers, and bodies. The preceding example captures that metadata in `dump`. Use a separate buffer per concurrent call, or a writer that supports concurrent use.
 
 ## Output Shape
 
-Dump output is intentionally low-level. It shows the outbound request and inbound response:
+For a successful billing lookup, the metadata has this form:
 
 ```text
-GET /uuid HTTP/1.1
-Host: httpbin.org
-User-Agent: my-app/1.0
-
-HTTP/2 200 OK
-Content-Type: application/json
-
-{"uuid":"00000000-0000-0000-0000-000000000000"}
+> GET billing.internal/api/v1/invoices/inv-42
+< 200 OK
+< Content-Type: application/json
 ```
 
-Actual output can include more headers, redirects, retry attempts, and body content depending on the request and transport.
+Content headers depend on the response. Each retry can produce another request and response entry. A transport failure records `< request failed`.
 
 ## Safety
 
-HTTP dumps can expose sensitive data:
-
-- authorization headers
-- cookies
-- API tokens
-- request bodies
-- response bodies
-- query strings
-
-Do not enable broad dump output in production unless output is controlled, retained safely, and reviewed for secrets. Prefer request-scoped diagnostics when possible.
+URL paths and content headers can contain sensitive values. Check them before enabling dumps, and control access to the destination. Use temporary diagnostics for one request when possible. The client does not enable dump output from the environment.
 
 ## Next Steps
 

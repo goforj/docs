@@ -822,9 +822,7 @@ These controls exist only when the demo monitoring and Lighthouse benchmark surf
 
 ## Standalone Library Diagnostics
 
-| Variable | Purpose |
-| --- | --- |
-| `HTTP_TRACE` | Enables request and response dumps for clients created with `httpclient.New()` whenever the variable is present. Dumps can contain sensitive data. See [Environment-Enabled Dumps](/applications/http-clients#environment-enabled-dumps). |
+httpclient v0.5.0 does not read `HTTP_TRACE`. Enable `Trace(&timing)` or `DumpTo(writer)` explicitly on the client for the request you need to inspect. See [Request-Scoped Diagnostics](/applications/http-clients#request-scoped-diagnostics) for configuration and output. URL paths can still contain sensitive values.
 
 ## Related Pages
 
