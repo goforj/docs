@@ -99,13 +99,15 @@ The queue section shows the app queue name, driver, backend queue name, and work
 
 ## Dispatching Work
 
-Application services usually dispatch jobs through injected job types or queue dependencies.
+Use `posts.CountWordsJob.Enqueue(ctx, manager, payload)` to submit a word count with its configured defaults. For a single delivery on a different queue, set the logical name on the job before dispatch.
 
-Do not make HTTP controllers build raw queue payloads when a job type can own the payload shape and dispatch behavior.
+<!-- go-example: illustrative-fragment -->
+```go
+job := posts.CountWordsJob.New(payload).OnQueue("posts")
+result, err := manager.Dispatch(ctx, job)
+```
 
-The generated job owns payload encoding and its logical queue selection.
-
-Generated jobs dispatch through the Queue manager. For manual dispatch, pass the logical name such as `posts` to `Manager.Dispatch`; the manager selects that generated runtime and applies its configured physical backend name, including the app prefix for an additional app.
+The manager resolves the logical name to the backend queue for the current App. Use `result` when you need the dispatch ID.
 
 Named accessors also expose the direct runtime handle for worker lifecycle, readiness, and driver inspection. Supplying a logical queue name to that low-level handle bypasses App namespace translation, so prefer generated jobs or the manager for ordinary dispatch.
 
