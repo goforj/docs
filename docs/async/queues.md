@@ -15,7 +15,7 @@ Choose a [shared queue driver](/reference/env-vars#queue) when the API and worke
 
 ## Dispatch on the Default Queue
 
-Use [`make:job`](/reference/make-commands#make-job) to register a job. Without `--queue`, the generated `Queue` helper uses `default`. Call that helper from the controller, command, or service that requests the work. [Jobs](/async/jobs#dispatch) shows the dispatch code, including how an HTTP producer lets a local worker continue after the response.
+Use [`make:job`](/reference/make-commands#make-job) to register a job. Without `--queue`, the definition routes work to the default queue. Call `GenerateJob.Enqueue` or inject `queue.Sender[reports.Generate]` from the controller, command, or service that requests the work. [Jobs](/async/jobs#dispatch) shows the dispatch code, including how an HTTP producer lets a local worker continue after the response.
 
 ```bash
 forj build
@@ -45,7 +45,7 @@ This adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. 
 
 Run `forj make:queue` without arguments for the resource wizard. Use `--name production-report-jobs` only when the physical backend name should differ from the logical `reports` name. The [Make Command Reference](/reference/make-commands#make-queue) owns full output, custom env-file, and removal options.
 
-For a new report job on this queue, use `forj make:job reports:generate --queue reports`. If the job already exists, change its dispatch policy from `OnQueue("default")` to `OnQueue("reports")` rather than regenerating application-owned code.
+For a new report job on this queue, use `forj make:job reports:generate --queue reports`. If the job already exists, add `.OnQueue("reports")` to its definition.
 
 ## Accessors
 

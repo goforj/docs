@@ -23,11 +23,11 @@ forj render &&
   forj make:job photos:check
 ```
 
-The generator creates `internal/photos/check_job.go` and registers its constructor and handler in `app/wire/inject_jobs_app.go`. Confirm `QUEUE_DRIVER=workerpool` in `.env`. This local driver needs the HTTP producer and worker in the same App process.
+The generator creates `internal/photos/check_job.go` and registers a standalone handler in `app/wire/inject_jobs_app.go`. Confirm `QUEUE_DRIVER=workerpool` in `.env`. This local driver needs the HTTP producer and worker in the same App process.
 
 ## Load the Saved Photo
 
-Replace `internal/photos/check_job.go`. In the `internal/resources/queues` import, substitute your module path for `example.com/photodrop`.
+The photo service already has a repository. Replace `internal/photos/check_job.go` with a definition and a method on that service.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -35,53 +35,26 @@ package photos
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"time"
 
-	"example.com/photodrop/internal/resources/queues"
-	"github.com/goforj/queue"
+	"goforj.dev/queue"
 )
 
-// CheckJobTypeName identifies the job during dispatch and registration.
-const CheckJobTypeName = "photos:check"
+// CheckJob allows one retry after the initial attempt.
+var CheckJob = queue.Define[Check]("photos:check").
+	Retry(1).
+	Backoff(time.Second).
+	Timeout(10 * time.Second)
 
-// CheckJobPayload identifies the saved photo to load.
-type CheckJobPayload struct {
+// Check identifies the saved photo to load.
+type Check struct {
 	PhotoID int64 `json:"photo_id"`
 }
 
-// CheckJob loads photo records in a worker.
-type CheckJob struct {
-	queues *queues.Manager
-	photos *PhotoRepo
-}
-
-// NewCheckJob receives the generated queue manager and registered repository.
-func NewCheckJob(queues *queues.Manager, photos *PhotoRepo) *CheckJob {
-	return &CheckJob{queues: queues, photos: photos}
-}
-
-// Queue submits a photo check with one retry after the initial attempt.
-func (j *CheckJob) Queue(ctx context.Context, payload CheckJobPayload) error {
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	_, err = j.queues.Dispatch(ctx,
-		queue.NewJob(CheckJobTypeName).Payload(data).OnQueue("default").
-			Retry(1).Backoff(time.Second).Timeout(10*time.Second),
-	)
-	return err
-}
-
-// HandleTask loads the saved photo and logs its ID.
-func (j *CheckJob) HandleTask(ctx context.Context, msg queue.Message) error {
-	var payload CheckJobPayload
-	if err := msg.Bind(&payload); err != nil {
-		return err
-	}
-	if _, err := j.photos.ByID(ctx, payload.PhotoID); err != nil {
+// HandleCheck verifies that the saved photo still exists.
+func (s *Service) HandleCheck(ctx context.Context, payload Check) error {
+	if _, err := s.repo.ByID(ctx, payload.PhotoID); err != nil {
 		return err
 	}
 	log.Printf("photo checked id=%d", payload.PhotoID)
@@ -89,23 +62,32 @@ func (j *CheckJob) HandleTask(ctx context.Context, msg queue.Message) error {
 }
 ```
 
+In `app/wire/inject_jobs_app.go`, add `photoService *photos.Service` to the parameters of `registerJobHandlers`. Replace the generated photo registration with this line.
+
+<!-- go-example: illustrative-fragment -->
+```go
+photos.CheckJob.Register(queueManager, photoService.HandleCheck)
+```
+
+Add `photos.CheckJob.Sender,` beside `photos.NewService,` in `appSet` in `app/wire/inject_services_app.go`. Wire supplies the sender to the controller.
+
 `Retry(1)` permits at most two attempts. For this `workerpool` driver, the ten-second timeout covers the job run, including its retry and backoff. The repository query uses that worker context. The job reads the record and logs its ID on each successful delivery.
 
 ## Queue from a Separate Endpoint
 
-In `internal/photos/controller.go`, replace the `Controller` struct and `NewController` with the following. Retain the existing `Index` and `Store` handlers and routes when adding the check endpoint.
+In `internal/photos/controller.go`, import `goforj.dev/queue` and replace the `Controller` struct and `NewController` with the following. Retain the existing `Index` and `Store` handlers and routes when adding the check endpoint.
 
 <!-- go-example: illustrative-fragment -->
 ```go
 // Controller exposes photo metadata and background checks over HTTP.
 type Controller struct {
-	service  *Service
-	checkJob *CheckJob
+	service *Service
+	check   queue.Sender[Check]
 }
 
 // NewController receives the service and job constructed by Wire.
-func NewController(service *Service, checkJob *CheckJob) *Controller {
-	return &Controller{service: service, checkJob: checkJob}
+func NewController(service *Service, check queue.Sender[Check]) *Controller {
+	return &Controller{service: service, check: check}
 }
 ```
 
@@ -127,7 +109,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/goforj/web"
+	"goforj.dev/web"
 )
 
 // Check submits a saved photo reference to the worker and returns after dispatch.
@@ -136,7 +118,7 @@ func (c *Controller) Check(ctx web.Context) error {
 	if err != nil || id <= 0 {
 		return ctx.JSON(http.StatusBadRequest, map[string]string{"error": "invalid_photo_id"})
 	}
-	if err := c.checkJob.Queue(context.WithoutCancel(ctx.Context()), CheckJobPayload{PhotoID: id}); err != nil {
+	if err := c.check(context.WithoutCancel(ctx.Context()), Check{PhotoID: id}); err != nil {
 		return err
 	}
 	return ctx.JSON(http.StatusAccepted, map[string]any{"photo_id": id, "status": "queued"})
@@ -194,7 +176,7 @@ func retryDemo(photoID int64) error {
 }
 ```
 
-Temporarily insert this block in `HandleTask` after the repository lookup and before the success log.
+Temporarily insert this block in `HandleCheck` after the repository lookup and before the success log.
 
 <!-- go-example: illustrative-fragment -->
 ```go

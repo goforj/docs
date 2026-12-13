@@ -13,6 +13,10 @@ GoForj is in public beta. Some early framework versions were assigned retrospect
 
 The current documentation follows `main`. Changes remain in this section until they are included in a tagged framework release.
 
+### Typed Queue Jobs
+
+`forj make:job` generates a typed payload, a definition, and one handler registration. Services and schedules can share a `queue.Sender[T]` through Wire. Existing message handlers can stay registered. [Upgrade instructions](/getting-started/upgrading#adopt-typed-jobs) · [Run a Photo Job](/async/photo-job)
+
 ### Maintenance Mode
 
 - Added live `maintenance:enable` and `maintenance:disable` commands that use an authenticated, loopback-only control endpoint to gate HTTP traffic while queue workers and scheduled tasks continue normally.

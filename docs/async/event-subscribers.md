@@ -32,14 +32,14 @@ func (s *SavedSubscriber) Handle(_ context.Context, event SavedEvent) error {
 
 ## Dispatch Durable Follow-up Work
 
-For a reaction that needs retries, inject a job into the subscriber. In the `photos` package, a subscriber can give the saved ID to the [`CheckJob`](/async/photo-job#load-the-saved-photo) with its typed payload.
+For a reaction that needs retries, inject a typed sender into the subscriber. In the `photos` package, a subscriber can give the saved ID to the [`CheckJob`](/async/photo-job#load-the-saved-photo) with its typed payload.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-return s.checkJob.Queue(context.WithoutCancel(ctx), CheckJobPayload{PhotoID: event.PhotoID})
+return s.check(context.WithoutCancel(ctx), Check{PhotoID: event.PhotoID})
 ```
 
-The example assumes `checkJob *CheckJob` is a constructor dependency. Detaching the handler cancellation lets accepted work continue in the local queue after the publisher returns. Use a durable queue backend when the work must survive a process restart.
+Accept `check queue.Sender[Check]` in the constructor and provide `photos.CheckJob.Sender` in the App’s Wire set. Detaching the handler cancellation lets accepted work continue in the local queue after the publisher returns. Use a durable queue backend when the work must survive a process restart.
 
 ## Registration Timing
 

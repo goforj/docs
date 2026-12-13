@@ -112,18 +112,18 @@ forj make:command reports:sync
 forj make:job billing:sync-reports --queue billing
 ```
 
-`--queue` (`-q`) selects the generated `Queue` helper's destination. The default is `default`.
+`--queue` (`-q`) selects the job definition's destination. The default is `default`.
 
 <span id="make-job-files"></span><span id="make-job-card-files"></span><span id="make-job-files-tab"></span><span id="make-job-files-panel"></span>
 
 | File | Change |
 | --- | --- |
-| `internal/billing/sync_reports_job.go` | Create `SyncReportsJob`, its payload, `Queue`, and `HandleTask`. |
-| `app/wire/inject_jobs_app.go` | Add the constructor and handler registration through `queueManager.Register`. |
+| `internal/billing/sync_reports_job.go` | Create the `SyncReportsJob` definition, `SyncReports` payload, and `HandleSyncReports` handler. |
+| `app/wire/inject_jobs_app.go` | Add `billing.SyncReportsJob.Register(queueManager, billing.HandleSyncReports)`. |
 
 <span id="make-job-generated"></span><span id="make-job-card-generated"></span><span id="make-job-generated-tab"></span><span id="make-job-generated-panel"></span>
 
-The job identity is `SyncReportsJobTypeName = "billing:sync-reports"`. `--remove` deletes the file, provider, and handler registration. [Jobs](/async/jobs#implement-the-job) covers payloads, dispatch, handling, and tests. See [identifier compatibility](#naming-jobs) before regenerating older jobs.
+The job name is `billing:sync-reports`. The generator leaves customized files intact. `--remove` deletes the job file and its generated registration. Remove any custom sender providers and callers yourself. [Jobs](/async/jobs#implement-the-job) covers payloads, dispatch, handling, and tests. See [identifier compatibility](#naming-jobs) before regenerating older jobs.
 
 ### `make:queue`
 
@@ -360,7 +360,7 @@ Commands name operator actions. Use extra segments only when operators need them
 
 <span id="naming-jobs"></span>
 
-Jobs name units of work rather than queues or handler types. `reports:generate` produces `GenerateJobTypeName = "reports:generate"`. Ungrouped names retain compact identities for compatibility, such as `SyncReports` becoming `syncreports`.
+Jobs name units of work rather than queues or handler types. `reports:generate` produces `GenerateJob` with the name `reports:generate`. Ungrouped names retain compact identities for compatibility, such as `SyncReports` becoming `syncreports`.
 
 ::: warning Regenerating older grouped resources
 Older generators compacted grouped job and event names too. Regeneration now adopts the grouped identity documented here. Coordinate queued job names, subscriber topics, broker state, dashboards, and external publishers before replacing an older file.

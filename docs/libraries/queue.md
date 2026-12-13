@@ -13,11 +13,11 @@ noAutoTitle: true
 </p>
 
 <p align="center">
-    queue is a queue and workflow library with pluggable backends and runtime extensions.
+    queue is a Go job queue with pluggable backends and runtime extensions.
 </p>
 
 <p align="center">
-    <a href="https://pkg.go.dev/github.com/goforj/queue"><img src="https://pkg.go.dev/badge/github.com/goforj/queue.svg" alt="Go Reference"></a>
+    <a href="https://pkg.go.dev/goforj.dev/queue"><img src="https://pkg.go.dev/badge/goforj.dev/queue.svg" alt="Go Reference"></a>
     <a href="https://github.com/goforj/queue/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/queue/actions"><img src="https://github.com/goforj/queue/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://golang.org"><img src="https://img.shields.io/badge/go-1.27+-blue?logo=go" alt="Go version"></a>
@@ -27,8 +27,8 @@ noAutoTitle: true
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/queue"><img src="https://codecov.io/gh/goforj/queue/graph/badge.svg?token=40Z5UQATME"/></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/unit_tests-1071-brightgreen" alt="Unit tests (executed count)">
-    <img src="https://img.shields.io/badge/integration_tests-719-blue" alt="Integration tests (executed count)">
+    <img src="https://img.shields.io/badge/unit_tests-447-brightgreen" alt="Unit tests (executed count)">
+    <img src="https://img.shields.io/badge/integration_tests-603-blue" alt="Integration tests (executed count)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -45,12 +45,12 @@ noAutoTitle: true
 ## Installation {#installation}
 
 ```bash
-go get github.com/goforj/queue
+go get goforj.dev/queue
 ```
 
-Existing deployments upgrading to application-type direct delivery must replace workers before switching producers. Follow the [direct delivery migration guide](https://github.com/goforj/queue/blob/main/docs/direct-delivery-migration.md), including its SQL schema step and backend-specific rollback constraints.
+Upgrading from v0.4.1? Upgrade the root and driver modules together. If you use chains, batches, callbacks, continuations, or Queue-hosted Temporal workflows, follow the [v0.4.1 cutover guide](https://github.com/goforj/queue/blob/main/docs/direct-delivery-migration.md#queue-v041-orchestration-cutover).
 
-Applications upgrading from the retired `bus` or `queuefake` packages should follow the [legacy API migration guide](https://github.com/goforj/queue/blob/main/docs/legacy-api-migration.md). The retired Temporal compatibility adapter is replaced by the optional [Temporal driver](https://github.com/goforj/queue/blob/main/docs/temporal.md), which has its own explicit configuration and lifecycle contract.
+For older deployments, see the [direct delivery guide](https://github.com/goforj/queue/blob/main/docs/direct-delivery-migration.md#deployment-order) and the [legacy API guide](https://github.com/goforj/queue/blob/main/docs/legacy-api-migration.md).
 
 Queue and its driver modules require Go 1.27 or newer. Projects on older Go releases can pin the v0.2 release line. The PostgreSQL driver continues to use pgx 5.9.2 or newer, the first release containing the [GO-2026-5004 security fix](https://pkg.go.dev/vuln/GO-2026-5004).
 
@@ -64,7 +64,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/goforj/queue"
+	"goforj.dev/queue"
 )
 
 // Receipt holds the address the job needs.
@@ -74,17 +74,14 @@ type Receipt struct {
 
 // main runs one receipt job in the dispatching process.
 func main() {
-	// The sync queue runs the handler before Dispatch returns.
+	// The sync queue runs the handler before Enqueue returns.
 	q, err := queue.NewSync()
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	q.Register("receipt:send", func(_ context.Context, message queue.Message) error {
-		var payload Receipt
-		if err := message.Bind(&payload); err != nil {
-			return err
-		}
+	receiptJob := queue.Define[Receipt]("receipt:send")
+	receiptJob.Register(q, func(_ context.Context, payload Receipt) error {
 		fmt.Println("Send receipt to", payload.Email)
 		// Send receipt to alice@example.com
 		return nil
@@ -101,14 +98,24 @@ func main() {
 		}
 	}()
 
-	// Dispatch carries the same payload when you switch to a worker backend.
-	job := queue.NewJob("receipt:send").Payload(Receipt{Email: "alice@example.com"})
-
-	if _, err := q.Dispatch(job); err != nil {
+	if err := receiptJob.Enqueue(ctx, q, Receipt{Email: "alice@example.com"}); err != nil {
 		log.Fatal(err)
 	}
 }
 ```
+
+### Pass a job to a service {#pass-a-job-to-a-service}
+
+Use `Sender` to bind the queue once. The service receives a function and supplies the context for each request.
+
+```go
+var sendReceipt queue.Sender[Receipt] = receiptJob.Sender(q)
+err := sendReceipt(ctx, Receipt{Email: "alice@example.com"})
+```
+
+For a delay on one delivery, use `receiptJob.New(payload).Delay(time.Minute)` and pass the job to `q.Dispatch` to get its dispatch ID.
+
+In tests, use `receiptJob.Sender(fake.Dispatcher())` with `fake := queue.NewFake()`. The fake records the job without running the handler.
 
 ### Run jobs in background workers {#run-jobs-in-background-workers}
 
@@ -120,7 +127,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/goforj/queue"
+	"goforj.dev/queue"
 )
 
 // Receipt holds the address the job needs.
@@ -156,13 +163,11 @@ func main() {
 		}
 	}()
 	job := queue.NewJob("receipt:send").Payload(Receipt{Email: "alice@example.com"})
-	if _, err := q.Dispatch(job); err != nil {
+	if _, err := q.Dispatch(ctx, job); err != nil {
 		log.Fatal(err)
 	}
 }
 ```
-
-[Durable named continuations](https://github.com/goforj/queue/blob/main/docs/continuations.md) bind registered hook jobs to chains and batches with immutable trigger snapshots and recoverable outcomes.
 
 ## Drivers {#drivers}
 
@@ -173,20 +178,20 @@ Each driver is thoroughly tested against the shared test suite using [testcontai
 | <img src="https://img.shields.io/badge/null-%23666?style=flat" alt="Null"> | Drop-only | Discards dispatched jobs; useful for disabled queue modes and smoke tests. | - | - | - | Instance | - | - | - | - |
 | <img src="https://img.shields.io/badge/sync-%23999999?logo=gnometerminal&logoColor=white" alt="Sync"> | Inline (caller) | Deterministic local execution with no external infra. | - | - | - | Instance | - | ✓ | - | - |
 | <img src="https://img.shields.io/badge/workerpool-%23696969?logo=clockify&logoColor=white" alt="Workerpool"> | In-process pool | Local async behavior without external broker/database. | - | ✓ | ✓ | Instance | ✓ | ✓ | - | - |
-| <img src="https://img.shields.io/badge/mysql-%234479A1?logo=mysql&logoColor=white" alt="MySQL"> | SQL durable queue | MySQL driver module (`driver/mysqlqueue`) built on shared SQL queue core. | ✓ | ✓ | ✓ | Backend | ✓ | ✓ | ✓ | - |
-| <img src="https://img.shields.io/badge/postgres-%23336791?logo=postgresql&logoColor=white" alt="Postgres"> | SQL durable queue | Postgres driver module (`driver/postgresqueue`) built on shared SQL queue core. | ✓ | ✓ | ✓ | Backend | ✓ | ✓ | ✓ | - |
-| <img src="https://img.shields.io/badge/sqlite-%23003B57?logo=sqlite&logoColor=white" alt="SQLite"> | SQL durable queue | SQLite driver module (`driver/sqlitequeue`) built on shared SQL queue core. | ✓ | ✓ | ✓ | Backend | ✓ | ✓ | ✓ | - |
+| <img src="https://img.shields.io/badge/mysql-%234479A1?logo=mysql&logoColor=white" alt="MySQL"> | SQL durable queue | MySQL driver module (`driver/mysqlqueue`) built on shared SQL queue core. | ✓ | ✓ | ✓ | Backend | ✓ | ✓ | ✓ | ✓ |
+| <img src="https://img.shields.io/badge/postgres-%23336791?logo=postgresql&logoColor=white" alt="Postgres"> | SQL durable queue | Postgres driver module (`driver/postgresqueue`) built on shared SQL queue core. | ✓ | ✓ | ✓ | Backend | ✓ | ✓ | ✓ | ✓ |
+| <img src="https://img.shields.io/badge/sqlite-%23003B57?logo=sqlite&logoColor=white" alt="SQLite"> | SQL durable queue | SQLite driver module (`driver/sqlitequeue`) built on shared SQL queue core. | ✓ | ✓ | ✓ | Backend | ✓ | ✓ | ✓ | ✓ |
 | <img src="https://img.shields.io/badge/redis-%23DC382D?logo=redis&logoColor=white" alt="Redis"> | Redis/Asynq | Production Redis backend (Asynq semantics). | ✓ | ✓ | ✓ | Backend | - | ✓ | ✓ | ✓ |
 | <img src="https://img.shields.io/badge/nats-%23007ACC?style=flat" alt="NATS"> | Ephemeral broker | Core NATS subject routing; every plain subscription can receive a broadcast copy. | - | ✓ | ✓ | Instance | ✓ | ✓ | - | - |
 | <img src="https://img.shields.io/badge/sqs-%23FF9900?style=flat" alt="SQS"> | Broker target | AWS SQS transport with endpoint overrides for localstack/testing. | - | ✓ | ✓ | Instance | ✓ | ✓ | - | - |
 | <img src="https://img.shields.io/badge/rabbitmq-%23FF6600?logo=rabbitmq&logoColor=white" alt="RabbitMQ"> | Broker target | RabbitMQ transport and worker consumption. | - | ✓ | ✓ | Instance | ✓ | ✓ | - | - |
-| <img src="https://img.shields.io/badge/temporal-%23000000?logo=temporal&logoColor=white" alt="Temporal"> | Workflow service | Optional `driver/temporalqueue`; portable jobs, chains, batches and native SDK workflows. [Configuration and limits](https://github.com/goforj/queue/blob/main/docs/temporal.md). | ✓ | ✓ | ✓ | Unsupported | ✓ | ✓ | - | - |
+| <img src="https://img.shields.io/badge/temporal-%23000000?logo=temporal&logoColor=white" alt="Temporal"> | Workflow service | Optional `driver/temporalqueue`; runs Queue jobs through Temporal-managed executions. [Configuration](https://github.com/goforj/queue/blob/main/docs/temporal.md). | ✓ | ✓ | ✓ | Unsupported | ✓ | ✓ | - | - |
 
 > SQL-backed queues (`sqlite`, `mysql`, `postgres`) are durable and convenient, but they trade throughput for operational simplicity. They default to `1` worker, and increasing concurrency may require DB tuning (indexes, connection pool, lock contention). Prefer broker-backed drivers for higher-throughput workloads.
 >
-> **Unique scope:** `Instance` suppresses duplicates only within one queue runtime instance; `Backend` shares claims through the configured database or Redis service. Identity is the effective queue, logical application job type, and canonical serialized payload. Absent, zero-byte, and exact JSON `null` payloads share one absence identity; generated workflow IDs and delivery options do not change it. See [`docs/backend-guarantees.md`](https://github.com/goforj/queue/blob/main/docs/backend-guarantees.md) for acceptance, rollout, and failure-boundary details.
+> **Unique scope:** `Instance` suppresses duplicates only within one queue runtime instance; `Backend` shares claims through the configured database or Redis service. Identity is the effective queue, logical application job type, and canonical serialized payload. Absent, zero-byte, and exact JSON `null` payloads share one absence identity; generated dispatch IDs and delivery options do not change it. See [`docs/backend-guarantees.md`](https://github.com/goforj/queue/blob/main/docs/backend-guarantees.md) for acceptance, rollout, and failure-boundary details.
 >
-> **Queue Admin status:** the cross-driver admin contract is defined in core (`ListJobs`, `RetryJob`, `CancelJob`, `DeleteJob`, `ClearQueue`, `QueueHistory`), but **full queue admin operations are currently implemented only for Redis**. Other drivers return `ErrQueueAdminUnsupported` for unsupported admin actions.
+> MySQL, PostgreSQL, SQLite, and Redis support job listing, retry, cancellation, deletion, and queue clearing. Use `SupportsQueueAdmin` to check the configured driver.
 
 ### Driver constructor quick examples {#driver-constructor-quick-examples}
 
@@ -197,14 +202,14 @@ Driver backends live in separate packages so applications only import/link the o
 package main
 
 import (
-	"github.com/goforj/queue"
-	"github.com/goforj/queue/driver/mysqlqueue"
-	"github.com/goforj/queue/driver/natsqueue"
-	"github.com/goforj/queue/driver/postgresqueue"
-	"github.com/goforj/queue/driver/rabbitmqqueue"
-	"github.com/goforj/queue/driver/redisqueue"
-	"github.com/goforj/queue/driver/sqlitequeue"
-	"github.com/goforj/queue/driver/sqsqueue"
+	"goforj.dev/queue"
+	"goforj.dev/queue/driver/mysqlqueue"
+	"goforj.dev/queue/driver/natsqueue"
+	"goforj.dev/queue/driver/postgresqueue"
+	"goforj.dev/queue/driver/rabbitmqqueue"
+	"goforj.dev/queue/driver/redisqueue"
+	"goforj.dev/queue/driver/sqlitequeue"
+	"goforj.dev/queue/driver/sqsqueue"
 )
 
 func main() {
@@ -223,51 +228,6 @@ func main() {
 }
 ```
 
-## Quick Start (Advanced: Workflows) {#quick-start-(advanced:-workflows)}
-
-```go
-import (
-	"context"
-
-	"github.com/goforj/queue"
-)
-
-type EmailPayload struct {
-	ID int `json:"id"`
-}
-
-func main() {
-	q, _ := queue.NewWorkerpool()
-
-	q.Register("reports:generate", func(ctx context.Context, m queue.Message) error {
-		return nil
-	})
-	q.Register("reports:upload", func(ctx context.Context, m queue.Message) error {
-		var payload EmailPayload
-		if err := m.Bind(&payload); err != nil {
-			return err
-		}
-		return nil
-	})
-	q.Register("users:notify_report_ready", func(ctx context.Context, m queue.Message) error {
-		return nil
-	})
-
-	_ = q.StartWorkers(context.Background())
-	defer q.Shutdown(context.Background())
-
-	chainID, _ := q.Chain(
-		// 1) generate report data
-		queue.NewJob("reports:generate").Payload(map[string]any{"report_id": "rpt_123"}),
-		// 2) upload report artifact after generate succeeds
-		queue.NewJob("reports:upload").Payload(EmailPayload{ID: 123}),
-		// 3) notify user only after upload succeeds
-		queue.NewJob("users:notify_report_ready").Payload(map[string]any{"user_id": 123}),
-	).OnQueue("critical").Dispatch(context.Background())
-	_ = chainID
-}
-```
-
 ## Run as a Worker Service {#run-as-a-worker-service}
 
 Use `Run(ctx)` for long-lived workers: it starts processing, waits for shutdown signals, and performs graceful termination.
@@ -279,7 +239,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/goforj/queue"
+	"goforj.dev/queue"
 )
 
 func main() {
@@ -306,30 +266,9 @@ func main() {
 **Job**: Typed work unit for app handlers.
 
 ```go
-_, _ = q.Dispatch(
+_, _ = q.Dispatch(context.Background(),
 	queue.NewJob("emails:send").Payload(EmailPayload{To: "user@example.com"}),
 )
-```
-
-**Chain**: Ordered workflow (A then B then C).
-
-```go
-_, _ = q.Chain(
-	queue.NewJob("reports:generate"),
-	queue.NewJob("reports:upload"),
-	queue.NewJob("users:notify_report_ready"),
-).Dispatch(context.Background())
-```
-
-**Batch**: Parallel workflow with callbacks.
-
-```go
-_, _ = q.Batch(
-	queue.NewJob("emails:send"),
-	queue.NewJob("sms:send"),
-).Then(func(context.Context, queue.BatchState) error {
-	return nil
-}).Dispatch(context.Background())
 ```
 
 **Middleware**: Cross-cutting execution policy.
@@ -393,7 +332,7 @@ job := queue.NewJob("emails:send").
 	UniqueFor(45 * time.Second)
 
 // Dispatch the job to the queue.
-_, _ = q.Dispatch(job)
+_, _ = q.Dispatch(context.Background(), job)
 
 // In handlers, use Bind to decode payload into a struct.
 q.Register("emails:send", func(ctx context.Context, m queue.Message) error {
@@ -408,7 +347,7 @@ q.Register("emails:send", func(ctx context.Context, m queue.Message) error {
 
 ## Benchmarks {#benchmarks}
 
-These benchmarks measure serial producer dispatch acceptance, with worker startup excluded. They do not wait for handler completion; allocations cover the benchmark process, including concurrent worker work. Temporal dispatch starts a durable workflow execution, so these figures are not completed-job throughput or workflow latency.
+These benchmarks measure serial producer dispatch acceptance, with worker startup excluded. They do not wait for handler completion; allocations cover the benchmark process, including concurrent worker work. Temporal dispatch starts a durable execution for each job, so these figures are not completed-job throughput or execution latency.
 
 Run local + integration-backed benchmarks (requires Docker/testcontainers):
 
@@ -454,7 +393,7 @@ cd docs && GOWORK=off INTEGRATION_BACKEND=all go test -tags=benchrender ./bench 
 
 ## Middleware {#middleware}
 
-Use `queue.WithMiddleware(...)` to apply cross-cutting workflow behavior to workflow job execution (logging, filtering, and error policy).
+Use `queue.WithMiddleware(...)` to apply cross-cutting behavior to job handlers (logging, filtering, and error policy).
 
 Common patterns:
 - wrap handler execution (before/after logging, timing, tracing)
@@ -557,8 +496,6 @@ observer := queue.ObserverFunc(func(ctx context.Context, event queue.Event) {
 		"queue", event.Queue,
 		"dispatch_id", event.DispatchID,
 		"job_id", event.JobID,
-		"chain_id", event.ChainID,
-		"batch_id", event.BatchID,
 		"job_type", event.JobType,
 		"attempt", event.Attempt,
 		"max_retry", event.MaxRetry,
@@ -595,30 +532,16 @@ _ = q
 | **worker** | settlement_failed | Delivery finalization, acknowledgement, deletion, or negative settlement failed or was ambiguous; redelivery remains possible. |
 | **queue** | queue_paused | A supporting driver confirmed queue consumption was paused. |
 | **queue** | queue_resumed | A supporting driver confirmed queue consumption was resumed. |
-| **workflow** | job_started | A logical execution attempt began before handler lookup. |
-| **workflow** | job_succeeded | Logical job success committed; settlement-aware drivers publish the fact only after settlement. |
-| **workflow** | job_failed | A logical job reached permanent or exhausted failure. |
-| **workflow** | chain_started | A chain record was created and initial dispatch began. |
-| **workflow** | chain_advanced | A committed node outcome advanced the chain to its next node. |
-| **workflow** | chain_completed | The final chain node committed terminal success. |
-| **workflow** | chain_failed | A chain committed terminal failure. |
-| **workflow** | batch_started | A batch record was created and initial member dispatch began. |
-| **workflow** | batch_progressed | A batch member committed a terminal outcome. |
-| **workflow** | batch_completed | Batch reached terminal success (or allowed-failure completion). |
-| **workflow** | batch_failed | A non-allowed member failure or initial member dispatch rejection committed terminal batch failure. |
-| **workflow** | batch_cancelled | Remaining batch work was cancelled after terminal failure. |
-| **workflow** | callback_started | A claimed terminal Catch, Then, or Finally callback began execution. |
-| **workflow** | callback_succeeded | Terminal callback success crossed the applicable settlement boundary. |
-| **workflow** | callback_failed | A terminal callback was invalid or unavailable, returned an error, or panicked. |
+| **job** | job_started | A logical job execution attempt began before handler lookup. |
+| **job** | job_succeeded | Logical job success committed; settlement-aware drivers publish the fact only after settlement. |
+| **job** | job_failed | A logical job reached permanent or exhausted failure. |
 
 Handler panics now emit `process_failed` before the original panic value is rethrown. This adds truthful failure telemetry without changing backend panic recovery or retry behavior.
-
-Callback lifecycle facts cover terminal Catch, Then, and Finally callbacks. Inline `Batch.Progress` closures do not emit `callback_*` facts.
 
 ## Examples {#examples}
 
 Runnable examples live in the separate `examples` module ([`./examples`](https://github.com/goforj/queue/tree/main/examples)).
-They are not included when applications import `github.com/goforj/queue`, which keeps dependency graphs and build/link overhead smaller.
+They are not included when applications import `goforj.dev/queue`, which keeps dependency graphs and build/link overhead smaller.
 
 ## Admin Support {#admin-support}
 
@@ -637,14 +560,13 @@ The API section below is autogenerated; do not edit between the markers.
 | Group | Functions |
 |------:|:-----------|
 | **Admin** | [CancelJob](#queue-canceljob) · [Queue.CancelJob](#queue-queue-canceljob) · [ClearQueue](#queue-clearqueue) · [Queue.ClearQueue](#queue-queue-clearqueue) · [DeleteJob](#queue-deletejob) · [Queue.DeleteJob](#queue-queue-deletejob) · [History](#queue-queue-history) · [ListJobs](#queue-listjobs) · [Queue.ListJobs](#queue-queue-listjobs) · [Normalize](#queue-listjobsoptions-normalize) · [QueueHistory](#queue-queuehistory) · [RetryJob](#queue-retryjob) · [Queue.RetryJob](#queue-queue-retryjob) · [SinglePointHistory](#queue-singlepointhistory) · [SupportsQueueAdmin](#queue-supportsqueueadmin) · [TimelineHistoryFromSnapshot](#queue-timelinehistoryfromsnapshot) |
-| **Constructors** | [New](#queue-new) · [NewMemoryStore](#queue-newmemorystore) · [NewMessage](#queue-newmessage) · [NewNull](#queue-newnull) · [NewSQLStore](#queue-newsqlstore) · [NewSQLStoreWithManagedSchema](#queue-newsqlstorewithmanagedschema) · [NewStatsCollector](#queue-newstatscollector) · [NewSync](#queue-newsync) · [NewWorkerpool](#queue-newworkerpool) |
-| **Job** | [Backoff](#queue-job-backoff) · [Bind](#queue-job-bind) · [Delay](#queue-job-delay) · [NewJob](#queue-newjob) · [OnQueue](#queue-job-onqueue) · [Payload](#queue-job-payload) · [PayloadAs](#queue-job-payloadas) · [PayloadBytes](#queue-job-payloadbytes) · [PayloadJSON](#queue-job-payloadjson) · [Retry](#queue-job-retry) · [Timeout](#queue-job-timeout) · [UniqueFor](#queue-job-uniquefor) |
+| **Constructors** | [New](#queue-new) · [NewMessage](#queue-newmessage) · [NewNull](#queue-newnull) · [NewStatsCollector](#queue-newstatscollector) · [NewSync](#queue-newsync) · [NewWorkerpool](#queue-newworkerpool) |
+| **Job** | [Definition.Backoff](#queue-definition-backoff) · [Job.Backoff](#queue-job-backoff) · [Bind](#queue-job-bind) · [Define](#queue-define) · [Definition.Delay](#queue-definition-delay) · [Job.Delay](#queue-job-delay) · [Enqueue](#queue-definition-enqueue) · [Name](#queue-definition-name) · [New](#queue-definition-new) · [NewJob](#queue-newjob) · [Definition.OnQueue](#queue-definition-onqueue) · [Job.OnQueue](#queue-job-onqueue) · [Payload](#queue-job-payload) · [PayloadAs](#queue-job-payloadas) · [PayloadBytes](#queue-job-payloadbytes) · [PayloadJSON](#queue-job-payloadjson) · [Register](#queue-definition-register) · [Definition.Retry](#queue-definition-retry) · [Job.Retry](#queue-job-retry) · [Sender](#queue-definition-sender) · [Definition.Timeout](#queue-definition-timeout) · [Job.Timeout](#queue-job-timeout) · [Definition.UniqueFor](#queue-definition-uniquefor) · [Job.UniqueFor](#queue-job-uniquefor) |
 | **Observability** | [Active](#queue-statssnapshot-active) · [Archived](#queue-statssnapshot-archived) · [Failed](#queue-statssnapshot-failed) · [MultiObserver](#queue-multiobserver) · [ChannelObserver.Observe](#queue-channelobserver-observe) · [Observer.Observe](#queue-observer-observe) · [ObserverFunc.Observe](#queue-observerfunc-observe) · [StatsCollector.Observe](#queue-statscollector-observe) · [Pause](#queue-pause) · [Paused](#queue-statssnapshot-paused) · [Pending](#queue-statssnapshot-pending) · [Processed](#queue-statssnapshot-processed) · [Queue](#queue-statssnapshot-queue) · [Queues](#queue-statssnapshot-queues) · [Ready](#queue-ready) · [Resume](#queue-resume) · [RetryCount](#queue-statssnapshot-retrycount) · [SafeObserve](#queue-safeobserve) · [Scheduled](#queue-statssnapshot-scheduled) · [Snapshot](#queue-snapshot) · [StatsCollector.Snapshot](#queue-statscollector-snapshot) · [SupportsNativeStats](#queue-supportsnativestats) · [SupportsPause](#queue-supportspause) · [Throughput](#queue-statssnapshot-throughput) |
-| **Other** | [Acquire](#queue-locker-acquire) · [AdvanceChain](#queue-workflowstore-advancechain) · [Allow](#queue-ratelimiter-allow) · [AllowFailures](#queue-batchbuilder-allowfailures) · [CancelBatch](#queue-workflowstore-cancelbatch) · [BatchBuilder.Catch](#queue-batchbuilder-catch) · [ChainBuilder.Catch](#queue-chainbuilder-catch) · [Continuation](#queue-message-continuation) · [ContinuationRecords](#queue-fakequeue-continuationrecords) · [CreateBatch](#queue-workflowstore-createbatch) · [CreateChain](#queue-workflowstore-createchain) · [BatchBuilder.Dispatch](#queue-batchbuilder-dispatch) · [ChainBuilder.Dispatch](#queue-chainbuilder-dispatch) · [ContinuationBuilder.Dispatch](#queue-continuationbuilder-dispatch) · [FailChain](#queue-workflowstore-failchain) · [FailChainNode](#queue-workflowoutcomestore-failchainnode) · [BatchBuilder.Finally](#queue-batchbuilder-finally) · [ChainBuilder.Finally](#queue-chainbuilder-finally) · [FakeQueue.FindContinuations](#queue-fakequeue-findcontinuations) · [Queue.FindContinuations](#queue-queue-findcontinuations) · [GetBatch](#queue-workflowstore-getbatch) · [GetChain](#queue-workflowstore-getchain) · [FailOnError.Handle](#queue-failonerror-handle) · [Middleware.Handle](#queue-middleware-handle) · [MiddlewareFunc.Handle](#queue-middlewarefunc-handle) · [RateLimit.Handle](#queue-ratelimit-handle) · [RetryPolicy.Handle](#queue-retrypolicy-handle) · [SkipWhen.Handle](#queue-skipwhen-handle) · [WithoutOverlapping.Handle](#queue-withoutoverlapping-handle) · [MarkBatchJobFailed](#queue-workflowstore-markbatchjobfailed) · [MarkBatchJobStarted](#queue-workflowstore-markbatchjobstarted) · [MarkBatchJobSucceeded](#queue-workflowstore-markbatchjobsucceeded) · [MarkCallbackInvoked](#queue-workflowstore-markcallbackinvoked) · [Name](#queue-batchbuilder-name) · [OnCompletion](#queue-continuationbuilder-oncompletion) · [OnFailure](#queue-continuationbuilder-onfailure) · [OnProgress](#queue-continuationbuilder-onprogress) · [BatchBuilder.OnQueue](#queue-batchbuilder-onqueue) · [ChainBuilder.OnQueue](#queue-chainbuilder-onqueue) · [OnSuccess](#queue-continuationbuilder-onsuccess) · [PhysicalQueueName](#queue-physicalqueuename) · [PhysicalQueueWeights](#queue-physicalqueueweights) · [Progress](#queue-batchbuilder-progress) · [Prune](#queue-workflowstore-prune) · [Release](#queue-lock-release) · [ResolveObservedJobType](#queue-resolveobservedjobtype) · [SettleBatchJob](#queue-workflowoutcomestore-settlebatchjob) · [Then](#queue-batchbuilder-then) · [WithResourceID](#queue-withresourceid) |
-| **Queue** | [Batch](#queue-queue-batch) · [Bind](#queue-message-bind) · [Chain](#queue-queue-chain) · [Dispatch](#queue-queue-dispatch) · [Driver](#queue-queue-driver) · [FindBatch](#queue-queue-findbatch) · [FindChain](#queue-queue-findchain) · [IsPermanent](#queue-ispermanent) · [Pause](#queue-queue-pause) · [PayloadAs](#queue-message-payloadas) · [PayloadBytes](#queue-message-payloadbytes) · [Permanent](#queue-permanent) · [Prune](#queue-queue-prune) · [Ready](#queue-queue-ready) · [Register](#queue-queue-register) · [Resume](#queue-queue-resume) · [Run](#queue-queue-run) · [Shutdown](#queue-queue-shutdown) · [StartWorkers](#queue-queue-startworkers) · [Stats](#queue-queue-stats) · [WithClock](#queue-withclock) · [WithContext](#queue-queue-withcontext) · [WithHandlerContextDecorator](#queue-withhandlercontextdecorator) · [WithLegacyDirectEnvelope](#queue-withlegacydirectenvelope) · [WithMiddleware](#queue-withmiddleware) · [WithObserver](#queue-withobserver) · [WithStore](#queue-withstore) · [WithWorkers](#queue-withworkers) · [Queue.WithWorkers](#queue-queue-withworkers) |
-| **Workflows** | [Continue](#queue-continue) |
+| **Other** | [Acquire](#queue-locker-acquire) · [Allow](#queue-ratelimiter-allow) · [FailOnError.Handle](#queue-failonerror-handle) · [Middleware.Handle](#queue-middleware-handle) · [MiddlewareFunc.Handle](#queue-middlewarefunc-handle) · [RateLimit.Handle](#queue-ratelimit-handle) · [RetryPolicy.Handle](#queue-retrypolicy-handle) · [SkipWhen.Handle](#queue-skipwhen-handle) · [WithoutOverlapping.Handle](#queue-withoutoverlapping-handle) · [PhysicalQueueName](#queue-physicalqueuename) · [PhysicalQueueWeights](#queue-physicalqueueweights) · [Release](#queue-lock-release) · [ResolveObservedJobType](#queue-resolveobservedjobtype) |
+| **Queue** | [Bind](#queue-message-bind) · [Dispatch](#queue-queue-dispatch) · [Driver](#queue-queue-driver) · [Handle](#queue-handle) · [IsPermanent](#queue-ispermanent) · [Pause](#queue-queue-pause) · [PayloadAs](#queue-message-payloadas) · [PayloadBytes](#queue-message-payloadbytes) · [Permanent](#queue-permanent) · [Ready](#queue-queue-ready) · [Register](#queue-queue-register) · [Resume](#queue-queue-resume) · [Run](#queue-queue-run) · [Shutdown](#queue-queue-shutdown) · [StartWorkers](#queue-queue-startworkers) · [Stats](#queue-queue-stats) · [WithClock](#queue-withclock) · [WithContextPropagator](#queue-withcontextpropagator) · [WithHandlerContextDecorator](#queue-withhandlercontextdecorator) · [WithLegacyDirectEnvelope](#queue-withlegacydirectenvelope) · [WithMiddleware](#queue-withmiddleware) · [WithObserver](#queue-withobserver) · [WithWorkers](#queue-withworkers) · [Queue.WithWorkers](#queue-queue-withworkers) |
 | **Driver Constructors** | [mysqlqueue.New](#mysqlqueue-new) · [mysqlqueue.NewWithConfig](#mysqlqueue-newwithconfig) · [natsqueue.New](#natsqueue-new) · [natsqueue.NewWithConfig](#natsqueue-newwithconfig) · [postgresqueue.New](#postgresqueue-new) · [postgresqueue.NewWithConfig](#postgresqueue-newwithconfig) · [rabbitmqqueue.New](#rabbitmqqueue-new) · [rabbitmqqueue.NewWithConfig](#rabbitmqqueue-newwithconfig) · [redisqueue.New](#redisqueue-new) · [redisqueue.NewWithConfig](#redisqueue-newwithconfig) · [sqlitequeue.New](#sqlitequeue-new) · [sqlitequeue.NewWithConfig](#sqlitequeue-newwithconfig) · [sqsqueue.New](#sqsqueue-new) · [sqsqueue.NewWithConfig](#sqsqueue-newwithconfig) · [temporalqueue.NewWithConfig](#temporalqueue-newwithconfig) |
-| **Testing** | [AssertBatchCount](#queue-fakequeue-assertbatchcount) · [AssertBatched](#queue-fakequeue-assertbatched) · [AssertChained](#queue-fakequeue-assertchained) · [AssertCount](#queue-fakequeue-assertcount) · [AssertDispatched](#queue-fakequeue-assertdispatched) · [AssertDispatchedOn](#queue-fakequeue-assertdispatchedon) · [AssertDispatchedTimes](#queue-fakequeue-assertdispatchedtimes) · [AssertNotDispatched](#queue-fakequeue-assertnotdispatched) · [AssertNothingBatched](#queue-fakequeue-assertnothingbatched) · [AssertNothingDispatched](#queue-fakequeue-assertnothingdispatched) · [Batch](#queue-fakequeue-batch) · [BatchRecords](#queue-fakequeue-batchrecords) · [Chain](#queue-fakequeue-chain) · [ChainRecords](#queue-fakequeue-chainrecords) · [Dispatch](#queue-fakequeue-dispatch) · [Driver](#queue-fakequeue-driver) · [FindBatch](#queue-fakequeue-findbatch) · [FindChain](#queue-fakequeue-findchain) · [NewFake](#queue-newfake) · [Prune](#queue-fakequeue-prune) · [Ready](#queue-fakequeue-ready) · [Records](#queue-fakequeue-records) · [Register](#queue-fakequeue-register) · [Reset](#queue-fakequeue-reset) · [Shutdown](#queue-fakequeue-shutdown) · [StartWorkers](#queue-fakequeue-startworkers) · [WithContext](#queue-fakequeue-withcontext) · [Workers](#queue-fakequeue-workers) |
+| **Testing** | [AssertCount](#queue-fakequeue-assertcount) · [AssertDispatched](#queue-fakequeue-assertdispatched) · [AssertDispatchedOn](#queue-fakequeue-assertdispatchedon) · [AssertDispatchedTimes](#queue-fakequeue-assertdispatchedtimes) · [AssertNotDispatched](#queue-fakequeue-assertnotdispatched) · [AssertNothingDispatched](#queue-fakequeue-assertnothingdispatched) · [Dispatch](#queue-fakequeue-dispatch) · [Dispatcher](#queue-fakequeue-dispatcher) · [Driver](#queue-fakequeue-driver) · [NewFake](#queue-newfake) · [Ready](#queue-fakequeue-ready) · [Records](#queue-fakequeue-records) · [Register](#queue-fakequeue-register) · [Reset](#queue-fakequeue-reset) · [Shutdown](#queue-fakequeue-shutdown) · [StartWorkers](#queue-fakequeue-startworkers) · [Workers](#queue-fakequeue-workers) |
 
 
 
@@ -906,17 +828,12 @@ q.Register("emails:send", func(ctx context.Context, m queue.Message) error {
 })
 _ = q.WithWorkers(1).StartWorkers(context.Background()) // optional; default: runtime.NumCPU() (min 1)
 defer q.Shutdown(context.Background())
-_, _ = q.Dispatch(
+_, _ = q.Dispatch(context.Background(),
 	queue.NewJob("emails:send").
 		Payload(EmailPayload{ID: 1}).
 		OnQueue("default"),
 )
 ```
-
-#### NewMemoryStore {#queue-newmemorystore}
-
-NewMemoryStore creates an in-memory workflow state store. It copies chain
-nodes and payload bytes on creation and return so callers retain independent ownership.
 
 #### NewMessage {#queue-newmessage}
 
@@ -933,16 +850,6 @@ if err != nil {
 	return
 }
 ```
-
-#### NewSQLStore {#queue-newsqlstore}
-
-NewSQLStore creates a SQL-backed workflow state store.
-
-#### NewSQLStoreWithManagedSchema {#queue-newsqlstorewithmanagedschema}
-
-NewSQLStoreWithManagedSchema creates a SQL-backed workflow state store
-without executing schema DDL. The supplied database must already contain the
-dialect-correct workflow tables, including transition receipts.
 
 #### NewStatsCollector {#queue-newstatscollector}
 
@@ -976,7 +883,11 @@ if err != nil {
 
 #### Job {#job}
 
-#### Backoff {#queue-job-backoff}
+#### Definition.Backoff {#queue-definition-backoff}
+
+Backoff returns a copy with a different retry interval.
+
+#### Job.Backoff {#queue-job-backoff}
 
 Backoff sets delay between retries.
 
@@ -1004,13 +915,36 @@ if err := job.Bind(&payload); err != nil {
 _ = payload.To
 ```
 
-#### Delay {#queue-job-delay}
+#### Define {#queue-define}
+
+Define creates a reusable job definition. Keep the name stable across deployments
+so workers can process jobs that previous versions submitted.
+
+#### Definition.Delay {#queue-definition-delay}
+
+Delay returns a copy with a different initial delay.
+
+#### Job.Delay {#queue-job-delay}
 
 Delay defers execution by duration.
 
 ```go
 job := queue.NewJob("emails:send").Delay(300 * time.Millisecond)
 ```
+
+#### Enqueue {#queue-definition-enqueue}
+
+Enqueue submits a typed payload with this definition's delivery defaults.
+Use New when a single delivery needs different options or a dispatch ID.
+
+#### Name {#queue-definition-name}
+
+Name returns the job type used for registration and fake assertions.
+
+#### Definition.New {#queue-definition-new}
+
+New encodes the payload as JSON, including strings and byte slices.
+Enqueue and Dispatch report encoding failures.
 
 #### NewJob {#queue-newjob}
 
@@ -1019,6 +953,10 @@ NewJob creates a job value with a required job type.
 ```go
 job := queue.NewJob("emails:send")
 ```
+
+#### Definition.OnQueue {#queue-definition-onqueue}
+
+OnQueue returns a copy with a different target queue.
 
 #### Job.OnQueue {#queue-job-onqueue}
 
@@ -1097,7 +1035,15 @@ PayloadJSON marshals payload as JSON.
 job := queue.NewJob("emails:send").PayloadJSON(map[string]int{"id": 1})
 ```
 
-#### Retry {#queue-job-retry}
+#### Definition.Register {#queue-definition-register}
+
+Register binds a handler with the same payload type that New accepts.
+
+#### Definition.Retry {#queue-definition-retry}
+
+Retry returns a copy with a different retry limit.
+
+#### Job.Retry {#queue-job-retry}
 
 Retry sets max retry attempts.
 
@@ -1105,7 +1051,16 @@ Retry sets max retry attempts.
 job := queue.NewJob("emails:send").Retry(4)
 ```
 
-#### Timeout {#queue-job-timeout}
+#### Sender {#queue-definition-sender}
+
+Sender binds the destination once so consumers only need a typed function.
+The caller supplies a fresh context for each delivery.
+
+#### Definition.Timeout {#queue-definition-timeout}
+
+Timeout returns a copy with a different execution timeout.
+
+#### Job.Timeout {#queue-job-timeout}
 
 Timeout sets per-job execution timeout.
 
@@ -1113,7 +1068,11 @@ Timeout sets per-job execution timeout.
 job := queue.NewJob("emails:send").Timeout(10 * time.Second)
 ```
 
-#### UniqueFor {#queue-job-uniquefor}
+#### Definition.UniqueFor {#queue-definition-uniquefor}
+
+UniqueFor returns a copy with a different deduplication window.
+
+#### Job.UniqueFor {#queue-job-uniquefor}
 
 UniqueFor enables uniqueness dedupe within the given TTL.
 
@@ -1488,94 +1447,9 @@ fmt.Printf("ok=%v hour=%+v day=%+v week=%+v\n", ok, throughput.Hour, throughput.
 
 Acquire attempts to hold key for ttl.
 
-#### AdvanceChain {#queue-workflowstore-advancechain}
-
-AdvanceChain atomically claims completedNode and returns the current successor.
-Repeating the same (chainID, completedNode) claim must not advance again.
-When done is true, GetChain must immediately expose Completed or Failed state.
-
 #### Allow {#queue-ratelimiter-allow}
 
 Allow returns whether key may execute and any suggested retry delay.
-
-#### AllowFailures {#queue-batchbuilder-allowfailures}
-
-AllowFailures keeps remaining members active after a terminal member failure.
-
-#### CancelBatch {#queue-workflowstore-cancelbatch}
-
-CancelBatch commits aggregate batch cancellation.
-
-#### BatchBuilder.Catch {#queue-batchbuilder-catch}
-
-Catch registers the explicitly ephemeral batch failure callback.
-
-#### ChainBuilder.Catch {#queue-chainbuilder-catch}
-
-Catch registers the explicitly ephemeral chain failure callback.
-
-#### Continuation {#queue-message-continuation}
-
-Continuation returns immutable invocation metadata when this message is a durable hook.
-
-#### ContinuationRecords {#queue-fakequeue-continuationrecords}
-
-ContinuationRecords returns accepted fake workflow definitions without phantom pending invocations.
-
-#### CreateBatch {#queue-workflowstore-createbatch}
-
-CreateBatch persists a newly accepted batch. BatchID and every JobID must
-be non-empty, Jobs must contain at least one entry, and JobIDs must be unique.
-
-#### CreateChain {#queue-workflowstore-createchain}
-
-CreateChain persists a newly accepted chain. ChainID and every NodeID must
-be non-empty, Nodes must contain at least one entry, and NodeIDs must be unique.
-
-#### BatchBuilder.Dispatch {#queue-batchbuilder-dispatch}
-
-Dispatch persists and starts the batch workflow.
-
-#### ChainBuilder.Dispatch {#queue-chainbuilder-dispatch}
-
-Dispatch persists and starts the chain workflow.
-
-#### ContinuationBuilder.Dispatch {#queue-continuationbuilder-dispatch}
-
-Dispatch validates and accepts one immutable workflow with its durable hook definitions.
-
-#### FailChain {#queue-workflowstore-failchain}
-
-FailChain commits terminal failure without replacing completed state.
-
-#### FailChainNode {#queue-workflowoutcomestore-failchainnode}
-
-FailChainNode commits failure only while nodeID is the current unsettled node.
-owned remains true on replay while that node's failure owns the chain.
-
-#### BatchBuilder.Finally {#queue-batchbuilder-finally}
-
-Finally registers the explicitly ephemeral batch terminal callback.
-
-#### ChainBuilder.Finally {#queue-chainbuilder-finally}
-
-Finally registers the explicitly ephemeral chain terminal callback.
-
-#### FakeQueue.FindContinuations {#queue-fakequeue-findcontinuations}
-
-FindContinuations returns committed triggered fake outcomes independently of definitions.
-
-#### Queue.FindContinuations {#queue-queue-findcontinuations}
-
-FindContinuations returns triggered invocation outcomes, including scheduled but unsettled work.
-
-#### GetBatch {#queue-workflowstore-getbatch}
-
-GetBatch returns current batch state.
-
-#### GetChain {#queue-workflowstore-getchain}
-
-GetChain returns current chain state.
 
 #### FailOnError.Handle {#queue-failonerror-handle}
 
@@ -1605,52 +1479,6 @@ Handle skips job execution when Predicate returns true.
 
 Handle acquires a lock and prevents concurrent overlap for the same key.
 
-#### MarkBatchJobFailed {#queue-workflowstore-markbatchjobfailed}
-
-MarkBatchJobFailed commits the first outcome for (batchID, jobID).
-Duplicate outcomes must return current state without changing counters.
-
-#### MarkBatchJobStarted {#queue-workflowstore-markbatchjobstarted}
-
-MarkBatchJobStarted records that one batch member began execution.
-
-#### MarkBatchJobSucceeded {#queue-workflowstore-markbatchjobsucceeded}
-
-MarkBatchJobSucceeded commits the first outcome for (batchID, jobID).
-Duplicate outcomes must return current state without changing counters.
-
-#### MarkCallbackInvoked {#queue-workflowstore-markcallbackinvoked}
-
-MarkCallbackInvoked atomically claims one callback idempotency key.
-
-#### Name {#queue-batchbuilder-name}
-
-Name assigns an application-facing label to the batch.
-
-#### OnCompletion {#queue-continuationbuilder-oncompletion}
-
-OnCompletion appends a named hook to the first aggregate terminal transition.
-
-#### OnFailure {#queue-continuationbuilder-onfailure}
-
-OnFailure appends a named hook to the first terminal business failure.
-
-#### OnProgress {#queue-continuationbuilder-onprogress}
-
-OnProgress appends a named hook for each first committed batch member outcome.
-
-#### BatchBuilder.OnQueue {#queue-batchbuilder-onqueue}
-
-OnQueue applies a default queue to batch jobs without an explicit target.
-
-#### ChainBuilder.OnQueue {#queue-chainbuilder-onqueue}
-
-OnQueue applies a default queue to chain jobs without an explicit target.
-
-#### OnSuccess {#queue-continuationbuilder-onsuccess}
-
-OnSuccess appends a named hook to the workflow's successful aggregate transition.
-
 #### PhysicalQueueName {#queue-physicalqueuename}
 
 PhysicalQueueName maps a logical queue name into the physical name used by the backing queue driver.
@@ -1659,14 +1487,6 @@ PhysicalQueueName maps a logical queue name into the physical name used by the b
 
 PhysicalQueueWeights maps logical weighted queue names into their physical backend names.
 
-#### Progress {#queue-batchbuilder-progress}
-
-Progress registers the explicitly ephemeral batch progress callback.
-
-#### WorkflowStore.Prune {#queue-workflowstore-prune}
-
-Prune removes terminal workflow state older than before.
-
 #### Release {#queue-lock-release}
 
 Release relinquishes the acquired lease.
@@ -1674,77 +1494,21 @@ Release relinquishes the acquired lease.
 #### ResolveObservedJobType {#queue-resolveobservedjobtype}
 
 ResolveObservedJobType returns the effective application job type that should
-be emitted to observers. External workers may process private workflow delivery
-envelopes (for example, "bus:job") whose payload embeds the real application job
+be emitted to observers. External workers may process legacy envelopes
+whose payload embeds the real application job
 type. When possible, this helper unwraps that payload so dashboards and
 metrics reflect the user-facing job type instead of the transport wrapper.
 
-#### SettleBatchJob {#queue-workflowoutcomestore-settlebatchjob}
-
-SettleBatchJob returns the first committed outcome for one batch member.
-owned remains true on same-outcome replay and false when the opposite outcome won.
-Ownership covers the outcome category; BatchState does not retain a per-member cause.
-
-#### Then {#queue-batchbuilder-then}
-
-Then registers the explicitly ephemeral batch success callback.
-
-#### WithResourceID {#queue-withresourceid}
-
-WithResourceID supplies the stable resource scope used by durable built-in continuation recovery.
-Use the same value across consumers of one queue and distinct values for independent resources sharing a store.
-
 #### Queue {#queue}
-
-#### Queue.Batch {#queue-queue-batch}
-
-Batch creates a batch builder for fan-out workflow execution.
-
-```go
-q, err := queue.NewSync()
-if err != nil {
-	return
-}
-q.Register("emails:send", func(ctx context.Context, m queue.Message) error { return nil })
-if err := q.StartWorkers(context.Background()); err != nil {
-	return
-}
-defer q.Shutdown(context.Background())
-_, _ = q.Batch(
-	queue.NewJob("emails:send").Payload(map[string]any{"id": 1}),
-	queue.NewJob("emails:send").Payload(map[string]any{"id": 2}),
-).Name("send-emails").OnQueue("default").Dispatch(context.Background())
-```
 
 #### Message.Bind {#queue-message-bind}
 
 Bind unmarshals the raw job payload into dst.
 
-#### Queue.Chain {#queue-queue-chain}
-
-Chain creates a chain builder for sequential workflow execution.
-
-```go
-q, err := queue.NewSync()
-if err != nil {
-	return
-}
-q.Register("first", func(ctx context.Context, m queue.Message) error { return nil })
-q.Register("second", func(ctx context.Context, m queue.Message) error { return nil })
-if err := q.StartWorkers(context.Background()); err != nil {
-	return
-}
-defer q.Shutdown(context.Background())
-_, _ = q.Chain(
-	queue.NewJob("first"),
-	queue.NewJob("second"),
-).OnQueue("default").Dispatch(context.Background())
-```
-
 #### Queue.Dispatch {#queue-queue-dispatch}
 
-Dispatch enqueues a high-level job using its application type and exact
-payload bytes together with the queue's bound context.
+Dispatch enqueues a job with the supplied context. Direct delivery preserves
+the application type and payload bytes.
 
 ```go
 q, err := queue.NewSync()
@@ -1757,7 +1521,7 @@ if err := q.StartWorkers(context.Background()); err != nil {
 }
 defer q.Shutdown(context.Background())
 job := queue.NewJob("emails:send").Payload(map[string]any{"id": 1}).OnQueue("default")
-_, _ = q.Dispatch(job)
+_, _ = q.Dispatch(context.Background(), job)
 ```
 
 #### Queue.Driver {#queue-queue-driver}
@@ -1773,39 +1537,10 @@ fmt.Println(q.Driver())
 // sync
 ```
 
-#### Queue.FindBatch {#queue-queue-findbatch}
+#### Handle {#queue-handle}
 
-FindBatch returns current batch state by ID.
-
-```go
-q, err := queue.NewSync()
-if err != nil {
-	return
-}
-q.Register("emails:send", func(ctx context.Context, m queue.Message) error { return nil })
-batchID, err := q.Batch(queue.NewJob("emails:send")).Dispatch(context.Background())
-if err != nil {
-	return
-}
-_, _ = q.FindBatch(context.Background(), batchID)
-```
-
-#### Queue.FindChain {#queue-queue-findchain}
-
-FindChain returns current chain state by ID.
-
-```go
-q, err := queue.NewSync()
-if err != nil {
-	return
-}
-q.Register("first", func(ctx context.Context, m queue.Message) error { return nil })
-chainID, err := q.Chain(queue.NewJob("first")).Dispatch(context.Background())
-if err != nil {
-	return
-}
-_, _ = q.FindChain(context.Background(), chainID)
-```
+Handle decodes a JSON payload before calling the handler. Register a Message
+handler directly when the handler needs delivery metadata or raw bytes.
 
 #### IsPermanent {#queue-ispermanent}
 
@@ -1848,18 +1583,6 @@ PayloadBytes returns an isolated copy of the raw job payload.
 #### Permanent {#queue-permanent}
 
 Permanent marks an error as terminal so workers do not spend the remaining application retry budget on it.
-
-#### Queue.Prune {#queue-queue-prune}
-
-Prune deletes old workflow state records.
-
-```go
-q, err := queue.NewSync()
-if err != nil {
-	return
-}
-_ = q.Prune(context.Background(), time.Now().Add(-24*time.Hour))
-```
 
 #### Queue.Ready {#queue-queue-ready}
 
@@ -1970,7 +1693,7 @@ if queue.SupportsNativeStats(q) {
 
 #### WithClock {#queue-withclock}
 
-WithClock overrides the workflow runtime clock.
+WithClock overrides the job runtime clock.
 
 ```go
 q, err := queue.New(
@@ -1982,9 +1705,9 @@ if err != nil {
 }
 ```
 
-#### Queue.WithContext {#queue-queue-withcontext}
+#### WithContextPropagator {#queue-withcontextpropagator}
 
-WithContext returns a derived queue handle bound to ctx.
+WithContextPropagator carries bounded metadata separately from application payloads.
 
 #### WithHandlerContextDecorator {#queue-withhandlercontextdecorator}
 
@@ -2006,7 +1729,8 @@ if err != nil {
 #### WithLegacyDirectEnvelope {#queue-withlegacydirectenvelope}
 
 WithLegacyDirectEnvelope keeps ordinary dispatches on the version-one
-`bus:job` wire route during a workers-first migration. Remove this option only
+`bus:job` wire route during a workers-first migration. This mode requires JSON
+payloads and may compact them. Remove this option only
 after every consumer can process canonical direct deliveries. See the
 [direct delivery migration guide] for backend-specific rollout and rollback.
 
@@ -2014,7 +1738,7 @@ after every consumer can process canonical direct deliveries. See the
 
 #### WithMiddleware {#queue-withmiddleware}
 
-WithMiddleware appends queue workflow middleware.
+WithMiddleware appends queue job middleware.
 
 ```go
 mw := queue.MiddlewareFunc(func(ctx context.Context, m queue.Message, next queue.Next) error {
@@ -2028,25 +1752,13 @@ if err != nil {
 
 #### WithObserver {#queue-withobserver}
 
-WithObserver installs one observer for queue, worker, and workflow lifecycle events.
+WithObserver installs one observer for queue and worker lifecycle events.
 
 ```go
 observer := queue.ObserverFunc(func(_ context.Context, event queue.Event) {
 	_ = event.Kind
 })
 q, err := queue.New(queue.Config{Driver: queue.DriverSync}, queue.WithObserver(observer))
-if err != nil {
-	return
-}
-```
-
-#### WithStore {#queue-withstore}
-
-WithStore overrides the workflow orchestration store.
-
-```go
-var store queue.WorkflowStore
-q, err := queue.New(queue.Config{Driver: queue.DriverSync}, queue.WithStore(store))
 if err != nil {
 	return
 }
@@ -2076,33 +1788,6 @@ if err != nil {
 	return
 }
 q.WithWorkers(4) // optional; default: runtime.NumCPU() (min 1)
-```
-
-#### Workflows {#workflows}
-
-#### Continue {#queue-continue}
-
-Continue snapshots a queue-owned chain or batch without changing existing builder interfaces.
-Unsupported custom builders and mixed closure callbacks fail when Dispatch is called.
-
-```go
-q, err := queue.NewSync(queue.WithResourceID("reports"))
-if err != nil {
-	return
-}
-q.Register("reports:build", func(context.Context, queue.Message) error { return nil })
-q.Register("reports:complete", func(_ context.Context, m queue.Message) error {
-	invocation, _ := m.Continuation()
-	_ = invocation.ID // Stable across retry, suitable for application idempotency.
-	return nil
-})
-if err := q.StartWorkers(context.Background()); err != nil {
-	return
-}
-defer q.Shutdown(context.Background())
-id, err := queue.Continue(q.Chain(queue.NewJob("reports:build"))).
-	OnCompletion(queue.NewJob("reports:complete")).Dispatch(context.Background())
-_ = err
 ```
 
 
@@ -2415,7 +2100,7 @@ Applications borrow it and must leave Close to the resource owner.
 
 #### ClientBinding.Client {#temporalqueue-clientbinding-client}
 
-Client returns the actual SDK client for signals, updates, queries and typed workflows.
+Client returns the SDK client used by the Queue binding for job delivery.
 
 #### Close {#temporalqueue-clientbinding-close}
 
@@ -2452,21 +2137,9 @@ It does not connect or create a namespace during construction.
 NewProtectedFailureConverter preserves native failure details through an approved protected data converter.
 Error type names remain visible because Temporal uses them for retry matching.
 
-#### NewWorkflowReplayer {#temporalqueue-newworkflowreplayer}
-
-NewWorkflowReplayer creates an SDK replayer with this resource's authoritative serialization policy.
-Its immutable registration plan is shared with worker startup and must contain deterministic definitions.
-Finish replays before closing this resource, or use a separate read/replay resource with a retained binding.
-Raw-history replay is routed through the stable namespace-aware SDK path so
-protected converters receive the same namespace as the original execution.
-
 #### ProtectsFailureDetails {#temporalqueue-protectedfailureconverter-protectsfailuredetails}
 
 ProtectsFailureDetails confirms the adapter's authenticated encryption policy.
-
-#### RegistrationFingerprint {#temporalqueue-registrationfingerprint}
-
-RegistrationFingerprint returns the current native and logical handler catalog digest.
 
 #### ValidateProtectedPayload {#temporalqueue-protecteddataconverter-validateprotectedpayload}
 
@@ -2474,7 +2147,7 @@ ValidateProtectedPayload checks the adapter's mandatory protection envelope.
 
 #### WorkerRouting {#temporalqueue-workerrouting}
 
-WorkerRouting returns the actual SDK task queues without silently rewriting native activity options.
+WorkerRouting returns the SDK task queues used to schedule and execute ordinary jobs.
 
 
 ## Testing API {#testing-api}
@@ -2483,47 +2156,13 @@ WorkerRouting returns the actual SDK task queues without silently rewriting nati
 
 Examples in this section assume they are used inside tests and `t` is a `*testing.T` (or `testing.TB`).
 
-#### FakeQueue.AssertBatchCount {#queue-fakequeue-assertbatchcount}
-
-AssertBatchCount fails unless the accepted batch count equals expected.
-
-```go
-fake := queue.NewFake()
-_, _ = fake.Batch(queue.NewJob("emails:send")).Dispatch(context.Background())
-fake.AssertBatchCount(t, 1)
-```
-
-#### FakeQueue.AssertBatched {#queue-fakequeue-assertbatched}
-
-AssertBatched fails unless an accepted canonical batch matches predicate.
-The predicate runs outside the recorder lock so it may safely inspect the fake.
-
-```go
-fake := queue.NewFake()
-_, _ = fake.Batch(queue.NewJob("emails:send")).Name("nightly").Dispatch(context.Background())
-fake.AssertBatched(t, func(record queue.BatchRecord) bool { return record.Name == "nightly" })
-```
-
-#### FakeQueue.AssertChained {#queue-fakequeue-assertchained}
-
-AssertChained fails unless an accepted chain has the expected ordered job types.
-
-```go
-fake := queue.NewFake()
-_, _ = fake.Chain(
-	queue.NewJob("reports:build"),
-	queue.NewJob("reports:publish"),
-).Dispatch(context.Background())
-fake.AssertChained(t, []string{"reports:build", "reports:publish"})
-```
-
 #### FakeQueue.AssertCount {#queue-fakequeue-assertcount}
 
 AssertCount fails when the direct dispatch count is not expected.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(queue.NewJob("emails:send"))
+_ = fake.Dispatch(context.Background(), queue.NewJob("emails:send"))
 fake.AssertCount(t, 1)
 ```
 
@@ -2533,7 +2172,7 @@ AssertDispatched fails when jobType was not dispatched.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(queue.NewJob("emails:send"))
+_ = fake.Dispatch(context.Background(), queue.NewJob("emails:send"))
 fake.AssertDispatched(t, "emails:send")
 ```
 
@@ -2543,7 +2182,7 @@ AssertDispatchedOn fails when jobType was not dispatched on queueName.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(
+_ = fake.Dispatch(context.Background(),
 	queue.NewJob("emails:send").
 		OnQueue("critical"),
 )
@@ -2556,8 +2195,8 @@ AssertDispatchedTimes fails when jobType dispatch count does not match expected.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(queue.NewJob("emails:send"))
-_ = fake.Dispatch(queue.NewJob("emails:send"))
+_ = fake.Dispatch(context.Background(), queue.NewJob("emails:send"))
+_ = fake.Dispatch(context.Background(), queue.NewJob("emails:send"))
 fake.AssertDispatchedTimes(t, "emails:send", 2)
 ```
 
@@ -2567,13 +2206,9 @@ AssertNotDispatched fails when jobType was dispatched.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(queue.NewJob("emails:send"))
+_ = fake.Dispatch(context.Background(), queue.NewJob("emails:send"))
 fake.AssertNotDispatched(t, "emails:cancel")
 ```
-
-#### FakeQueue.AssertNothingBatched {#queue-fakequeue-assertnothingbatched}
-
-AssertNothingBatched fails when any accepted batch was recorded.
 
 #### FakeQueue.AssertNothingDispatched {#queue-fakequeue-assertnothingdispatched}
 
@@ -2584,58 +2219,18 @@ fake := queue.NewFake()
 fake.AssertNothingDispatched(t)
 ```
 
-#### FakeQueue.Batch {#queue-fakequeue-batch}
-
-Batch creates a fake batch backed by the production workflow builder and
-records it only when Dispatch accepts all initial member deliveries. Fluent
-function callbacks are accepted for compatibility but are not retained in
-fake runtime state or executed.
-
-#### FakeQueue.BatchRecords {#queue-fakequeue-batchrecords}
-
-BatchRecords returns isolated creation records for accepted fake batches.
-
-```go
-fake := queue.NewFake()
-_, _ = fake.Batch(
-	queue.NewJob("emails:first"),
-	queue.NewJob("emails:second"),
-).Name("nightly").AllowFailures().Dispatch(context.Background())
-record := fake.BatchRecords()[0]
-fmt.Println(record.Name, len(record.Jobs), record.AllowFailed)
-// nightly 2 true
-```
-
-#### FakeQueue.Chain {#queue-fakequeue-chain}
-
-Chain creates a fake chain backed by the production workflow builder and
-records it only when Dispatch accepts its initial delivery. Fluent function
-callbacks are accepted for compatibility but are not retained in fake runtime
-state or executed.
-
-#### FakeQueue.ChainRecords {#queue-fakequeue-chainrecords}
-
-ChainRecords returns isolated creation records for accepted fake chains.
-
-```go
-fake := queue.NewFake()
-_, _ = fake.Chain(
-	queue.NewJob("reports:build"),
-	queue.NewJob("reports:publish"),
-).OnQueue("workflow").Dispatch(context.Background())
-record := fake.ChainRecords()[0]
-fmt.Println(len(record.Nodes), record.Queue)
-// 2 workflow
-```
-
 #### FakeQueue.Dispatch {#queue-fakequeue-dispatch}
 
 Dispatch records a typed job payload in-memory using the fake default queue.
 
 ```go
 fake := queue.NewFake()
-err := fake.Dispatch(queue.NewJob("emails:send").OnQueue("default"))
+err := fake.Dispatch(context.Background(), queue.NewJob("emails:send").OnQueue("default"))
 ```
+
+#### FakeQueue.Dispatcher {#queue-fakequeue-dispatcher}
+
+Dispatcher exposes the recording fake through the same contract as Queue.
 
 #### FakeQueue.Driver {#queue-fakequeue-driver}
 
@@ -2646,21 +2241,13 @@ fake := queue.NewFake()
 driver := fake.Driver()
 ```
 
-#### FakeQueue.FindBatch {#queue-fakequeue-findbatch}
-
-FindBatch returns workflow state created by the fake's production engine.
-
-#### FakeQueue.FindChain {#queue-fakequeue-findchain}
-
-FindChain returns workflow state created by the fake's production engine.
-
 #### NewFake {#queue-newfake}
 
-NewFake creates the canonical fake for direct and workflow tests.
+NewFake creates the canonical fake for job tests.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(
+_ = fake.Dispatch(context.Background(),
 	queue.NewJob("emails:send").
 		Payload(map[string]any{"id": 1}).
 		OnQueue("critical"),
@@ -2669,10 +2256,6 @@ records := fake.Records()
 fmt.Println(len(records), records[0].Queue, records[0].Job.Type)
 // 1 critical emails:send
 ```
-
-#### FakeQueue.Prune {#queue-fakequeue-prune}
-
-Prune removes terminal workflow state while retaining fake dispatch records.
 
 #### FakeQueue.Ready {#queue-fakequeue-ready}
 
@@ -2687,11 +2270,10 @@ fmt.Println(fake.Ready(context.Background()) == nil)
 #### FakeQueue.Records {#queue-fakequeue-records}
 
 Records returns isolated records for accepted direct dispatches.
-Chain and batch creation is available through ChainRecords and BatchRecords.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(queue.NewJob("emails:send").OnQueue("default"))
+_ = fake.Dispatch(context.Background(), queue.NewJob("emails:send").OnQueue("default"))
 records := fake.Records()
 fmt.Println(len(records), records[0].Job.Type)
 // 1 emails:send
@@ -2708,11 +2290,11 @@ fake.Register("emails:send", func(context.Context, queue.Job) error { return nil
 
 #### FakeQueue.Reset {#queue-fakequeue-reset}
 
-Reset clears direct dispatches and all workflow records through every fake view.
+Reset clears recorded dispatches.
 
 ```go
 fake := queue.NewFake()
-_ = fake.Dispatch(queue.NewJob("emails:send").OnQueue("default"))
+_ = fake.Dispatch(context.Background(), queue.NewJob("emails:send").OnQueue("default"))
 fmt.Println(len(fake.Records()))
 fake.Reset()
 fmt.Println(len(fake.Records()))
@@ -2738,10 +2320,6 @@ fake := queue.NewFake()
 err := fake.StartWorkers(context.Background())
 ```
 
-#### FakeQueue.WithContext {#queue-fakequeue-withcontext}
-
-WithContext returns a derived fake queue handle bound to ctx.
-
 #### FakeQueue.Workers {#queue-fakequeue-workers}
 
 Workers preserves fluent lifecycle compatibility without creating workers.
@@ -2762,6 +2340,6 @@ Driver, docs, examples, and integration directories are independent Go modules; 
 
 ## Using with GoForj {#using-with-goforj}
 
-GoForj Apps expose named queues through generated accessors. Dispatch jobs through those accessors and keep backend selection in queue configuration.
+Define a typed job, register its handler, and send it through the App’s queue manager. Use named queues for separate worker pools.
 
 For the App workflow, see [Queues](/async/queues).

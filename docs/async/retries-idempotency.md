@@ -24,12 +24,11 @@ Design the workflow, not just the transport.
 
 ## Configure Job Retries
 
-Application retries are opt-in on each queued job:
+Set the retry policy on the [job definition](/async/jobs#implement-the-job) so every sender uses the same budget.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-job := queue.NewJob("reports:generate").
-	Payload(payload).
+var GenerateJob = queue.Define[Generate]("reports:generate").
 	OnQueue("reports").
 	Retry(2).
 	Backoff(500 * time.Millisecond).
@@ -65,7 +64,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goforj/queue"
+	"goforj.dev/queue"
 )
 
 // TestGenerateReportRetriesTwice pins the configured application retry budget.
@@ -76,7 +75,8 @@ func TestGenerateReportRetriesTwice(t *testing.T) {
 	}
 
 	var attempts atomic.Int32
-	q.Register("reports:generate", func(context.Context, queue.Message) error {
+	job := GenerateJob.OnQueue("default").Retry(2).Backoff(time.Millisecond).Timeout(time.Second)
+	job.Register(q, func(context.Context, Generate) error {
 		if attempts.Add(1) < 3 {
 			return errors.New("temporary report service failure")
 		}
@@ -87,12 +87,7 @@ func TestGenerateReportRetriesTwice(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = q.Shutdown(context.Background()) })
 
-	_, err = q.Dispatch(t.Context(),
-		queue.NewJob("reports:generate").
-			Retry(2).
-			Backoff(time.Millisecond).
-			Timeout(time.Second),
-	)
+	err = job.Enqueue(t.Context(), q, Generate{UserID: "42"})
 	if err != nil {
 		t.Fatalf("dispatch: %v", err)
 	}
