@@ -20,9 +20,15 @@ noAutoTitle: true
 <!-- goforj:release-badges:end -->
 </p>
 
-We switched a GoForj CLI and web API app from `github.com/glebarez/sqlite` to this driver. With SQLite uncached, the same app went from **5.01 s to 3.13 s** to compile and link. The SQLite engine itself took **366 ms**, down from 1.85 s.
+**One import change cut 1.62 seconds from our app build.** We switched a GoForj CLI and web API app from `github.com/glebarez/sqlite` to `goforj.dev/sqlite/gorm` v1.0.0. The same app compiled and linked in **3.11 s instead of 4.73 s**, a 34% reduction when SQLite needed to compile.
 
-![App build time fell from 5.012 to 3.132 seconds. SQLite engine compile time fell from 1.846 to 0.366 seconds.](https://raw.githubusercontent.com/goforj/sqlite/main/docs/assets/build-times.svg)
+| Median build time | Glebarez | GoForj SQLite v1.0.0 |
+| --- | ---: | ---: |
+| SQLite engine alone on [Linux CI](https://github.com/goforj/sqlite/actions/runs/49071587325/job/150948662500) | 5.88 s | **2.93 s** |
+| App build on an Apple M4 Max | 4.73 s | **3.11 s** |
+| Same app with warm packages | 0.92 s | 0.91 s |
+
+The biggest win is on a fresh CI runner, after a Go toolchain change, or when building for a new target. If Go already cached SQLite, expect little difference.
 
 ## Where the time went {#where-the-time-went}
 
@@ -30,7 +36,9 @@ Go can compile independent packages at the same time. The pure Go port of SQLite
 
 Our [generator](https://github.com/goforj/sqlite/tree/main/tools/generate) splits the engine into twelve packages of functions, a shared package, and an initializer. We publish the generated Go source. Your usual `go build` can then spread the work across cores. At runtime, SQLite runs inside your process and reads and writes ordinary SQLite files.
 
-The biggest win is on a fresh CI runner, after a Go toolchain change, or when building for a new target. If Go already cached SQLite, expect little difference. A fresh link with warm packages took 0.99 s with the stock driver and 0.94 s with GoForj.
+In an earlier five-pair test on the M4 Max, splitting the engine cut its compile time by **80%**. The app still spends time compiling other packages and linking the binary, so the savings on the full build are smaller.
+
+![Earlier test before v1.0.0. App build time fell from 5.012 to 3.132 seconds. SQLite engine compile time fell from 1.846 to 0.366 seconds.](https://raw.githubusercontent.com/goforj/sqlite/main/docs/assets/build-times.svg)
 
 ## Installation {#installation}
 
@@ -91,17 +99,17 @@ Before switching drivers on an existing file, back it up, stop writers, and clos
 
 ## What about query speed? {#what-about-query-speed}
 
-We benchmark both drivers in separate processes on every change. In [one Linux amd64 run](https://github.com/goforj/sqlite/actions/runs/49068571299/job/150936578400), **all 14 workloads matched the stock driver's allocation counts**. Eleven ran faster and three took 0.6% to 2.2% longer. Each workload ran in 20 alternating pairs.
+In the [v1.0.0 Linux benchmark](https://github.com/goforj/sqlite/actions/runs/49071587325/job/150948662500), **all 14 workloads matched the stock driver's allocation counts**. Thirteen ran faster and updates took 2.3% longer. We ran each workload in separate processes for 20 alternating pairs.
 
 | Workload | Stock | GoForj | Allocations per operation, both drivers |
 | --- | ---: | ---: | ---: |
-| Point lookup | 6.37 µs | 6.39 µs | 15 |
-| Update | 19.27 µs | 19.49 µs | 12 |
-| Join | 76.16 µs | 65.43 µs | 14 |
-| Full-text search | 394.84 µs | 360.99 µs | 13 |
-| Scan | 678.40 µs | 612.35 µs | 14 |
+| Point lookup | 4.17 µs | 4.02 µs | 15 |
+| Update | 9.66 µs | 9.90 µs | 12 |
+| Join | 47.12 µs | 41.05 µs | 14 |
+| Full-text search | 268.54 µs | 260.29 µs | 13 |
+| Scan | 521.99 µs | 470.31 µs | 14 |
 
-On that same Linux runner, engine compilation went from 7.26 s to 3.84 s. Core count and cache state matter. The app chart above compares five builds per driver on an Apple M4 Max with Go 1.27.0 and cgo disabled. Unrelated dependencies were warm. Both drivers used the same SQLite engine version. Timings exclude downloads and code generation.
+Earlier Linux runs flagged slowdowns in sorting and bulk writes. [Four more Linux runners](https://github.com/goforj/sqlite/actions/runs/49072048925) measured both workloads faster at two sample lengths. We haven't isolated the cause of the variation.
 
 Run `make benchmark` from this repository to compare the drivers on your hardware. See [measurement details and regression thresholds](https://github.com/goforj/sqlite/blob/main/MAINTAINING.md) for the full methodology.
 
