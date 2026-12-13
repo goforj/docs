@@ -23,7 +23,7 @@ Start only the HTTP runtime.
 forj api
 ```
 
-In another terminal, check the health endpoint on the new port.
+In another terminal, verify that the health endpoint returns `{"status":"ok"}` on the new port.
 
 ```bash
 curl http://localhost:3001/-/health
