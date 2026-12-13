@@ -92,27 +92,22 @@ forj dev
 
 With `GET /api/v1/hello` in the protected group, use it to verify authentication before securing other routes.
 
-First confirm that an anonymous request is rejected:
+An anonymous request should return `401 Unauthorized`.
 
 ```bash
-curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:3000/api/v1/hello
-# 401
+curl -i http://localhost:3000/api/v1/hello
 ```
 
-Then log in with the local bootstrap account, save the `HttpOnly` cookies to a temporary jar, and repeat the request:
+Log in with the local bootstrap account and save the cookies in a temporary file. Look for `"ok":true` in the login response, then use the cookies to repeat the request.
 
 ```bash
-auth_cookie_jar="$(mktemp)"
-trap 'rm -f "$auth_cookie_jar"' EXIT
+cookies="$(mktemp)"
+trap 'rm -f "$cookies"' EXIT
 
-curl -sS -o /dev/null -w '%{http_code}\n' \
-  -c "$auth_cookie_jar" \
-  -H 'Content-Type: application/json' \
-  -d '{"login":"admin","password":"admin"}' \
-  http://localhost:3000/api/v1/auth/login
-# 200
+curl -c "$cookies" http://localhost:3000/api/v1/auth/login \
+  --json '{"login":"admin","password":"admin"}'
 
-curl -sS -b "$auth_cookie_jar" http://localhost:3000/api/v1/hello
+curl -b "$cookies" http://localhost:3000/api/v1/hello
 # Hello, World!
 ```
 

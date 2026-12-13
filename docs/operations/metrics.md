@@ -27,7 +27,7 @@ See [the Grafana showcase](/observability) for every bundled dashboard with samp
 With metrics enabled, check the HTTP listener on a running combined App.
 
 ```bash
-curl --fail http://127.0.0.1:3000/metrics
+curl http://127.0.0.1:3000/metrics
 # HELP http_requests_total Total HTTP requests served by the application.
 # TYPE http_requests_total counter
 ```

@@ -109,8 +109,7 @@ In a second terminal, create a post.
 
 ```bash
 curl http://localhost:3000/api/v1/posts \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"First post","body":"Welcome to the blog."}'
+  --json '{"title":"First post","body":"Welcome to the blog."}'
 ```
 
 Expect `201 Created` and the saved post, including its database ID.

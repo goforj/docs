@@ -152,8 +152,7 @@ After `forj dev` rebuilds, use a second terminal. This request should return `42
 
 ```bash
 curl -i http://localhost:3000/api/v1/users \
-  -H 'Content-Type: application/json' \
-  --data '{"display_name":" ","email":"x","password":"short"}'
+  --json '{"display_name":" ","email":"x","password":"short"}'
 ```
 
 ```json
@@ -164,8 +163,7 @@ A valid request returns `201`. The response uses the trimmed name and normalized
 
 ```bash
 curl -i http://localhost:3000/api/v1/users \
-  -H 'Content-Type: application/json' \
-  --data '{"display_name":"  Ada Lovelace  ","email":" ADA@EXAMPLE.TEST ","password":"  example passphrase  "}'
+  --json '{"display_name":"  Ada Lovelace  ","email":" ADA@EXAMPLE.TEST ","password":"  example passphrase  "}'
 ```
 
 ```json

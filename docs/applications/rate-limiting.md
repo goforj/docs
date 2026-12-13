@@ -59,13 +59,11 @@ List the registered routes from the Project root.
 forj route:list
 ```
 
-The route list includes `/api/v1/users/:id` with `middleware.RateLimiter`. With `forj dev` running in another terminal, send two requests within a minute.
+The route list includes `/api/v1/users/:id` with `middleware.RateLimiter`. With `forj dev` running in another terminal, send two requests within a minute. Look for `200 OK` on the first request and `429 Too Many Requests` on the second.
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/api/v1/users/42
-# 200
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/api/v1/users/42
-# 429
+curl -i http://localhost:3000/api/v1/users/42
+curl -i http://localhost:3000/api/v1/users/42
 ```
 
 Use your configured port if it differs from `3000`. Wait a minute before repeating the check. Other requests from the same IP consume the same token.

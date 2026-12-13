@@ -49,9 +49,8 @@ Start `forj dev`. Open the Lighthouse URL it prints and keep the browser connect
 In a second terminal, send a sampled request with a known trace ID.
 
 ```bash
-curl \
-  -H 'traceparent: 00-11111111111111111111111111111111-2222222222222222-01' \
-  http://localhost:3000/api/v1/hello
+curl http://localhost:3000/api/v1/hello \
+  -H 'traceparent: 00-11111111111111111111111111111111-2222222222222222-01'
 # {"message":"Hello, World!","trace_id":"11111111111111111111111111111111"}
 ```
 
