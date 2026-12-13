@@ -1,12 +1,12 @@
 ---
 title: Cache
 searchTitle: Use Redis and Other Cache Drivers
-description: Cache the saved photo list, choose named stores, and verify expiration and shared-cache behavior.
+description: Cache the saved post list, choose named stores, and verify expiration and shared-cache behavior.
 ---
 
 # Cache {#cache-patterns}
 
-Cache the photo list when repeated reads would otherwise run the same SQLite query. Keep the records in SQLite so the app can rebuild the list after a cache miss or restart.
+Cache the blog’s post list when repeated reads would otherwise run the same SQLite query. Keep the records in SQLite so the app can rebuild the list after a cache miss or restart.
 
 ## When to Use Cache
 
@@ -16,7 +16,7 @@ Start with memory cache for one-process development. API, worker, and scheduler 
 
 ## Access Cache from Application Code
 
-Start with [Save and List Photos](/data/save-photos). Stop `forj dev` while you add the cache component to the existing `render.components` list in `.goforj.yml`. Preserve the other components, then run:
+Start with [Save and List Posts](/data/save-posts). Stop `forj dev` while you add the cache component to the existing `render.components` list in `.goforj.yml`. Preserve the other components, then run:
 
 ```bash
 forj render
@@ -29,46 +29,48 @@ CACHE_SUPPORTED_DRIVERS=memory
 CACHE_DRIVER=memory
 ```
 
-`internal/resources/caches` owns the default and named stores. Inject its manager into a service, then select the store in the constructor. The root app also exposes `app.Cache()` and `app.Caches()` for app-level composition.
+`internal/resources/caches` owns the default and named stores. Inject its manager into the controller, then select the store in the constructor. The root app also exposes `app.Cache()` and `app.Caches()` for app-level composition.
 
-## Cache-Aside Shape
+## Cache the Post List
 
-In `internal/photos/service.go`, import `goforj.dev/cache` and your generated `internal/resources/caches` package. Add the cache field and constructor argument. If you added other dependencies to `Service`, keep them alongside the cache.
+In `internal/posts/controller.go`, add imports for `goforj.dev/cache` and `your/module/internal/resources/caches`. Replace `your/module` with the module path in `go.mod`. Update the controller and its constructor to use the default cache.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Service saves photo records and caches their list for up to 30 seconds.
-type Service struct {
-	repo  *PhotoRepo
+// Controller serves the blog's posts.
+type Controller struct {
+	repo  *PostRepo
 	cache *cache.Cache
 }
 
-// NewService selects the default cache configured for this app.
-func NewService(repo *PhotoRepo, manager *caches.Manager) *Service {
-	return &Service{repo: repo, cache: manager.Default()}
+// NewController selects the default cache configured for the blog.
+func NewController(repo *PostRepo, manager *caches.Manager) *Controller {
+	return &Controller{repo: repo, cache: manager.Default()}
 }
 ```
 
-Rename the existing `ListNewest` method and its comment to `listNewest`. Add this wrapper so callers keep using `ListNewest` and SQLite is queried on a cache miss.
+Replace `Index` in the same file. On a cache miss, `Remember` calls `ListNewest` and stores the result for 30 seconds.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// ListNewest permits a cached list to remain stale for up to 30 seconds.
-func (s *Service) ListNewest(ctx context.Context) ([]Summary, error) {
-	return s.cache.Remember(ctx, "photos:list:v1", 30*time.Second,
-		func() ([]Summary, error) {
-			return s.listNewest(ctx)
+// Index lets readers share the latest post list for up to 30 seconds.
+func (c *Controller) Index(ctx web.Context) error {
+	posts, err := c.cache.Remember(ctx.Context(), "posts:list:v1", 30*time.Second,
+		func() ([]Post, error) {
+			return c.repo.ListNewest(ctx.Context())
 		})
+	if err != nil {
+		return err
+	}
+	return ctx.JSON(http.StatusOK, posts)
 }
 ```
 
-The existing `photos.NewService` registration in `app/wire/inject_services_app.go` stays in place. Run `forj build` to regenerate its wiring, then start `forj dev`.
-
-The first `GET /api/v1/photos` loads SQLite and caches the result. Later requests reuse the list until its 30-second TTL expires. Saving a photo still writes directly to SQLite. This example accepts a stale list for up to 30 seconds after a write.
+Run `forj build` to regenerate the controller wiring, then start `forj dev`. Saving a post still writes directly to SQLite. Readers may see the previous list for up to 30 seconds.
 
 ### Expiration and Invalidation
 
-If your workflow needs a fresher list, delete `photos:list:v1` after a successful database commit with `s.cache.Delete(ctx, "photos:list:v1")`. Handle deletion errors separately from the committed write so clients do not retry a successful save as though it failed.
+If your workflow needs a fresher list, delete `posts:list:v1` in `Store` after `c.repo.Create` succeeds with `c.cache.Delete(ctx.Context(), "posts:list:v1")`. Handle deletion errors separately from the committed write so clients do not retry a successful save as though it failed.
 
 Deletion and the database commit are separate operations. A concurrent reader can load old rows before the commit and refill the cache after deletion. Use a stronger coordination strategy when stale results are unacceptable. Keep the TTL as a limit on staleness, and change the key version when the cached representation changes.
 
@@ -79,23 +81,23 @@ The example returns cache read and write errors to the caller through `Remember`
 With `forj dev` running, use a second terminal to populate the cache:
 
 ```bash
-curl http://localhost:3000/api/v1/photos
+curl http://localhost:3000/api/v1/posts
 ```
 
-Expect the saved photo list from SQLite. Save another record using the POST request in [Save and List Photos](/data/save-photos#verify-persistence), then repeat the GET immediately. The list can still show the previous result. Repeat it after 30 seconds to see the new record.
+Expect the saved post list from SQLite. [Save another post](/data/save-posts#save-a-post) with a different title, then repeat the GET immediately. The list can still show the previous result. Repeat it after 30 seconds to see the new record.
 
 ### Check a cache hit in a test
 
-With Cache v0.8.0 or later, give each test its own cache. This fragment uses `ctx := t.Context()`, `time` and `goforj.dev/cache`. Calling the same loader twice through `Remember` should run it once.
+Give each test its own cache. This fragment uses `ctx := t.Context()`, `time` and `goforj.dev/cache`. Calling the same loader twice through `Remember` should run it once.
 
 <!-- go-example: illustrative-fragment -->
 ```go
 c := cache.NewMemory()
 loads := 0
 for range 2 {
-	_, err := c.Remember(ctx, "photo:42", time.Minute, func() (string, error) {
+	_, err := c.Remember(ctx, "post:42", time.Minute, func() (string, error) {
 		loads++
-		return "Sunrise", nil
+		return "First post", nil
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +171,7 @@ In a split deployment, exercise the cache workflow through every API, worker, or
 
 ## Next Steps
 
-- [File Storage](/data/storage-patterns) exports the saved photo list to a disk.
+- [File Storage](/data/storage-patterns) shows how to export records to a disk.
 - [Named Resources](/apps/named-resources) explains named accessors.
 - [Driver Selection](/data/driver-selection) compares backend requirements.
 - [Cache](/cache) documents standalone construction and the full package API.

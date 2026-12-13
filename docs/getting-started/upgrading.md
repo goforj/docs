@@ -28,14 +28,6 @@ To apply and verify migrations yourself, follow the [framework upgrade notes](ht
 
 For older Projects, see the guides to [porting SQL migrations](/data/migrations#upgrade-existing-sql-migrations) and [migrating a local Lighthouse dashboard](https://github.com/goforj/goforj/blob/a12aa5180d1e550f6d9cb18fd2e5d0071f399362/docs/upgrades/lighthouse-ui.md#migrate-the-local-lighthouse-package).
 
-## Update Cache, Feature and Search
-
-When your target framework includes Cache v0.8.0, Feature v0.3.0 and Search v0.3.0, run `forj render` with its CLI. Check `go.mod` for the components you use. Keep Cache drivers aligned with Cache and the Bleve module aligned with Search. Update any local module replacements to matching checkouts.
-
-Existing calls still work. You can adopt the [isolated cache](/data/cache-patterns#check-a-cache-hit-in-a-test), [targeted flag fixture](/applications/feature-flags#test-a-targeted-rollout) and [typed search handle](/applications/search#provision-and-query-the-index) separately. These updates require no cache flush, flag file changes or index rebuild.
-
-Run `go mod tidy` and `go test ./...` in each affected module. Build the default app with `forj build` and each named app with `forj <app> build`.
-
 ## Upgrade to Env v3
 
 Check which Env version your Project imports before changing application code. A Project using `goforj.dev/env/v2` can stay on v2 until you choose a framework release that generates v3 imports. Follow that release's upgrade notes and run `forj render` with the matching CLI.

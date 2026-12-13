@@ -5,7 +5,7 @@ description: Load a flag from a JSON file and read it through the generated GoFo
 
 # Feature Flags
 
-Use a feature flag to choose when the app shows a new photo layout. Keep the rollout decision in a flag definition so you can change it without rebuilding the app.
+Use a feature flag to choose when the blog shows posts in a grid. Keep the rollout decision in a flag definition so you can change it without rebuilding the app.
 
 ## Enable Feature Flags
 
@@ -13,18 +13,18 @@ In the CLI Project from [Quickstart](/getting-started/quickstart), stop `forj de
 
 ```bash
 forj render &&
-  forj make:command photos:layout
+  forj make:command posts:layout
 ```
 
 ## Define the Flag
 
-Create `storage/flags/photos.json` with an initially disabled grid layout.
+Create `storage/flags/posts.json` with an initially disabled grid layout.
 
 ```json
 {
   "schema": 1,
   "flags": {
-    "photo-grid": { "default": false }
+    "post-grid": { "default": false }
   }
 }
 ```
@@ -33,16 +33,16 @@ Select the file source in `.env`. The path is relative to the process working di
 
 ```dotenv
 FEATURE_DRIVER=file
-FEATURE_PATH=storage/flags/photos.json
+FEATURE_PATH=storage/flags/posts.json
 ```
 
 ## Read the Flag
 
-Replace `internal/photos/layout_cmd.go` with this file. Use your module path from `go.mod` in place of `your/module`.
+Replace `internal/posts/layout_cmd.go` with this file. Use your module path from `go.mod` in place of `your/module`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package photos
+package posts
 
 import (
 	"context"
@@ -51,7 +51,7 @@ import (
 	"your/module/internal/resources/features"
 )
 
-// LayoutCmd prints the layout selected for photos.
+// LayoutCmd prints the layout selected for posts.
 type LayoutCmd struct {
 	features *features.Manager
 }
@@ -63,13 +63,13 @@ func NewLayoutCmd(manager *features.Manager) *LayoutCmd {
 
 // Signature exposes the layout check as a console command.
 func (*LayoutCmd) Signature() string {
-	return `name:"photos:layout" help:"Show the active photo layout"`
+	return `name:"posts:layout" help:"Show the active post layout"`
 }
 
-// Run prints the layout controlled by the photo-grid flag.
+// Run prints the layout controlled by the post-grid flag.
 func (c *LayoutCmd) Run(ctx context.Context) error {
 	layout := "list"
-	if c.features.Default().Enabled(ctx, "photo-grid") {
+	if c.features.Default().Enabled(ctx, "post-grid") {
 		layout = "grid"
 	}
 	fmt.Println(layout)
@@ -85,32 +85,32 @@ Build and run the command.
 
 ```bash
 forj build &&
-  forj photos:layout
+  forj posts:layout
 # list
 ```
 
-Change `photo-grid`'s `default` to `true` in `storage/flags/photos.json` and run the command again.
+Change `post-grid`'s `default` to `true` in `storage/flags/posts.json` and run the command again.
 
 ```bash
-forj photos:layout
+forj posts:layout
 # grid
 ```
 
 ## Test a targeted rollout
 
-With Feature v0.3.0 or later, use a fixed evaluator in a unit test. This fragment uses `ctx := t.Context()` and the `goforj.dev/feature` package. The first matching `When` rule wins. Tenants without a matching plan get the default.
+Give editors a preview of the grid in a unit test. This fragment uses `ctx := t.Context()` and the `goforj.dev/feature` package. The first matching `When` rule wins. Other readers get the list by default.
 
 <!-- go-example: illustrative-fragment -->
 ```go
 flags, err := feature.NewMemory(ctx, map[string]feature.Flag{
-	"photo-grid": feature.Default(false).When("plan", "pro", true),
+	"post-grid": feature.Default(false).When("role", "editor", true),
 })
 if err != nil {
 	t.Fatal(err)
 }
-tenant := feature.Target{Key: "acme", Attributes: map[string]any{"plan": "pro"}}
-if !flags.For(tenant).Enabled(ctx, "photo-grid") {
-	t.Fatal("expected the grid for pro tenants")
+editor := feature.Target{Key: "user-42", Attributes: map[string]any{"role": "editor"}}
+if !flags.For(editor).Enabled(ctx, "post-grid") {
+	t.Fatal("expected the grid for editors")
 }
 ```
 

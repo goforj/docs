@@ -1,11 +1,11 @@
 ---
 title: Search
-description: Declare a photo search index, provision a local Bleve schema, and verify a typed query.
+description: Declare a post search index, provision a local Bleve schema, and verify a typed query.
 ---
 
 # Search
 
-Search photo titles with a local Bleve index. GoForj keeps the schema in `app/search.go` and generates a named accessor from your search configuration. This example indexes one photo and verifies that a query returns it.
+Search blog post titles with a local Bleve index. GoForj keeps the schema in `app/search.go` and generates a named accessor from your search configuration. This example indexes one post and verifies that a query returns it.
 
 ## Enable Search
 
@@ -17,13 +17,13 @@ Add `search` to the existing `render.components` list in `.goforj.yml`, then ins
 forj render
 ```
 
-Set these values in `.env`. The named path selects the physical directory for the `photos` index.
+Set these values in `.env`. The named path selects the physical directory for the `posts` index.
 
 ```dotenv
 SEARCH_DRIVER=bleve
 SEARCH_SUPPORTED_DRIVERS=bleve
 SEARCH_PATH=storage/search
-SEARCH_PHOTOS_PATH=storage/search/photos
+SEARCH_POSTS_PATH=storage/search/posts
 ```
 
 Replace `app/search.go` with the schema below. Keep the map key and `Definition.Name` identical.
@@ -34,11 +34,11 @@ package app
 
 import "goforj.dev/search"
 
-// SearchDefinitions declares the photo projection owned by this app.
+// SearchDefinitions declares the post projection owned by this app.
 func SearchDefinitions() map[string]search.Definition {
 	return map[string]search.Definition{
-		"photos": {
-			Name: "photos",
+		"posts": {
+			Name: "posts",
 			Fields: []search.Field{
 				{Name: "title", Type: search.TextField, Searchable: true},
 			},
@@ -47,7 +47,7 @@ func SearchDefinitions() map[string]search.Definition {
 }
 ```
 
-Generate `manager.Photos()` and rebuild the app after the configuration change.
+Generate `manager.Posts()` and rebuild the app after the configuration change.
 
 ```bash
 forj generate --search
@@ -56,7 +56,7 @@ forj build
 
 ## Provision and Query the Index
 
-The app validates the schema when it opens the index. Provision the schema first, while `forj dev` is stopped. The following check provisions the index, adds one photo, and waits for the write to become searchable.
+The app validates the schema when it opens the index. Provision the schema first, while `forj dev` is stopped. The following check provisions the index, adds one post, and waits for the write to become searchable.
 
 Create `tools/search-check/main.go`. Replace `your/module` with the module path from `go.mod`.
 
@@ -77,12 +77,12 @@ import (
 	"your/module/internal/resources/searches"
 )
 
-// Photo contains the searchable photo metadata.
-type Photo struct {
+// Post holds the title readers can search.
+type Post struct {
 	Title string `json:"title"`
 }
 
-// main reports whether the photo is searchable.
+// main reports whether the post is searchable.
 func main() {
 	if err := cmd.LoadEnv(); err != nil {
 		log.Fatal(err)
@@ -105,11 +105,11 @@ func check(ctx context.Context) error {
 		return err
 	}
 	defer manager.Close()
-	photos := search.Typed[Photo](manager.Photos())
-	if err := photos.UpsertAndWait(ctx, "photo-1", Photo{Title: "Sunrise at the lake"}); err != nil {
+	posts := search.Typed[Post](manager.Posts())
+	if err := posts.UpsertAndWait(ctx, "post-1", Post{Title: "First post"}); err != nil {
 		return err
 	}
-	page, err := photos.Search(ctx, "sunrise")
+	page, err := posts.Search(ctx, "first")
 	if err != nil {
 		return err
 	}
@@ -126,16 +126,16 @@ Run the check from the Project root. Run it again to verify that the index can r
 
 ```bash
 go run ./tools/search-check
-# photo-1 Sunrise at the lake
+# post-1 First post
 ```
 
-In an application service, inject `*searches.Manager` and bind `search.Typed[Photo](manager.Photos())` in the constructor. The manager closes the index during app shutdown. This example requires Search v0.3.0 or later.
+In an application service, inject `*searches.Manager` and bind `search.Typed[Post](manager.Posts())` in the constructor. The manager closes the index during app shutdown.
 
 Use `UpsertAndWait` when the next read must see the write. For asynchronous indexing, keep the receipt from `search.Upsert` and check the outcome from `index.Wait` separately. If the outcome is uncertain, check the receipt before retrying.
 
 ## Deploy Search
 
-Keep original photo records and image files outside the index so you can rebuild it. Run `searches.Provision` as a deployment step before starting the app. If an existing index has an incompatible schema, provision a new path, backfill it, then switch the app's configuration.
+Keep post titles and bodies in the database so you can rebuild the index. Run `searches.Provision` as a deployment step before starting the app. If an existing index has an incompatible schema, provision a new path, backfill it, then switch the app's configuration.
 
 For multiple replicas, use an externally managed Meilisearch service. Add `meilisearch` to `SEARCH_SUPPORTED_DRIVERS`, run `forj generate --search`, and build a new artifact before selecting that driver. Set the service URL, API key, and an app-specific prefix through deployment configuration.
 

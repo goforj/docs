@@ -31,7 +31,7 @@ The current documentation follows `main`. Changes remain in this section until t
 
 ### Cache, Feature and Search
 
-Use `cache.NewMemory()` and `feature.NewMemory` for isolated tests. Bind an existing app index with `search.Typed[Photo](manager.Photos())` to write and search photos without opening another driver. See [Update Cache, Feature and Search](/getting-started/upgrading#update-cache-feature-and-search).
+Test [cache hits](/data/cache-patterns#check-a-cache-hit-in-a-test) and [flag rules](/applications/feature-flags#test-a-targeted-rollout) in memory. Use [typed search](/applications/search#provision-and-query-the-index) to index and query blog posts through the App's existing manager.
 
 ### Environment Contracts
 
