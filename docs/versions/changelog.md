@@ -452,8 +452,6 @@ v4 is the supported slice-backed release and requires Go 1.27 and the `github.co
 
 ### Crypt {#crypt}
 
-See [Upgrade to Crypt v2](/getting-started/upgrading#upgrade-to-crypt-v2) for import changes and examples.
-
 v1.2.0 preserves Go signatures and reads of old ciphertext, but new writes use a different CBC envelope. Older readers cannot read those new writes. Roll out compatible readers before switching writers, or pause writes for a coordinated upgrade. Retain needed historical keys. Existing ciphertext does not generally need re-encryption. See the [wire-format migration](https://github.com/goforj/crypt/blob/v1.2.0/README.md#wire-format-migration).
 
 | Version | Date | Changes |

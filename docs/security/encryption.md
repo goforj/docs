@@ -7,7 +7,7 @@ description: Encrypt values with Crypt v2, generate encrypted model fields, and 
 
 Use [Crypt v2](/crypt) for values your App needs to recover, such as a delivery instruction or a notification provider's API token. Use [Auth](/security/auth) for passwords.
 
-The examples use Go 1.27 and `goforj.dev/crypt/v2`. Check your Project's version with `go list -m goforj.dev/crypt/v2`. If the module is absent, run `go get goforj.dev/crypt/v2@v2.0.0` in the App module. If your App still imports v1, see [Upgrade to Crypt v2](/getting-started/upgrading#upgrade-to-crypt-v2).
+The examples use Go 1.27 and `goforj.dev/crypt/v2`. If your App needs the module, run `go get goforj.dev/crypt/v2` in its module directory.
 
 ## Encrypt a value
 
@@ -47,7 +47,7 @@ When you regenerate a model, repeat all its `--encrypt` and `--compress` selecti
 
 ## Rotate the application key
 
-Keep the same active key on every instance that reads or writes the same data. Store keys in your deployment's secret manager. A framework upgrade alone does not require a new key.
+Keep the same active key on every instance that reads or writes the same data. Store keys in your deployment's secret manager.
 
 1. Generate a new key with `crypt.GenerateKey()`. Before switching writers, add that key to the comma-separated `APP_PREVIOUS_KEYS` on every reader and keep the current `APP_KEY` active.
 2. Once every reader accepts both keys, promote the new key to `APP_KEY` and keep the old key in `APP_PREVIOUS_KEYS`. Preserve any other keys still needed for reads.
