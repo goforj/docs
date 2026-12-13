@@ -15,7 +15,7 @@ The current documentation follows `main`. Changes remain in this section until t
 
 ### Typed Queue Jobs
 
-`forj make:job` generates a typed payload, a definition, and one handler registration. Services and schedules can share a `queue.Sender[T]` through Wire. Existing message handlers can stay registered. [Upgrade instructions](/getting-started/upgrading#adopt-typed-jobs) · [Run a Photo Job](/async/photo-job)
+`forj make:job` generates a typed payload, a definition, and one handler registration. Services and schedules can share a `queue.Sender[T]` through Wire. Existing message handlers can stay registered. [Upgrade instructions](/getting-started/upgrading#adopt-typed-jobs) · [Count Words in a Blog Post](/async/post-job)
 
 ### Maintenance Mode
 

@@ -212,4 +212,4 @@ Expect `200 OK` and a list containing the same photo ID and storage key.
 
 ## Next Steps
 
-Use the saved photo ID to [run a photo job](/async/photo-job) in a worker. See [File Storage](/data/storage-patterns) to store image bytes when you add uploads.
+See [File Storage](/data/storage-patterns) to store image bytes when you add uploads.

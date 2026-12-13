@@ -5,7 +5,7 @@ description: Publish a typed fact after saving data and deliver it through a GoF
 
 # Events
 
-Use an event to announce a fact other features can react to. In the App from [Save and List Photos](/data/save-photos), publish `photos.saved` after the repository writes the record.
+Use an event to announce a fact other features can react to. In the App from [Save and List Posts](/data/save-posts), publish `posts.saved` after the repository writes the record.
 
 ## When to Use Events
 
@@ -17,10 +17,10 @@ Add `events` to the existing `render.components` list in `.goforj.yml`. Stop the
 
 ```bash
 forj render &&
-  forj make:event photos:saved
+  forj make:event posts:saved
 ```
 
-The generator writes `internal/photos/saved_event.go` with the `photos.saved` topic. Publish the event as a value created by the service. [Event Subscribers](/async/event-subscribers) adds subscriber registration separately. See [`make:event`](/reference/make-commands#make-event) for naming, paths, and removal options.
+The generator writes `internal/posts/saved_event.go` with the `posts.saved` topic. Publish the event as a value created by the controller. [Event Subscribers](/async/event-subscribers) adds subscriber registration separately. See [`make:event`](/reference/make-commands#make-event) for naming, paths, and removal options.
 
 ## Add the Payload
 
@@ -28,9 +28,9 @@ Replace the placeholder in `SavedEvent` with the saved record's ID. Keep the gen
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// SavedEvent identifies a photo record that has been saved.
+// SavedEvent identifies a saved blog post.
 type SavedEvent struct {
-	PhotoID int64 `json:"photo_id"`
+	PostID int `json:"post_id"`
 }
 ```
 
@@ -38,31 +38,15 @@ Use [stable topics](/reference/make-commands#naming-events) so subscribers and t
 
 ## Publishing
 
-Add `"log"` and `"your/module/internal/resources/eventbus"` to the imports in `internal/photos/service.go`. Use the module path in `go.mod`. Add the bus field and constructor argument so Wire supplies the default event bus. Keep any other dependencies you added to `Service`.
+In `internal/posts/controller.go`, import `"log"` and `"your/module/internal/resources/eventbus"`. Substitute your module path from `go.mod`. Add a `bus eventbus.Bus` field to `Controller`. Accept `manager *eventbus.Manager` in `NewController` and set `bus: manager.Default()` in the returned controller. Keep the repository and any job sender you already use.
+
+In `Store`, publish the saved ID after `c.repo.Create` succeeds and before returning `201 Created`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Service saves and lists photo records and announces each save.
-type Service struct {
-	repo *PhotoRepo
-	bus  eventbus.Bus
+if err := c.bus.Publish(ctx.Context(), SavedEvent{PostID: post.Id}); err != nil {
+	log.Printf("publish %s failed for post id=%d: %v", SavedEventTopic, post.Id, err)
 }
-
-// NewService receives the photo repository and configured event manager.
-func NewService(repo *PhotoRepo, manager *eventbus.Manager) *Service {
-	return &Service{repo: repo, bus: manager.Default()}
-}
-```
-
-In `Save`, replace the final return after `Create` succeeds with this code.
-
-<!-- go-example: illustrative-fragment -->
-```go
-saved := Summary{ID: int64(photo.Id), StorageKey: photo.StorageKey}
-if err := s.bus.Publish(ctx, SavedEvent{PhotoID: saved.ID}); err != nil {
-	log.Printf("publish %s failed for photo id=%d", SavedEventTopic, saved.ID)
-}
-return saved, nil
 ```
 
 This notification is best effort. The response reports the saved record, and publication failures go to the App log. When the database change and delivery must succeed as one durable workflow, use an [outbox](/data/transactions#side-effects).
@@ -73,7 +57,7 @@ This notification is best effort. The response reports the saved record, and pub
 
 ## Verification
 
-[Add the photo subscriber](/async/event-subscribers#generate-a-subscriber), start `forj dev`, then [save a photo](/data/save-photos#verify-persistence). Expect the `201` response and a `photos.saved` log entry from the subscriber with the same ID.
+[Add the post subscriber](/async/event-subscribers#generate-a-subscriber), start `forj dev`, then [save a post](/data/save-posts#save-a-post). Expect the `201` response and a `posts.saved` log entry from the subscriber with the same ID.
 
 When you use a distributed bus, send a test event through the publisher process and check for that ID in the subscriber process. Include duplicate delivery in that test. Readiness reports backend reachability, and the application test proves the subscription receives the right topic and payload.
 

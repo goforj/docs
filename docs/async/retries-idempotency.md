@@ -24,12 +24,12 @@ Design the workflow, not just the transport.
 
 ## Configure Job Retries
 
-Set the retry policy on the [job definition](/async/jobs#implement-the-job) so every sender uses the same budget.
+Set the retry policy on the [job definition](/async/jobs#implement-the-job) so every sender uses the same budget. This example gives the word count job two retries on the [named posts queue](/async/queues#generate-a-named-queue).
 
 <!-- go-example: illustrative-fragment -->
 ```go
-var GenerateJob = queue.Define[Generate]("reports:generate").
-	OnQueue("reports").
+var CountWordsJob = queue.Define[CountWords]("posts:count-words").
+	OnQueue("posts").
 	Retry(2).
 	Backoff(500 * time.Millisecond).
 	Timeout(20 * time.Second)
@@ -41,7 +41,7 @@ Use `queue.Permanent(err)` when retrying a known terminal error would waste the 
 
 <!-- go-example: illustrative-fragment -->
 ```go
-if errors.Is(err, ErrInvalidReport) {
+if errors.Is(err, ErrInvalidPost) {
 	return queue.Permanent(err)
 }
 return err
@@ -55,7 +55,7 @@ This focused test uses the synchronous local driver to prove the application ret
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package reports
+package posts
 
 import (
 	"context"
@@ -67,18 +67,18 @@ import (
 	"goforj.dev/queue"
 )
 
-// TestGenerateReportRetriesTwice pins the configured application retry budget.
-func TestGenerateReportRetriesTwice(t *testing.T) {
+// TestCountWordsRetriesTwice pins the configured application retry budget.
+func TestCountWordsRetriesTwice(t *testing.T) {
 	q, err := queue.NewSync()
 	if err != nil {
 		t.Fatalf("new sync queue: %v", err)
 	}
 
 	var attempts atomic.Int32
-	job := GenerateJob.OnQueue("default").Retry(2).Backoff(time.Millisecond).Timeout(time.Second)
-	job.Register(q, func(context.Context, Generate) error {
+	job := CountWordsJob.OnQueue("default").Retry(2).Backoff(time.Millisecond).Timeout(time.Second)
+	job.Register(q, func(context.Context, CountWords) error {
 		if attempts.Add(1) < 3 {
-			return errors.New("temporary report service failure")
+			return errors.New("temporary post lookup failure")
 		}
 		return nil
 	})
@@ -87,7 +87,7 @@ func TestGenerateReportRetriesTwice(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = q.Shutdown(context.Background()) })
 
-	err = job.Enqueue(t.Context(), q, Generate{UserID: "42"})
+	err = job.Enqueue(t.Context(), q, CountWords{PostID: 42})
 	if err != nil {
 		t.Fatalf("dispatch: %v", err)
 	}
@@ -100,10 +100,10 @@ func TestGenerateReportRetriesTwice(t *testing.T) {
 Run the owning package:
 
 ```bash
-go test ./internal/reports -run TestGenerateReportRetriesTwice
+go test ./internal/posts -run TestCountWordsRetriesTwice
 ```
 
-Expected result: the package reports `ok`, proving one initial attempt and two configured retries. Add a backend integration test when restart recovery, acknowledgement, delay durability, or dead-job state matters.
+Expected result: the package posts `ok`, proving one initial attempt and two configured retries. Add a backend integration test when restart recovery, acknowledgement, delay durability, or dead-job state matters.
 
 <span id="common-mistakes"></span>
 

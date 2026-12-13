@@ -25,8 +25,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/goforj/validation/input"
-	"github.com/goforj/web"
+	"goforj.dev/validation/input"
+	"goforj.dev/web"
 )
 
 // Controller serves the blog's posts.
@@ -123,4 +123,4 @@ To verify persistence, restart `forj dev` and list the posts.
 curl http://localhost:3000/api/v1/posts
 ```
 
-Look for the same ID and title in the response. To let readers reply to that post, [add a comments table](/data/migrations#add-comments-to-posts).
+Look for the same ID and title in the response. To process the saved post in a worker, [count the words in its body](/async/post-job). To let readers reply to that post, [add a comments table](/data/migrations#add-comments-to-posts).

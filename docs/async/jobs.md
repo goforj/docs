@@ -5,7 +5,7 @@ description: Define a typed job, register a worker, and share a sender between s
 
 # Jobs
 
-A job gives queued work a stable name and a typed payload. For example, a report request can carry a user ID. The worker loads the current user when it runs, even if the request waited in a queue.
+A blog editor requests a word count. The App queues the post ID and returns immediately. The worker can then load the latest text, even if an author edited the post while it waited.
 
 ## When to Use Jobs
 
@@ -16,17 +16,17 @@ Use a job when work can finish after the request or needs its own retry policy. 
 In a Project with the `jobs` component, run this command from the Project root.
 
 ```bash
-forj make:job reports:generate
+forj make:job posts:count-words
 ```
 
-The command creates `internal/reports/generate_job.go` and adds one line to `registerJobHandlers` in `app/wire/inject_jobs_app.go`.
+The command creates `internal/posts/count_words_job.go` and adds one line to `registerJobHandlers` in `app/wire/inject_jobs_app.go`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-reports.GenerateJob.Register(queueManager, reports.HandleGenerate)
+posts.CountWordsJob.Register(queueManager, posts.HandleCountWords)
 ```
 
-For an additional App, `forj admin make:job reports:generate` registers the handler in `app/admin/wire/inject_jobs_app.go`.
+For an additional App, `forj admin make:job posts:count-words` registers the handler in `app/admin/wire/inject_jobs_app.go`.
 
 ## Implement the Job
 
@@ -36,7 +36,7 @@ Start with a small payload. Replace the generated file with this example, which 
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package reports
+package posts
 
 import (
 	"context"
@@ -46,19 +46,19 @@ import (
 	"goforj.dev/queue"
 )
 
-// GenerateJob keeps the stored name stable across deployments.
-var GenerateJob = queue.Define[Generate]("reports:generate").
-	Retry(3).
-	Timeout(2 * time.Minute)
+// CountWordsJob keeps the stored name stable across deployments.
+var CountWordsJob = queue.Define[CountWords]("posts:count-words").
+	Retry(1).
+	Timeout(10 * time.Second)
 
-// Generate identifies the user whose report the worker should build.
-type Generate struct {
-	UserID string `json:"user_id"`
+// CountWords identifies the post whose words the worker should count.
+type CountWords struct {
+	PostID int `json:"post_id"`
 }
 
-// HandleGenerate logs the request after the worker decodes the payload.
-func HandleGenerate(ctx context.Context, payload Generate) error {
-	log.Printf("report requested for %s", payload.UserID)
+// HandleCountWords logs the request after the worker decodes the payload.
+func HandleCountWords(ctx context.Context, payload CountWords) error {
+	log.Printf("word count requested for post %d", payload.PostID)
 	return nil
 }
 ```
@@ -71,63 +71,47 @@ From a service with an injected queue manager, submit work to the default queue.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-return reports.GenerateJob.Enqueue(ctx, s.queues, reports.Generate{UserID: userID})
+return posts.CountWordsJob.Enqueue(ctx, s.queues, posts.CountWords{PostID: postID})
 ```
 
-Pass the caller's context so cancellation can stop submission. With an in-process worker, see [Run a Photo Job](/async/photo-job#queue-from-a-separate-endpoint) for work that must continue after an HTTP response.
+Pass the caller's context so cancellation can stop submission. With an in-process worker, see [Count Words in a Blog Post](/async/post-job#queue-from-a-separate-endpoint) for work that must continue after an HTTP response.
 
-Use `--queue reports` when generating a new job for a [named queue](/async/queues#generate-a-named-queue). For an existing job, add `.OnQueue("reports")` to its definition. Use `New` for one delivery with different options or when you need the dispatch ID.
+Use `--queue posts` when generating a new job for a [named queue](/async/queues#generate-a-named-queue). For an existing job, add `.OnQueue("posts")` to its definition. Use `New` for one delivery with different options or when you need the dispatch ID.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-job := reports.GenerateJob.New(reports.Generate{UserID: userID}).Delay(time.Minute)
+job := posts.CountWordsJob.New(posts.CountWords{PostID: postID}).Delay(time.Minute)
 result, err := s.queues.Dispatch(ctx, job)
 ```
 
 ### Share a Sender
 
-If a subscriber and a schedule both request reports, give each a function that submits this job. Add `reports.GenerateJob.Sender,` to `appSet` in `app/wire/inject_services_app.go`. Import your Project's `internal/reports` package there.
+If a controller and an event subscriber both request word counts, add `posts.CountWordsJob.Sender,` to `appSet` in `app/wire/inject_services_app.go`. Import your Project's `internal/posts` package there.
 
-Wire calls the method with the App's queue manager. Each consumer can accept `queue.Sender[reports.Generate]` from `goforj.dev/queue`. For example, a notification service can send a job when a user signs up.
+Wire binds the queue manager once. In the `posts` package, the subscriber only needs the typed function from `goforj.dev/queue`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Service requests reports for newly created users.
-type Service struct {
-	send queue.Sender[reports.Generate]
+// SavedSubscriber requests a word count after each save.
+type SavedSubscriber struct {
+	countWords queue.Sender[CountWords]
 }
 
-// NewService accepts the sender supplied by Wire.
-func NewService(send queue.Sender[reports.Generate]) *Service {
-	return &Service{send: send}
-}
-
-// HandleUserCreated passes the event's context and user ID to the queue.
-func (s *Service) HandleUserCreated(ctx context.Context, userID string) error {
-	return s.send(ctx, reports.Generate{UserID: userID})
+// NewSavedSubscriber shares the same sender as the controller.
+func NewSavedSubscriber(countWords queue.Sender[CountWords]) *SavedSubscriber {
+	return &SavedSubscriber{countWords: countWords}
 }
 ```
 
-Wire selects providers by type. Give each injected sender a distinct named payload type, even when two payloads have identical fields. A type alias keeps the original type and can cause a duplicate binding.
+The [subscriber handler](/async/event-subscribers#dispatch-durable-follow-up-work) passes the post ID to `s.countWords`. Wire selects providers by type. Give each job its own named payload type, even when two payloads have identical fields.
 
 ### Handling
 
-When the worker needs a repository or storage disk, use a method on an existing service. For example, if `GenerateForUser` returns a report and an error, replace the standalone function with this method.
+When the worker needs a repository, register a method on a type that receives it through Wire. [Count Words in a Blog Post](/async/post-job#load-the-saved-post) shows the complete `WordCounter` implementation.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// HandleGenerate loads current data through the report service.
-func (s *Service) HandleGenerate(ctx context.Context, payload Generate) error {
-	_, err := s.GenerateForUser(ctx, payload.UserID)
-	return err
-}
-```
-
-Add `reportService *reports.Service` to the parameters of `registerJobHandlers`. Ensure the service constructor is in `appSet`. Replace the original registration with this one.
-
-<!-- go-example: illustrative-fragment -->
-```go
-reports.GenerateJob.Register(queueManager, reportService.HandleGenerate)
+posts.CountWordsJob.Register(queueManager, counter.HandleCountWords)
 ```
 
 Typed jobs encode payloads as JSON, including strings and byte slices. Use a raw `queue.Message` handler when you need delivery metadata or a non-JSON payload.
@@ -139,14 +123,14 @@ Run `forj build` to regenerate the injector and compile the App. To inspect a su
 <!-- go-example: illustrative-fragment -->
 ```go
 fake := queue.NewFake()
-send := reports.GenerateJob.Sender(fake.Dispatcher())
-if err := send(t.Context(), reports.Generate{UserID: "42"}); err != nil {
+send := posts.CountWordsJob.Sender(fake.Dispatcher())
+if err := send(t.Context(), posts.CountWords{PostID: 42}); err != nil {
 	t.Fatal(err)
 }
-fake.AssertDispatched(t, "reports:generate")
+fake.AssertDispatched(t, "posts:count-words")
 ```
 
-[Job and Queue Tests](/testing/job-queue-tests) checks the payload and retry budget. [Run a Photo Job](/async/photo-job) exercises a real worker, database lookup, and retry.
+[Job and Queue Tests](/testing/job-queue-tests) checks the payload and retry budget. [Count Words in a Blog Post](/async/post-job) exercises a real worker, database lookup, and retry.
 
 ## Next Steps
 
