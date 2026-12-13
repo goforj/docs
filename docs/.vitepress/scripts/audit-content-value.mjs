@@ -578,6 +578,7 @@ function auditFrameworkContracts() {
   const cliSource = readDoc('reference/cli.md')
   const makeCommandSource = readDoc('reference/make-commands.md')
   const publicCommandSources = [
+    'internal/cmd/completion.go',
     'internal/build/build_cmd.go',
     'internal/build/run_cmd.go',
     'internal/apiindex/cmd.go',
@@ -597,9 +598,9 @@ function auditFrameworkContracts() {
 
   for (const relativePath of publicCommandSources) {
     const source = readFramework(relativePath)
-    const commands = [...source.matchAll(/return `name:"([^"]+)"\s+help:/g)].map(match => match[1])
+    const commands = commandNames(source)
     if (!commands.length) {
-      sourceFailures.push(`${relativePath}: cannot derive the public command name from Signature`)
+      sourceFailures.push(`${relativePath}: cannot derive the public command name from cmd.Name`)
     }
     for (const command of commands) {
       if (!cliSource.includes(`\`forj ${command}`)) {
@@ -609,24 +610,24 @@ function auditFrameworkContracts() {
   }
 
   const optionContracts = [
-    ['internal/forj/new_project_cmd.go', 'name:"allow-non-empty"', '--allow-non-empty'],
-    ['internal/build/build_cmd.go', 'APIIndexStrict bool', '--api-index-strict'],
-    ['internal/build/build_cmd.go', 'EnvDefaults    string', '--env-defaults'],
-    ['internal/build/build_cmd.go', 'EnvOverrides   string', '--env-overrides'],
-    ['internal/apiindex/cmd.go', 'Strict bool', '--strict'],
-    ['internal/apiindex/cmd.go', 'Tags   string', '--tags'],
-    ['internal/generate/cmd.go', 'Observability bool', '--observability'],
-    ['internal/forj/makeapp/cmd.go', 'name:"starter-kit"', '--starter-kit'],
-    ['internal/forj/makeapp/cmd.go', 'name:"remove"', '--remove'],
-    ['internal/forj/project_describe_cmd.go', 'name:"json"', '--json'],
-    ['internal/atlas/install/install_cmd.go', 'AllAgents     bool', '--all-agents'],
-    ['internal/atlas/install/install_cmd.go', 'NoInteraction bool', '--no-interaction'],
-    ['internal/atlas/install/install_cmd.go', 'DryRun        bool', '--dry-run']
+    ['internal/forj/new_project_cmd.go', '--allow-non-empty'],
+    ['internal/build/build_cmd.go', '--api-index-strict'],
+    ['internal/build/build_cmd.go', '--env-defaults'],
+    ['internal/build/build_cmd.go', '--env-overrides'],
+    ['internal/apiindex/cmd.go', '--strict'],
+    ['internal/apiindex/cmd.go', '--tags'],
+    ['internal/generate/cmd.go', '--observability'],
+    ['internal/forj/makeapp/cmd.go', '--starter-kit'],
+    ['internal/forj/makeapp/cmd.go', '--remove'],
+    ['internal/forj/project_describe_cmd.go', '--json'],
+    ['internal/atlas/install/install_cmd.go', '--all-agents'],
+    ['internal/atlas/install/install_cmd.go', '--no-interaction'],
+    ['internal/atlas/install/install_cmd.go', '--dry-run']
   ]
 
-  for (const [relativePath, sourceToken, docsToken] of optionContracts) {
-    if (!readFramework(relativePath).includes(sourceToken)) {
-      sourceFailures.push(`${relativePath}: CLI audit source token changed: ${sourceToken}`)
+  for (const [relativePath, docsToken] of optionContracts) {
+    if (!commandFlags(readFramework(relativePath)).some(flag => '--' + flag.name === docsToken)) {
+      sourceFailures.push(`${relativePath}: missing CLI option ${docsToken}`)
     } else if (!cliSource.includes(`\`${docsToken}\``)) {
       sourceFailures.push(`reference/cli.md: document framework option ${docsToken}`)
     }
@@ -694,20 +695,16 @@ function auditMakeCommandReference(reference) {
 
   for (const [relativePath, expectedCommand] of commandSources) {
     const source = readFramework(relativePath)
-    const command = source.match(/return `name:"([^"]+)"\s+help:/)?.[1]
+    const [command] = commandNames(source)
     if (command !== expectedCommand) {
-      sourceFailures.push(`${relativePath}: expected ${expectedCommand} Signature, found ${command ?? 'none'}`)
+      sourceFailures.push(`${relativePath}: expected cmd.Name("${expectedCommand}"), found ${command ?? 'none'}`)
       continue
     }
     if (!reference.includes(`### \`${command}\``)) {
       sourceFailures.push(`reference/make-commands.md: document generated command ${command}`)
     }
 
-    for (const match of source.matchAll(/^\s*(\w+)\s+[^`\n]+`([^`]+)`/gm)) {
-      const [, field, tags] = match
-      if (/\bhidden:"/.test(tags) || !/\b(?:name|short):"/.test(tags)) continue
-      const longName = tags.match(/\bname:"([^"]+)"/)?.[1] ?? kebabCase(field)
-      const shortName = tags.match(/\bshort:"([^"]+)"/)?.[1]
+    for (const { name: longName, shortName } of commandFlags(source)) {
       if (
         !reference.includes(`--${longName}`) &&
         (!shortName || !new RegExp(`(?:^|[\\s,\`])-${escapeRegExp(shortName)}(?:[\\s,\`]|$)`, 'm').test(reference))
@@ -716,7 +713,7 @@ function auditMakeCommandReference(reference) {
       }
     }
 
-    for (const defaultPath of source.matchAll(/\bdefault:"(\.\/[^"]+)"/g)) {
+    for (const defaultPath of source.matchAll(/\.Default\("(\.\/[^"]+)"\)/g)) {
       if (!reference.includes(defaultPath[1])) {
         sourceFailures.push(`reference/make-commands.md: document ${command} default output path ${defaultPath[1]}`)
       }
@@ -743,10 +740,32 @@ function auditMakeCommandReference(reference) {
   }
 }
 
-// kebabCase mirrors Kong's field-name convention for options whose templates
-// specify only a short form.
-function kebabCase(value) {
-  return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+// commandNames excludes chained field overrides such as cmd.Flag(&c.Tags).Name("tag").
+function commandNames(source) {
+  return [...source.matchAll(/^\s*cmd\.Name\("([^"]+)"\)/gm)].map(match => match[1])
+}
+
+// commandFlags reads literal flag chains, including calls wrapped after a dot.
+function commandFlags(source) {
+  const flags = []
+  const declarations = source.replace(/\.\s*\n\s*/g, '.')
+  for (const [, field, chain] of declarations.matchAll(/^\s*cmd\.Flag\(&\w+\.(\w+)\)(.*)$/gm)) {
+    if (chain.includes('.Hidden()')) continue
+    const name = chain.match(/\.Name\("([^"]+)"\)/)?.[1] ?? inputName(field)
+    const shortName = chain.match(/\.Short\('([^']+)'\)/)?.[1]
+    flags.push({ name, shortName })
+  }
+  return flags
+}
+
+// inputName follows command.InputName for the framework's ASCII field names.
+function inputName(value) {
+  return value.replaceAll('_', '-')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
+    .replace(/([a-z])([A-Z])/g, '$1-$2')
+    .replace(/([a-zA-Z])([0-9])/g, '$1-$2')
+    .replace(/([0-9])([a-zA-Z])/g, '$1-$2')
+    .toLowerCase()
 }
 
 // auditLatestFrameworkTag keeps release-facing labels tied to the framework repository without changing the main-branch navbar label.

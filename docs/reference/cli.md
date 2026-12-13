@@ -31,7 +31,25 @@ See [Environment Files](/reference/configuration#environment-file-resolution) fo
 | Start all enabled roles from source | `forj app` | `forj admin app` |
 | Start all enabled roles from a built artifact | `./bin/app` | `./bin/admin` |
 
-Inside a Project, a native `forj` command takes precedence over a same-named App command. Use `forj run <command>` to select the App command explicitly. Source-aware root help builds the selected App once if it needs App commands and the binary is missing. A CLI-only binary displays help when run without arguments.
+Inside a Project, a native `forj` command takes precedence over a same-named App command. Use `forj run <command>` to select the App command explicitly. For a conventional Project, `forj --help` reads command registrations from source. If a command builds its definition dynamically, run `go run ./cmd/app --help` to see the runtime list. A CLI-only binary displays help when run without arguments.
+
+## Shell Completion
+
+`forj completion` prints a script for Bash or Zsh. To load it in the current Bash session, run the following command.
+
+```bash
+source /dev/stdin <<< "$(forj completion bash)"
+```
+
+In Zsh, run this after `compinit` has initialized completion.
+
+```zsh
+source <(forj completion zsh)
+```
+
+Inside a Project, press Tab after a command prefix or flag. For example, type `forj health --probe r` and press Tab to complete `ready`. For an additional App, start with its name, such as `forj admin health --probe r`.
+
+GoForj reads literal [command definitions](/applications/commands#bind-arguments-and-flags) from the selected App without running its code. Values supplied by callbacks require the App at runtime.
 
 ## Common App Commands
 

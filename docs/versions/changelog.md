@@ -13,6 +13,10 @@ GoForj is in public beta. Some early framework versions were assigned retrospect
 
 The current documentation follows `main`. Changes remain in this section until they are included in a tagged framework release.
 
+### Typed Commands
+
+[`make:command` now generates a `Define` method](/applications/commands#bind-arguments-and-flags). Bind arguments and flags directly to Go fields and expose wired commands through `CommandList()`. Existing Apps need to [convert their command registrations](https://github.com/goforj/goforj/blob/main/docs/upgrades/commands.md) before rendering.
+
 ### Maintenance Mode
 
 - Added live `maintenance:enable` and `maintenance:disable` commands that use an authenticated, loopback-only control endpoint to gate HTTP traffic while queue workers and scheduled tasks continue normally.
@@ -36,6 +40,10 @@ The current documentation follows `main`. Changes remain in this section until t
 - Added a default-on component-library choice for Vue, React, and templ + htmx starter kits, with a smaller working shell when the showcase is disabled.
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
+
+## v0.51.0
+
+New Projects default to an in-memory cache, in-process events, and a worker pool. Existing Projects keep their driver selections. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.51.0)
 
 ## v0.50.0
 

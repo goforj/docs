@@ -48,6 +48,8 @@ import (
 	"context"
 	"fmt"
 
+	"goforj.dev/command"
+
 	"your/module/internal/resources/features"
 )
 
@@ -61,9 +63,9 @@ func NewLayoutCmd(manager *features.Manager) *LayoutCmd {
 	return &LayoutCmd{features: manager}
 }
 
-// Signature exposes the layout check as a console command.
-func (*LayoutCmd) Signature() string {
-	return `name:"posts:layout" help:"Show the active post layout"`
+// Define exposes posts:layout in the App command list.
+func (c *LayoutCmd) Define(cmd *command.Command) {
+	cmd.Name("posts:layout").Summary("Show the active post layout")
 }
 
 // Run prints the layout controlled by the post-grid flag.

@@ -5,9 +5,11 @@ description: How application commands run, receive dependencies, and delegate to
 
 # Console Commands {#commands}
 
-Commands are app entry points for developer, operator, and application workflows.
+Use a command to run an App task from the terminal. For example, `reports:reconcile` can process a file with a configurable number of workers. Declare the inputs in `Define` and read the populated fields in `Run`.
 
-They run through the App lifecycle, use injected dependencies, and are exposed through `forj` and the App binary.
+::: info Framework version
+Typed commands are on `main`. GoForj v0.51.0 still generates tag-based commands. If your command has a `Signature() string` method, follow the [command upgrade guide](https://github.com/goforj/goforj/blob/main/docs/upgrades/commands.md) when you upgrade.
+:::
 
 ## Running Commands
 
@@ -30,8 +32,6 @@ forj admin scheduler
 ```
 
 Inside a GoForj Project, native GoForj commands take precedence. If no native command matches, GoForj delegates to the active App. Use `forj run <command>` when you want to force default App command execution explicitly, and use `./bin/<app> <command>` when running a built binary.
-
-The command runs inside the App, not as an ad hoc shell script around it.
 
 ## Create a Command
 
@@ -64,7 +64,7 @@ For an additional app, the generated command stays under `internal/...`; the reg
 </template>
 <template #generated>
 
-The generated command starts with its CLI signature and the shared App logger:
+The generated command imports `goforj.dev/command` and receives the shared App logger.
 
 <CodeFile path="internal/reports/reconcile_cmd.go">
 
@@ -75,9 +75,9 @@ type ReconcileCmd struct {
 	logger *logger.AppLogger
 }
 
-// Signature keeps command metadata with the implementation so generated wiring stays package-local.
-func (*ReconcileCmd) Signature() string {
-	return `name:"reports:reconcile" help:"Reconcile command"`
+// Define declares the command for runtime parsing and source help.
+func (c *ReconcileCmd) Define(cmd *command.Command) {
+	cmd.Name("reports:reconcile").Summary("Reconcile command")
 }
 
 // NewReconcileCmd receives shared app services through Wire for this command.
@@ -85,7 +85,7 @@ func NewReconcileCmd(logger *logger.AppLogger) *ReconcileCmd {
 	return &ReconcileCmd{logger: logger}
 }
 
-// Run is the entrypoint Kong calls after parsing reports:reconcile.
+// Run is the entrypoint after parsing reports:reconcile.
 func (c *ReconcileCmd) Run(ctx context.Context) error {
 	_ = ctx
 	c.logger.Info().Msg("ReconcileCmd executed!")
@@ -107,7 +107,7 @@ var appCommandSet = wire.NewSet(
 ```
 </CodeFile>
 
-It also exposes the command through the collection Kong parses:
+The maker adds the wired instance to `Commands` and includes its address in `CommandList`. This excerpt shows the entries for `reports:reconcile`. Keep the other commands in your App.
 
 <CodeFile path="app/commands.go">
 
@@ -115,7 +115,7 @@ It also exposes the command through the collection Kong parses:
 ```go
 // Commands wires application-specific commands into the CLI.
 type Commands struct {
-	ReportsReconcileCmd reports.ReconcileCmd `cmd:""` // [!code highlight]
+	ReportsReconcileCmd reports.ReconcileCmd // [!code highlight]
 }
 
 // NewCommands constructs the application command collection.
@@ -124,6 +124,13 @@ func NewCommands(
 ) *Commands {
 	return &Commands{
 		ReportsReconcileCmd: *reportsReconcileCmd, // [!code highlight]
+	}
+}
+
+// CommandList exposes wired instances in declaration order.
+func (r *Commands) CommandList() []command.Definition {
+	return []command.Definition{
+		&r.ReportsReconcileCmd, // [!code highlight]
 	}
 }
 ```
@@ -141,9 +148,51 @@ forj reports:reconcile
 
 If you created the command in the `admin` app, run `forj admin reports:reconcile`.
 
-Replace the starter body with the application workflow and add its service to the constructor. Wire will satisfy the new dependency after its provider is in the App service set.
+## Bind Arguments and Flags
 
-The [`make:command` reference](/reference/make-commands#make-command) covers output overrides, removal, and the exact registration changes. Keep command code focused on flags, input translation, output, and calling application services.
+In `internal/reports/reconcile_cmd.go`, keep the generated constructor and imports. Add `"fmt"` to the imports. Replace the command struct, `Define`, and `Run` with this preview.
+
+<!-- go-example: illustrative-fragment -->
+```go
+// ReconcileCmd holds the file and worker count for one reconciliation.
+type ReconcileCmd struct {
+	logger  *logger.AppLogger
+	File    string
+	Workers int
+	Format  string
+}
+
+// Define keeps the public options beside the fields they populate.
+func (c *ReconcileCmd) Define(cmd *command.Command) {
+	cmd.Name("reports:reconcile").Summary("Preview a report import")
+	cmd.Arg(&c.File).Help("Report file")
+	cmd.Flag(&c.Workers).Short('w').Default(4).Help("Parallel workers")
+	cmd.Flag(&c.Format).Default("csv").In("csv", "json")
+}
+
+// Run previews the inputs before you connect the reconciliation service.
+func (c *ReconcileCmd) Run(ctx context.Context) error {
+	_, err := fmt.Printf("%s (%s) with %d workers\n", c.File, c.Format, c.Workers)
+	return err
+}
+```
+
+`Arg` and `Flag` take field addresses so the parser can write the values directly into the command. Positional arguments are required by default. The field `Workers` gives you `--workers`, and `Short('w')` adds `-w`. Use `.Name("queue")` on a field named `Queues` to keep a singular flag.
+
+```bash
+forj build
+bin/app reports:reconcile orders.csv
+# orders.csv (csv) with 4 workers
+
+bin/app reports:reconcile orders.json --format json -w 2
+# orders.json (json) with 2 workers
+```
+
+Try `forj reports:reconcile --help` to see the available flags. GoForj can read literal definitions from the App source before you rebuild. Keep `Define` free of service calls so help works before App startup. An unsupported value such as `--format xml` fails before `Run` starts.
+
+If you need to distinguish an explicit `--workers 4` from the default, use `Run(cmd *command.Command) error` and call `cmd.Provided(&c.Workers)`. That form also gives you `cmd.Context()` and `cmd.Stdout()`. See the [command library](https://github.com/goforj/command) for input sources and custom validation.
+
+The [`make:command` reference](/reference/make-commands#make-command) covers output overrides, removal, and registration.
 
 ## Command Responsibilities
 
@@ -160,7 +209,7 @@ Commands should not become unstructured backdoors around application services.
 
 ## Context and Cancellation
 
-Generated commands can receive the CLI lifecycle context directly. Pass it to the service instead of replacing it with `context.Background()`:
+When you connect the service, add a `service *Service` field and inject it through `NewReconcileCmd`. Pass the CLI context to the service so an interrupt can stop the work.
 
 <CodeFile path="internal/reports/reconcile_cmd.go">
 

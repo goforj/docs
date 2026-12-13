@@ -50,6 +50,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"goforj.dev/command"
+
 	"github.com/goforj/storage"
 
 	"your/module/internal/resources/storages"
@@ -61,9 +63,9 @@ type ExportCmd struct {
 	disk    storage.Storage
 }
 
-// Signature exposes the command through the app CLI.
-func (*ExportCmd) Signature() string {
-	return `name:"photos:export" help:"Export saved photo metadata"`
+// Define exposes photos:export in the App command list.
+func (c *ExportCmd) Define(cmd *command.Command) {
+	cmd.Name("photos:export").Summary("Export saved photo metadata")
 }
 
 // NewExportCmd selects the configured default disk for private exports.
