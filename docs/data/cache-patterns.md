@@ -33,7 +33,7 @@ CACHE_DRIVER=memory
 
 ## Cache-Aside Shape
 
-In `internal/photos/service.go`, import `github.com/goforj/cache` and your generated `internal/resources/caches` package. Add the cache field and constructor argument. If you added other dependencies to `Service`, keep them alongside the cache.
+In `internal/photos/service.go`, import `goforj.dev/cache` and your generated `internal/resources/caches` package. Add the cache field and constructor argument. If you added other dependencies to `Service`, keep them alongside the cache.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -84,7 +84,29 @@ curl http://localhost:3000/api/v1/photos
 
 Expect the saved photo list from SQLite. Save another record using the POST request in [Save and List Photos](/data/save-photos#verify-persistence), then repeat the GET immediately. The list can still show the previous result. Repeat it after 30 seconds to see the new record.
 
-In a focused memory-cache test, count repository loads to prove that a miss loads once, a hit skips the repository, and expiry or deletion loads again. Test repository failures and cache failures separately. HTTP output alone does not establish how many database queries ran.
+### Check a cache hit in a test
+
+With Cache v0.8.0 or later, give each test its own cache. This fragment uses `ctx := t.Context()`, `time` and `goforj.dev/cache`. Calling the same loader twice through `Remember` should run it once.
+
+<!-- go-example: illustrative-fragment -->
+```go
+c := cache.NewMemory()
+loads := 0
+for range 2 {
+	_, err := c.Remember(ctx, "photo:42", time.Minute, func() (string, error) {
+		loads++
+		return "Sunrise", nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+if loads != 1 {
+	t.Fatalf("loaded %d times, want 1", loads)
+}
+```
+
+To check invalidation, delete the key and repeat the lookup. The loader should run a second time. Test repository failures and cache failures separately.
 
 <span id="good-uses"></span>
 

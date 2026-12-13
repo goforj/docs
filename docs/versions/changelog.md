@@ -29,6 +29,10 @@ The current documentation follows `main`. Changes remain in this section until t
 - Made `forj build` prepare every stale SPA configured under `dev.apps` before compiling the App, while reusing successful `forj dev` output and skipping unchanged frontend work.
 - Kept the freshness check lightweight with metadata-only receipts and ran frontend preparation alongside independent backend build stages.
 
+### Cache, Feature and Search
+
+Use `cache.NewMemory()` and `feature.NewMemory` for isolated tests. Bind an existing app index with `search.Typed[Photo](manager.Photos())` to write and search photos without opening another driver. See [Update Cache, Feature and Search](/getting-started/upgrading#update-cache-feature-and-search).
+
 ### Environment Contracts
 
 - New Projects on main use [Env v3](/env). Pass typed defaults to `env.Get` and use `env.MustGet[T]` for required settings. See [Upgrade to Env v3](/getting-started/upgrading#upgrade-to-env-v3) for existing Projects.
@@ -355,13 +359,14 @@ The versions below reflect November 2, 2026 unless a later release is listed. Fr
 | Library | Version | Minimum Go | What it provides |
 | --- | --- | --- | --- |
 | [Atlas](#atlas) | [v0.4.13](https://github.com/goforj/atlas/tree/v0.4.13) | 1.25.0 | Project guidance, skills, MCP tools, and agent evaluations. |
-| [Cache](#cache) | [v0.4.3](https://github.com/goforj/cache/releases/tag/v0.4.3) | 1.27.0 | Cache helpers, locks, inspectors, and local, distributed, and SQL drivers. |
+| [Cache](#cache) | [v0.8.0](https://github.com/goforj/cache/releases/tag/v0.8.0) | 1.27.0 | Cache helpers, locks, inspectors, and local, distributed, and SQL drivers. |
 | [Collection](#collection) | [v4.0.0](https://github.com/goforj/collection/releases/tag/v4.0.0) | 1.27.0 | Slice-backed collections, fluent transformations, and explicit mutation. |
 | [Console](#console) | [v0.2.0](https://github.com/goforj/console/tree/v0.2.0) | 1.24.0 | Semantic CLI output, layouts, prompts, loaders, and progress. |
 | [Crypt](#crypt) | [v1.2.0](https://github.com/goforj/crypt/tree/v1.2.0) | 1.24.4 | Authenticated CBC encryption, compatible envelopes, and key rotation. |
 | [Env](#env) | [v3.0.0](https://github.com/goforj/env/tree/v3.0.0) | 1.24.4 | Typed environment values, layered loading, scoped keys, and reloads. |
 | [Events](#events) | [v0.2.1](https://github.com/goforj/events/releases/tag/v0.2.1) | 1.24.0 | Typed event delivery with local and distributed transports. |
 | [Execx](#execx) | [v1.1.4](https://github.com/goforj/execx/tree/v1.1.4) | 1.24.4 | Subprocess execution, output decoding, and TTY and PTY support. |
+| [Feature](#feature) | [v0.3.0](https://github.com/goforj/feature/releases/tag/v0.3.0) | 1.24.0 | Typed flags, targeting and live refresh. |
 | [GoDump](#godump) | [v1.10.0](https://github.com/goforj/godump/releases/tag/v1.10.0) | 1.18 | Debug dumps, diffs, type controls, and field redaction. |
 | [httpclient](#httpclient) | [v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0) | 1.27.0 | Typed outbound HTTP requests, retries, and a recording test transport. |
 | [HTTPX](#httpx) | [v2.1.1](https://github.com/goforj/httpx/releases/tag/v2.1.1) | 1.27.0 | HTTP client helpers, typed responses, authentication, and diagnostics. |
@@ -370,6 +375,7 @@ The versions below reflect November 2, 2026 unless a later release is listed. Fr
 | [Null](#null) | [v6.0.2](https://github.com/goforj/null/tree/v6.0.2) | 1.22.12 | Compatibility fork for nullable SQL and JSON values. |
 | [Queue](#queue) | [v0.2.1](https://github.com/goforj/queue/tree/v0.2.1) | 1.24.4 | Job dispatch, workers, retries, workflows, and backend drivers. |
 | [Scheduler](#scheduler) | [v2.1.4](https://github.com/goforj/scheduler/tree/v2.1.4) | 1.24.4 | Recurring work, locks, execution controls, and task contexts. |
+| [Search](#search) | [v0.3.0](https://github.com/goforj/search/releases/tag/v0.3.0) | 1.24.0 | Typed document search, filters, facets and highlights. |
 | [Storage](#storage) | [v0.6.1](https://github.com/goforj/storage/releases/tag/v0.6.1) | 1.24.4 | File and object storage, driver capabilities, and streaming S3 operations. |
 | [Str](#str) | [v3.0.0](https://github.com/goforj/str/releases/tag/v3.0.0) | 1.24.0 | Fluent string operations with standard-library contracts and application helpers. |
 | [Web](#web) | [v0.6.5](https://github.com/goforj/web/releases/tag/v0.6.5) | 1.26.0 | HTTP contracts, the Echo adapter, middleware, testing, and API indexing. |
@@ -415,6 +421,7 @@ The root module requires Go 1.27 from v0.4.1 onward. In v0.4.3, `cachecore`, `ca
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| [v0.8.0](https://github.com/goforj/cache/releases/tag/v0.8.0) | 2026-12-13 (release) | Added `cache.NewMemory()` to create an isolated cache with default settings in one call. |
 | [v0.4.3](https://github.com/goforj/cache/releases/tag/v0.4.3) | 2026-11-02 (release) | Updated DynamoDB, NATS, PostgreSQL, SQLite, and compression dependencies across eleven modules, preserving their Go requirements. |
 | [v0.4.2](https://github.com/goforj/cache/releases/tag/v0.4.2) | 2026-10-17 (release) | Coordinated dependency updates across eleven published modules, preserving Redis timing defaults. Compiler requirements vary by module. |
 | [v0.4.1](https://github.com/goforj/cache/releases/tag/v0.4.1) | 2026-08-31 (release) | Added ownership-safe lock release and Go 1.27 generic Cache methods; retained package-level helpers. |
@@ -516,6 +523,12 @@ v0.2.1 publishes ten runtime and helper modules. The root, core, test and fake h
 | [v1.0.0](https://github.com/goforj/execx/releases/tag/v1.0.0) | 2026-01-03 (release) | Standardized shadow-print spacing. |
 | [v0.1.0](https://github.com/goforj/execx/releases/tag/v0.1.0) | 2026-01-03 (release) | Added decoder pipelines. |
 | [v0.0.1](https://github.com/goforj/execx/releases/tag/v0.0.1) | 2025-12-31 (release) | Established command execution and configurable shadow printing. |
+
+### Feature {#feature}
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| [v0.3.0](https://github.com/goforj/feature/releases/tag/v0.3.0) | 2026-12-13 (release) | Added `feature.NewMemory` and ordered `Default(...).When(...)` rules. Clients can share a compiled memory revision until they refresh. |
 
 ### GoDump {#godump}
 
@@ -639,6 +652,12 @@ v2 makes handlers and hooks error-aware and uses the `github.com/goforj/schedule
 | [v1.1.1](https://github.com/goforj/scheduler/commits/v1.1.1) | 2026-02-27 (source) | Refined documentation and maintenance fixes. |
 | [v1.1.0](https://github.com/goforj/scheduler/commits/v1.1.0) | 2026-02-27 (source) | Added cache-backed locking and explicit empty-job-list output. |
 | [v1.0.0](https://github.com/goforj/scheduler/releases/tag/v1.0.0) | 2025-12-17 (release) | Established the scheduling DSL, job registration, and examples. |
+
+### Search {#search}
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| [v0.3.0](https://github.com/goforj/search/releases/tag/v0.3.0) | 2026-12-13 (release) | Added typed collections, reusable queries and `UpsertAndWait`. The optional Bleve driver also ships at v0.3.0 and requires Go 1.25. |
 
 ### Storage {#storage}
 

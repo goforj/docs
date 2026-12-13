@@ -32,7 +32,7 @@ Replace `app/search.go` with the schema below. Keep the map key and `Definition.
 ```go
 package app
 
-import "github.com/goforj/search"
+import "goforj.dev/search"
 
 // SearchDefinitions declares the photo projection owned by this app.
 func SearchDefinitions() map[string]search.Definition {
@@ -70,7 +70,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/goforj/search"
+	"goforj.dev/search"
 
 	"your/module/app"
 	"your/module/internal/cmd"
@@ -105,19 +105,11 @@ func check(ctx context.Context) error {
 		return err
 	}
 	defer manager.Close()
-	index := manager.Photos()
-	receipt, err := search.Upsert(ctx, index, "photo-1", Photo{Title: "Sunrise at the lake"})
-	if err != nil {
+	photos := search.Typed[Photo](manager.Photos())
+	if err := photos.UpsertAndWait(ctx, "photo-1", Photo{Title: "Sunrise at the lake"}); err != nil {
 		return err
 	}
-	outcome, err := index.Wait(ctx, receipt)
-	if err != nil {
-		return err
-	}
-	if outcome.State != search.OutcomeSucceeded {
-		return fmt.Errorf("indexing failed: %v", outcome)
-	}
-	page, err := search.SearchAs[Photo](ctx, index, search.Query{Text: "sunrise"})
+	page, err := photos.Search(ctx, "sunrise")
 	if err != nil {
 		return err
 	}
@@ -137,7 +129,9 @@ go run ./tools/search-check
 # photo-1 Sunrise at the lake
 ```
 
-In an application service, accept a `*search.Index` through its constructor and supply `manager.Photos()` from a Wire provider. The manager closes the indexes during app shutdown.
+In an application service, inject `*searches.Manager` and bind `search.Typed[Photo](manager.Photos())` in the constructor. The manager closes the index during app shutdown. This example requires Search v0.3.0 or later.
+
+Use `UpsertAndWait` when the next read must see the write. For asynchronous indexing, keep the receipt from `search.Upsert` and check the outcome from `index.Wait` separately. If the outcome is uncertain, check the receipt before retrying.
 
 ## Deploy Search
 

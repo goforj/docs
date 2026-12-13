@@ -96,6 +96,26 @@ forj photos:layout
 # grid
 ```
 
+## Test a targeted rollout
+
+With Feature v0.3.0 or later, use a fixed evaluator in a unit test. This fragment uses `ctx := t.Context()` and the `goforj.dev/feature` package. The first matching `When` rule wins. Tenants without a matching plan get the default.
+
+<!-- go-example: illustrative-fragment -->
+```go
+flags, err := feature.NewMemory(ctx, map[string]feature.Flag{
+	"photo-grid": feature.Default(false).When("plan", "pro", true),
+})
+if err != nil {
+	t.Fatal(err)
+}
+tenant := feature.Target{Key: "acme", Attributes: map[string]any{"plan": "pro"}}
+if !flags.For(tenant).Enabled(ctx, "photo-grid") {
+	t.Fatal("expected the grid for pro tenants")
+}
+```
+
+Keep the generated manager in the app so changes to the file reach the running process.
+
 ## Roll Out a Feature
 
 Running Apps refresh file sources during their lifecycle. Startup requires a valid file. If a later update is invalid, the evaluator keeps the last valid definitions. Apply rollout rules to a stable user or tenant key. Capture a snapshot when several decisions in one request must use the same definition revision.
