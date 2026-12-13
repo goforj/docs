@@ -1,11 +1,11 @@
 ---
 title: Event Tests
-description: Verify that the in-process bus delivers a saved photo ID and test the subscriber's reaction separately.
+description: Verify that the in-process bus delivers a saved post ID and test the subscriber's reaction separately.
 ---
 
 # Event Tests
 
-Use [Events](/async/events) to add `photos.SavedEvent` to your App. This test verifies that the local bus delivers the saved photo ID to a typed subscriber.
+Use [Events](/async/events) to add `posts.SavedEvent` to your App. This test verifies that the local bus delivers the saved post ID to a typed subscriber.
 
 ## Local Driver
 
@@ -20,11 +20,11 @@ Add a test across processes with the selected backend when the App relies on dis
 
 ## Publish and Subscribe
 
-Add this test to `internal/photos/saved_event_test.go`. Replace `your/module` with the module path in `go.mod`.
+Add this test to `internal/posts/saved_event_test.go`. Replace `your/module` with the module path in `go.mod`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package photos
+package posts
 
 import (
 	"testing"
@@ -50,15 +50,15 @@ func TestInprocPublishAndSubscribe(t *testing.T) {
 	}
 	defer func() { _ = sub.Close() }()
 
-	want := SavedEvent{PhotoID: 42}
+	want := SavedEvent{PostID: 42}
 	if err := bus.Publish(ctx, want); err != nil {
 		t.Fatalf("publish: %v", err)
 	}
 
 	select {
 	case event := <-received:
-		if event.PhotoID != want.PhotoID {
-			t.Fatalf("photo ID = %d, want %d", event.PhotoID, want.PhotoID)
+		if event.PostID != want.PostID {
+			t.Fatalf("post ID = %d, want %d", event.PostID, want.PostID)
 		}
 	case <-time.After(500 * time.Millisecond):
 		t.Fatal("timed out waiting for in-process event delivery")
@@ -74,13 +74,13 @@ Call `Handle` directly when the subscriber delegates to a service. If it dispatc
 
 ## Verify
 
-Run the photo package test.
+Run the post package test.
 
 ```bash
-go test ./internal/photos -run TestInprocPublishAndSubscribe
+go test ./internal/posts -run TestInprocPublishAndSubscribe
 ```
 
-The package reports `ok` when the subscriber receives photo ID `42`. A missing delivery fails with a timeout.
+The package reports `ok` when the subscriber receives post ID `42`. A missing delivery fails with a timeout.
 
 ## Next Steps
 

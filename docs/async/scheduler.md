@@ -5,7 +5,7 @@ description: Register recurring work, verify a local schedule, and choose how it
 
 # Task Scheduling {#scheduler}
 
-The scheduler decides when a task runs. Add a schedule to the App from [Save and List Photos](/data/save-photos) that checks the saved photo count every five seconds. Use this short interval to see a run locally.
+The scheduler decides when a task runs. Add a schedule to the App from [Save and List Posts](/data/save-posts) that checks the saved post count every five seconds. Use this short interval to see a run locally.
 
 ## When to Use Scheduler
 
@@ -21,41 +21,41 @@ Add `scheduler` to the existing `render.components` list in `.goforj.yml`. Stop 
 
 ```bash
 forj render &&
-  forj make:schedule photos:audit --every 5s
+  forj make:schedule posts:audit --every 5s
 ```
 
-GoForj writes `internal/photos/audit_schedule.go` and registers `photos.NewAuditSchedule` in `app/wire/inject_schedules_app.go`. The App's `app/schedules.go` registry receives it through `AppSchedules`. The generator uses a `1h` interval when you omit `--every`. See [`make:schedule`](/reference/make-commands#make-schedule) for the generated files, options, and removal behavior.
+GoForj writes `internal/posts/audit_schedule.go` and registers `posts.NewAuditSchedule` in `app/wire/inject_schedules_app.go`. The App's `app/schedules.go` registry receives it through `AppSchedules`. The generator uses a `1h` interval when you omit `--every`. See [`make:schedule`](/reference/make-commands#make-schedule) for the generated files, options, and removal behavior.
 
-In `internal/photos/audit_schedule.go`, add `"log"` to the imports and replace the struct, constructor, and handler. The generated `Name` and `Interval` methods supply the schedule name and the five-second interval.
+In `internal/posts/audit_schedule.go`, add `"log"` to the imports and replace the struct, constructor, and handler. The generated `Name` and `Interval` methods supply the schedule name and the five-second interval.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// AuditSchedule records the saved photo count at each run.
+// AuditSchedule records the saved post count at each run.
 type AuditSchedule struct {
-	service *Service
+	repo *PostRepo
 }
 
-// NewAuditSchedule receives the App's photo service.
-func NewAuditSchedule(service *Service) *AuditSchedule {
-	return &AuditSchedule{service: service}
+// NewAuditSchedule receives the blog's post repository.
+func NewAuditSchedule(repo *PostRepo) *AuditSchedule {
+	return &AuditSchedule{repo: repo}
 }
 
 // Handle checks the saved rows and records how many are visible.
 func (s *AuditSchedule) Handle(ctx context.Context) error {
-	photos, err := s.service.ListNewest(ctx)
+	posts, err := s.repo.ListNewest(ctx)
 	if err != nil {
 		return err
 	}
-	log.Printf("photos:audit found %d saved photos", len(photos))
+	log.Printf("posts:audit count=%d", len(posts))
 	return nil
 }
 ```
 
-Wire supplies `*Service` from the provider you added in [Save Photo Metadata](/data/save-photos#save-photo-metadata).
+Wire supplies `*PostRepo` from the [generated repository](/data/repositories#generate-a-repository).
 
 ## Naming Schedules
 
-Choose a stable name that describes the action, such as `photos:audit` or `sessions:cleanup`. A name like `reports:daily` can describe the cadence when that distinction matters. See [Naming Conventions](/reference/make-commands#naming-schedules).
+Choose a stable name that describes the action, such as `posts:audit` or `sessions:cleanup`. A name like `reports:daily` can describe the cadence when that distinction matters. See [Naming Conventions](/reference/make-commands#naming-schedules).
 
 ## Start Scheduler
 
@@ -66,7 +66,7 @@ forj build &&
   forj scheduler
 ```
 
-Wait for `Scheduler started` and a due run. If the SQLite database contains one saved photo, the App logs `photos:audit found 1 saved photos`. Press Ctrl+C after observing the run. Use a longer interval for ongoing local work.
+Wait for `Scheduler started` and a due run. If the SQLite database contains one saved post, the App logs `posts:audit count=1`. Press Ctrl+C after observing the run. Use a longer interval for ongoing local work.
 
 Use `forj admin scheduler` to select an additional App, or `forj app` to run enabled roles together in the default App. See [Local Development](/developer-tools/forj-dev) for running the combined App under the watcher.
 

@@ -149,8 +149,8 @@ test('each onboarding lesson links to the next action in the article', () => {
     ['data/migrations', '/data/repositories#generate-a-repository'],
     ['data/repositories', '/data/save-posts'],
     ['data/save-posts', '/data/migrations#add-comments-to-posts'],
-    ['data/save-photos', '/async/photo-job'],
-    ['async/photo-job', '/testing/job-queue-tests#dispatch-tests']
+    ['data/save-posts', '/async/post-job'],
+    ['async/post-job', '/testing/job-queue-tests#dispatch-tests']
   ]
   for (const [page, next] of steps) {
     const html = fs.readFileSync(path.join(root, `${page}.html`), 'utf8')

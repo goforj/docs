@@ -167,7 +167,7 @@ func (c *GenerateCommand) Run() error {
 			FrameworkGuide: FrameworkGuide{
 				Title:   "Queues",
 				Path:    "/async/queues",
-				Summary: "GoForj Apps expose named queues through generated accessors. Dispatch jobs through those accessors and keep backend selection in queue configuration.",
+				Summary: "Define a typed job, register its handler, and send it through the App’s queue manager. Use named queues for separate worker pools.",
 			},
 		},
 		{

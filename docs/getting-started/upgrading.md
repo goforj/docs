@@ -44,3 +44,16 @@ In code you own, change the import to `goforj.dev/env/v3`. Keep your existing en
 Import `time` for the duration example. A quoted default such as `"8080"` still compiles and returns a string. See the [Env migration guide](https://github.com/goforj/env/blob/v3.0.0/UPGRADING.md) for scoped keys and other types.
 
 Run `go mod tidy` and `go test ./...` in each module you changed. Run `forj build` from the Project root. An indirect v2 dependency can remain in `go.mod` while another library still imports it.
+
+## Adopt Typed Jobs
+
+Existing jobs can keep their `HandleTask` methods and `queueManager.Register` calls. When you upgrade to a framework release that generates [typed jobs](/async/jobs), update the CLI and framework together. Check that the Project uses Queue v0.7.0 or later. Install Wire v1.4.0 or later locally and in CI before using a sender as a provider.
+
+```bash
+go install github.com/goforj/wire/cmd/wire@v1.4.0
+forj render
+forj build
+go test ./...
+```
+
+Migrate one job at a time. Keep its job name, JSON field tags, logical queue, and retry policy. Check that the new worker accepts a payload from the previous release. Leave raw message handlers in place when they need delivery metadata or non-JSON bytes.

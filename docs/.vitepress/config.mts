@@ -793,6 +793,18 @@ const sectionRedirects: Record<string, ConsolidatedPageRedirect> = {
 const consolidatedPageRedirects: Record<string, ConsolidatedPageRedirect> = {
   ...sectionRedirects,
   ...Object.fromEntries(Object.entries(sectionRedirects).map(([route, redirect]) => [`${route}/index`, redirect])),
+  'async/photo-job': {
+    to: '/async/post-job',
+    fragments: {
+      'run-a-photo-job': 'count-words-in-a-blog-post',
+      'enable-jobs': 'enable-jobs',
+      'load-the-saved-photo': 'load-the-saved-post',
+      'queue-from-a-separate-endpoint': 'queue-from-a-separate-endpoint',
+      'verify-the-worker': 'verify-the-worker',
+      'observe-one-retry': 'observe-one-retry',
+      'next-steps': 'next-steps'
+    }
+  },
   'core/app-lifecycle': { to: '/apps/app-lifecycle' },
   'core/dependency-injection': { to: '/apps/dependency-injection' },
   'core/named-resources': { to: '/apps/named-resources' },

@@ -5,7 +5,7 @@ description: How GoForj Apps configure default and named queues for background w
 
 # Queues
 
-Use a queue when work can finish after the response, such as checking a saved photo. [Run a Photo Job](/async/photo-job) walks through sending the work to a local worker and observing a retry.
+Use a queue when work can finish after the response, such as counting words in a blog post. [Count Words in a Blog Post](/async/post-job) walks through sending the work to a local worker and observing a retry.
 
 ## When to Use Queues
 
@@ -15,7 +15,7 @@ Choose a [shared queue driver](/reference/env-vars#queue) when the API and worke
 
 ## Dispatch on the Default Queue
 
-Use [`make:job`](/reference/make-commands#make-job) to register a job. Without `--queue`, the generated `Queue` helper uses `default`. Call that helper from the controller, command, or service that requests the work. [Jobs](/async/jobs#dispatch) shows the dispatch code, including how an HTTP producer lets a local worker continue after the response.
+Use [`make:job`](/reference/make-commands#make-job) to register a job. Without `--queue`, the definition routes work to the default queue. Call `CountWordsJob.Enqueue` or inject `queue.Sender[posts.CountWords]` from the controller, command, or service that requests the work. [Jobs](/async/jobs#dispatch) shows the dispatch code, including how an HTTP producer lets a local worker continue after the response.
 
 ```bash
 forj build
@@ -27,7 +27,7 @@ The build wires the new handler into the App. Stop `forj dev` before running the
 forj app
 ```
 
-Invoke the controller or command that dispatches the job. [Verify the Worker](/async/photo-job#verify-the-worker) shows the expected response and log for the photo App. A [handler test](/async/jobs#test-dispatch-and-handling) checks payload decoding and delegation separately.
+Invoke the controller or command that dispatches the job. [Verify the Worker](/async/post-job#verify-the-worker) shows the expected response and log for the blog App. A [dispatch test](/testing/job-queue-tests#dispatch-tests) checks the payload and retry budget without starting a worker.
 
 `workerpool` is process-local. If `forj api` and `forj worker` run as separate processes, configure a shared queue driver before expecting one process to receive work dispatched by the other.
 
@@ -35,27 +35,27 @@ The default queue remains available through `app.Queue()` and the generated queu
 
 ## Generate a Named Queue
 
-Add a named queue only when reports need separate capacity:
+Add a named queue only when word counts need separate capacity:
 
 ```bash
-forj make:queue reports --workers 2
+forj make:queue posts --workers 2
 ```
 
-This adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. The next `forj build` generates `Manager.Reports()` in `internal/resources/queues/accessors_gen.go`. No Wire registration changes are needed for the resource itself.
+This adds `QUEUE_POSTS_NAME=posts` and `QUEUE_POSTS_WORKERS=2` to `.env`. The next `forj build` generates `Manager.Posts()` in `internal/resources/queues/accessors_gen.go`. No Wire registration changes are needed for the resource itself.
 
-Run `forj make:queue` without arguments for the resource wizard. Use `--name production-report-jobs` only when the physical backend name should differ from the logical `reports` name. The [Make Command Reference](/reference/make-commands#make-queue) owns full output, custom env-file, and removal options.
+Run `forj make:queue` without arguments for the resource wizard. Use `--name production-post-jobs` only when the physical backend name should differ from the logical `posts` name. The [Make Command Reference](/reference/make-commands#make-queue) owns full output, custom env-file, and removal options.
 
-For a new report job on this queue, use `forj make:job reports:generate --queue reports`. If the job already exists, change its dispatch policy from `OnQueue("default")` to `OnQueue("reports")` rather than regenerating application-owned code.
+For a new word count job on this queue, use `forj make:job posts:count-words --queue posts`. If the job already exists, add `.OnQueue("posts")` to its definition.
 
 ## Accessors
 
-Use `queues.Reports()` on the injected queue manager to access the named runtime. The default queue remains available through `app.Queue()`. If a generated named accessor is missing or misaligned with runtime environment, the App should fail fast.
+Use `queues.Posts()` on the injected queue manager to access the named runtime. The default queue remains available through `app.Queue()`. If a generated named accessor is missing or misaligned with runtime environment, the App should fail fast.
 
-Use named queues when the App has distinct classes of work. For example, `emails`, `reports`, and `critical` can each have their own generated accessor, backend configuration, worker count, metrics labels, and operational process.
+Use named queues when the App has distinct classes of work. For example, `emails`, `posts`, and `critical` can each have their own generated accessor, backend configuration, worker count, metrics labels, and operational process.
 
 One generated queue resource represents one queue. The resource name is the app-facing queue name, and by default it is also the backend queue name. Use `QUEUE_<NAME>_NAME` only when the backend queue name must differ.
 
-In a multi-app Project, app code still uses the logical queue name, such as `reports`. Additional apps prefix backend queue names by default so two apps do not collide on the same backend.
+In a multi-app Project, app code still uses the logical queue name, such as `posts`. Additional apps prefix backend queue names by default so two apps do not collide on the same backend.
 
 For example, the `admin` app dispatches to logical queue `default` while the backend receives `admin_default`. Application code still says `default`; GoForj owns the app-aware backend name.
 
@@ -84,10 +84,10 @@ Named queues inherit the root queue driver unless they override it:
 ```text
 QUEUE_DRIVER=redis
 QUEUE_EMAILS_WORKERS=6
-QUEUE_REPORTS_WORKERS=2
+QUEUE_POSTS_WORKERS=2
 ```
 
-In this example, both named queues use Redis. `emails` gets more worker capacity than `reports`, so it is prioritized by runtime allocation rather than by leaking backend-specific weighting into the main App model.
+In this example, both named queues use Redis. `emails` gets more worker capacity than `posts`, so it is prioritized by runtime allocation rather than by leaking backend-specific weighting into the main App model.
 
 Use `about` to verify what the App will run:
 
@@ -95,17 +95,19 @@ Use `about` to verify what the App will run:
 forj about
 ```
 
-The queue section shows the app queue name, driver, backend queue name, and worker count. For example, `reports` may show `Queue Name: reports`, `Driver: redis`, and `Workers: 2`.
+The queue section shows the app queue name, driver, backend queue name, and worker count. For example, `posts` may show `Queue Name: posts`, `Driver: redis`, and `Workers: 2`.
 
 ## Dispatching Work
 
-Application services usually dispatch jobs through injected job types or queue dependencies.
+Use `posts.CountWordsJob.Enqueue(ctx, manager, payload)` to submit a word count with its configured defaults. For a single delivery on a different queue, set the logical name on the job before dispatch.
 
-Do not make HTTP controllers build raw queue payloads when a job type can own the payload shape and dispatch behavior.
+<!-- go-example: illustrative-fragment -->
+```go
+job := posts.CountWordsJob.New(payload).OnQueue("posts")
+result, err := manager.Dispatch(ctx, job)
+```
 
-The generated job owns payload encoding and its logical queue selection.
-
-Generated jobs dispatch through the Queue manager. For manual dispatch, pass the logical name such as `reports` to `Manager.Dispatch`; the manager selects that generated runtime and applies its configured physical backend name, including the app prefix for an additional app.
+The manager resolves the logical name to the backend queue for the current App. Use `result` when you need the dispatch ID.
 
 Named accessors also expose the direct runtime handle for worker lifecycle, readiness, and driver inspection. Supplying a logical queue name to that low-level handle bypasses App namespace translation, so prefer generated jobs or the manager for ordinary dispatch.
 
@@ -126,13 +128,13 @@ forj admin worker
 Without `--queue`, the worker process starts workers for every configured generated queue. To run only one queue:
 
 ```bash
-forj worker --queue reports
+forj worker --queue posts
 ```
 
 Repeat `--queue` to run a subset:
 
 ```bash
-forj worker --queue emails --queue reports
+forj worker --queue emails --queue posts
 ```
 
 With the process-local `workerpool` driver, run producers and workers together:
@@ -144,7 +146,7 @@ forj app
 For deployment, supervise the built artifact instead:
 
 ```bash
-./bin/app worker --queue reports
+./bin/app worker --queue posts
 ```
 
 Before release, run `./bin/app about` and confirm the logical queue, Driver, backend queue name, and worker count. Then dispatch one safe job through the normal application path. Success means the selected worker runs the registered handler and records the stable job name and outcome; a running process by itself does not prove backend reachability or handler registration.

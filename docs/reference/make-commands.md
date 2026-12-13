@@ -109,35 +109,35 @@ forj make:command reports:sync
 <span id="make-job-card"></span><span id="make-job-usage-tab"></span><span id="make-job-usage-panel"></span>
 
 ```bash
-forj make:job billing:sync-reports --queue billing
+forj make:job posts:count-words --queue posts
 ```
 
-`--queue` (`-q`) selects the generated `Queue` helper's destination. The default is `default`.
+`--queue` (`-q`) selects the job definition's destination. The default is `default`.
 
 <span id="make-job-files"></span><span id="make-job-card-files"></span><span id="make-job-files-tab"></span><span id="make-job-files-panel"></span>
 
 | File | Change |
 | --- | --- |
-| `internal/billing/sync_reports_job.go` | Create `SyncReportsJob`, its payload, `Queue`, and `HandleTask`. |
-| `app/wire/inject_jobs_app.go` | Add the constructor and handler registration through `queueManager.Register`. |
+| `internal/posts/count_words_job.go` | Create the `CountWordsJob` definition, `CountWords` payload, and `HandleCountWords` handler. |
+| `app/wire/inject_jobs_app.go` | Add `posts.CountWordsJob.Register(queueManager, posts.HandleCountWords)`. |
 
 <span id="make-job-generated"></span><span id="make-job-card-generated"></span><span id="make-job-generated-tab"></span><span id="make-job-generated-panel"></span>
 
-The job identity is `SyncReportsJobTypeName = "billing:sync-reports"`. `--remove` deletes the file, provider, and handler registration. [Jobs](/async/jobs#implement-the-job) covers payloads, dispatch, handling, and tests. See [identifier compatibility](#naming-jobs) before regenerating older jobs.
+The job name is `posts:count-words`. The generator leaves customized files intact. `--remove` deletes the job file and its generated registration. Remove any custom sender providers and callers yourself. [Jobs](/async/jobs#implement-the-job) covers payloads, dispatch, handling, and tests. See [identifier compatibility](#naming-jobs) before regenerating older jobs.
 
 ### `make:queue`
 
 <span id="make-queue-card"></span><span id="make-queue-usage-tab"></span><span id="make-queue-usage-panel"></span>
 
 ```bash
-forj make:queue reports --workers 2
+forj make:queue posts --workers 2
 ```
 
-Without a name in an interactive terminal, the command opens the resource wizard. `--workers` sets worker allocation. `--name production-report-jobs` changes the backend name while the logical resource remains `reports`. `--env-file` selects the file to update and defaults to `.env`.
+Without a name in an interactive terminal, the command opens the resource wizard. `--workers` sets worker allocation. `--name production-post-jobs` changes the backend name while the logical resource remains `posts`. `--env-file` selects the file to update and defaults to `.env`.
 
 <span id="make-queue-files"></span><span id="make-queue-card-files"></span><span id="make-queue-files-tab"></span><span id="make-queue-files-panel"></span>
 
-The command adds `QUEUE_REPORTS_NAME=reports` and `QUEUE_REPORTS_WORKERS=2` to `.env`. The next `forj build` or `forj generate --queue` regenerates `internal/resources/queues/accessors_gen.go`, including `Reports()`. No Wire file changes.
+The command adds `QUEUE_POSTS_NAME=posts` and `QUEUE_POSTS_WORKERS=2` to `.env`. The next `forj build` or `forj generate --queue` regenerates `internal/resources/queues/accessors_gen.go`, including `Posts()`. No Wire file changes.
 
 <span id="make-queue-generated"></span><span id="make-queue-card-generated"></span><span id="make-queue-generated-tab"></span><span id="make-queue-generated-panel"></span>
 
@@ -360,7 +360,7 @@ Commands name operator actions. Use extra segments only when operators need them
 
 <span id="naming-jobs"></span>
 
-Jobs name units of work rather than queues or handler types. `reports:generate` produces `GenerateJobTypeName = "reports:generate"`. Ungrouped names retain compact identities for compatibility, such as `SyncReports` becoming `syncreports`.
+Jobs name units of work rather than queues or handler types. `posts:count-words` produces `CountWordsJob` with the name `posts:count-words`. Ungrouped names retain compact identities for compatibility, such as `SyncReports` becoming `syncreports`.
 
 ::: warning Regenerating older grouped resources
 Older generators compacted grouped job and event names too. Regeneration now adopts the grouped identity documented here. Coordinate queued job names, subscriber topics, broker state, dashboards, and external publishers before replacing an older file.

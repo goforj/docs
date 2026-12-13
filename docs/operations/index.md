@@ -11,7 +11,7 @@ Build the App binary, migrate from the staged release, and verify a new instance
 
 ## Before You Start
 
-Have a working App and the production services it uses. Your deployment platform supplies secrets, TLS, traffic routing, and process supervision. The examples use the default App and the [photo API](/data/save-photos).
+Have a working App and the production services it uses. Your deployment platform supplies secrets, TLS, traffic routing, and process supervision. The examples use the default App and the [post API](/data/save-posts).
 
 ## Build the Release
 
@@ -68,10 +68,10 @@ On the new instance, run the following from a terminal with the App's environmen
 
 ```bash
 ./bin/app health --url http://127.0.0.1:3000 --timeout-ms 10000 --fail &&
-  curl --fail http://127.0.0.1:3000/api/v1/photos
+  curl --fail http://127.0.0.1:3000/api/v1/posts
 ```
 
-Expect `ready` and the photo records saved before deployment. If the response is unexpectedly empty, verify the configured database path before accepting writes. Use `./bin/app route:list` if the route is missing. If readiness fails, [inspect the failed dependency](/operations/health-readiness#authorized-readiness).
+Expect `ready` and the post records saved before deployment. If the response is unexpectedly empty, verify the configured database path before accepting writes. Use `./bin/app route:list` if the route is missing. If readiness fails, [inspect the failed dependency](/operations/health-readiness#authorized-readiness).
 
 <span id="failure-modes"></span>
 

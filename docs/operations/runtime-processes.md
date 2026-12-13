@@ -5,7 +5,7 @@ description: Choose which App processes to run, check that they do work, and con
 
 # Run the App {#runtime-processes}
 
-Start by supervising `./bin/app` as one service. It runs the enabled HTTP, worker, and scheduler roles together. The [photo app](/async/photo-job#verify-the-worker) uses one process so its HTTP producer and `workerpool` worker share a queue.
+Start by supervising `./bin/app` as one service. It runs the enabled HTTP, worker, and scheduler roles together. The [blog App](/async/post-job#verify-the-worker) uses one process so its HTTP producer and `workerpool` worker share a queue.
 
 <span id="common-processes"></span>
 

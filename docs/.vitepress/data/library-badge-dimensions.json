@@ -295,7 +295,7 @@
     "width": 83,
     "height": 20
   },
-  "https://img.shields.io/badge/integration_tests-719-blue": {
+  "https://img.shields.io/badge/integration_tests-603-blue": {
     "width": 132,
     "height": 20
   },
@@ -331,10 +331,6 @@
     "width": 60,
     "height": 20
   },
-  "https://img.shields.io/badge/unit_tests-1071-brightgreen": {
-    "width": 98,
-    "height": 20
-  },
   "https://img.shields.io/badge/unit_tests-118-brightgreen": {
     "width": 92,
     "height": 20
@@ -352,7 +348,7 @@
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/cache?label=version&sort=semver": {
-    "width": 96,
+    "width": 178,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/collection?label=version&sort=semver": {

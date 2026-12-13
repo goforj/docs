@@ -24,25 +24,23 @@ Design the workflow, not just the transport.
 
 ## Configure Job Retries
 
-Application retries are opt-in on each queued job:
+Set the retry policy on the [job definition](/async/jobs#implement-the-job) so every sender uses the same budget. The [blog post worker](/async/post-job#load-the-saved-post) retries a failed lookup once.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-job := queue.NewJob("reports:generate").
-	Payload(payload).
-	OnQueue("reports").
-	Retry(2).
-	Backoff(500 * time.Millisecond).
-	Timeout(20 * time.Second)
+var CountWordsJob = queue.Define[CountWords]("posts:count-words").
+	Retry(1).
+	Backoff(time.Second).
+	Timeout(10 * time.Second)
 ```
 
-`Retry(2)` allows two retries after the initial attempt. `Backoff` controls the delay between attempts. With `workerpool`, `Timeout` covers the full job run, including retries and backoff. A broker can redeliver work after an acknowledgement or connection failure even when the application uses the default zero retry budget. Keep the handler safe to run more than once.
+`Retry(1)` allows a second attempt if the first fails. `Backoff` controls the delay between attempts. With `workerpool`, `Timeout` covers the full job run, including retries and backoff. A broker can redeliver work after an acknowledgement or connection failure even when the application uses the default zero retry budget. Keep the handler safe to run more than once.
 
 Use `queue.Permanent(err)` when retrying a known terminal error would waste the remaining budget:
 
 <!-- go-example: illustrative-fragment -->
 ```go
-if errors.Is(err, ErrInvalidReport) {
+if errors.Is(err, ErrInvalidPost) {
 	return queue.Permanent(err)
 }
 return err
@@ -52,63 +50,57 @@ Retry, delay, acknowledgement, and restart durability vary by driver. Prove the 
 
 ## Test Retry Policy
 
-This focused test uses the synchronous local driver to prove the application retry budget without a broker:
+Create `internal/posts/retry_test.go`. The synchronous driver finishes every attempt before returning. Shorten the wait between attempts and keep the retry limit from `CountWordsJob`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-package reports
+package posts
 
 import (
 	"context"
 	"errors"
-	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/goforj/queue"
+	"goforj.dev/queue"
 )
 
-// TestGenerateReportRetriesTwice pins the configured application retry budget.
-func TestGenerateReportRetriesTwice(t *testing.T) {
+// TestCountWordsRetryLimit pins the configured application retry budget.
+func TestCountWordsRetryLimit(t *testing.T) {
 	q, err := queue.NewSync()
 	if err != nil {
 		t.Fatalf("new sync queue: %v", err)
 	}
 
-	var attempts atomic.Int32
-	q.Register("reports:generate", func(context.Context, queue.Message) error {
-		if attempts.Add(1) < 3 {
-			return errors.New("temporary report service failure")
-		}
-		return nil
+	attempts := 0
+	lookupErr := errors.New("temporary post lookup failure")
+	job := CountWordsJob.Backoff(time.Millisecond)
+	job.Register(q, func(context.Context, CountWords) error {
+		attempts++
+		return lookupErr
 	})
 	if err := q.StartWorkers(context.Background()); err != nil {
 		t.Fatalf("start workers: %v", err)
 	}
 	t.Cleanup(func() { _ = q.Shutdown(context.Background()) })
 
-	_, err = q.Dispatch(t.Context(),
-		queue.NewJob("reports:generate").
-			Retry(2).
-			Backoff(time.Millisecond).
-			Timeout(time.Second),
-	)
-	if err != nil {
-		t.Fatalf("dispatch: %v", err)
+	err = job.Enqueue(t.Context(), q, CountWords{PostID: 42})
+	if !errors.Is(err, lookupErr) {
+		t.Fatalf("dispatch error = %v, want %v", err, lookupErr)
 	}
-	if got := attempts.Load(); got != 3 {
-		t.Fatalf("attempts = %d, want 3", got)
+	if attempts != 2 {
+		t.Fatalf("attempts = %d, want 2", attempts)
 	}
 }
 ```
 
-Run the owning package:
+Run the test from the Project root.
 
 ```bash
-go test ./internal/reports -run TestGenerateReportRetriesTwice
+go test ./internal/posts -run TestCountWordsRetryLimit
 ```
 
-Expected result: the package reports `ok`, proving one initial attempt and two configured retries. Add a backend integration test when restart recovery, acknowledgement, delay durability, or dead-job state matters.
+The test passes when the handler runs twice and the caller receives the lookup error. Add a backend integration test when restart recovery, acknowledgement, delay durability, or dead-job state matters.
 
 <span id="common-mistakes"></span>
 

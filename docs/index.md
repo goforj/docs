@@ -472,20 +472,18 @@ func (f *Feed) Find(ctx context.Context, id string) (*Post, error) {
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Queue sends an approved post to the publishing worker.
-func (j *PublishJob) Queue(ctx context.Context, p PublishJobPayload) error {
-	_, err := j.queues.Dispatch(ctx,
-		queue.NewJob(PublishJobTypeName).Payload(p).OnQueue("publishing"),
-	)
-	return err
+// PublishJob routes approved posts to the publishing queue.
+var PublishJob = queue.Define[Publish]("posts:publish").
+	OnQueue("publishing").
+	Retry(3)
+
+// Publish identifies the post the worker should load.
+type Publish struct {
+	PostID string `json:"post_id"`
 }
 
-// HandleTask decodes the payload before processing it.
-func (j *PublishJob) HandleTask(ctx context.Context, msg queue.Message) error {
-	var p PublishJobPayload
-	if err := msg.Bind(&p); err != nil {
-		return fmt.Errorf("decode publish payload: %w", err)
-	}
+// HandlePublish publishes the current version of the post.
+func HandlePublish(ctx context.Context, p Publish) error {
 	return publishPost(ctx, p.PostID)
 }
 ```
@@ -518,7 +516,7 @@ func (ApprovedEvent) Topic() string {
 ```go
 // Handle queues the approved post for publication.
 func (s *ApprovedSubscriber) Handle(ctx context.Context, event ApprovedEvent) error {
-	return s.publisher.Queue(ctx, PublishJobPayload{PostID: event.PostID})
+	return s.publish(ctx, Publish{PostID: event.PostID})
 }
 ```
 
