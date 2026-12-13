@@ -23,11 +23,11 @@ Start only the HTTP runtime.
 forj api
 ```
 
-In another terminal, verify the listener returns `200` on the new port.
+In another terminal, verify that the health endpoint returns `{"status":"ok"}` on the new port.
 
 ```bash
-curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost:3001/-/health
-# 200
+curl http://localhost:3001/-/health
+# {"status":"ok"}
 ```
 
 The HTTP runtime reads the port at startup. Restart it after changing that value, and switch `API_HTTP_PORT` back to `3000` when you are done testing if you want to keep the Quickstart default. For a running deployment, use [maintenance mode](/operations/#use-maintenance-mode) to pause HTTP traffic through the live control commands.
