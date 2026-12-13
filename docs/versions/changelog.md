@@ -37,6 +37,14 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.50.0
+
+GoForj adopts [httpclient v0.5.0](/httpclient), which uses Go's `net/http` and has no external dependencies. A measured CLI and API app with SQLite compiled 95 fewer packages after the update. The monitoring demo keeps `req` as a direct dependency for its Chrome profile and HTTP/1 fallback.
+
+Existing v0.4.0 callers must move constructor and request options onto derived client methods. `HTTP_TRACE` no longer enables dumps. Review redirect and retry behavior, then use `Trace(&timing)` and `DumpTo(writer)` for explicit diagnostics. The Go requirement stays at 1.27. See the [HTTP Client guide](/applications/http-clients) and [library migration guide](https://github.com/goforj/httpclient/blob/v0.5.0/docs/migration/from-v0.4.md).
+
+Run `forj render` with the upgraded CLI to refresh the health command. Update Project-owned clients and tests, then run `go mod tidy`, `go test ./...`, and `forj build` from the Project root.
+
 ## v0.49.0
 
 [GoForj v0.49.0](https://github.com/goforj/goforj/releases/tag/v0.49.0) uses [GoForj SQLite](/sqlite) for generated GORM connections and database backups. In a CLI and web API app on an Apple M4 Max, compiling and linking took 3.11 seconds instead of 4.73 seconds with SQLite uncached. Warm builds took about 0.9 seconds with either driver.

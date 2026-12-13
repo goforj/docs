@@ -131,7 +131,7 @@ Keep billing HTTP behavior in `internal/billing.Gateway`. This fragment belongs 
 // Package billing owns the outbound billing integration.
 package billing
 
-import "github.com/goforj/httpclient"
+import "goforj.dev/httpclient"
 
 // Gateway owns outbound billing requests for application services.
 type Gateway struct {
@@ -158,7 +158,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/goforj/httpclient"
+	"goforj.dev/httpclient"
 )
 
 // gatewayConfig keeps settings private when only the gateway needs them.
@@ -191,10 +191,9 @@ func ProvideGateway() (*Gateway, error) {
 	if err != nil {
 		return nil, fmt.Errorf("configure billing gateway: %w", err)
 	}
-	return NewGateway(httpclient.New(
-		httpclient.BaseURL(cfg.BaseURL),
-		httpclient.Timeout(cfg.Timeout),
-	)), nil
+	return NewGateway(httpclient.New().
+		BaseURL(cfg.BaseURL).
+		Timeout(cfg.Timeout)), nil
 }
 ```
 
