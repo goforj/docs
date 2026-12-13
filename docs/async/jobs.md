@@ -130,6 +130,8 @@ Add `reportService *reports.Service` to the parameters of `registerJobHandlers`.
 reports.GenerateJob.Register(queueManager, reportService.HandleGenerate)
 ```
 
+Typed jobs encode payloads as JSON, including strings and byte slices. Use a raw `queue.Message` handler when you need delivery metadata or a non-JSON payload.
+
 ## Test Dispatch and Handling
 
 Run `forj build` to regenerate the injector and compile the App. To inspect a submission without starting a worker, bind the definition to a recording fake.
@@ -145,12 +147,6 @@ fake.AssertDispatched(t, "reports:generate")
 ```
 
 [Job and Queue Tests](/testing/job-queue-tests) checks the payload and retry budget. [Run a Photo Job](/async/photo-job) exercises a real worker, database lookup, and retry.
-
-## Existing Job Registration
-
-After upgrading the CLI and framework, run `forj render` and `forj build`. The sender example requires Queue v0.7.0 and Wire v1.4.0 or later. Update any pinned Wire command in CI too.
-
-Existing `queueManager.Register` calls and `HandleTask` methods can stay in place. Keep raw `queue.Message` handlers for delivery metadata or non-JSON payloads. When migrating a JSON job, preserve its stored name, field tags, queue, and delivery options. Test an earlier payload before deploying the worker. Typed strings and byte slices use JSON encoding.
 
 ## Next Steps
 
