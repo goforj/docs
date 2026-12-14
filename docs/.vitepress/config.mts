@@ -424,6 +424,7 @@ const libraryRewrites: Record<string, string> = {
   'libraries/validation.md': 'validation.md',
   'libraries/metrics.md': 'metrics.md',
   'libraries/process.md': 'process.md',
+  'libraries/command.md': 'command.md',
   'libraries/console.md': 'console.md',
   'libraries/godump.md': 'godump.md',
   'libraries/env.md': 'env.md',
@@ -1726,6 +1727,7 @@ const flatLibrarySidebarItems = [
   { text: 'Validation', link: '/validation' },
   { text: 'httpclient', link: '/httpclient' },
   { text: 'Process', link: '/process' },
+  { text: 'Command', link: '/command' },
   { text: 'Console', link: '/console' },
   { text: 'Collection', link: '/collection' },
   { text: 'Strings', link: '/strings' },
@@ -1737,7 +1739,7 @@ const groupLibrarySidebar = true
 const librarySidebarGroups = [
   { label: 'Infrastructure', routes: ['/web', '/cache', '/storage', '/sqlite', '/queue', '/workflow', '/events', '/mail', '/notification', '/search', '/feature', '/scheduler', '/metrics'] },
   { label: 'Foundation', routes: ['/env', '/crypt', '/secret', '/validation', '/wire'] },
-  { label: 'Go utilities', routes: ['/httpclient', '/process', '/console', '/collection', '/strings', '/godump'] },
+  { label: 'Go utilities', routes: ['/httpclient', '/process', '/command', '/console', '/collection', '/strings', '/godump'] },
   { label: 'Developer tooling', routes: ['/atlas'] }
 ]
 const librariesSidebar = sectionSidebar('Libraries', groupLibrarySidebar
@@ -1804,6 +1806,7 @@ const libraryRoutes = [
   '/atlas',
   '/cache',
   '/collection',
+  '/command',
   '/console',
   '/crypt',
   '/env',

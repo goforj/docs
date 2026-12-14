@@ -217,6 +217,13 @@ Send HTTP requests, decode responses into Go types, and configure retries and au
 Run external commands and work with process execution from Go.
 
 </LibraryEntry>
+<LibraryEntry name="command">
+
+### [Command](/command)
+
+Bind arguments and flags to Go fields, validate input, and offer shell completion.
+
+</LibraryEntry>
 <LibraryEntry name="console">
 
 ### [Console](/console)

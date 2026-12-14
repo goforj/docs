@@ -8,7 +8,7 @@ description: How application commands run, receive dependencies, and delegate to
 Use a command to run an App task from the terminal. For example, `reports:reconcile` can process a file with a configurable number of workers. Declare the inputs in `Define` and read the populated fields in `Run`.
 
 ::: info Framework version
-Typed commands are on `main`. GoForj v0.51.0 still generates tag-based commands. If your command has a `Signature() string` method, follow the [command upgrade guide](https://github.com/goforj/goforj/blob/main/docs/upgrades/commands.md) when you upgrade.
+GoForj v0.52.0 introduced typed commands. If your command has a `Signature() string` method, follow the [command upgrade guide](https://github.com/goforj/goforj/blob/v0.52.0/docs/upgrades/commands.md) when you upgrade.
 :::
 
 ## Running Commands
@@ -190,7 +190,7 @@ bin/app reports:reconcile orders.json --format json -w 2
 
 Try `forj reports:reconcile --help` to see the available flags. GoForj can read literal definitions from the App source before you rebuild. Keep `Define` free of service calls so help works before App startup. An unsupported value such as `--format xml` fails before `Run` starts.
 
-If you need to distinguish an explicit `--workers 4` from the default, use `Run(cmd *command.Command) error` and call `cmd.Provided(&c.Workers)`. That form also gives you `cmd.Context()` and `cmd.Stdout()`. See the [command library](https://github.com/goforj/command) for input sources and custom validation.
+If you need to distinguish an explicit `--workers 4` from the default, use `Run(cmd *command.Command) error` and call `cmd.Provided(&c.Workers)`. That form also gives you `cmd.Context()` and `cmd.Stdout()`. See the [command library](/command) for input sources and custom validation.
 
 The [`make:command` reference](/reference/make-commands#make-command) covers output overrides, removal, and registration.
 

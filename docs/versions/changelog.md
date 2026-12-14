@@ -13,10 +13,6 @@ GoForj is in public beta. Some early framework versions were assigned retrospect
 
 The current documentation follows `main`. Changes remain in this section until they are included in a tagged framework release.
 
-### Typed Commands
-
-[`make:command` now generates a `Define` method](/applications/commands#bind-arguments-and-flags). Bind arguments and flags directly to Go fields and expose wired commands through `CommandList()`. Existing Apps need to [convert their command registrations](https://github.com/goforj/goforj/blob/main/docs/upgrades/commands.md) before rendering.
-
 ### Maintenance Mode
 
 - Added live `maintenance:enable` and `maintenance:disable` commands that use an authenticated, loopback-only control endpoint to gate HTTP traffic while queue workers and scheduled tasks continue normally.
@@ -40,6 +36,12 @@ The current documentation follows `main`. Changes remain in this section until t
 - Added a default-on component-library choice for Vue, React, and templ + htmx starter kits, with a smaller working shell when the showcase is disabled.
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
+
+## v0.52.0
+
+[`forj make:command` now generates a `Define` method](/applications/commands#bind-arguments-and-flags). Bind arguments and flags directly to Go fields and expose wired commands through `CommandList()`. Upgrade the CLI and the Project's `goforj.dev` module together. [Convert existing commands](https://github.com/goforj/goforj/blob/v0.52.0/docs/upgrades/commands.md) before rendering.
+
+New Projects include Redis drivers alongside the local defaults. If you already use Redis queues, [drain existing jobs before upgrading](https://github.com/goforj/goforj/blob/v0.52.0/UPGRADING.md#drain-existing-redis-queues-before-upgrading). Queue v0.8.0 workers cannot consume Asynq jobs. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.52.0)
 
 ## v0.51.0
 
