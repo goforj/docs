@@ -45,6 +45,8 @@ package alerts
 import (
 	"context"
 
+	"goforj.dev/command"
+
 	"example.com/photodrop/internal/resources/notifications"
 	"github.com/goforj/notification"
 )
@@ -59,9 +61,9 @@ func NewSendCmd(manager *notifications.Manager) *SendCmd {
 	return &SendCmd{sender: manager.Default()}
 }
 
-// Signature exposes the command through the app CLI.
-func (*SendCmd) Signature() string {
-	return `name:"alerts:send" help:"Send a sample alert"`
+// Define exposes alerts:send in the App command list.
+func (c *SendCmd) Define(cmd *command.Command) {
+	cmd.Name("alerts:send").Summary("Send a sample alert")
 }
 
 // Run preserves command cancellation during the send.

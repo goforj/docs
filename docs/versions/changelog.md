@@ -37,6 +37,16 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.52.0
+
+[`forj make:command` now generates a `Define` method](/applications/commands#bind-arguments-and-flags). Bind arguments and flags directly to Go fields and expose wired commands through `CommandList()`. Upgrade the CLI and the Project's `goforj.dev` module together. [Convert existing commands](https://github.com/goforj/goforj/blob/v0.52.0/docs/upgrades/commands.md) before rendering.
+
+New Projects include Redis drivers alongside the local defaults. If you already use Redis queues, [drain existing jobs before upgrading](https://github.com/goforj/goforj/blob/v0.52.0/UPGRADING.md#drain-existing-redis-queues-before-upgrading). Queue v0.8.0 workers cannot consume Asynq jobs. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.52.0)
+
+## v0.51.0
+
+New Projects default to an in-memory cache, in-process events, and a worker pool. Existing Projects keep their driver selections. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.51.0)
+
 ## v0.50.0
 
 GoForj adopts [httpclient v0.5.0](/httpclient), which uses Go's `net/http` and has no external dependencies. A measured CLI and API app with SQLite compiled 95 fewer packages after the update. The monitoring demo keeps `req` as a direct dependency for its Chrome profile and HTTP/1 fallback.

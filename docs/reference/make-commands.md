@@ -15,7 +15,7 @@ In a multi-app Project, prefix the command with the owning app, such as `forj ad
 | --- | --- | --- |
 | [`make:app`](#make-app) | An additional runnable app | [Apps](/apps/) |
 | [`make:controller`](#make-controller) | A controller and route registration | [Handlers](/applications/controllers) |
-| [`make:command`](#make-command) | An App command exposed to Kong | [Console Commands](/applications/commands#create-a-command) |
+| [`make:command`](#make-command) | An App command with typed inputs | [Console Commands](/applications/commands#create-a-command) |
 | [`make:job`](#make-job) | A queue job and handler registration | [Jobs](/async/jobs#implement-the-job) |
 | [`make:queue`](#make-queue) | Named queue configuration | [Queues](/async/queues#generate-a-named-queue) |
 | [`make:schedule`](#make-schedule) | A recurring task and registration | [Task Scheduling](/async/scheduler#generate-a-schedule) |
@@ -90,15 +90,15 @@ The name selects the package and starter route, `/reports`.
 forj make:command reports:sync
 ```
 
-`--name` (`-n`, alias `--signature`) overrides the exposed signature independently of the generated type and filename.
+`--name` (`-n`, alias `--signature`) overrides the public command name independently of the generated type and filename.
 
 <span id="make-command-files"></span><span id="make-command-card-files"></span><span id="make-command-files-tab"></span><span id="make-command-files-panel"></span>
 
 | File | Change |
 | --- | --- |
-| `internal/reports/sync_cmd.go` | Create `SyncCmd` with `Signature` and `Run`. |
+| `internal/reports/sync_cmd.go` | Create `SyncCmd` with `Define` and `Run`. |
 | `app/wire/inject_cmd_app.go` | Add the constructor provider. |
-| `app/commands.go` | Expose the command to Kong. |
+| `app/commands.go` | Add the wired instance to `Commands` and its address to `CommandList()`. |
 
 <span id="make-command-generated"></span><span id="make-command-card-generated"></span><span id="make-command-generated-tab"></span><span id="make-command-generated-panel"></span>
 
@@ -290,6 +290,10 @@ Package declarations use compact lowercase identifiers. `BillingPortal` becomes 
 Colocate related entry points and services under their owning package, such as `internal/reports`. A controller, command, job, and schedule translate input and call application services. Services own workflows and receive dependencies through constructors. [Application Services](/applications/services) and [Wiring Recipes](/developer-tools/wiring-recipes) show this organization.
 
 ## Shared Options
+
+### Previewing Generated Resources
+
+Use `--dry-run` to list the files a resource generator would change. Use `--diff` to preview the source changes for creation. Neither writes the files. For example, run `forj make:command reports:sync --diff` to inspect the command and its registrations. For removal, use `--remove --dry-run` instead. These preview flags do not apply to `make:app`.
 
 ### Removing Generated Resources
 

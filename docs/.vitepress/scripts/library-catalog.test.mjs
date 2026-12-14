@@ -11,7 +11,7 @@ const read = slug => fs.readFileSync(path.join(docs, 'libraries', `${slug}.md`),
 test('catalog installs retain root module commands and standalone installs', () => {
   for (const [page, module] of [
     ['httpclient', 'httpclient'], ['storage', 'storage'], ['secret', 'secret'],
-    ['sqlite', 'sqlite'], ['strings', 'str/v3'], ['feature', 'feature'], ['workflow', 'workflow']
+    ['command', 'command'], ['sqlite', 'sqlite'], ['strings', 'str/v3'], ['feature', 'feature'], ['workflow', 'workflow']
   ]) {
     const source = read(page)
     const install = libraryInstallCommand(source, module.split('/')[0])

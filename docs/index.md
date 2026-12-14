@@ -128,7 +128,7 @@ const EXAMPLE_DETAILS = {
   },
   command: {
     lead: 'Print a post title from the command line using the same service as the HTTP controller.',
-    points: ['Arguments, flags, and help with Kong', 'Dependencies supplied through your constructor'],
+    points: ['Typed arguments, flags, and help', 'Dependencies supplied through your constructor'],
     label: 'Create it, then run your implementation',
     commands: ['forj make:command posts:show', 'forj posts:show 42']
   },
@@ -546,16 +546,17 @@ func (s *CleanupSchedule) Handle(ctx context.Context) error {
 ```go
 // ShowCmd handles the posts:show app command.
 type ShowCmd struct {
-	ID string `arg:"" help:"Post ID"`
+	ID      string
 	service *Service
 }
 
-// Signature defines the public command and its help text.
-func (*ShowCmd) Signature() string {
-	return `name:"posts:show" help:"Show a post"`
+// Define exposes posts:show in the App command list.
+func (c *ShowCmd) Define(cmd *command.Command) {
+	cmd.Name("posts:show").Summary("Show a post")
+	cmd.Arg(&c.ID).Help("Post ID")
 }
 
-// Run looks up the post after Kong parses the arguments.
+// Run uses the post ID supplied on the command line.
 func (c *ShowCmd) Run(ctx context.Context) error {
 	post, err := c.service.Find(ctx, c.ID)
 	if err != nil {

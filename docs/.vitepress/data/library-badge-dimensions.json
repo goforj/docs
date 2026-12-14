@@ -75,6 +75,10 @@
     "width": 101,
     "height": 20
   },
+  "https://github.com/goforj/command/actions/workflows/test.yml/badge.svg?branch=main": {
+    "width": 90,
+    "height": 20
+  },
   "https://github.com/goforj/console/actions/workflows/test.yml/badge.svg": {
     "width": 120,
     "height": 20
@@ -120,7 +124,7 @@
     "height": 20
   },
   "https://github.com/goforj/queue/actions/workflows/test.yml/badge.svg": {
-    "width": 120,
+    "width": 113,
     "height": 20
   },
   "https://github.com/goforj/scheduler/actions/workflows/test.yml/badge.svg": {
@@ -161,6 +165,14 @@
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcollection%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
     "width": 72,
+    "height": 20
+  },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcommand%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
+    "width": 72,
+    "height": 20
+  },
+  "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fcommand%2Frelease-badges%2Frelease.json&query=%24.display&label=version&color=blue": {
+    "width": 96,
     "height": 20
   },
   "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fconsole%2Frelease-badges%2Frelease.json&query=%24.count&label=releases&color=blue": {
@@ -364,7 +376,7 @@
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/cache?label=version&sort=semver": {
-    "width": 96,
+    "width": 104,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/collection?label=version&sort=semver": {
@@ -392,7 +404,7 @@
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/goforj": {
-    "width": 86,
+    "width": 132,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/mail?label=version&sort=semver&filter=%21mailses%2A": {
@@ -412,7 +424,7 @@
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/storage?label=version&sort=semver&filter=%21driver%2A": {
-    "width": 170,
+    "width": 104,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/str?label=version&sort=semver": {

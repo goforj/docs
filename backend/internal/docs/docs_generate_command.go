@@ -89,6 +89,14 @@ func (c *GenerateCommand) Run() error {
 			OutputPath:  filepath.Join("libraries", "process.md"),
 		},
 		{
+			Slug:        "command",
+			Title:       "Command",
+			Description: "Build Go CLIs with typed arguments, flags, validation, and shell completion.",
+			CloneURL:    "https://github.com/goforj/command.git",
+			Branch:      "main",
+			OutputPath:  filepath.Join("libraries", "command.md"),
+		},
+		{
 			Slug:        "console",
 			Title:       "Console",
 			Description: "Semantic CLI output, ANSI-aware layout, prompts, loaders, and progress.",
