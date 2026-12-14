@@ -7,10 +7,6 @@ description: How application commands run, receive dependencies, and delegate to
 
 Use a command to run an App task from the terminal. For example, `reports:reconcile` can process a file with a configurable number of workers. Declare the inputs in `Define` and read the populated fields in `Run`.
 
-::: info Framework version
-GoForj v0.52.0 introduced typed commands. If your command has a `Signature() string` method, follow the [command upgrade guide](https://github.com/goforj/goforj/blob/v0.52.0/docs/upgrades/commands.md) when you upgrade.
-:::
-
 ## Running Commands
 
 Use the command name directly for the default app:

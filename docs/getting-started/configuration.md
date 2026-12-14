@@ -55,9 +55,7 @@ The next build adds the new key to the committed files with a blank value. Add s
 
 ## Read a Setting in Go
 
-Check the Env import in your Project's `go.mod`. The example below uses [Env v3](/env). If your Project uses v2, follow the [upgrade guide](/getting-started/upgrading#upgrade-to-env-v3) before switching imports.
-
-Suppose a report can run for five seconds by default. In your App's startup code, import `time` and `goforj.dev/env/v3`. Read the timeout after the App loads its environment.
+Suppose a report can run for five seconds by default. In your App's startup code, import `time` and [`goforj.dev/env/v3`](/env). Read the timeout after the App loads its environment.
 
 <!-- go-example: illustrative-fragment -->
 ```go
