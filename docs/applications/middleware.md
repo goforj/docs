@@ -24,7 +24,7 @@ groups = append(groups,
 
 ## Route Middleware
 
-To limit just the [create-user request](/applications/requests-validation#register-the-post-route), import `goforj.dev/web/middleware` in `internal/users/controller.go` and attach `BodyLimit` to the POST route.
+To limit just the [registration request](/applications/requests-validation#bind-and-validate), import `goforj.dev/web/middleware` in `internal/users/controller.go` and attach `BodyLimit` to the POST route.
 
 <!-- go-example: illustrative-fragment -->
 ```go

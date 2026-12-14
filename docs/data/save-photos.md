@@ -114,7 +114,7 @@ Generate the photos controller and its registration.
 forj make:controller photos
 ```
 
-Replace `internal/photos/controller.go` with these handlers. The POST route applies the body limit from [Requests and Validation](/applications/requests-validation#register-the-post-route), then checks the storage key before calling the service.
+Replace `internal/photos/controller.go` with these handlers. The POST route applies the body limit from [Route Middleware](/applications/middleware#route-middleware), then checks the storage key before calling the service.
 
 <!-- go-example: illustrative-fragment -->
 ```go

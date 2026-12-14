@@ -41,4 +41,4 @@ Use `web.BindValid(ctx, rules)` to decode a JSON object and check its fields in 
 
 <span id="next-steps"></span>
 
-[Validation](/applications/requests-validation) shows how to limit the body, check its fields, and return useful errors.
+[Validation](/applications/requests-validation) shows how to compare fields and return an error code for each invalid input.

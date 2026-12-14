@@ -12,7 +12,7 @@ Use `input.Define` to choose the fields a client can set and the rules each fiel
 
 ## Choose the Writable Fields
 
-Add `POST /api/v1/users` to the [users service](/applications/services#share-the-user-lookup). Create `internal/users/create_user.go`.
+For a signup form, define the request and its rules in `internal/users/create_user.go`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -44,7 +44,7 @@ Web ignores unselected fields. If you [bind directly to a model](/data/save-post
 
 ## Bind and Validate
 
-Create `internal/users/store.go`. Only valid registrations reach the service.
+In `internal/users/store.go`, pass the rules to `web.BindValid`. The handler calls `Create` only when all four fields pass.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -71,52 +71,23 @@ func (c *Controller) Store(ctx web.Context) error {
 }
 ```
 
-On success, you get a fresh `*Registration`. On failure, `return err` lets Web send the [field errors](#map-binding-and-validation-separately).
+On success, you get a fresh `*Registration` with the original values. On failure, `return err` lets Web send the field errors. Keep checks that need stored data, such as email availability, in the [service](/applications/services).
 
 <span id="validation-boundary"></span>
-
-## Return the Public User
-
-In `internal/users/service.go`, import `context` and `strings`. Add this method to `Service`.
-
-<!-- go-example: illustrative-fragment -->
-```go
-// Create returns a sample user without storing an account.
-func (*Service) Create(_ context.Context, reg *Registration) (User, error) {
-	return User{
-		ID:    "user_123",
-		Name:  strings.TrimSpace(reg.DisplayName),
-		Email: strings.ToLower(reg.Email),
-	}, nil
-}
-```
-
-Validation leaves the submitted values unchanged. The service trims the name and lowercases the email. Returning `User` keeps both passwords out of the response.
-
-This example doesn't save an account. When you add storage, check email availability in the service.
-
-## Register the POST Route
-
-In `internal/users/controller.go`, import `goforj.dev/web/middleware`. Add this line below the GET route in `Routes`.
-
-<!-- go-example: illustrative-fragment -->
-```go
-web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")),
-```
-
+<span id="register-the-post-route"></span>
 <span id="test-invalid-and-valid-requests"></span>
 
 ## Read Field Errors {#map-binding-and-validation-separately}
 
-With `forj dev` running, send an invalid registration from another terminal.
+This signup request fails one rule per field.
 
-```bash
-curl -i http://localhost:3000/api/v1/users --json '{
+```json
+{
   "display_name": " ",
   "email": "ada",
   "password": "short",
   "password_confirmation": "different"
-}'
+}
 ```
 
 Web returns `422` with the first error code for each invalid field. Use the JSON keys to place each error beside its input.
@@ -136,28 +107,12 @@ Web returns `422` with the first error code for each invalid field. Use the JSON
 | Status | Cause |
 | --- | --- |
 | `400` · `invalid_payload` | Malformed JSON, a wrong field type, or `null` for a selected field |
-| `413` | Body larger than 16 KiB |
+| `413` | Body exceeds the [configured limit](/applications/middleware#route-middleware) |
 | `422` · `validation_failed` | A required key is missing or a value fails a rule |
 
-## Submit a Valid Registration
+<span id="submit-a-valid-registration"></span>
 
-Try matching passwords and a valid email. Include an `id` to check who controls it.
-
-```bash
-curl -i http://localhost:3000/api/v1/users --json '{
-  "id": "client_choice",
-  "display_name": "  Ada Lovelace  ",
-  "email": "ADA@EXAMPLE.TEST",
-  "password": "correct horse battery staple",
-  "password_confirmation": "correct horse battery staple"
-}'
-```
-
-Web returns `201 Created` with the ID from the service.
-
-```json
-{"id":"user_123","name":"Ada Lovelace","email":"ada@example.test"}
-```
+See the [registration route test](/testing/http-tests#route-tests) for the complete setup and a successful `201` response.
 
 ## Require a Field Conditionally
 
@@ -177,7 +132,7 @@ r.Field(&u.AccountType).Optional().OneOf("personal", "business")
 r.Field(&u.Company).RequiredWhen(&u.AccountType, "business").NotBlank()
 ```
 
-Omit `account_type` and the original request still works. Set it to `"business"` and omit `company` to get a `422` response.
+Personal accounts can omit `company`. If a valid registration includes `"account_type": "business"` but no company, Web returns `422`.
 
 ```json
 {"error":"validation_failed","fields":{"company":"required"}}
@@ -208,4 +163,4 @@ if err := registerUser.Validate(ctx, &registration); err != nil {
 | Compare start and end dates | [Booking windows](/validation#check-a-booking-window) |
 | Write a rule for your App | [Custom rules](/validation#custom-rules) |
 
-[Test the registration route](/testing/http-tests#route-tests) without starting a server, or [enable SQLite](/data/database-strategy#enable-sqlite) to start saving records.
+To save registrations, [enable SQLite](/data/database-strategy#enable-sqlite).

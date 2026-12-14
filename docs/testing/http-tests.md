@@ -17,7 +17,40 @@ Register the controller's routes as the App does to exercise route grouping and 
 
 ## Route Tests
 
-After adding the POST endpoint in [Validation](/applications/requests-validation), create `internal/users/controller_test.go`. Send requests through the router to exercise `web.BindValid` and the 16 KiB body limit without starting a server.
+Send requests through the router to exercise `web.BindValid` and the 16 KiB body limit without starting a server.
+
+::: details Set Up the Registration Route
+
+Start with the [users service](/applications/services#share-the-user-lookup). Add the [registration rules](/applications/requests-validation#choose-the-writable-fields) and the [Store handler](/applications/requests-validation#bind-and-validate).
+
+In `internal/users/service.go`, import `context` and `strings`. Add this method to `Service`.
+
+<!-- go-example: illustrative-fragment -->
+```go
+// Create returns a sample user without storing an account.
+func (*Service) Create(_ context.Context, reg *Registration) (User, error) {
+	return User{
+		ID:    "user_123",
+		Name:  strings.TrimSpace(reg.DisplayName),
+		Email: strings.ToLower(reg.Email),
+	}, nil
+}
+```
+
+Validation leaves the submitted values unchanged. The service trims the name and lowercases the email. Returning `User` keeps both passwords out of the response.
+
+This example doesn't save an account. When you add storage, check email availability in the service.
+
+In `internal/users/controller.go`, import `goforj.dev/web/middleware`. Add this line below the GET route in `Routes`.
+
+<!-- go-example: illustrative-fragment -->
+```go
+web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")),
+```
+
+:::
+
+Create `internal/users/controller_test.go`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -150,7 +183,7 @@ Test readiness failures deliberately. Public readiness should be safe. Authorize
 
 ## Next Steps
 
-- [Requests and Validation](/applications/requests-validation) owns the POST implementation and request rules.
+- [Validation](/applications/requests-validation) explains the registration rules and field errors.
 - [Controllers](/applications/controllers) explains controller boundaries.
 - [Middleware](/applications/middleware) explains route policy.
 - [Integration Tests](/testing/integration-tests) covers full boundary tests.
