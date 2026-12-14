@@ -56,27 +56,12 @@
     ],
     "compilableFiles": [
       {
-        "page": "applications/cookies.md",
-        "example": 1,
-        "file": "theme.go",
-        "module": "example.com/browsercookies",
-        "goVersion": "1.26.0",
-        "requires": [{ "module": "github.com/goforj/web", "version": "v0.6.5" }]
-      },
-      {
         "page": "applications/csrf-protection.md",
-        "example": 1,
+        "example": 2,
         "file": "browser_routes.go",
         "module": "example.com/browsercsrf",
         "goVersion": "1.26.0",
-        "requires": [{ "module": "goforj.dev/web", "version": "v0.10.1" }]
-      },
-      {
-        "page": "applications/url-generation.md",
-        "example": 1,
-        "file": "users.go",
-        "module": "example.com/links",
-        "goVersion": "1.26.0"
+        "requires": [{ "module": "goforj.dev/web", "version": "v0.13.0" }]
       },
       {
         "page": "data/storage-patterns.md",
@@ -88,6 +73,16 @@
       }
     ],
     "sourceBackedExcerpts": [
+      {
+        "page": "applications/controllers.md",
+        "example": 1,
+        "source": "getting-started/first-route.md"
+      },
+      {
+        "page": "applications/responses-errors.md",
+        "example": 1,
+        "source": "applications/url-generation.md"
+      },
       {
         "page": "applications/routes.md",
         "example": 1,

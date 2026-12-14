@@ -23,11 +23,11 @@ Escape user-supplied text before including it in HTML. A typed JSON response let
 
 ## Headers and Cookies
 
-If your app saves a resource, set `Location` to its lookup URL before writing the response. This example uses the helper from [URL Generation](/applications/url-generation#build-a-relative-link).
+After saving a user, set `Location` to the [lookup URL](/applications/url-generation#build-a-relative-link). Use `net/url` to escape the ID.
 
-<!-- go-example: illustrative-fragment -->
+<!-- go-example: source-backed-excerpt -->
 ```go
-ctx.SetHeader("Location", links.UserPath(user.ID))
+ctx.SetHeader("Location", "/api/v1/users/" + url.PathEscape(user.ID))
 return ctx.JSON(http.StatusCreated, user)
 ```
 
@@ -39,8 +39,10 @@ After a successful browser form submission, send `303 See Other` to have the bro
 
 <!-- go-example: illustrative-fragment -->
 ```go
-return ctx.Redirect(http.StatusSeeOther, links.UserPath(user.ID))
+return ctx.Redirect(http.StatusSeeOther, "/api/v1/users/42")
 ```
+
+For an htmx request, `ctx.HTMXRedirect("/api/v1/users/42")` sends an `HX-Redirect` header with a `204` response.
 
 Build the destination from a known route. Validate user-selected redirect targets against your allowed destinations.
 
@@ -63,4 +65,4 @@ For larger responses, stream through `ctx.ResponseWriter()`. Check permissions a
 <span id="readiness-errors"></span>
 <span id="next-steps"></span>
 
-[HTTP Tests](/testing/http-tests#route-tests) shows how to verify status, headers, and JSON. See [Error Handling](/applications/error-handling) for service failures and [Readiness](/operations/health-readiness#authorized-readiness) for dependency diagnostics.
+[HTTP Tests](/testing/http-tests#route-tests) shows how to verify status, headers, and JSON. See [Error Handling](/applications/error-handling) for service failures.

@@ -5,7 +5,7 @@ description: Choose which JSON fields a client can set, compare passwords, and r
 
 # Validation {#requests-and-validation}
 
-Use `input.Define` to choose the fields a client can set and the rules each field must pass. In your handler, `web.BindValid` returns a validated struct or an error you can return directly.
+Use `input.Define` to choose the fields a client can set and the rules each field must pass. In your handler, `web.BindValid` returns a pointer to the validated value or an error you can return directly.
 
 <span id="validate-and-normalize-a-service-request"></span>
 <span id="define-the-service-input"></span>
@@ -36,15 +36,35 @@ var registerUser = input.Define(func(u *Registration, r *input.Rules) {
 })
 ```
 
-Each selected field requires a JSON key by default. The JSON tag gives the key its name. `SameAs` compares the two passwords in this request, in either field order.
+Every field you select requires a JSON key by default. `NotBlank()` also rejects a value made entirely of spaces. `SameAs` compares the passwords regardless of their order in the JSON.
 
-Web ignores unselected fields. If you [bind directly to a model](/data/save-posts#save-the-title-and-body), leave fields such as `ID` out of the definition so the server controls them.
+Web ignores unselected fields. If you [bind directly to a model](/data/save-posts#save-the-title-and-body), leave `ID` out of the definition so the server controls it.
+
+## Common Field Rules
+
+Chain rules after `r.Field(...)`. For example, `NotBlank().MaxLen(80)` requires some text and limits it to 80 Unicode code points.
+
+| Rule | Example |
+| --- | --- |
+| Optional key | `Optional()` |
+| Nonblank text | `NotBlank()` |
+| Text length | `MinLen(2).MaxLen(80)` |
+| Email address | `IsEmail()` |
+| HTTP or HTTPS URL | `IsURL()` |
+| UUID | `IsUUID()` |
+| Allowed values | `OneOf("personal", "business")` |
+| Signed integer range | `Range(1, 10)` |
+| Must be true | `Accepted()` |
+| Matching fields | `SameAs(&u.Password)` |
+| Conditional field | [`RequiredWhen`](#require-a-field-conditionally) |
+
+See the [Validation library](/validation#api-index) for more examples and the [input.Field reference](https://pkg.go.dev/goforj.dev/validation/input#Field) for every field method.
 
 <span id="bind-normalize-and-validate"></span>
 
 ## Bind and Validate
 
-In `internal/users/store.go`, pass the rules to `web.BindValid`. The handler calls `Create` only when all four fields pass.
+In `internal/users/store.go`, call `web.BindValid` before saving a user. It returns a fresh `*Registration` with the original values. If binding or validation fails, `return err` sends the error response and skips `Create`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -71,7 +91,7 @@ func (c *Controller) Store(ctx web.Context) error {
 }
 ```
 
-On success, you get a fresh `*Registration` with the original values. On failure, `return err` lets Web send the field errors. Keep checks that need stored data, such as email availability, in the [service](/applications/services).
+This example assumes a [users service](/applications/services) with a `Create` method. The [registration test](/testing/http-tests#route-tests) includes a sample implementation. Check email availability in the service because it needs stored data.
 
 <span id="validation-boundary"></span>
 <span id="register-the-post-route"></span>
@@ -112,7 +132,7 @@ Web returns `422` with the first error code for each invalid field. Use the JSON
 
 <span id="submit-a-valid-registration"></span>
 
-See the [registration route test](/testing/http-tests#route-tests) for the complete setup and a successful `201` response.
+A valid request reaches `Create`. The handler returns `201` with the created user.
 
 ## Require a Field Conditionally
 
@@ -132,7 +152,7 @@ r.Field(&u.AccountType).Optional().OneOf("personal", "business")
 r.Field(&u.Company).RequiredWhen(&u.AccountType, "business").NotBlank()
 ```
 
-Personal accounts can omit `company`. If a valid registration includes `"account_type": "business"` but no company, Web returns `422`.
+Personal accounts can omit `company`. If a request includes `"account_type": "business"` but no company, Web returns `422`.
 
 ```json
 {"error":"validation_failed","fields":{"company":"required"}}
@@ -162,5 +182,3 @@ if err := registerUser.Validate(ctx, &registration); err != nil {
 | Validate each item in a list | [Collections](/validation#collections) |
 | Compare start and end dates | [Booking windows](/validation#check-a-booking-window) |
 | Write a rule for your App | [Custom rules](/validation#custom-rules) |
-
-To save registrations, [enable SQLite](/data/database-strategy#enable-sqlite).

@@ -1,22 +1,23 @@
 ---
 title: Routing
 searchTitle: Add and Register Routes
-description: Connect an HTTP method and path to a handler, group routes, and list what the app serves.
+description: Match a method and path to a handler, mount a controller, and check the final URL.
 ---
 
 # Routing {#routes}
 
-A route connects an HTTP method and path to a handler. In [Your First Route](/getting-started/first-route), `GET /api/v1/users/42` calls the users controller's `Show` method with `42` as the user ID.
+A route matches an HTTP method and path to a handler. For example, `GET /api/v1/users/42` calls `Show` with `42` as the user ID.
 
 <span id="where-routes-live"></span>
 <span id="controller-routes"></span>
 
 ## Register a Route {#follow-the-complete-users-route}
 
-In a Web API app, `forj make:controller users` creates `internal/users/controller.go` and registers the controller with the app. Its `Routes` method declares which requests it handles. Here is the lookup route from the finished example.
+`forj make:controller users` creates `GET /users` in `internal/users/controller.go`. [Your First Route](/getting-started/first-route) changes that route to `/users/:id` and replaces `Get` with `Show`.
 
 <!-- go-example: source-backed-excerpt -->
 ```go
+// Routes registers the user lookup under the app's API route group.
 func (c *Controller) Routes() []web.Route {
 	return []web.Route{
 		web.NewRoute(http.MethodGet, "/users/:id", c.Show),
@@ -24,37 +25,39 @@ func (c *Controller) Routes() []web.Route {
 }
 ```
 
-The controller supplies `/users/:id`. The group in `app/routes.go` adds `/api/v1`. An additional app such as `admin` has its own groups in `app/admin/routes.go`.
+`Show` reads the ID with `ctx.Param("id")`.
 
 <span id="route-naming"></span>
 
-Name the resource in the path and use the method for the action. For example, `POST /users` creates a user and `GET /users/:id` looks one up.
-
 ## Route Groups
 
-Use a group when several routes need the same prefix or middleware. For example, an [Auth-enabled app](/security/auth#enable-and-verify-auth) can have public and protected routes under the same prefix. Only the second group below requires a session.
+In `app/routes.go`, `ProvideRoutes` supplies the prefix. The controller generator adds the `api.Mount` line for you. Keep any other mounts in the function.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-return []web.RouteGroup{
-	web.NewRouteGroup("/api/v1", publicRoutes),
-	web.NewRouteGroup("/api/v1", protectedRoutes, authService.RequireAuth),
-}
+var routes web.RouteMap
+api := routes.Group("/api/v1")
+api.Mount(usersController.Routes())
+
+return routes.Groups()
 ```
+
+To add a POST endpoint, put `web.NewRoute(http.MethodPost, "/users", c.Store),` beside the GET route once you have a `Store` handler. The same mount picks up both routes.
+
+To require sign-in, [move the controller to a protected group](/applications/middleware#route-group-middleware).
 
 ## Listing Routes
 
-List the registered routes from the project root.
+From the Project root, check the complete path and method.
 
 ```bash
 forj route:list
 ```
 
-After adding the lookup, look for `GET /api/v1/users/:id`. Use `forj admin route:list` for the admin app. To check the handler's response, [request the route](/getting-started/first-route#try-the-route).
+Look for `GET /api/v1/users/:id`. If the prefix appears twice, remove it from the controller. For a second App named `admin`, check `app/admin/routes.go` and run `forj admin route:list`.
 
 <span id="common-mistakes"></span>
 <span id="next-steps"></span>
+<span id="framework-routes"></span>
 
-## Framework Routes
-
-GoForj also registers `/-/health` and `/-/ready`. Apps with API documentation enabled serve the reference at `/openapi` and its document at `/openapi/doc.json`. Metrics-enabled apps expose `/metrics`. See [HTTP Runtime](/operations/runtime-processes#http) for these endpoints and [Handlers](/applications/controllers) for the code behind your own routes.
+See [Handlers](/applications/controllers) for the code behind a route and [HTTP Runtime](/operations/runtime-processes#http) for built-in endpoints.

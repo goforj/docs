@@ -10,29 +10,35 @@ Middleware runs around a handler. Use it for rules several requests share, such 
 <span id="where-middleware-applies"></span>
 <span id="middleware-responsibilities"></span>
 
-## Route Group Middleware
-
-To protect several routes at once, attach middleware to their group in `app/routes.go`. In an [Auth-enabled app](/security/auth#enable-and-verify-auth), this group requires a valid session.
-
-<!-- go-example: illustrative-fragment -->
-```go
-groups = append(groups,
-	web.NewRouteGroup("/api/v1", protectedRoutes, authService.RequireAuth).
-		WithMiddlewareNames("auth.RequireAuth"),
-)
-```
-
 ## Route Middleware
 
-To limit just the [registration request](/applications/requests-validation#bind-and-validate), import `goforj.dev/web/middleware` in `internal/users/controller.go` and attach `BodyLimit` to the POST route.
+To cap the request body on the [registration route](/testing/http-tests#route-tests), import `goforj.dev/web/middleware` and add `BodyLimit` to the route.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")).
-	WithMiddlewareNames("middleware.BodyLimit")
+web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB"))
 ```
 
-The lookup route keeps its existing behavior. `WithMiddlewareNames` makes the policy visible in route reports.
+A body larger than 16 KiB gets a `413` response. The limit leaves the GET route unchanged.
+
+## Route Group Middleware
+
+In an [Auth-enabled App](/security/auth#enable-and-verify-auth), `app/routes.go` already defines `protected := api.With(authService.RequireAuth)`. Move the users controller from `api` to `protected` by replacing its existing mount with this line.
+
+<!-- go-example: illustrative-fragment -->
+```go
+protected.Mount(usersController.Routes())
+```
+
+`With` leaves `api` unchanged. Controllers you mount directly on `api` stay public.
+
+| If you need to | Use |
+| --- | --- |
+| Limit a request body | [BodyLimit](/web#middleware-bodylimit) |
+| Protect browser writes | [CSRF Protection](/applications/csrf-protection) |
+| Allow cross-origin requests | [CORS](/web#middleware-cors) |
+| Recover from a handler panic | [Recover](/web#middleware-recover) |
+| Limit requests per client | [Rate Limiting](/applications/rate-limiting) |
 
 <span id="common-middleware-needs"></span>
 <span id="implement-application-middleware"></span>
@@ -52,12 +58,12 @@ func NoStore(next web.Handler) web.Handler {
 }
 ```
 
-Pass `NoStore` to `web.NewRoute` or `web.NewRouteGroup` just like the built-in middleware. To reject a request, return an error response before calling `next`.
+Attach `NoStore` to one route with `web.NewRoute(http.MethodGet, "/users/:id", c.Show, NoStore)`. To reject a request, return an error response before calling `next`.
 
-## Testing Middleware
+<span id="testing-middleware"></span>
 
-Test the route with the policy attached. The [users route test](/testing/http-tests#route-tests) sends both a valid body and a body over the limit. It expects `201` for the valid request and `413` for the oversized one.
+In an [HTTP test](/testing/http-tests#route-tests), check that the response includes `Cache-Control: no-store`. For a policy that rejects requests, test one allowed request and one rejected request against the same route.
 
 <span id="next-steps"></span>
 
-See [CSRF Protection](/applications/csrf-protection) for cookie-authenticated writes and [Rate Limiting](/applications/rate-limiting) to cap requests by client.
+To label a route's middleware in reports, append `.WithMiddlewareNames("NoStore")` to the route definition.
