@@ -24,7 +24,7 @@ groups = append(groups,
 
 ## Route Middleware
 
-To limit just the [create-user request](/applications/requests-validation#register-the-post-route), import `github.com/goforj/web/middleware` in `internal/users/controller.go` and attach `BodyLimit` to the POST route.
+To limit just the [create-user request](/applications/requests-validation#register-the-post-route), import `goforj.dev/web/middleware` in `internal/users/controller.go` and attach `BodyLimit` to the POST route.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -39,7 +39,7 @@ The lookup route keeps its existing behavior. `WithMiddlewareNames` makes the po
 
 ## Write Your Own Middleware
 
-A `web.Middleware` wraps the next handler. For example, this wrapper adds a header to every response on its route. Import `github.com/goforj/web` in the package that owns the route.
+A `web.Middleware` wraps the next handler. For example, this wrapper adds a header to every response on its route. Import `goforj.dev/web` in the package that owns the route.
 
 <!-- go-example: illustrative-fragment -->
 ```go

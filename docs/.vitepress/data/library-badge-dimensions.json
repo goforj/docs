@@ -371,7 +371,7 @@
     "width": 92,
     "height": 20
   },
-  "https://img.shields.io/badge/version-v0.2.0-blue.svg": {
+  "https://img.shields.io/github/v/release/goforj/validation?label=version": {
     "width": 96,
     "height": 20
   },
@@ -404,7 +404,7 @@
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/goforj": {
-    "width": 132,
+    "width": 80,
     "height": 20
   },
   "https://img.shields.io/github/v/tag/goforj/mail?label=version&sort=semver&filter=%21mailses%2A": {

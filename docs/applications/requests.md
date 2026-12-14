@@ -37,7 +37,7 @@ Omit `?view=name` and the handler returns the full user. For a key with repeated
 
 ## Read a JSON Body
 
-The client sends `Content-Type: application/json`. In the handler, `ctx.Bind(&input)` decodes the body into a struct with `json` tags. A successful decode tells you the body is readable. You still need to check the field values.
+Use `web.BindValid(ctx, rules)` to decode a JSON object and check its fields in one call. Define the writable fields with `input.Define`. If you only need to decode the request, `ctx.Bind(&input)` fills a struct without applying those rules.
 
 <span id="next-steps"></span>
 

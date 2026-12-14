@@ -17,7 +17,7 @@ Register the controller's routes as the App does to exercise route grouping and 
 
 ## Route Tests
 
-After adding the POST endpoint in [Requests and Validation](/applications/requests-validation), put this test in `internal/users/controller_test.go`. It checks the existing GET route, JSON binding, field errors, normalization, and the registered 16 KB body limit without a listener:
+After adding the POST endpoint in [Validation](/applications/requests-validation), create `internal/users/controller_test.go`. Send requests through the router to exercise `web.BindValid` and the 16 KiB body limit without starting a server.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -31,8 +31,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goforj/web"
-	"github.com/goforj/web/adapter/echoweb"
+	"goforj.dev/web"
+	"goforj.dev/web/adapter/echoweb"
 )
 
 // TestUserRoutes verifies the registered routes and their public response contracts.
@@ -55,16 +55,22 @@ func TestUserRoutes(t *testing.T) {
 			`{"id":"42","name":"Ada Lovelace","email":"ada@example.test"}`, false},
 		{"malformed JSON", http.MethodPost, "/api/v1/users", `{"email":`, http.StatusBadRequest,
 			`{"error":"invalid_payload"}`, false},
+		{"wrong type", http.MethodPost, "/api/v1/users", `{"email":false}`, http.StatusBadRequest,
+			`{"error":"invalid_payload"}`, false},
+		{"missing confirmation", http.MethodPost, "/api/v1/users",
+			`{"display_name":"Ada","email":"ada@example.test","password":"correct horse battery staple"}`,
+			http.StatusUnprocessableEntity,
+			`{"error":"validation_failed","fields":{"password_confirmation":"required"}}`, false},
 		{"invalid fields", http.MethodPost, "/api/v1/users",
-			`{"display_name":" ","email":"x","password":"short"}`, http.StatusUnprocessableEntity,
-			`{"error":"validation_failed","fields":{"display_name":"required","email":"invalid_format","password":"too_short"}}`, false},
+			`{"display_name":" ","email":"ada","password":"short","password_confirmation":"different"}`, http.StatusUnprocessableEntity,
+			`{"error":"validation_failed","fields":{"display_name":"not_blank","email":"email","password":"min","password_confirmation":"equal"}}`, false},
 		{"create user", http.MethodPost, "/api/v1/users",
-			`{"display_name":"  Ada Lovelace  ","email":"  ADA@EXAMPLE.TEST  ","password":"correct horse battery staple"}`, http.StatusCreated,
+			`{"display_name":"  Ada Lovelace  ","email":"ADA@EXAMPLE.TEST","password":"correct horse battery staple","password_confirmation":"correct horse battery staple"}`, http.StatusCreated,
 			`{"id":"user_123","name":"Ada Lovelace","email":"ada@example.test"}`, false},
 		{"body too large", http.MethodPost, "/api/v1/users", largeBody,
 			http.StatusRequestEntityTooLarge, http.StatusText(http.StatusRequestEntityTooLarge), false},
 		{"chunked body too large", http.MethodPost, "/api/v1/users", largeBody,
-			http.StatusRequestEntityTooLarge, http.StatusText(http.StatusRequestEntityTooLarge), true},
+			http.StatusRequestEntityTooLarge, `{"error":"payload_too_large"}`, true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -79,7 +85,7 @@ func TestUserRoutes(t *testing.T) {
 			if rec.Code != test.status {
 				t.Fatalf("status = %d, want %d; body = %s", rec.Code, test.status, rec.Body.String())
 			}
-			if test.status == http.StatusRequestEntityTooLarge {
+			if test.status == http.StatusRequestEntityTooLarge && !test.chunked {
 				if strings.TrimSpace(rec.Body.String()) != test.want {
 					t.Fatalf("body = %q, want %q", rec.Body.String(), test.want)
 				}
@@ -99,27 +105,31 @@ func TestUserRoutes(t *testing.T) {
 	}
 }
 
-// TestCreateUserInputPreservesPassword verifies normalization leaves credentials unchanged.
-func TestCreateUserInputPreservesPassword(t *testing.T) {
-	password := "  correct horse battery staple  "
-	request := createUserRequest{DisplayName: "Ada Lovelace", Email: "ada@example.test", Password: password}
-	input, fields := request.input()
-	if len(fields) != 0 {
-		t.Fatalf("unexpected field errors: %v", fields)
+// TestRegistrationPreservesPassword checks that decoding keeps leading and trailing spaces.
+func TestRegistrationPreservesPassword(t *testing.T) {
+	body := strings.NewReader(`{
+		"display_name": "Ada",
+		"email": "ada@example.test",
+		"password": "  correct horse battery staple  ",
+		"password_confirmation": "  correct horse battery staple  "
+	}`)
+	registration, err := registerUser.Decode(t.Context(), body)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if input.Password != password {
-		t.Fatal("normalization changed the password")
+	if registration.Password != "  correct horse battery staple  " {
+		t.Fatal("decoding changed the password")
 	}
 }
 ```
 
-Run from the app root:
+Run the tests from the Project root.
 
 ```bash
-go test ./internal/users -run 'Test(UserRoutes|CreateUserInputPreservesPassword)$'
+go test ./internal/users -run 'Test(UserRoutes|RegistrationPreservesPassword)$'
 ```
 
-Expected result: the package reports `ok`; all six route cases and password preservation pass. The size checks cover both a declared content length and an unknown-length chunked body.
+The package should report `ok`. Both oversized requests return `413`. The middleware rejects a declared size immediately with a text response. For a chunked body, `web.BindValid` encounters the limit during decoding and returns `payload_too_large` as JSON.
 
 Use broader route or server tests for framework routes, middleware ordering, readiness failures, metrics, and Inspect integration. To verify the app's generated wiring and listener, follow [Verify the Route](/getting-started/first-route#verify-the-route) and [Try the Route](/getting-started/first-route#try-the-route).
 

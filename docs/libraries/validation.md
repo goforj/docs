@@ -12,16 +12,16 @@ noAutoTitle: true
   <img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/logo.png" width="300" alt="GoForj validation gopher with a checklist">
 </p>
 
-<p align="center">Typed fluent validation with reusable rules and useful field errors.</p>
+<p align="center">Validate JSON against the fields of your Go model and get a populated struct back.</p>
 
 <p align="center">
-  <a href="https://pkg.go.dev/github.com/goforj/validation"><img src="https://pkg.go.dev/badge/github.com/goforj/validation.svg" alt="Go Reference"></a>
+  <a href="https://pkg.go.dev/goforj.dev/validation"><img src="https://pkg.go.dev/badge/goforj.dev/validation.svg" alt="Go Reference"></a>
   <a href="https://github.com/goforj/validation/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <a href="https://github.com/goforj/validation/actions/workflows/ci.yml"><img src="https://github.com/goforj/validation/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/goforj/validation/actions/workflows/security.yml"><img src="https://github.com/goforj/validation/actions/workflows/security.yml/badge.svg" alt="Security"></a>
   <img src="https://img.shields.io/badge/go-1.24%2B-blue.svg" alt="Go 1.24 or newer">
   <!-- goforj:release-badges:start -->
-<a href="https://github.com/goforj/validation/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-blue.svg" alt="Version v0.2.0"></a>
+<a href="https://github.com/goforj/validation/releases/latest"><img src="https://img.shields.io/github/v/release/goforj/validation?label=version" alt="Latest release"></a>
   <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
 <!-- goforj:release-badges:end -->
   <a href="https://app.codecov.io/gh/goforj/validation"><img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/coverage.svg" alt="Measured unit coverage"></a>
@@ -38,69 +38,85 @@ noAutoTitle: true
 </p>
 <!-- goforj:navigation:end -->
 
-Keep field names, values, and constraints together. Validate decoded requests, configuration, and domain values using ordinary Go code, with no runtime dependencies.
-
-| Feature | What it provides |
-| :--- | :--- |
-| <img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Typed&nbsp;chains | Typed builders for text, numbers, exact decimals, time, and collections. |
-| <img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Reusable&nbsp;rules | Compose rules and plug in custom validators without global registration. |
-| <img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Format&nbsp;checks | Common formats and character checks directly in the fluent chain. |
-| <img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Field&nbsp;errors | Ordered paths, stable codes, custom messages, and localization hooks. |
-| <img src="https://raw.githubusercontent.com/goforj/validation/main/docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Optional&nbsp;inputs | Distinguish omitted fields, explicit null, and supplied zero values. |
+<a id="bind-json-to-selected-model-fields"></a>
 
 ## Quick start {#quick-start}
 
-Requires Go 1.24 or newer.
+Let authors set a post's title and body while the database assigns its ID. Install the library with Go 1.24 or newer.
 
 ```sh
-go get github.com/goforj/validation
+go get goforj.dev/validation
 ```
 
-Pass field names and values into typed chains, then validate them together:
+Import `goforj.dev/validation/input`. Select the direct, exported scalar fields an author can write. `input.Define` reads their JSON names from the struct tags.
 
 ```go
-err := validation.Validate(
-	validation.String("name", "Ada").Required().Min(2),
-	validation.String("email", "ada@example.com").Required().IsEmail(),
-	validation.Number("age", 36).Min(18),
-)
+// Post keeps the database-assigned ID alongside the author's title and body.
+type Post struct {
+	ID    int    `json:"id"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
 
-fmt.Println(err)
-// <nil>
+var createPost = input.Define(func(p *Post, r *input.Rules) {
+	r.Field(&p.Title).NotBlank().MaxLen(200)
+	r.Field(&p.Body).NotBlank()
+})
 ```
 
-## Validating a registration {#validating-a-registration}
-
-For a fuller request, add password confirmation, conditional requirements, and custom messages. The [complete program](https://github.com/goforj/validation/blob/main/examples/quickstart/main.go) includes the request model and sample input:
+Pass a request body to `Decode`. For `{"id":99,"title":"Field notes","body":"The first frost arrived."}`, the result is a fresh `*Post` you can pass to your repository.
 
 ```go
-registrationErr := validation.Validate(
-	// Identity and contact details.
-	validation.String("name", req.Name).Required().Min(2).Max(100),
-	validation.String("email", req.Email).Required().IsEmail().
-		Message("Enter a valid email address."),
+post, err := createPost.Decode(ctx, body)
+if err != nil {
+	return err
+}
 
-	// Password length and confirmation.
-	validation.String("password", req.Password).Required().Min(12),
-	validation.String("password_confirmation", req.PasswordConfirmation).
-		Required().Equal(req.Password),
-
-	// Business accounts must provide a company name.
-	validation.String("account_type", req.AccountType).In("personal", "business"),
-	validation.String("company", req.Company).
-		RequiredIf(req.AccountType == "business"),
-
-	// Eligibility and consent.
-	validation.Number("age", req.Age).Min(18),
-	validation.Bool("terms", req.Terms).Accepted(),
-)
+fmt.Printf("%s (ID %d)\n", post.Title, post.ID)
+// Field notes (ID 0)
 ```
 
-This request contains invalid input. Inspect a field's message or iterate over the issue paths and stable codes:
+The submitted `id` is ignored because the definition selects only `Title` and `Body`. A blank body returns a `*validation.Errors` with the code `not_blank` under the JSON field name `body`. [Run the complete example](https://github.com/goforj/validation/blob/main/examples/createpost/main.go).
+
+Selected fields are required by default. Use `.Optional()` to allow omission and a pointer field when you need to distinguish omission from a submitted zero value. Explicit JSON `null` returns a decoding error.
+
+In a GoForj Web handler, `post, err := web.BindValid(ctx, createPost)` uses the same definition. [Save a post with GoForj Web](https://goforj.dev/data/save-posts#save-the-title-and-body).
+
+<a id="validating-a-registration"></a>
+
+## Validate a registration {#validate-a-registration}
+
+Use the same definition when your caller already has a struct. Select both sides of a cross-field rule by their Go fields. Password confirmation uses the password on the current registration, and only business accounts need a company name.
+
+```go
+var registration = input.Define(func(u *Registration, r *input.Rules) {
+	r.Field(&u.Name).Required().MinLen(2).MaxLen(100)
+	r.Field(&u.Email).Required().IsEmail().Message("Enter a valid email address.")
+
+	r.Field(&u.Password).Required().MinLen(12)
+	r.Field(&u.PasswordConfirmation).Required().SameAs(&u.Password)
+
+	r.Field(&u.AccountType).OneOf("personal", "business")
+	r.Field(&u.Company).RequiredWhen(&u.AccountType, "business")
+
+	r.Field(&u.Age).Min(18)
+	r.Field(&u.Terms).Accepted()
+})
+```
+
+Pass the existing registration to `Validate`. The method reads its fields without modifying them.
+
+```go
+err := registration.Validate(context.Background(), &req)
+```
+
+A failed rule returns a `*validation.Errors`. For example, the `IsEmail` failure keeps the code `email` and uses the message supplied by `Message`. [Run the registration example](https://github.com/goforj/validation/blob/main/examples/quickstart/main.go).
+
+Inspect the failure message for a field or use the stable codes in an API response.
 
 ```go
 var failures *validation.Errors
-if errors.As(registrationErr, &failures) {
+if errors.As(err, &failures) {
 	fmt.Println(failures.First("email"))
 	// Enter a valid email address.
 
@@ -114,40 +130,60 @@ if errors.As(registrationErr, &failures) {
 }
 ```
 
+## Validate a PATCH request {#validate-a-patch-request}
+
+A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction.
+
+```go
+// profilePatch lets clients omit the email or explicitly clear it with null.
+type profilePatch struct {
+	Email validation.Input[string] `json:"email"`
+}
+```
+
+The [availability check](#check) runs only for a supplied, well-formed address. The [complete HTTP handler](https://github.com/goforj/validation/blob/main/examples/httppatch/main.go) returns 400 for malformed JSON, 422 for validation failures, and 500 if the availability service fails.
+
 ## How it works {#how-it-works}
 
-- **Values are explicit.** Zero and false are ordinary values. Rules evaluate empty strings unless you use a lazy condition to omit a field. Required checks run before content checks.
-- **Errors stay useful.** Validation collects the first violation per field by default. Use `New().CollectAll()` for all content failures or `StopOnFirstError()` to stop globally. Custom messages retain their machine code. Unexpected rule errors abort evaluation and remain operational errors.
-- **Custom rules fit the same chain.** Implement Rule[T] with Validate(T) error, or use a function adapter. Return validation.Invalid for an input failure. Add RuleWithContext[T] for dependencies that need cancellation.
-- **Evaluation is local.** Builders can be branched and reused. Input slices and application dependencies are borrowed. Coordinate concurrent mutation in your application.
-
-See [validation contracts](https://github.com/goforj/validation/blob/main/docs/contracts.md) for presence, formats, paths, configuration errors, ownership, and cancellation.
+A definition reads only the fields you select. JSON keys are required by default. On an existing struct, zero and false are present values. Rules return a `*validation.Errors` with field names, messages, and stable codes. [Validation contracts](https://github.com/goforj/validation/blob/main/docs/contracts.md).
 
 ## Runnable examples {#runnable-examples}
 
-Run from the repository root with `go run ./examples/<name>`. Tests verify every program's output.
+Run an example from the repository root, for example `go run ./examples/time`. Try [a booking window](#after) for a cross-field time comparison or [device enrollment](#isulid) for identifier and network formats.
 
-[quickstart](https://github.com/goforj/validation/blob/main/examples/quickstart/main.go) · [formats](https://github.com/goforj/validation/blob/main/examples/formats/main.go) · [patch](https://github.com/goforj/validation/blob/main/examples/patch/main.go) · [nested](https://github.com/goforj/validation/blob/main/examples/nested/main.go) · [custom](https://github.com/goforj/validation/blob/main/examples/custom/main.go) · [context](https://github.com/goforj/validation/blob/main/examples/context/main.go) · [domain](https://github.com/goforj/validation/blob/main/examples/domain/main.go) · [errors](https://github.com/goforj/validation/blob/main/examples/errors/main.go) · [constraints](https://github.com/goforj/validation/blob/main/examples/constraints/main.go) · [advanced](https://github.com/goforj/validation/blob/main/examples/advanced/main.go) · [time](https://github.com/goforj/validation/blob/main/examples/time/main.go) · [presence](https://github.com/goforj/validation/blob/main/examples/presence/main.go) · [moreformats](https://github.com/goforj/validation/blob/main/examples/moreformats/main.go) · [policies](https://github.com/goforj/validation/blob/main/examples/policies/main.go) · [decimal](https://github.com/goforj/validation/blob/main/examples/decimal/main.go) · [currency](https://github.com/goforj/validation/blob/main/examples/currency/main.go)
+[createpost](https://github.com/goforj/validation/blob/main/examples/createpost/main.go) · [quickstart](https://github.com/goforj/validation/blob/main/examples/quickstart/main.go) · [formats](https://github.com/goforj/validation/blob/main/examples/formats/main.go) · [patch](https://github.com/goforj/validation/blob/main/examples/patch/main.go) · [httppatch](https://github.com/goforj/validation/blob/main/examples/httppatch/main.go) · [nested](https://github.com/goforj/validation/blob/main/examples/nested/main.go) · [custom](https://github.com/goforj/validation/blob/main/examples/custom/main.go) · [context](https://github.com/goforj/validation/blob/main/examples/context/main.go) · [domain](https://github.com/goforj/validation/blob/main/examples/domain/main.go) · [errors](https://github.com/goforj/validation/blob/main/examples/errors/main.go) · [constraints](https://github.com/goforj/validation/blob/main/examples/constraints/main.go) · [advanced](https://github.com/goforj/validation/blob/main/examples/advanced/main.go) · [time](https://github.com/goforj/validation/blob/main/examples/time/main.go) · [presence](https://github.com/goforj/validation/blob/main/examples/presence/main.go) · [moreformats](https://github.com/goforj/validation/blob/main/examples/moreformats/main.go) · [policies](https://github.com/goforj/validation/blob/main/examples/policies/main.go) · [decimal](https://github.com/goforj/validation/blob/main/examples/decimal/main.go) · [currency](https://github.com/goforj/validation/blob/main/examples/currency/main.go)
 
 ## API index {#api-index}
 
+Jump to an example by rule or browse the [standalone API reference](https://github.com/goforj/validation/blob/main/docs/api.md).
+
 | Group | Functions |
 | ---: | :--- |
-| **Values** | [String](#string) · [Number](#number) · [Bool](#bool) · [Validate](#validate) |
-| **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) · [IsUUID](#isuuid) · [IsUUIDv4](#isuuidv4) · [IsUUIDv7](#isuuidv7) · [IsIP](#isip) · [IsIPv4](#isipv4) · [IsIPv6](#isipv6) · [IsJSON](#isjson) · [IsBase64](#isbase64) |
-| **Conditions** | [When](#when) |
+| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](#validating-a-registration) |
+| **Values** | [String](#string) · [Validate](#validate) · [In](#in) |
+| **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) |
+| **Conditions** | [Field](#field) |
+| **Availability checks** | [Check](#check) |
 | **Collections** | [Group](#group) · [Slice](#slice) · [Each](#each) |
 | **Custom rules** | [Using](#using) · [Invalid](#invalid) |
-| **Context** | [ValidateContext](#validatecontext) · [Check](#check) |
-| **Domain values** | [Value](#value) · [RuleFunc](#rulefunc) · [ContextRuleFunc](#contextrulefunc) |
+| **Context** | [ValidateContext](#validatecontext) · [ContextRuleFunc](#contextrulefunc) |
+| **Domain values** | [Value](#value) · [RuleFunc](#rulefunc) |
 | **Errors** | [Label](#label) · [Message](#message) · [First](#first) · [Messages](#messages) · [Issues](#issues) |
-| **Constraints** | [Required](#required) · [RequiredIf](#requiredif) · [NotBlank](#notblank) · [Min](#min) · [Max](#max) · [In](#in) · [Equal](#equal) · [Match](#match) · [Accepted](#accepted) |
-| **Text constraints** | [Len](#len) · [Contains](#contains) · [NotContains](#notcontains) · [StartsWith](#startswith) · [EndsWith](#endswith) · [NotEqual](#notequal) · [NotIn](#notin) |
-| **Numeric constraints** | [GreaterThan](#greaterthan) · [LessThan](#lessthan) · [MultipleOf](#multipleof) |
+| **Catalog items** | [Match](#match) · [Min](#min) · [NotBlank](#notblank) |
+| **Print jobs** | [StartsWith](#startswith) · [MultipleOf](#multipleof) |
 | **Collection constraints** | [Map](#map) · [Unique](#unique) · [UniqueBy](#uniqueby) · [HasKey](#haskey) · [OnlyKeys](#onlykeys) |
-| **Dates and times** | [Time](#time) · [Before](#before) · [After](#after) · [IsDate](#isdate) · [IsDateIn](#isdatein) |
-| **Optional inputs** | [Presence](#presence) · [Nullable](#nullable) · [Optional](#optional) · [Provided](#provided) · [Null](#null) · [IsPresent](#ispresent) · [IsNull](#isnull) · [Get](#get) |
-| **More formats** | [IsULID](#isulid) · [IsHostname](#ishostname) · [IsCIDR](#iscidr) · [IsMAC](#ismac) · [IsE164](#ise164) · [IsBase64URL](#isbase64url) · [IsAlpha](#isalpha) · [IsAlphanumeric](#isalphanumeric) · [IsDigits](#isdigits) · [IsASCII](#isascii) · [IsLowercase](#islowercase) · [IsUppercase](#isuppercase) · [IsUTF8](#isutf8) |
+| **Check a booking window** | [After](#after) · [Required](#required) |
+| **Optional inputs** | [Presence](#presence) · [StringInput](#stringinput) · [Nullable](#nullable) · [Optional](#optional) · [Provided](#provided) · [Null](#null) · [IsPresent](#ispresent) · [IsNull](#isnull) · [Get](#get) |
+| **Enroll a device** | [IsULID](#isulid) · [IsHostname](#ishostname) · [IsMAC](#ismac) |
+| **Webhook events** | [IsUUIDv7](#isuuidv7) · [IsUUIDv4](#isuuidv4) · [IsUUID](#isuuid) · [IsJSON](#isjson) · [IsBase64](#isbase64) |
+| **Network addresses** | [IsCIDR](#iscidr) · [IsIP](#isip) · [IsIPv4](#isipv4) · [IsIPv6](#isipv6) |
+| **Device activation** | [IsE164](#ise164) · [IsBase64URL](#isbase64url) · [IsDigits](#isdigits) · [Len](#len) |
+| **Product labels** | [IsAlphanumeric](#isalphanumeric) · [IsUppercase](#isuppercase) · [IsAlpha](#isalpha) · [IsLowercase](#islowercase) · [IsUTF8](#isutf8) · [NotContains](#notcontains) · [IsASCII](#isascii) · [EndsWith](#endswith) · [Contains](#contains) |
+| **Local dates** | [IsDate](#isdate) · [IsDateIn](#isdatein) |
+| **Numeric bounds** | [Number](#number) · [GreaterThan](#greaterthan) · [LessThan](#lessthan) · [Between](#between) |
+| **Excluded values** | [NotEqual](#notequal) · [NotIn](#notin) · [Equal](#equal) |
+| **Deployment approval** | [When](#when) · [Bool](#bool) · [Accepted](#accepted) · [RequiredIf](#requiredif) · [Max](#max) |
+| **Renewal times** | [Time](#time) · [Before](#before) |
 | **Composition** | [Any](#any) · [All](#all) · [Not](#not) |
 | **Evaluation policy** | [New](#new) · [CollectAll](#collectall) · [StopOnFirstError](#stoponfirsterror) · [FormatMessages](#formatmessages) |
 | **Exact decimals** | [Decimal](#decimal) · [MaxScale](#maxscale) |
@@ -157,64 +193,19 @@ Run from the repository root with `go run ./examples/<name>`. Tests verify every
 
 <a id="string"></a>
 
-<a id="number"></a>
-
-<a id="bool"></a>
-
 <a id="validate"></a>
 
-### String · Number · Bool · Validate {#string-number-bool-validate}
+<a id="in"></a>
+
+### String · Validate · In {#string-validate-in}
 
 String starts a deferred chain for a borrowed application value.
 
 ```go
-err := validation.Validate(
-	validation.String("name", "Ada").Required().Min(2),
-	validation.String("email", "ada@example.com").Required().IsEmail(),
-	validation.Number("age", 36).Min(18),
-)
+regionErr := validation.Validate(validation.String("region", "eu-west").In("us-east", "eu-west"))
 
-fmt.Println(err)
+fmt.Println(regionErr)
 // <nil>
-```
-
-```go
-registrationErr := validation.Validate(
-	// Identity and contact details.
-	validation.String("name", req.Name).Required().Min(2).Max(100),
-	validation.String("email", req.Email).Required().IsEmail().
-		Message("Enter a valid email address."),
-
-	// Password length and confirmation.
-	validation.String("password", req.Password).Required().Min(12),
-	validation.String("password_confirmation", req.PasswordConfirmation).
-		Required().Equal(req.Password),
-
-	// Business accounts must provide a company name.
-	validation.String("account_type", req.AccountType).In("personal", "business"),
-	validation.String("company", req.Company).
-		RequiredIf(req.AccountType == "business"),
-
-	// Eligibility and consent.
-	validation.Number("age", req.Age).Min(18),
-	validation.Bool("terms", req.Terms).Accepted(),
-)
-```
-
-```go
-var failures *validation.Errors
-if errors.As(registrationErr, &failures) {
-	fmt.Println(failures.First("email"))
-	// Enter a valid email address.
-
-	for _, issue := range failures.Issues() {
-		fmt.Println(issue.Path, issue.Code)
-	}
-	// email email
-	// password_confirmation equal
-	// company required
-	// terms accepted
-}
 ```
 
 ## Formats {#formats}
@@ -223,68 +214,45 @@ if errors.As(registrationErr, &failures) {
 
 <a id="isurl"></a>
 
-<a id="isuuid"></a>
-
-<a id="isuuidv4"></a>
-
-<a id="isuuidv7"></a>
-
-<a id="isip"></a>
-
-<a id="isipv4"></a>
-
-<a id="isipv6"></a>
-
-<a id="isjson"></a>
-
-<a id="isbase64"></a>
-
-### IsEmail · IsURL · IsUUID · IsUUIDv4 · IsUUIDv7 · IsIP · IsIPv4 · IsIPv6 · IsJSON · IsBase64 {#isemail-isurl-isuuid-isuuidv4-isuuidv7-isip-isipv4-isipv6-isjson-isbase64}
+### IsEmail · IsURL {#isemail-isurl}
 
 IsEmail requires a bare ASCII mailbox with a dotted domain.
 
 ```go
-uuidV4 := "550e8400-e29b-41d4-a716-446655440000"
-uuidV7 := "0190bde7-5ad0-7000-8000-000000000001"
-
-err := validation.Validate(
-	// Contact details.
-	validation.String("email", "ada@example.com").IsEmail(),
-	validation.String("site", "https://goforj.dev").IsURL(),
-
-	// Request and trace identifiers.
-	validation.String("id", uuidV4).IsUUID(),
-	validation.String("trace_id", uuidV4).IsUUIDv4(),
-	validation.String("request_id", uuidV7).IsUUIDv7(),
-
-	// IP addresses.
-	validation.String("host", "::1").IsIP(),
-	validation.String("ip", "192.0.2.1").IsIPv4(),
-	validation.String("ipv6", "2001:db8::1").IsIPv6(),
-
-	// Structured and encoded values.
-	validation.String("metadata", `{"source":"web"}`).IsJSON(),
-	validation.String("cursor", "YWJj").IsBase64(),
-)
-
-fmt.Println(err)
-// <nil>
+var webhook = input.Define(func(w *Webhook, r *input.Rules) {
+	r.Field(&w.URL).IsURL()
+	r.Field(&w.OwnerEmail).IsEmail()
+})
 ```
 
 ## Conditions {#conditions}
 
-<a id="when"></a>
+<a id="field"></a>
 
-### When {#when-2}
+### Field {#field-2}
 
-When evaluates the callback lazily only when condition is true.
+Optional skips nil pointers and builds validation lazily for non-nil values.
 
 ```go
-return validation.Validate(
-	validation.When(req.Email != nil, func() validation.Field {
-		return validation.String("email", *req.Email).Required().IsEmail()
-	}),
-)
+var profile = input.Define(func(p *ProfilePatch, r *input.Rules) {
+	r.Field(&p.Email).Optional().IsEmail()
+})
+```
+
+## Availability checks {#availability-checks}
+
+<a id="check"></a>
+
+### Check {#check-2}
+
+Check attaches a context-aware application check.
+
+```go
+// validate runs the application's availability check only for well-formed addresses.
+func (p profilePatch) validate(ctx context.Context, available func(context.Context, string) error) error {
+	email := validation.StringInput("email", p.Email).Nullable().IsEmail().Check(available)
+	return validation.ValidateContext(ctx, email)
+}
 ```
 
 ## Collections {#collections}
@@ -300,16 +268,12 @@ return validation.Validate(
 Group prefixes child paths with a literal parent label.
 
 ```go
-items := []Item{
-	{SKU: "book", Quantity: 0},
-}
+items := []Item{{SKU: "book", Quantity: 0}}
 
 err := validation.Validate(
-	validation.Group("address",
-		validation.String("city", "").Required(),
-	),
+	validation.Group("address", validation.String("city", "").Required()),
 
-	validation.Slice("items", items).Required().Max(100).
+	validation.Slice("items", items).
 		Each(func(item Item) []validation.Field {
 			return []validation.Field{
 				validation.String("sku", item.SKU).Required(),
@@ -318,9 +282,11 @@ err := validation.Validate(
 		}),
 )
 
-failures := err.(*validation.Errors)
-for _, issue := range failures.Issues() {
-	fmt.Println(issue.Path, issue.Code)
+var failures *validation.Errors
+if errors.As(err, &failures) {
+	for _, issue := range failures.Issues() {
+		fmt.Println(issue.Path, issue.Code)
+	}
 }
 // address.city required
 // items.0.quantity min
@@ -338,14 +304,12 @@ Using attaches a reusable validator for the exact value type.
 
 ```go
 // AllowedDomain requires the configured company domain.
-type AllowedDomain struct {
-	Domain string
-}
+type AllowedDomain string
 
 // Validate rejects addresses outside the company.
 func (r AllowedDomain) Validate(value string) error {
 	_, domain, ok := strings.Cut(value, "@")
-	if !ok || !strings.EqualFold(domain, r.Domain) {
+	if !ok || !strings.EqualFold(domain, string(r)) {
 		return validation.Invalid("email_domain", "Use your company email address.")
 	}
 	return nil
@@ -354,10 +318,7 @@ func (r AllowedDomain) Validate(value string) error {
 
 ```go
 err := validation.Validate(
-	validation.String("email", "ada@other.example").
-		Required().
-		IsEmail().
-		Using(AllowedDomain{Domain: "goforj.dev"}),
+	validation.String("email", "ada@other.example").IsEmail().Using(AllowedDomain("goforj.dev")),
 )
 
 fmt.Println(err)
@@ -368,23 +329,18 @@ fmt.Println(err)
 
 <a id="validatecontext"></a>
 
-<a id="check"></a>
+<a id="contextrulefunc"></a>
 
-### ValidateContext · Check {#validatecontext-check}
+### ValidateContext · ContextRuleFunc {#validatecontext-contextrulefunc}
 
 ValidateContext evaluates with request cancellation and the configured collection policy.
 
 ```go
 unavailable := errors.New("directory unavailable")
 
-err := validation.ValidateContext(
-	context.Background(),
-	validation.String("email", "ada@example.com").IsEmail().
-		Check(func(ctx context.Context, email string) error {
-			// A client would use ctx and email.
-			return unavailable
-		}),
-)
+lookup := validation.ContextRuleFunc[string](func(context.Context, string) error { return unavailable })
+email := validation.String("email", "ada@example.com").IsEmail().Using(lookup)
+err := validation.ValidateContext(context.Background(), email)
 
 fmt.Println(errors.Is(err, unavailable))
 // true
@@ -396,32 +352,23 @@ fmt.Println(errors.Is(err, unavailable))
 
 <a id="rulefunc"></a>
 
-<a id="contextrulefunc"></a>
-
-### Value · RuleFunc · ContextRuleFunc {#value-rulefunc-contextrulefunc}
+### Value · RuleFunc {#value-rulefunc}
 
 Value starts a deferred chain for a borrowed application value.
 
 ```go
-window := validation.RuleFunc[Delivery](func(value Delivery) error {
-	if value.Days > 30 {
+window := validation.RuleFunc[DeliveryDays](func(days DeliveryDays) error {
+	if days < 0 || days > 30 {
 		return validation.Invalid("delivery_window", "Choose delivery within 30 days.")
 	}
 	return nil
 })
 
-available := validation.ContextRuleFunc[Delivery](
-	func(ctx context.Context, _ Delivery) error {
-		return ctx.Err()
-	},
-)
-
-err := validation.Validate(
-	validation.Value("delivery", Delivery{Days: 7}).Using(window).Using(available),
-)
-
+err := validation.Validate(validation.Value("delivery_days", DeliveryDays(7)).Using(window))
 fmt.Println(err)
 // <nil>
+fmt.Println(window.Validate(40))
+// Choose delivery within 30 days.
 ```
 
 ## Errors {#errors}
@@ -441,12 +388,8 @@ fmt.Println(err)
 Label sets the human-readable field name without changing its output path.
 
 ```go
-err := validation.Validate(
-	validation.String("email", "bad").
-		Label("email address").
-		IsEmail().
-		Message("Enter your work email address."),
-)
+email := validation.String("email", "bad").Label("email address")
+err := validation.Validate(email.IsEmail().Message("Enter your work email address."))
 
 var failures *validation.Errors
 if errors.As(err, &failures) {
@@ -461,111 +404,41 @@ if errors.As(err, &failures) {
 }
 ```
 
-## Constraints {#constraints}
-
-<a id="required"></a>
-
-<a id="requiredif"></a>
-
-<a id="notblank"></a>
-
-<a id="min"></a>
-
-<a id="max"></a>
-
-<a id="in"></a>
-
-<a id="equal"></a>
+## Catalog items {#catalog-items}
 
 <a id="match"></a>
 
-<a id="accepted"></a>
+<a id="min"></a>
 
-### Required · RequiredIf · NotBlank · Min · Max · In · Equal · Match · Accepted {#required-requiredif-notblank-min-max-in-equal-match-accepted}
+<a id="notblank"></a>
 
-Required rejects an empty string before content rules run.
+### Match · Min · NotBlank {#match-min-notblank}
+
+Match requires a match against an already compiled, caller-owned expression.
 
 ```go
-// validateConstraints reports an invalid pattern before applying the field rules.
-func validateConstraints(pattern string) error {
-	skuPattern, err := regexp.Compile(pattern)
-	if err != nil {
-		return err
-	}
-
-	return validation.Validate(
-		validation.String("name", "Ada").Required().NotBlank().Min(2).Max(100),
-
-		validation.String("company", "").RequiredIf(false).Max(200),
-		validation.String("role", "member").In("member", "admin"),
-
-		validation.String("confirmation", "correct horse").Equal("correct horse"),
-		validation.String("sku", "BOOK-42").Match(skuPattern),
-
-		validation.Number("age", 36).Min(18).Max(120),
-		validation.Bool("terms", true).Accepted(),
-	)
-}
-
-// main demonstrates explicit value constraints without coercion or empty-value skipping.
-func main() {
-	fmt.Println(validateConstraints(`^[A-Z]+-\d+$`))
-	// <nil>
-}
+var skuPattern = regexp.MustCompile(`^[A-Z]+-[0-9]+$`)
+var catalogItem = input.Define(func(i *Item, r *input.Rules) {
+	r.Field(&i.SKU).NotBlank().Match(skuPattern)
+	r.Field(&i.ReorderAt).Min(1)
+})
 ```
 
-## Text constraints {#text-constraints}
-
-<a id="len"></a>
-
-<a id="contains"></a>
-
-<a id="notcontains"></a>
+## Print jobs {#print-jobs}
 
 <a id="startswith"></a>
 
-<a id="endswith"></a>
-
-<a id="notequal"></a>
-
-<a id="notin"></a>
-
-### Len · Contains · NotContains · StartsWith · EndsWith · NotEqual · NotIn {#len-contains-notcontains-startswith-endswith-notequal-notin}
-
-Len requires exactly length Unicode code points.
-
-```go
-err := validation.Validate(
-	validation.String("sku", "BOOK-42").
-		Len(7).Contains("-").NotContains(" ").
-		StartsWith("BOOK").EndsWith("42"),
-
-	validation.String("username", "ada").NotEqual("root").NotIn("admin", "system"),
-)
-
-fmt.Println(err)
-// <nil>
-```
-
-## Numeric constraints {#numeric-constraints}
-
-<a id="greaterthan"></a>
-
-<a id="lessthan"></a>
-
 <a id="multipleof"></a>
 
-### GreaterThan · LessThan · MultipleOf {#greaterthan-lessthan-multipleof}
+### StartsWith · MultipleOf {#startswith-multipleof}
 
-GreaterThan requires a strict lower bound in the field's numeric type.
+StartsWith requires a literal prefix.
 
 ```go
-err := validation.Validate(
-	validation.Number("quantity", 12).GreaterThan(0).LessThan(100).MultipleOf(3),
-)
-
-fmt.Println(err)
-// <nil>
+var printRun = input.Define(func(job *PrintRun, r *input.Rules) {
+	r.Field(&job.Press).StartsWith("press-")
+	r.Field(&job.Labels).Range(100, 10000).MultipleOf(100)
+})
 ```
 
 ## Collection constraints {#collection-constraints}
@@ -587,75 +460,49 @@ Map starts a deferred chain for a borrowed string-keyed map.
 ```go
 // label checks a map value independently of its key.
 func label(_ string, value string) []validation.Field {
-	return []validation.Field{
-		validation.String("", value).NotBlank(),
-	}
+	return []validation.Field{validation.String("", value).NotBlank()}
 }
 ```
 
 ```go
 products := []Product{{ID: 1}, {ID: 2}}
 labels := map[string]string{"category": "books"}
+byID := validation.UniqueBy(func(p Product) int { return p.ID })
 
 err := validation.Validate(
-	validation.Slice("tags", []string{"go", "books"}).Unique().Contains("go"),
-
-	validation.Slice("products", products).
-		Using(validation.UniqueBy(func(product Product) int {
-			return product.ID
-		})),
-
-	validation.Map("labels", labels).
-		Required().HasKey("category").OnlyKeys("category").
-		Each(label),
+	validation.Slice("tags", []string{"go", "books"}).Unique(),
+	validation.Slice("products", products).Using(byID),
+	validation.Map("labels", labels).HasKey("category").OnlyKeys("category").Each(label),
 )
 
 fmt.Println(err)
 // <nil>
 ```
 
-## Dates and times {#dates-and-times}
+<a id="dates-and-times"></a>
 
-<a id="time"></a>
-
-<a id="before"></a>
+## Check a booking window {#check-a-booking-window}
 
 <a id="after"></a>
 
-<a id="isdate"></a>
+<a id="required"></a>
 
-<a id="isdatein"></a>
+### After · Required {#after-required}
 
-### Time · Before · After · IsDate · IsDateIn {#time-before-after-isdate-isdatein}
-
-Time starts a deferred chain using instant comparisons across time zones.
+After requires an instant strictly later than other.
 
 ```go
-starts := time.Date(2026, 11, 10, 10, 0, 0, 0, time.UTC)
-ends := starts.Add(2 * time.Hour)
-
-err := validation.Validate(
-	validation.Time("starts_at", starts).
-		Required().
-		Before(ends).
-		Min(starts).
-		Max(ends).
-		Equal(starts),
-
-	validation.Time("ends_at", ends).After(starts),
-
-	validation.String("date", "2026-11-10").IsDate(time.DateOnly),
-	validation.String("local_time", "2026-11-10 10:00").
-		IsDateIn("2006-01-02 15:04", time.UTC),
-)
-
-fmt.Println(err)
-// <nil>
+var booking = input.Define(func(b *Booking, r *input.Rules) {
+	r.Field(&b.StartsAt).Required()
+	r.Field(&b.EndsAt).Required().After(&b.StartsAt)
+})
 ```
 
 ## Optional inputs {#optional-inputs}
 
 <a id="presence"></a>
+
+<a id="stringinput"></a>
 
 <a id="nullable"></a>
 
@@ -671,7 +518,7 @@ fmt.Println(err)
 
 <a id="get"></a>
 
-### Presence · Nullable · Optional · Provided · Null · IsPresent · IsNull · Get {#presence-nullable-optional-provided-null-ispresent-isnull-get}
+### Presence · StringInput · Nullable · Optional · Provided · Null · IsPresent · IsNull · Get {#presence-stringinput-nullable-optional-provided-null-ispresent-isnull-get}
 
 Presence defers child validation until input contains a non-null value.
 Use an empty child path to retain path, or a named child to append a segment.
@@ -679,126 +526,276 @@ Use an empty child path to retain path, or a named child to append a segment.
 ```go
 // nonBlank reuses a nonblank string rule.
 func nonBlank(value string) validation.Field {
-	return validation.String("", value).NotBlank()
+	return validation.String("nickname", value).NotBlank()
 }
 ```
 
 ```go
-var patch struct {
-	Seats validation.Input[int]    `json:"seats"`
-	Name  validation.Input[string] `json:"name"`
-}
-
-payload := []byte(`{"seats":0,"name":null}`)
-decodeErr := json.Unmarshal(payload, &patch)
-fmt.Println(decodeErr)
-// <nil>
+seats := validation.Provided(0)
+name := validation.Null[string]()
 
 err := validation.Validate(
-	validation.Presence("seats", patch.Seats, func(value int) validation.Field {
+	validation.Presence("seats", seats, func(value int) validation.Field {
 		return validation.Number("", value).Min(0)
 	}).Required(),
 
-	validation.Presence("name", patch.Name, nonBlank).Nullable(),
+	validation.StringInput("name", name).Nullable().NotBlank(),
 )
 
 fmt.Println(err)
 // <nil>
 
-fmt.Println(patch.Seats.IsPresent())
-// true
-
-fmt.Println(patch.Name.IsNull())
-// true
+fmt.Println(seats.IsPresent(), name.IsNull())
+// true true
 ```
 
 ```go
 value, present := validation.Provided(false).Get()
 fmt.Println(value, present)
 // false true
-
-fmt.Println(validation.Null[string]().IsNull())
-// true
 ```
 
 ```go
 var nickname *string
-
-err := validation.Validate(
-	validation.Optional(nickname, nonBlank),
-)
-
-fmt.Println(err)
+fmt.Println(validation.Validate(validation.Optional(nickname, nonBlank)))
 // <nil>
 
-name := "Ada"
-
-err = validation.Validate(
-	validation.Optional(&name, nonBlank),
-)
-
-fmt.Println(err)
-// <nil>
+blank := " "
+fmt.Println(validation.Validate(validation.Optional(&blank, nonBlank)))
+// The nickname field must not be blank.
 ```
 
-## More formats {#more-formats}
+<a id="device-enrollment"></a>
+
+## Enroll a device {#enroll-a-device}
 
 <a id="isulid"></a>
 
 <a id="ishostname"></a>
 
+<a id="ismac"></a>
+
+### IsULID · IsHostname · IsMAC {#isulid-ishostname-ismac}
+
+IsULID requires a case-insensitive 128-bit ULID.
+
+```go
+var enroll = input.Define(func(d *Device, r *input.Rules) {
+	r.Field(&d.ID).IsULID()
+	r.Field(&d.Host).IsHostname()
+	r.Field(&d.MAC).IsMAC()
+})
+```
+
+## Webhook events {#webhook-events}
+
+<a id="isuuidv7"></a>
+
+<a id="isuuidv4"></a>
+
+<a id="isuuid"></a>
+
+<a id="isjson"></a>
+
+<a id="isbase64"></a>
+
+### IsUUIDv7 · IsUUIDv4 · IsUUID · IsJSON · IsBase64 {#isuuidv7-isuuidv4-isuuid-isjson-isbase64}
+
+IsUUIDv7 requires a canonical version 7 UUID.
+
+```go
+var event = input.Define(func(m *Event, r *input.Rules) {
+	r.Field(&m.ID).IsUUIDv7()
+	r.Field(&m.DeliveryID).IsUUIDv4()
+	r.Field(&m.SourceID).IsUUID()
+	r.Field(&m.Payload).IsJSON()
+	r.Field(&m.Signature).IsBase64()
+})
+```
+
+## Network addresses {#network-addresses}
+
 <a id="iscidr"></a>
 
-<a id="ismac"></a>
+<a id="isip"></a>
+
+<a id="isipv4"></a>
+
+<a id="isipv6"></a>
+
+### IsCIDR · IsIP · IsIPv4 · IsIPv6 {#iscidr-isip-isipv4-isipv6}
+
+IsCIDR requires an IP prefix without normalizing host bits.
+
+```go
+var network = input.Define(func(m *Network, r *input.Rules) {
+	r.Field(&m.Subnet).IsCIDR()
+	r.Field(&m.Gateway).IsIP()
+	r.Field(&m.IPv4).IsIPv4()
+	r.Field(&m.IPv6).IsIPv6()
+})
+```
+
+## Device activation {#device-activation}
 
 <a id="ise164"></a>
 
 <a id="isbase64url"></a>
 
-<a id="isalpha"></a>
+<a id="isdigits"></a>
+
+<a id="len"></a>
+
+### IsE164 · IsBase64URL · IsDigits · Len {#ise164-isbase64url-isdigits-len}
+
+IsE164 requires international phone-number syntax, without assignment checks.
+
+```go
+var activation = input.Define(func(m *Activation, r *input.Rules) {
+	r.Field(&m.Phone).IsE164()
+	r.Field(&m.Token).IsBase64URL()
+	r.Field(&m.PIN).IsDigits().Len(6)
+})
+```
+
+## Product labels {#product-labels}
 
 <a id="isalphanumeric"></a>
 
-<a id="isdigits"></a>
+<a id="isuppercase"></a>
 
-<a id="isascii"></a>
+<a id="isalpha"></a>
 
 <a id="islowercase"></a>
 
-<a id="isuppercase"></a>
-
 <a id="isutf8"></a>
 
-### IsULID · IsHostname · IsCIDR · IsMAC · IsE164 · IsBase64URL · IsAlpha · IsAlphanumeric · IsDigits · IsASCII · IsLowercase · IsUppercase · IsUTF8 {#isulid-ishostname-iscidr-ismac-ise164-isbase64url-isalpha-isalphanumeric-isdigits-isascii-islowercase-isuppercase-isutf8}
+<a id="notcontains"></a>
 
-IsULID requires a case-insensitive 128-bit ULID.
+<a id="isascii"></a>
+
+<a id="endswith"></a>
+
+<a id="contains"></a>
+
+### IsAlphanumeric · IsUppercase · IsAlpha · IsLowercase · IsUTF8 · NotContains · IsASCII · EndsWith · Contains {#isalphanumeric-isuppercase-isalpha-islowercase-isutf8-notcontains-isascii-endswith-contains}
+
+IsAlphanumeric requires nonempty ASCII letters and digits.
+
+```go
+var productLabel = input.Define(func(m *ProductLabel, r *input.Rules) {
+	r.Field(&m.SKU).IsAlphanumeric().IsUppercase()
+	r.Field(&m.Language).IsAlpha().IsLowercase()
+	r.Field(&m.Title).IsUTF8().NotContains("\n")
+	r.Field(&m.Template).IsASCII().StartsWith("labels/").EndsWith(".txt")
+	r.Field(&m.Barcode).Contains("-")
+})
+```
+
+## Local dates {#local-dates}
+
+<a id="isdate"></a>
+
+<a id="isdatein"></a>
+
+### IsDate · IsDateIn {#isdate-isdatein}
+
+IsDate requires a value parseable with a Go time layout, using UTC for unzoned input.
+
+```go
+var pickup = input.Define(func(m *Pickup, r *input.Rules) {
+	r.Field(&m.Date).IsDate(time.DateOnly)
+	r.Field(&m.DispatchCutoff).IsDateIn("2006-01-02 15:04", time.UTC)
+})
+```
+
+## Numeric bounds {#numeric-bounds}
+
+<a id="number"></a>
+
+<a id="greaterthan"></a>
+
+<a id="lessthan"></a>
+
+<a id="between"></a>
+
+### Number · GreaterThan · LessThan · Between {#number-greaterthan-lessthan-between}
+
+Between requires a value in the inclusive range [min, max]. Bounds must be finite and ordered.
 
 ```go
 err := validation.Validate(
-	// Sortable identifiers.
-	validation.String("id", "01ARZ3NDEKTSV4RRFFQ69G5FAV").IsULID(),
-
-	// Network names and addresses.
-	validation.String("host", "api.example.com").IsHostname(),
-	validation.String("network", "192.0.2.0/24").IsCIDR(),
-	validation.String("device", "00:11:22:33:44:55").IsMAC(),
-
-	// Phone numbers and URL-safe encoding.
-	validation.String("phone", "+14155552671").IsE164(),
-	validation.String("token", "__8").IsBase64URL(),
-
-	// Character restrictions.
-	validation.String("name", "Ada").IsAlpha(),
-	validation.String("sku", "A123").IsAlphanumeric(),
-	validation.String("pin", "012345").IsDigits(),
-	validation.String("key", "header_name").IsASCII(),
-
-	// Unicode casing and text.
-	validation.String("slug", "café").IsLowercase(),
-	validation.String("code", "ÉCOLE").IsUppercase(),
-	validation.String("title", "こんにちは").IsUTF8(),
+	validation.Number("sample_rate", 0.25).GreaterThan(0).LessThan(1),
+	validation.Number("batch_size", 32).Between(1, 256),
 )
+fmt.Println(err)
+// <nil>
+```
 
+## Excluded values {#excluded-values}
+
+<a id="notequal"></a>
+
+<a id="notin"></a>
+
+<a id="equal"></a>
+
+### NotEqual · NotIn · Equal {#notequal-notin-equal}
+
+NotIn rejects the listed values and owns a copy of their slice.
+
+```go
+channel := "canary"
+channelErr := validation.Validate(
+	validation.String("channel", channel).NotEqual("stable").NotIn("disabled", "retired"),
+	validation.String("confirmation", "canary").Equal(channel),
+)
+fmt.Println(channelErr)
+// <nil>
+```
+
+## Deployment approval {#deployment-approval}
+
+<a id="when"></a>
+
+<a id="bool"></a>
+
+<a id="accepted"></a>
+
+<a id="requiredif"></a>
+
+<a id="max"></a>
+
+### When · Bool · Accepted · RequiredIf · Max {#when-bool-accepted-requiredif-max}
+
+RequiredIf applies an emptiness check only when condition is true.
+
+```go
+emergency := true
+approvalErr := validation.Validate(
+	validation.When(emergency, func() validation.Field {
+		return validation.Bool("approved", true).Accepted()
+	}),
+	validation.String("reason", "Restore service").RequiredIf(emergency).Max(200),
+)
+fmt.Println(approvalErr)
+// <nil>
+```
+
+## Renewal times {#renewal-times}
+
+<a id="time"></a>
+
+<a id="before"></a>
+
+### Time · Before {#time-before}
+
+Before requires an instant strictly earlier than other.
+
+```go
+expiresAt := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+renewAt := expiresAt.AddDate(0, 0, -7)
+err := validation.Validate(validation.Time("renew_at", renewAt).Before(expiresAt))
 fmt.Println(err)
 // <nil>
 ```
@@ -816,45 +813,26 @@ fmt.Println(err)
 Any accepts a value when a rule succeeds; operational errors abort evaluation.
 
 ```go
-startsA := validation.RuleFunc[string](
-	func(value string) error {
-		if strings.HasPrefix(value, "A") {
+// prefix accepts codes from one order namespace.
+func prefix(text string) validation.Rule[string] {
+	return validation.RuleFunc[string](func(code string) error {
+		if strings.HasPrefix(code, text) {
 			return nil
 		}
-		return validation.Invalid("starts_a", "Must start with A")
-	},
-)
-
-endsZ := validation.ContextRuleFunc[string](
-	func(_ context.Context, value string) error {
-		if strings.HasSuffix(value, "Z") {
-			return nil
-		}
-		return validation.Invalid("ends_z", "Must end with Z")
-	},
-)
-
-allowedCode := validation.All(
-	validation.Any[string](startsA, endsZ),
-	validation.Not[string](endsZ),
-)
+		return validation.Invalid("prefix", "Unexpected order prefix.")
+	})
+}
 ```
 
 ```go
-err := validation.Validate(
-	validation.String("code", "ABC").Using(allowedCode),
+orderCode := validation.All(
+	validation.Any(prefix("PO-"), prefix("INV-")),
+	validation.Not(prefix("PO-TEST-")),
 )
-
-fmt.Println(err)
+fmt.Println(orderCode.Validate("INV-42"))
 // <nil>
-
-err = validation.Validate(
-	validation.String("code", "XYZ").
-		Using(validation.Any[string](startsA, endsZ)),
-)
-
-fmt.Println(err)
-// <nil>
+fmt.Println(orderCode.Validate("PO-TEST-42"))
+// must not satisfy the excluded rule
 ```
 
 ## Evaluation policy {#evaluation-policy}
@@ -872,15 +850,12 @@ fmt.Println(err)
 New creates a validator with first-violation-per-field collection and default messages.
 
 ```go
-validator := validation.New().
-	CollectAll().
-	FormatMessages(func(issue validation.Issue) string {
-		return issue.Path + ": " + issue.Code
-	})
+validator := validation.New().CollectAll().FormatMessages(func(issue validation.Issue) string {
+	return issue.Path + ": " + issue.Code
+})
 
-err := validator.Validate(
-	validation.String("name", "a").Min(3).Contains("z"),
-)
+name := validation.String("name", "a").Min(3).Contains("z")
+err := validator.Validate(name)
 
 var failures *validation.Errors
 if errors.As(err, &failures) {
@@ -888,16 +863,10 @@ if errors.As(err, &failures) {
 	// [name: min name: contains]
 }
 
-first := validator.StopOnFirstError()
-
-err = first.ValidateContext(
-	context.Background(),
-	validation.String("name", "").Required(),
-	validation.Number("age", 0).Min(18),
-)
+err = validator.StopOnFirstError().Validate(name, validation.Number("age", 0).Min(18))
 
 fmt.Println(err)
-// name: required
+// name: min
 ```
 
 ## Exact decimals {#exact-decimals}
@@ -912,13 +881,8 @@ Decimal starts a deferred chain for signed decimal text without exponent notatio
 Values require ASCII integer digits and may include a fractional part with digits after the point.
 
 ```go
-err := validation.Validate(
-	validation.Decimal("amount", request.Amount).
-		Required().Min("0.01").Max("999999.99").
-		MaxScale(2),
-	validation.Currency("currency", request.Currency).Required().USD().EUR(),
-)
-
+amount := json.Number("1234.50")
+err := validation.Validate(validation.Decimal("amount", amount).Min("0.01").MaxScale(2))
 fmt.Println(err)
 // <nil>
 ```
@@ -939,10 +903,7 @@ Currency starts a deferred currency allowlist, configured with selectors such as
 Select at least one currency before validation; string and defined-string inputs are supported.
 
 ```go
-err := validation.Validate(
-	validation.Currency("currency", request.Currency).Required().USD().EUR().GBP(),
-)
-
+err := validation.Validate(validation.Currency("currency", validation.EUR).USD().EUR().GBP())
 fmt.Println(err)
 // <nil>
 ```
@@ -953,8 +914,6 @@ See the [complete currency selector list](#currency-selectors).
 <a id="currency-selectors"></a>
 
 ## Currency selectors {#currency-selectors-2}
-
-Each method adds an accepted currency to the same allowlist.
 
 <details>
 <summary>All 178 currency selectors</summary>
