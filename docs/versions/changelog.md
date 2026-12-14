@@ -37,6 +37,14 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.53.0
+
+- Apps use `goforj.dev/otlp` to export traces and logs over HTTP/protobuf. If you use gRPC and adopt the new telemetry files, build with the `otlpgrpc` tag. See the [OTLP upgrade steps](https://github.com/goforj/goforj/blob/v0.53.0/UPGRADING.md#v0530).
+- Resource creation and `auth:create-user` use Console prompts. Password entry stays hidden.
+- Lighthouse embeds 823 KB less image data. Calls to `lighthouseui.ReadAsset` for `goforj-favicon.png` or `lighthouse-logo-1.png` now return an error that matches `fs.ErrNotExist`.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.53.0)
+
 ## v0.52.0
 
 [`forj make:command` now generates a `Define` method](/applications/commands#bind-arguments-and-flags). Bind arguments and flags directly to Go fields and expose wired commands through `CommandList()`. Upgrade the CLI and the Project's `goforj.dev` module together. [Convert existing commands](https://github.com/goforj/goforj/blob/v0.52.0/docs/upgrades/commands.md) before rendering.
