@@ -9,27 +9,37 @@ The HTTP access log records that a request arrived. Use the app logger when your
 
 ## Write a Request-Scoped Log
 
-Start with the users controller from [Your First Route](/getting-started/first-route), which has the generated `logger` field. In `internal/users/controller.go`, add this call in `Show` just before the successful JSON response.
+In the [Quickstart](/getting-started/quickstart) App, replace the log call in `internal/hello/controller.go` with this one. `WithContext` connects the event to the active request span.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-c.logger.WithContext(ctx.Context()).Info().
-	Str("route", "/api/v1/users/:id").
-	Msg("User lookup completed")
+c.logger.WithContext(r.Context()).Info().
+	Str("route", r.Path()).
+	Msg("Greeting prepared")
 ```
 
-Once `forj dev` rebuilds, request the user from a second terminal.
+With `forj dev` running, request the greeting.
 
 ```bash
-curl http://localhost:3000/api/v1/users/42
+curl http://localhost:3000/api/v1/hello
+# Hello, World!
 ```
 
-Look for `User lookup completed` in the app terminal. A contextual log carries `trace_id` and `span_id` when the request has an active span. With Lighthouse capture, `inspect_id` identifies the local Inspect. [Tracing](/applications/tracing) shows how to follow it.
+Look for `Greeting prepared` and the route `/api/v1/hello` in the terminal. A contextual log carries `trace_id` and `span_id` when the request has an active span. With Lighthouse capture, `inspect_id` identifies the local Inspect. [Tracing](/applications/tracing) shows how to follow it.
 
 <span id="good-default-logs"></span>
 <span id="debug-level-chatter"></span>
 <span id="route-logging"></span>
 <span id="timestamps"></span>
+
+## Choose a Log Level
+
+Use `Debug()` for troubleshooting, `Info()` for normal outcomes, `Warn()` when the app recovered, and `Error()` when an operation failed. Attach an error with `Err` when its details are safe to log. For example, inside a failed lookup branch, log the error before returning it.
+
+<!-- go-example: illustrative-fragment -->
+```go
+c.logger.WithContext(r.Context()).Error().Err(err).Msg("Profile lookup failed")
+```
 
 ## HTTP Access Logs
 
@@ -39,7 +49,7 @@ Look for `User lookup completed` in the app terminal. A contextual log carries `
 | `APP_LOG_FORMAT=json` | Emit named fields for a log collector. |
 | `APP_LOG_TIME=true` | Show timestamps in the [app timezone](/reference/env-vars#app-timezone). |
 
-For the list of registered routes, run `forj route:list`. When investigating a returned handler error, check the response as well as the [access log](/applications/error-handling#reporting-and-logs).
+If a handler returns an error, the [access log](/applications/error-handling#reporting-and-logs) can run before the server writes the final status. Check the response the client received.
 
 <span id="safe-fields-and-correlation"></span>
 
@@ -50,13 +60,7 @@ Log the route pattern and the outcome. Avoid authorization headers, cookies, raw
 
 ## Startup and Shutdown Investigation
 
-In production, collect the app's standard output and standard error. To investigate a restart, look for the first failure from the affected process.
-
-| Environment | Recent process output |
-| --- | --- |
-| Kubernetes | `kubectl logs deployment/example --tail=100` |
-| Docker | `docker logs --tail 100 example` |
-| systemd | `journalctl -u example.service -n 100 --no-pager` |
+If the app stops before its first request, check the process logs for a failed dependency. If shutdown hangs, look for a resource that timed out while closing. Collect both standard output and standard error.
 
 ## Export Application Logs
 

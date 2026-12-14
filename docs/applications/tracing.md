@@ -7,20 +7,6 @@ description: Follow one HTTP request through a child span, a contextual log, and
 
 A trace shows where a request spent its time. The HTTP runtime starts a span for the request. Add a child span for the operation you want to measure, then use the trace ID to find its logs.
 
-## Start with Local Capture
-
-Use the Web API app from [Quickstart](/getting-started/quickstart). Stop `forj dev`. In `.env`, enable local capture and turn off external export for this example.
-
-```dotenv
-LIGHTHOUSE_ENABLED=true
-LIGHTHOUSE_INSPECT_ENABLED=true
-LIGHTHOUSE_INSPECT_SAMPLE_RATE=1.0
-OTEL_TRACES_EXPORTER=none
-OTEL_LOGS_EXPORTER=none
-```
-
-Keep the generated `LIGHTHOUSE_URL` and `LIGHTHOUSE_SECRET`.
-
 ## Add a Span and a Contextual Log
 
 The generated `internal/hello/controller.go` already has a logger and the `/hello` route. Add `"go.opentelemetry.io/otel"` to the imports and replace just the `Hello` method.
@@ -42,25 +28,37 @@ func (c *Controller) Hello(r web.Context) error {
 
 Pass the child context `ctx` into any service calls you want to trace inside `hello.greet`.
 
-## Verify the Request
+## Start with Local Capture
 
-Start `forj dev`. Open the Lighthouse URL it prints and keep the browser connected. Local capture needs that connection when external trace export is off.
+Run `forj dev` in the [Quickstart App](/getting-started/quickstart). Open the Lighthouse URL it prints before you send the request. Keep that tab connected while external trace export is off.
 
-In a second terminal, send a sampled request with a known trace ID.
+::: details Check local settings if the trace is missing
+Keep the generated `LIGHTHOUSE_URL` and `LIGHTHOUSE_SECRET`. Check the following values in your local environment and restart `forj dev` after any changes.
+
+```dotenv
+LIGHTHOUSE_ENABLED=true
+LIGHTHOUSE_INSPECT_ENABLED=true
+LIGHTHOUSE_INSPECT_SAMPLE_RATE=1.0
+OTEL_TRACES_EXPORTER=none
+OTEL_LOGS_EXPORTER=none
+```
+:::
+
+<span id="verify-the-request"></span>
+
+Send a request from another terminal.
 
 ```bash
-curl http://localhost:3000/api/v1/hello \
-  -H 'traceparent: 00-11111111111111111111111111111111-2222222222222222-01'
-# {"message":"Hello, World!","trace_id":"11111111111111111111111111111111"}
+curl http://localhost:3000/api/v1/hello
 ```
 
-Look for `Greeting prepared` in the app log. Its `trace_id` matches the response. In Lighthouse, open the completed `GET /api/v1/hello` Inspect and find the `hello.greet` span on its timeline.
+Confirm that the `trace_id` in the response matches the `Greeting prepared` log. In Lighthouse, open the completed `GET /api/v1/hello` Inspect and find `hello.greet` on its timeline.
 
-Each Inspect describes one execution. Use its `otel_trace_id` to find the distributed trace. The Inspect's own `trace_id` identifies its local record.
+In the Inspect data, `otel_trace_id` matches the ID from the response. Lighthouse uses its own `trace_id` for the local record.
 
 ## Export Traces to a Backend
 
-For an OTLP HTTP receiver, replace `OTEL_TRACES_EXPORTER=none` with these deployment settings and restart the app. Use your collector's address.
+For an OTLP HTTP receiver, set your service name and collector address, then restart the app.
 
 ```dotenv
 OTEL_SERVICE_NAME=photodrop-api
@@ -68,7 +66,7 @@ OTEL_TRACES_EXPORTER=otlp
 OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com:4318
 ```
 
-Repeat the request and search your tracing backend for `11111111111111111111111111111111`. It should contain the HTTP server span and `hello.greet`. External export works without Lighthouse. Configure [log export](/operations/logging#export-application-logs) separately.
+Repeat the request and search your tracing backend for the new `trace_id`. It should contain the HTTP server span and `hello.greet`. External export works without Lighthouse. Configure [log export](/operations/logging#export-application-logs) separately.
 
 ## Preserve Context and Limit Capture
 

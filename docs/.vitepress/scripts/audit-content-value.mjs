@@ -40,6 +40,7 @@ for (const relativePath of publicMarkdownFiles(docsRoot)) {
 
 auditPageClassification()
 auditExampleClassification()
+auditBrowserExamples()
 auditHeadingStyle()
 auditCanonicalPaths()
 auditNavigationLinks()
@@ -314,6 +315,88 @@ function auditExampleClassification() {
 // exampleKey gives checked-in example specifications a stable identity even when several Go fences share a page.
 function exampleKey({ page, example }) {
   return `${page}#${example}`
+}
+
+// auditBrowserExamples supplies the handler context omitted from the short examples.
+function auditBrowserExamples() {
+  const cookies = 'applications/cookies.md'
+  const urls = 'applications/url-generation.md'
+  const fragments = page => fencedBlocks(readDoc(page), 'go').map(block => block.content)
+  const [read, save, clear] = fragments(cookies)
+  const [relative, query, absolute, created] = fragments(urls)
+  const spec = {
+    module: 'example.com/browser',
+    file: 'browser_test.go',
+    goVersion: '1.26.0',
+    requires: [{ module: 'goforj.dev/web', version: 'v0.13.0' }]
+  }
+
+  auditCompilableGoExample(cookies, 1, `package browser
+import (
+  "net/http"
+  "net/http/httptest"
+  "testing"
+  "goforj.dev/web"
+  "goforj.dev/web/webtest"
+)
+
+// TestTheme checks that each response changes what the next request sees.
+func TestTheme(t *testing.T) {
+  request := httptest.NewRequest("GET", "/", nil)
+  for _, step := range []struct {
+    handler web.Handler
+    want string
+  }{
+    {func(ctx web.Context) error { ${save} }, "dark"},
+    {func(ctx web.Context) error { ${clear} }, "light"},
+  } {
+    recorder := httptest.NewRecorder()
+    if err := step.handler(webtest.NewContext(request, recorder, "/", nil)); err != nil {
+      t.Fatal(err)
+    }
+    cookies := recorder.Result().Cookies()
+    if len(cookies) != 1 || cookies[0].Name != "theme" || cookies[0].Path != "/" ||
+      !cookies[0].HttpOnly || !cookies[0].Secure || cookies[0].SameSite != http.SameSiteLaxMode ||
+      (cookies[0].MaxAge < 0) != (step.want == "light") {
+      t.Fatalf("unexpected Set-Cookie: %v", cookies)
+    }
+    request = httptest.NewRequest("GET", "/", nil)
+    if cookies[0].MaxAge >= 0 { request.AddCookie(cookies[0]) }
+    ctx := webtest.NewContext(request, httptest.NewRecorder(), "/", nil)
+    ${read}
+    if theme != step.want { t.Fatalf("got %s, want %s", theme, step.want) }
+  }
+}
+`, spec)
+
+  auditCompilableGoExample(urls, 1, `package browser
+import (
+  "fmt"
+  "net/http"
+  "net/url"
+  "os"
+  "strings"
+  "goforj.dev/web"
+)
+
+// Example_links verifies the printed paths against the public origin.
+func Example_links() {
+  os.Setenv("APP_URL", "https://app.example.test")
+  ${relative}
+  ${query}
+  ${absolute}
+
+  // Output:
+  // /api/v1/users/user%20123
+  // /api/v1/users?q=Ada+%26+Grace&role=author&role=editor
+  // https://app.example.test/api/v1/users/user%20123
+}
+
+// respond supplies the user shape from the lookup example.
+func respond(ctx web.Context, user struct{ ID string }) error {
+  ${created}
+}
+`, spec)
 }
 
 // auditCompilableGoExample proves that a complete, dependency-declared file type-checks outside the documentation site.

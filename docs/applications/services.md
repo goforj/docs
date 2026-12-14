@@ -5,7 +5,7 @@ description: Move the user lookup into a Go service that a handler, command, or 
 
 # Application Services
 
-A service gives handlers, commands, and jobs a place to share the same Go code. For example, a command can look up a user by ID without making an HTTP request.
+When a handler and a job both need the same lookup, put it in a service. Both can call `service.Find("42")`. Only the handler needs to know that a missing user means `404`.
 
 <span id="service-shape"></span>
 <span id="runtime-boundaries"></span>
@@ -23,6 +23,9 @@ package users
 
 import "errors"
 
+// ErrUserNotFound lets callers distinguish a missing user from a failed lookup.
+var ErrUserNotFound = errors.New("user not found")
+
 // Service owns user lookup.
 type Service struct{}
 
@@ -34,7 +37,7 @@ func NewService() *Service {
 // Find returns the sample user for ID 42.
 func (*Service) Find(id string) (User, error) {
 	if id != "42" {
-		return User{}, errors.New("user not found")
+		return User{}, ErrUserNotFound
 	}
 	return User{ID: id, Name: "Ada Lovelace", Email: "ada@example.test"}, nil
 }
@@ -42,7 +45,7 @@ func (*Service) Find(id string) (User, error) {
 
 ## Call the Service from the Handler
 
-In `internal/users/controller.go`, replace the controller struct, its constructor, and `Show`. Remove the unused logger import.
+In `internal/users/controller.go`, replace the controller struct, its constructor, and `Show`. Replace the unused logger import with `"errors"`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -56,34 +59,46 @@ func NewController(service *Service) *Controller {
 	return &Controller{service: service}
 }
 
-// Show returns the user or a 404 when the lookup fails.
+// Show returns a 404 only when the user is missing.
 func (c *Controller) Show(ctx web.Context) error {
 	user, err := c.service.Find(ctx.Param("id"))
-	if err != nil {
+	if errors.Is(err, ErrUserNotFound) {
 		return ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})
+	}
+	if err != nil {
+		return err
 	}
 	return ctx.JSON(http.StatusOK, user)
 }
 ```
 
-If you added the optional `?view=name` response from [Requests](/applications/requests), keep that check after `Find` succeeds.
+Keep any [query-specific response](/applications/requests#read-a-path-or-query-parameter) after the error checks.
 
-This example adds the service by hand. In `app/wire/inject_services_app.go`, import your module's `internal/users` package and add `users.NewService,` to the existing `appSet`. This supplies the new constructor dependency. See [Dependency Injection](/apps/dependency-injection) for how Wire connects the two constructors.
+## Register the Service
+
+In `app/wire/inject_services_app.go`, import your module's `internal/users` package. Add one line inside the existing `wire.NewSet` call.
+
+<!-- go-example: illustrative-fragment -->
+```go
+users.NewService,
+```
+
+[Wire](/apps/dependency-injection) can now supply `*Service` to `NewController`.
 
 ## Try the Lookup
 
-After `forj dev` rebuilds the app, request the user in another terminal.
+With `forj dev` running, request the same user as before.
 
 ```bash
 curl http://localhost:3000/api/v1/users/42
 # {"id":"42","name":"Ada Lovelace","email":"ada@example.test"}
 ```
 
-The route still returns the same JSON. The lookup now lives in `Service.Find`, which you can [test directly](/testing/unit-tests).
+You can now [test `Service.Find` directly](/testing/unit-tests) without starting an HTTP server.
 
 <span id="inputs-and-outputs"></span>
 <span id="infrastructure-access"></span>
 <span id="transactions-and-consistency"></span>
 <span id="next-steps"></span>
 
-As the lookup grows, pass its repository into `NewService`. Keep HTTP parameters and status codes in the handler. The service can then use the same [repository](/data/repositories) and [transaction rules](/data/transactions) for every caller.
+When the lookup needs a database, inject a [repository](/data/repositories) into `NewService`.

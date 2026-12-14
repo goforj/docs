@@ -1,48 +1,59 @@
 ---
 title: Handlers
-description: Generate a controller and follow a request through its handler to a JSON response.
+description: Read route parameters, return JSON, and pass the request context to a service.
 ---
 
 # Handlers {#controllers}
 
-A handler reads a request and writes its response. A controller groups related handlers, such as looking up a user or creating one.
+A handler reads a request from `web.Context` and returns an error. Here's how `Show` handles `GET /api/v1/users/:id` in [Your First Route](/getting-started/first-route).
+
+<!-- go-example: source-backed-excerpt -->
+```go
+// Show returns the sample user for ID 42.
+func (c *Controller) Show(ctx web.Context) error {
+	if ctx.Param("id") != "42" {
+		return ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})
+	}
+
+	user := User{ID: "42", Name: "Ada Lovelace", Email: "ada@example.test"}
+	return ctx.JSON(http.StatusOK, user)
+}
+```
+
+`ctx.Param("id")` reads the value matched by `:id`. Returning `ctx.JSON` ends the handler and passes any write error back to the server.
 
 ## Generate a Controller
 
-From the root of a Web API project, generate the users controller if you haven't already created it in [Your First Route](/getting-started/first-route).
+Skip this step if you've already completed [Your First Route](/getting-started/first-route). Otherwise, run this command from the Project root.
 
 ```bash
 forj make:controller users
 ```
 
-GoForj creates `internal/users/controller.go` and registers its constructor and routes. To target a second app, put its name before the command, as in `forj admin make:controller users`.
+GoForj registers `GET /api/v1/users` for you. In `internal/users/controller.go`, follow the [complete example](/getting-started/first-route#step-3-replace-the-starter-controller) to add `User`, change the path to `/users/:id`, and replace `Get` with `Show`.
 
 <span id="responsibilities"></span>
+<span id="read-the-request-and-return-json"></span>
 
-## Read the Request and Return JSON
+<span id="verify-the-result"></span>
 
-In `internal/users/controller.go`, the `Show` handler from [Your First Route](/getting-started/first-route#step-3-replace-the-starter-controller) receives a `web.Context`. It reads the user ID with `ctx.Param("id")` and finishes with one of two responses.
+With `forj dev` running, try both branches.
 
-| Lookup result | Handler response |
-| --- | --- |
-| User `42` | `ctx.JSON(http.StatusOK, user)` |
-| Unknown ID | `ctx.JSON(http.StatusNotFound, map[string]string{"error": "user not found"})` |
+```bash
+curl http://localhost:3000/api/v1/users/42
+# {"id":"42","name":"Ada Lovelace","email":"ada@example.test"}
+
+curl http://localhost:3000/api/v1/users/99
+# {"error":"user not found"}
+```
 
 <span id="dependency-injection"></span>
 <span id="request-context"></span>
 
-If a command or job also needs the lookup, [move it into a service](/applications/services#share-the-user-lookup). The handler still chooses the HTTP status. Pass `ctx.Context()` to service calls that take a Go context so a cancelled request can stop their work.
+## Call a Service
 
-## Verify the Result
-
-With the lookup route running under `forj dev`, request an unknown user from a second terminal.
-
-```bash
-curl -i http://localhost:3000/api/v1/users/99
-```
-
-Expect `404 Not Found` and `{"error":"user not found"}`. If the handler never runs, check the path and method with `forj route:list`.
+If a job or command needs the same lookup, [move it into a service](/applications/services#share-the-user-lookup). Keep the HTTP status and response body in the handler. For methods that accept a Go context, pass `ctx.Context()` so they can observe cancellation.
 
 <span id="next-steps"></span>
 
-See [Requests](/applications/requests) to read a query parameter or bind a JSON body.
+See [Requests](/applications/requests) to read a query parameter and [Responses](/applications/responses-errors) to send text, files, or redirects.

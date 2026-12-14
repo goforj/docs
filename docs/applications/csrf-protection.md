@@ -5,11 +5,26 @@ description: Protect GoForj browser routes with explicit CSRF middleware and sen
 
 # CSRF Protection
 
-Protect state-changing browser requests when the browser sends credentials in cookies. A CSRF token lets your app reject a form submission from another site even when that submission carries a valid session cookie.
+Browsers can send session cookies with requests another site initiates. Require a CSRF token on requests that change data, including login and logout.
 
 ## Add Protected Browser Routes
 
-In a [Web API app](/getting-started/quickstart), add `app/browser_routes.go`. The GET issues a token. The POST accepts a request only when the header matches the CSRF cookie.
+Attach `middleware.CSRFWithConfig` from `goforj.dev/web/middleware` to the group that serves both the token and the form submission. The default lookup compares the `X-CSRF-Token` request header with the `_csrf` cookie.
+
+<!-- go-example: illustrative-fragment -->
+```go
+csrf := middleware.CSRFWithConfig(middleware.CSRFConfig{
+	CookiePath:     "/",
+	CookieSecure:   true,
+	CookieHTTPOnly: true,
+	CookieSameSite: http.SameSiteLaxMode,
+})
+browser := routes.Group("/browser").With(csrf)
+```
+
+::: details Try it in a Web API App
+
+Add `app/browser_routes.go`. The GET returns the token so JavaScript can send it without reading the cookie. The POST returns `204` when the check passes.
 
 <!-- go-example: compilable-file -->
 ```go
@@ -22,21 +37,19 @@ import (
 	"goforj.dev/web/middleware"
 )
 
-// browserRoutes keeps token issuance and validation under the same cookie policy.
-func browserRoutes(secureCookies bool) web.RouteGroup {
+// mountBrowserRoutes keeps token issuance and validation under the same cookie policy.
+func mountBrowserRoutes(routes *web.RouteMap, secureCookies bool) {
 	csrf := middleware.CSRFWithConfig(middleware.CSRFConfig{
-		TokenLookup:    "header:X-CSRF-Token",
-		ContextKey:     "csrf",
-		CookieName:     "_csrf",
 		CookiePath:     "/",
 		CookieSecure:   secureCookies,
 		CookieHTTPOnly: true,
 		CookieSameSite: http.SameSiteLaxMode,
 	})
-	return web.NewRouteGroup("/browser", []web.Route{
+	browser := routes.Group("/browser").With(csrf)
+	browser.Mount([]web.Route{
 		web.NewRoute(http.MethodGet, "/csrf", csrfToken),
 		web.NewRoute(http.MethodPost, "/preferences", savePreference),
-	}, csrf)
+	})
 }
 
 // csrfToken exposes the request token without allowing shared caches to retain it.
@@ -51,49 +64,29 @@ func savePreference(r web.Context) error {
 }
 ```
 
-Add `browserRoutes(false)` to the groups returned by `ProvideRoutes` in `app/routes.go` for local HTTP. Use `browserRoutes(true)` on production HTTPS. This controls the CSRF cookie independently of `AUTH_COOKIE_SECURE`.
+In `app/routes.go`, call `mountBrowserRoutes(&routes, false)` just before `return routes.Groups()` for local HTTP. Use `true` for HTTPS. This cookie has its own setting independent of `AUTH_COOKIE_SECURE`.
+:::
 
-Only the routes in this group receive its middleware. Apply the policy to your cookie-authenticated mutations, including login and logout, and update their clients to send a token. Keep authentication on routes that require a signed-in user.
-
-## Verify the Token Check
-
-Start `forj dev`. In another terminal, fetch a token and save its cookie.
-
-```bash
-csrf_jar="$(mktemp)"
-csrf_token="$(curl -f -c "$csrf_jar" http://localhost:3000/browser/csrf)"
-```
-
-Send the cookie alone. Expect `403 Forbidden`.
-
-```bash
-curl -i -b "$csrf_jar" -X POST http://localhost:3000/browser/preferences
-```
-
-Send the same request with the token header. Expect `204 No Content`.
-
-```bash
-curl -i -b "$csrf_jar" -X POST http://localhost:3000/browser/preferences \
-  -H "X-CSRF-Token: $csrf_token"
-```
-
-Remove the temporary cookie file with `rm -f "$csrf_jar"` when you finish.
+Only routes mounted on `browser` get this check. Keep [authentication](/security/sessions-cookies) on routes that also require sign-in.
 
 ## Send the Token from the Browser
 
-For same-origin JavaScript, read the token from the GET response and include it in the POST. The browser sends the `HttpOnly` cookie itself.
+Fetch the token from `GET /browser/csrf` and send it with `POST /browser/preferences`. For same-origin requests, the browser sends the `HttpOnly` cookie automatically.
 
 ```js
-const tokenResponse = await fetch('/browser/csrf', { credentials: 'same-origin' })
+const tokenResponse = await fetch('/browser/csrf')
 if (!tokenResponse.ok) throw new Error('Could not obtain a CSRF token')
 const token = await tokenResponse.text()
 const response = await fetch('/browser/preferences', {
   method: 'POST',
-  credentials: 'same-origin',
   headers: { 'X-CSRF-Token': token },
 })
 if (!response.ok) throw new Error('Preference request failed')
 ```
+
+<span id="verify-the-token-check"></span>
+
+In your browser's Network panel, confirm the POST returns `204 No Content`. If the `X-CSRF-Token` header is missing or doesn't match the cookie, the middleware returns `403 Forbidden` before the handler runs.
 
 For a server-rendered form, configure `TokenLookup: "form:_csrf"` and render the token in an escaped hidden `_csrf` input. Both the form's GET and its POST must pass through the middleware.
 

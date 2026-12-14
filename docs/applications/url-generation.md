@@ -9,109 +9,59 @@ For a link inside your app, build a path such as `/api/v1/users/42`. For a link 
 
 ## Build a Relative Link
 
-For the users route, build the path with `"/api/v1/users/" + url.PathEscape(id)`. An ID of `"user 123"` gives `/api/v1/users/user%20123`. The helper assumes your app is served at the root of its domain.
-
-::: details Complete helper for relative and absolute links
-Save this file as `internal/links/users.go`. `NewPublic` checks that `APP_URL` is an HTTP or HTTPS origin.
-
-<!-- go-example: compilable-file -->
-```go
-package links
-
-import (
-	"fmt"
-	"net/url"
-)
-
-// UserPath keeps the users route prefix in one place for response links.
-func UserPath(id string) string {
-	return "/api/v1/users/" + url.PathEscape(id)
-}
-
-// Public builds links using the deployment's configured public origin.
-type Public struct {
-	origin string
-}
-
-// NewPublic rejects configuration that would change the destination route.
-func NewPublic(raw string) (*Public, error) {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return nil, fmt.Errorf("parse APP_URL: %w", err)
-	}
-	if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
-		u.User != nil || (u.Path != "" && u.Path != "/") ||
-		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
-		return nil, fmt.Errorf("APP_URL must be an HTTP or HTTPS origin without credentials, a path, a query, or a fragment")
-	}
-	return &Public{origin: u.Scheme + "://" + u.Host}, nil
-}
-
-// UserURL provides an absolute link for clients outside the current site.
-func (p *Public) UserURL(id string) string {
-	return p.origin + UserPath(id)
-}
-```
-:::
-
-## Add Query Parameters
-
-Use `url.Values` for query parameters. In this example, `Encode` escapes the ampersand inside the value.
+Use Go's `net/url` package to escape one path segment at a time. Leave the slashes between segments intact.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-query := url.Values{"source": {"email & app"}}
-relative := links.UserPath("42") + "?" + query.Encode()
-fmt.Println(relative)
-// /api/v1/users/42?source=email+%26+app
+id := "user 123"
+path := "/api/v1/users/" + url.PathEscape(id)
+fmt.Println(path)
+// /api/v1/users/user%20123
+```
+
+Validate IDs against the route's expected format. Escaping alone still allows values such as `.` and `..`.
+
+## Add Query Parameters
+
+Use `url.Values` so that an ampersand inside a value stays part of that value. Use `Add` for repeated keys.
+
+<!-- go-example: illustrative-fragment -->
+```go
+query := url.Values{}
+query.Set("q", "Ada & Grace")
+query.Add("role", "author")
+query.Add("role", "editor")
+fmt.Println("/api/v1/users?" + query.Encode())
+// /api/v1/users?q=Ada+%26+Grace&role=author&role=editor
 ```
 
 ## Generate an Absolute URL
 
-Set the public origin in your deployment environment.
+For links in emails and notifications, read the public origin from your deployment configuration. A request's `Host` header can come from the client.
 
 ```dotenv
 APP_URL=https://app.example.test
 ```
 
-In the provider for your email or notification service, construct the helper once and return any configuration error.
+Check at startup that `APP_URL` contains an HTTP or HTTPS scheme and host without credentials, a path, query, or fragment. For an app served at the domain root, prepend that origin to the `path` from the first example.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-publicLinks, err := links.NewPublic(os.Getenv("APP_URL"))
-if err != nil {
-	return nil, err
-}
+origin := strings.TrimRight(os.Getenv("APP_URL"), "/")
+fmt.Println(origin + path)
+// https://app.example.test/api/v1/users/user%20123
 ```
-
-With this setting, `publicLinks.UserURL("42")` returns `https://app.example.test/api/v1/users/42`.
 
 ## Link to a Created Resource
 
-After saving a user that your GET route can retrieve, set `Location` before writing the response. Import your module's `internal/links` package in the handler.
+Set `Location` before sending a [201 response](/applications/responses-errors#headers-and-cookies). A relative link works for a client on the same site.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-ctx.SetHeader("Location", links.UserPath(user.ID))
+ctx.SetHeader("Location", "/api/v1/users/" + url.PathEscape(user.ID))
 return ctx.JSON(http.StatusCreated, user)
 ```
 
-## Verify the URLs
+<span id="verify-the-urls"></span>
 
-Save this example in `internal/links/users_test.go`. The space in the ID checks that the helper escapes a single path segment.
-
-<!-- go-example: illustrative-fragment -->
-```go
-package links
-
-import "fmt"
-
-// ExampleUserPath checks how the helper escapes a path segment.
-func ExampleUserPath() {
-	fmt.Println(UserPath("user 123"))
-	// Output:
-	// /api/v1/users/user%20123
-}
-```
-
-Run `go test ./internal/links` from the project root. The test compares the path with the expected output.
+In an [HTTP test](/testing/http-tests#route-tests), follow `Location` with a GET and check that it returns the user you just created.

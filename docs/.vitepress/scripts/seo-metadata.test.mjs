@@ -144,7 +144,7 @@ test('each onboarding lesson links to the next action in the article', () => {
     ['getting-started/quickstart', '/getting-started/first-route'],
     ['getting-started/first-route', '/applications/requests'],
     ['applications/requests', '/applications/requests-validation'],
-    ['applications/requests-validation', '/data/database-strategy#enable-sqlite'],
+    ['applications/requests-validation', '/testing/http-tests#route-tests'],
     ['data/database-strategy', '/data/migrations#create-a-migration'],
     ['data/migrations', '/data/repositories#generate-a-repository'],
     ['data/repositories', '/data/save-posts'],
