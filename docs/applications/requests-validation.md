@@ -5,14 +5,14 @@ description: Choose which JSON fields a client can set, compare passwords, and r
 
 # Validation {#requests-and-validation}
 
-A signup form needs to check the email address, reject a blank name, and compare two passwords. Define those rules once with `input.Define`. In the handler, `web.BindValid` returns a populated Go value or an error you can return directly.
+Use `input.Define` to choose the fields a client can set and the rules each field must pass. In your handler, `web.BindValid` returns a validated struct or an error you can return directly.
 
 <span id="validate-and-normalize-a-service-request"></span>
 <span id="define-the-service-input"></span>
 
 ## Choose the Writable Fields
 
-Start with the [users service](/applications/services#share-the-user-lookup). Add `internal/users/create_user.go` for the new `POST /api/v1/users` route.
+Add `POST /api/v1/users` to the [users service](/applications/services#share-the-user-lookup). Create `internal/users/create_user.go`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -36,15 +36,15 @@ var registerUser = input.Define(func(u *Registration, r *input.Rules) {
 })
 ```
 
-Each `Field` selects a Go field the client can set. The JSON tag supplies the name clients see in errors. `SameAs` compares the two values from the current request, even if the confirmation comes first in the JSON.
+Each selected field requires a JSON key by default. The JSON tag gives the key its name. `SameAs` compares the two passwords in this request, in either field order.
 
-Only selected fields are decoded. You can also [bind directly to a model](/data/save-posts#save-the-title-and-body) and leave server-owned fields such as `ID` out of the definition.
+Web ignores unselected fields. If you [bind directly to a model](/data/save-posts#save-the-title-and-body), leave fields such as `ID` out of the definition so the server controls them.
 
 <span id="bind-normalize-and-validate"></span>
 
 ## Bind and Validate
 
-Create `internal/users/store.go`. Return the binding error directly so Web can send the status and field codes to the client.
+Create `internal/users/store.go`. Only valid registrations reach the service.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -71,13 +71,13 @@ func (c *Controller) Store(ctx web.Context) error {
 }
 ```
 
-Each successful call returns a fresh `*Registration`. The service only runs after every field passes.
+On success, you get a fresh `*Registration`. On failure, `return err` lets Web send the [field errors](#map-binding-and-validation-separately).
 
 <span id="validation-boundary"></span>
 
 ## Return the Public User
 
-Add `context` and `strings` to the imports in `internal/users/service.go`. Append this method to the existing service.
+In `internal/users/service.go`, import `context` and `strings`. Add this method to `Service`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -91,29 +91,24 @@ func (*Service) Create(_ context.Context, reg *Registration) (User, error) {
 }
 ```
 
-The rules check values without changing them. `NotBlank` rejects a name made entirely of spaces. The service trims the accepted name and lowercases the email. Both password fields stay out of the response. In an App that stores accounts, check whether the email is already in use in the service.
+Validation leaves the submitted values unchanged. The service trims the name and lowercases the email. Returning `User` keeps both passwords out of the response.
+
+This example doesn't save an account. When you add storage, check email availability in the service.
 
 ## Register the POST Route
 
-In `internal/users/controller.go`, import `goforj.dev/web/middleware` and replace `Routes`. The body limit applies only to the POST route.
+In `internal/users/controller.go`, import `goforj.dev/web/middleware`. Add this line below the GET route in `Routes`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
-// Routes exposes user lookup and registration under the API group.
-func (c *Controller) Routes() []web.Route {
-	return []web.Route{
-		web.NewRoute(http.MethodGet, "/users/:id", c.Show),
-		web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")).
-			WithMiddlewareNames("middleware.BodyLimit"),
-	}
-}
+web.NewRoute(http.MethodPost, "/users", c.Store, middleware.BodyLimit("16KB")),
 ```
 
 <span id="test-invalid-and-valid-requests"></span>
 
 ## Read Field Errors {#map-binding-and-validation-separately}
 
-With `forj dev` running, send a request from another terminal. Use a different confirmation to see which field the form should highlight.
+With `forj dev` running, send an invalid registration from another terminal.
 
 ```bash
 curl -i http://localhost:3000/api/v1/users --json '{
@@ -124,7 +119,7 @@ curl -i http://localhost:3000/api/v1/users --json '{
 }'
 ```
 
-Web returns `422 Unprocessable Entity` with the first error code for each invalid field. A form can show all four errors at once.
+Web returns `422` with the first error code for each invalid field. Use the JSON keys to place each error beside its input.
 
 ```json
 {
@@ -138,15 +133,15 @@ Web returns `422 Unprocessable Entity` with the first error code for each invali
 }
 ```
 
-| What the client sends | HTTP status | What to fix |
-| --- | --- | --- |
-| Malformed JSON, a wrong field type, or `null` for a selected field | `400` | Check the JSON shape. Web returns `invalid_payload`. |
-| A body larger than 16 KiB | `413` | Reduce the body size. |
-| A missing field or a failed rule | `422` | Use the JSON names in `fields` to find the rejected inputs. |
+| Status | Cause |
+| --- | --- |
+| `400` · `invalid_payload` | Malformed JSON, a wrong field type, or `null` for a selected field |
+| `413` | Body larger than 16 KiB |
+| `422` · `validation_failed` | A required key is missing or a value fails a rule |
 
 ## Submit a Valid Registration
 
-Send matching passwords and a bare email address. The client also sends an `id`, which the definition ignores.
+Try matching passwords and a valid email. Include an `id` to check who controls it.
 
 ```bash
 curl -i http://localhost:3000/api/v1/users --json '{
@@ -158,7 +153,7 @@ curl -i http://localhost:3000/api/v1/users --json '{
 }'
 ```
 
-The response is `201 Created`. The service supplies the ID.
+Web returns `201 Created` with the ID from the service.
 
 ```json
 {"id":"user_123","name":"Ada Lovelace","email":"ada@example.test"}
@@ -166,7 +161,7 @@ The response is `201 Created`. The service supplies the ID.
 
 ## Require a Field Conditionally
 
-For business signups, require a company name. Add these two fields to `Registration` in `internal/users/create_user.go`.
+To require a company name only for business accounts, add two fields to `Registration`.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -182,19 +177,17 @@ r.Field(&u.AccountType).Optional().OneOf("personal", "business")
 r.Field(&u.Company).RequiredWhen(&u.AccountType, "business").NotBlank()
 ```
 
-The earlier request still works. Add `"account_type": "business"` without a company and Web returns `422` with `{"error":"validation_failed","fields":{"company":"required"}}`.
+Omit `account_type` and the original request still works. Set it to `"business"` and omit `company` to get a `422` response.
 
-| Rule | When the key is missing | When the client supplies a value |
-| --- | --- | --- |
-| `Field(&u.DisplayName).NotBlank()` | `required` | Whitespace alone fails with `not_blank`. |
-| `Field(&u.AccountType).Optional().OneOf(...)` | Skip the field. | The value must be `personal` or `business`. |
-| `Field(&u.Company).RequiredWhen(...).NotBlank()` | Required for business accounts. | The name must contain a non-space character. |
+```json
+{"error":"validation_failed","fields":{"company":"required"}}
+```
 
-By default, a selected field requires a JSON key. Explicit `false` and `0` count as supplied values. Use a pointer for an optional field when your service needs to distinguish omission from a zero value. For example, an omitted `*bool` stays `nil`.
+`Optional()` skips a missing key. A supplied value still has to pass its rules, even when it's `false` or `0`. Use a pointer when you need to tell the difference between an omitted field and its zero value.
 
 ## Reuse the Rules Outside HTTP
 
-A CLI command or import job can check a `Registration` it already has. In the users package, call `Validate` with a Go context and a pointer to the value.
+For a CLI command or import job, pass an existing `Registration` to the same validator in the users package.
 
 <!-- go-example: illustrative-fragment -->
 ```go
@@ -203,10 +196,16 @@ if err := registerUser.Validate(ctx, &registration); err != nil {
 }
 ```
 
-An existing struct has no record of which JSON keys the caller omitted. Plain scalar fields always count as present. If you need the same missing-key checks when reading JSON from a file, use `registerUser.Decode(ctx, reader)`.
+`Validate` treats plain scalar fields as present. If you're reading JSON from a file and need to detect missing keys, use `registerUser.Decode(ctx, reader)`.
 
-<span id="next-steps"></span>
+## More Validation Examples {#next-steps}
 
-Use the [HTTP route tests](/testing/http-tests#route-tests) to check these responses without starting a server. The [Validation library](/validation#validate-a-registration) shows how to read individual errors and customize messages.
+| If you need to | See |
+| --- | --- |
+| Show a custom message for a field | [Error messages and codes](/validation#errors) |
+| Distinguish an omitted field from an explicit `null` | [PATCH requests](/validation#validate-a-patch-request) |
+| Validate each item in a list | [Collections](/validation#collections) |
+| Compare start and end dates | [Booking windows](/validation#check-a-booking-window) |
+| Write a rule for your App | [Custom rules](/validation#custom-rules) |
 
-To save records in your App, [enable SQLite](/data/database-strategy#enable-sqlite).
+[Test the registration route](/testing/http-tests#route-tests) without starting a server, or [enable SQLite](/data/database-strategy#enable-sqlite) to start saving records.
