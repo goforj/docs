@@ -4890,6 +4890,13 @@ div[class*='language-'] .lang {
     box-shadow: inset 2px 0 0 var(--gf-nav);
 }
 
+/* Split the code inset evenly around the highlight rule without moving the text. */
+.vp-doc .line-numbers-mode > pre > code .line.highlighted {
+    margin-inline-start: -0.75rem;
+    padding-inline-start: 0.75rem;
+    width: calc(100% + 2.25rem);
+}
+
 /* VitePress extends highlighted backgrounds into the code gutter with a
    negative margin, then restores the text inset with matching padding. The
    general line reset above removes that padding, which makes highlighted
