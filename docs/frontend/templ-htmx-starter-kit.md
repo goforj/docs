@@ -52,7 +52,7 @@ For a smaller update, return just the templ component that changed. For example,
 
 With [frontend Auth](/getting-started/starter-kits#select-a-kit) enabled, the kit provides server-side login and logout. If a session expires, a page request redirects to `/login`. An htmx request gets `204 No Content` and an `HX-Redirect` header so the browser opens the login page.
 
-Registration, password reset, and email verification pages need app-specific handlers to complete those workflows. The kit uses browser routes for Auth and omits the generated JSON Auth and OAuth routes.
+The login form uses browser routes. Registration, password reset, and email verification need app-specific handlers. For a public dashboard with the JSON Auth API, turn frontend Auth off and keep Go Auth on.
 
 <span id="test-rendered-behavior"></span>
 <span id="build-for-deployment"></span>

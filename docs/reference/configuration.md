@@ -244,6 +244,8 @@ Set [starter kit options](/getting-started/starter-kits) under `render` or the o
 
 `render.components` lists the default App and Project tooling. App-specific selections stay under `apps.<name>.components`. List each supported key once. An empty list records no selections. Additional Apps still receive mandatory `cli` at render time. The renderer computes shared dependencies without rewriting the saved lists.
 
+If you customized `routes.go` or `wire/inject_http_controllers_app.go` in an App, check both files after changing Auth. GoForj preserves the pair when either file has edits.
+
 `forj new` selects Cache, Events, File Storage, Background Jobs, and MySQL by default. Legacy boolean maps and the retired `component_contract` marker migrate to the component list. A versionless boolean map keeps the previously implicit Cache, Events, and File Storage.
 
 Changing components requires a render. On removal, the renderer verifies ownership before deleting generated files. App resource data stays in place. If a transition fails, check the path named in the error. Configure active drivers through [environment variables](/reference/env-vars#driver-options).
