@@ -175,11 +175,10 @@ func (c *ReconcileCmd) Run(ctx context.Context) error {
 `Arg` and `Flag` take field addresses so the parser can write the values directly into the command. Positional arguments are required by default. The field `Workers` gives you `--workers`, and `Short('w')` adds `-w`. Use `.Name("queue")` on a field named `Queues` to keep a singular flag.
 
 ```bash
-forj build
-bin/app reports:reconcile orders.csv
+forj reports:reconcile orders.csv
 # orders.csv (csv) with 4 workers
 
-bin/app reports:reconcile orders.json --format json -w 2
+forj reports:reconcile orders.json --format json -w 2
 # orders.json (json) with 2 workers
 ```
 
@@ -217,7 +216,7 @@ func (c *ReconcileCmd) Run(ctx context.Context) error {
 ```
 </CodeFile>
 
-Long-running services should check cancellation between units of work and pass the same context into repositories and clients:
+Pass the same context to `PendingIDs` and `reconcileOne`. Both operations should return promptly when the caller cancels.
 
 <CodeFile path="internal/reports/service.go">
 
@@ -231,13 +230,11 @@ func (s *Service) Reconcile(ctx context.Context) error {
 	}
 
 	for _, reportID := range reportIDs {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
 		if err := s.reconcileOne(ctx, reportID); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 ```
