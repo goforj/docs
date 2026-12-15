@@ -1,63 +1,8 @@
 {
-  "pageTypes": {
-    "allowed": ["landing", "concept", "task", "feature", "operations", "reference", "generated-library"],
-    "rules": [
-      ["index.md", "landing"],
-      ["operations/index.md", "operations"],
-      ["**/index.md", "landing"],
-      ["starter-kits.md", "landing"],
-      ["observability.md", "landing"],
-      ["performance.md", "landing"],
-      ["performance-preview.md", "landing"],
-      ["site-preview.md", "landing"],
-      ["site-preview-original.md", "landing"],
-      ["hero-*.md", "landing"],
-      ["libraries/**/*.md", "generated-library"],
-      ["operations/**/*.md", "operations"],
-      ["reference/**/*.md", "reference"],
-      ["versions/**/*.md", "reference"],
-      ["blog/**/*.md", "reference"],
-      ["apps/**/*.md", "concept"],
-      ["getting-started/**/*.md", "task"],
-      ["developer-tools/atlas-evaluations.md", "reference"],
-      ["developer-tools/**/*.md", "task"],
-      ["testing/**/*.md", "task"],
-      ["applications/{api-index,mail}.md", "feature"],
-      ["applications/**/*.md", "task"],
-      ["async/events-vs-queues.md", "concept"],
-      ["async/{events,queues,jobs,scheduler,workers}.md", "feature"],
-      ["async/**/*.md", "task"],
-      ["data/**/*.md", "task"],
-      ["security/oauth.md", "concept"],
-      ["security/assurance.md", "concept"],
-      ["security/controls.md", "reference"],
-      ["security/enterprise-assessment.md", "reference"],
-      ["security/repository-coverage.md", "reference"],
-      ["security/threat-model.md", "concept"],
-      ["security/vulnerability-management.md", "concept"],
-      ["security/**/*.md", "feature"],
-      ["frontend/**/*.md", "feature"],
-      ["*.md", "reference"]
-    ],
-    "contracts": {
-      "landing": ["concrete-description"],
-      "task": ["concrete-description", "outcome", "structured-content", "actionable-evidence", "verification-handoff"],
-      "feature": ["concrete-description", "outcome", "structured-content", "actionable-evidence", "verification-handoff"],
-      "operations": ["concrete-description", "outcome", "structured-content", "actionable-evidence"],
-      "concept": ["concrete-description", "outcome", "structured-content"],
-      "reference": ["concrete-description", "structured-content"],
-      "generated-library": []
-    }
-  },
   "examples": {
-    "allowed": ["compilable-file", "complete-program", "generated-output", "illustrative-fragment", "runnable-scenario", "source-backed-excerpt"],
-    "rules": [
-      ["libraries/**/*.md", "generated-output"]
-    ],
     "compilableFiles": [
       {
         "page": "applications/csrf-protection.md",
-        "example": 2,
         "file": "browser_routes.go",
         "module": "example.com/browsercsrf",
         "goVersion": "1.26.0",
@@ -65,7 +10,6 @@
       },
       {
         "page": "data/storage-patterns.md",
-        "example": 3,
         "file": "documents.go",
         "module": "example.com/privatefiles",
         "goVersion": "1.26.0",
@@ -75,22 +19,18 @@
     "sourceBackedExcerpts": [
       {
         "page": "applications/controllers.md",
-        "example": 1,
         "source": "getting-started/first-route.md"
       },
       {
         "page": "applications/responses-errors.md",
-        "example": 1,
         "source": "applications/url-generation.md"
       },
       {
         "page": "applications/routes.md",
-        "example": 1,
         "source": "getting-started/first-route.md"
       },
       {
         "page": "apps/dependency-injection.md",
-        "example": 1,
         "source": "applications/services.md"
       }
     ]
@@ -101,15 +41,5 @@
     "core/reading-wire-errors": "developer-tools/reading-wire-errors",
     "core/runtime-lifecycle": "apps/app-lifecycle",
     "core/wiring-recipes": "developer-tools/wiring-recipes"
-  },
-  "headingStyle": {
-    "lowercaseConnectors": ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "nor", "of", "on", "or", "per", "the", "to", "versus", "via", "with", "yet"],
-    "generatedPageTypes": ["generated-library"]
-  },
-  "reviewTerms": {
-    "surface": 59,
-    "shape": 60,
-    "primitive": 29,
-    "composition": 49
   }
 }
