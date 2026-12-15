@@ -83,8 +83,7 @@ func NewReconcileCmd(logger *logger.AppLogger) *ReconcileCmd {
 
 // Run is the entrypoint after parsing reports:reconcile.
 func (c *ReconcileCmd) Run(ctx context.Context) error {
-	_ = ctx
-	c.logger.Info().Msg("ReconcileCmd executed!")
+	c.logger.WithContext(ctx).Info().Msg("ReconcileCmd executed!")
 	return nil
 }
 ```
