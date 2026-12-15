@@ -237,7 +237,10 @@ apps:
     help_format: guided
 ```
 
-Set `starter_kit_options.component_library: false` under `render` or the owning `apps.<name>` entry to omit the first-party showcase and preserve the working starter shell. The option defaults to enabled. See [Starter Kits](/getting-started/starter-kits).
+Set [starter kit options](/getting-started/starter-kits) under `render` or the owning `apps.<name>` entry.
+
+- `starter_kit_options.auth` follows Go Auth by default. Set it to `true` to include login and the required Go components. Set it to `false` for a public dashboard while keeping the API's Auth settings.
+- `starter_kit_options.component_library` defaults to `true`. Set it to `false` to omit the showcase.
 
 `render.components` lists the default App and Project tooling. App-specific selections stay under `apps.<name>.components`. List each supported key once. An empty list records no selections. Additional Apps still receive mandatory `cli` at render time. The renderer computes shared dependencies without rewriting the saved lists.
 

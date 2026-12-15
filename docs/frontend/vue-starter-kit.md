@@ -18,7 +18,7 @@ In `forj new`, enable **Web UI** and [choose Vue](/getting-started/starter-kits)
 forj dev
 ```
 
-Open the URL labeled **Frontend (hot reload)** for your app. Vite prints the port it actually bound. Press `u` to show the URLs again. Sign in if your app requires it.
+Open the URL labeled **Frontend (hot reload)** for your app. Vite prints the port it actually bound. Press `u` to show the URLs again. If [frontend Auth](/getting-started/starter-kits#select-a-kit) is on, sign in to open the dashboard.
 
 <span id="what-the-kit-creates"></span>
 

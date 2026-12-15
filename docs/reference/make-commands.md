@@ -48,6 +48,7 @@ Without selection flags in an interactive terminal, the command opens the app wi
 | `--components` | Select comma-separated components, such as `web-api,jobs`. |
 | `--without` | Remove components from the Project-derived default selection. |
 | `--starter-kit` | Select a frontend starter kit for an app with Web UI. |
+| `--frontend-auth auto`, `on`, or `off` | Follow Go Auth by default. Use `on` to enable login and Go Auth together, or `off` for a public dashboard. |
 | `--component-library on` or `off` | Include or omit the selected first-party starter kit's component showcase. Omission uses the Project-derived, default-on selection. |
 | `--help-format` | Select `framework`, `external_cli`, or `guided` App command help. |
 | `--dev-run` | Enroll the app in `forj dev` with the specified command. Select its runtime components through `--components`. |

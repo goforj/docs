@@ -50,7 +50,7 @@ Use relative `/api` URLs in your components. Vite forwards those requests to Go 
 
 <span id="auth-aware-surfaces"></span>
 
-With [Auth](/security/auth) enabled, the backend manages the browser session with an `HttpOnly` cookie.
+With [frontend Auth](/getting-started/starter-kits#select-a-kit) enabled, [Go Auth](/security/auth) manages the browser session with an `HttpOnly` cookie.
 
 <span id="testing"></span>
 <span id="build-for-deployment"></span>

@@ -15,7 +15,7 @@ In `forj new`, enable **Web UI** and [choose templ + htmx](/getting-started/star
 forj dev
 ```
 
-Open `http://localhost:3000`. With Auth and a database enabled, sign in to reach the dashboard.
+Open `http://localhost:3000`. With [frontend Auth](/getting-started/starter-kits#select-a-kit) enabled, sign in to reach the dashboard.
 
 <span id="how-a-page-is-rendered"></span>
 
@@ -50,7 +50,7 @@ For a smaller update, return just the templ component that changed. For example,
 
 ## Auth-Aware Requests
 
-With Auth and a database enabled, the kit provides server-side login and logout. If a session expires, a page request redirects to `/login`. An htmx request gets `204 No Content` and an `HX-Redirect` header so the browser opens the login page.
+With [frontend Auth](/getting-started/starter-kits#select-a-kit) enabled, the kit provides server-side login and logout. If a session expires, a page request redirects to `/login`. An htmx request gets `204 No Content` and an `HX-Redirect` header so the browser opens the login page.
 
 Registration, password reset, and email verification pages need app-specific handlers to complete those workflows. The kit uses browser routes for Auth and omits the generated JSON Auth and OAuth routes.
 
