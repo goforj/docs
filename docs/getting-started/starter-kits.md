@@ -18,6 +18,8 @@ In `forj new`, enable **Web UI** to see the **Starter Kit** screen. If you're bu
 
 <span id="select-a-kit"></span>
 
+Press `A` to toggle **Auth**. It starts on if you selected Go Auth. Turning it on also enables Go Auth and its dependencies. Turn it off to keep the dashboard public without removing Auth from your API.
+
 Leave **Component library** on for a dashboard with example components. Press `Space` to turn it off and start with an empty dashboard. On the next screen, leave **Demo App** off to keep your selection.
 
 ## Try Your Kit {#run-it}

@@ -100,7 +100,7 @@ Run `forj build` after changing supported drivers, named resources, providers, o
 
 <span id="creation-and-removal-workflows"></span>
 
-`forj make:app` accepts `--components`, `--without`, `--starter-kit`, `--component-library`, `--help-format`, `--dev-run`, `--skip-wire`, and `--remove`. See [App creation and removal](/reference/make-commands#make-app) for the files and registrations it changes.
+`forj make:app` accepts `--components`, `--without`, `--starter-kit`, `--frontend-auth`, `--component-library`, `--help-format`, `--dev-run`, `--skip-wire`, and `--remove`. See [App creation and removal](/reference/make-commands#make-app) for the files and registrations it changes.
 
 ## Backup Commands
 

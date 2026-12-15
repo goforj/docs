@@ -237,9 +237,14 @@ apps:
     help_format: guided
 ```
 
-Set `starter_kit_options.component_library: false` under `render` or the owning `apps.<name>` entry to omit the first-party showcase and preserve the working starter shell. The option defaults to enabled. See [Starter Kits](/getting-started/starter-kits).
+Set [starter kit options](/getting-started/starter-kits) under `render` or the owning `apps.<name>` entry.
+
+- `starter_kit_options.auth` follows Go Auth by default. Set it to `true` to include login and the required Go components. Set it to `false` for a public dashboard while keeping the API's Auth settings.
+- `starter_kit_options.component_library` defaults to `true`. Set it to `false` to omit the showcase.
 
 `render.components` lists the default App and Project tooling. App-specific selections stay under `apps.<name>.components`. List each supported key once. An empty list records no selections. Additional Apps still receive mandatory `cli` at render time. The renderer computes shared dependencies without rewriting the saved lists.
+
+If you customized `routes.go` or `wire/inject_http_controllers_app.go` in an App, check both files after changing Auth. GoForj preserves the pair when either file has edits.
 
 `forj new` selects Cache, Events, File Storage, Background Jobs, and MySQL by default. Legacy boolean maps and the retired `component_contract` marker migrate to the component list. A versionless boolean map keeps the previously implicit Cache, Events, and File Storage.
 
