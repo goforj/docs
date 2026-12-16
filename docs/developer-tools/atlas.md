@@ -39,6 +39,34 @@ forj atlas:install --dry-run
 forj atlas:update --dry-run
 ```
 
+## Use Codex Without MCP
+
+Start Codex in the Project root, or set the working directory when launching it from another folder.
+
+```sh
+codex -C /path/to/project
+```
+
+Codex discovers [instructions](https://developers.openai.com/codex/guides/agents-md/) and [skills](https://developers.openai.com/codex/skills/) along the path between its working directory and the repository root. If you start in a parent folder, Codex can miss a nested Project. In an existing session, ask it to read the Project's `AGENTS.md` and the relevant `.agents/skills/*/SKILL.md` files directly.
+
+With guidance alone, an agent can follow the generator, migration and Wire conventions in `AGENTS.md`. Skills add task-specific examples. Commit the selected instructions and skills with the Project so a clone has them before the first session.
+
+For a new Codex-only installation with guidance and skills, run this command from the Project root. Explicit agent selections replace any existing selection.
+
+```sh
+forj atlas:install --agent codex --guidelines=true --skills=true --mcp=false
+```
+
+Run `forj atlas:doctor`. The Codex line should show `guidelines=true`, `mcp_config=false` and `skills=true`. For guidance alone, use `--skills=false` during installation.
+
+## Restore Atlas Tools After Cloning
+
+Run `forj atlas:doctor` from the Project root. Check the line for your agent even if the report says `Atlas installed: true`. Generated Projects ignore `.codex/`, so a clone can include `AGENTS.md` and every skill while Codex reports `mcp_config=false`.
+
+If the Project enables MCP for Codex, run `forj atlas:update` to restore the launcher. Run `forj atlas:doctor` again and look for `mcp_config=true` and `ready=true`. Start a new Codex session to load the tools. The local instructions and skills work without MCP.
+
+Atlas reports the CLI build and the framework module version separately. Check `forj --version` for the installed CLI and `go.mod` for the APIs the Project uses. The `render.goforj_version` value in `.goforj.yml` tracks scaffold compatibility. Refresh the guidance with `forj atlas:update` after upgrading the CLI or the framework module.
+
 ## What Atlas adds
 
 Atlas installs lightweight project files that teach agents the GoForj way to build:
