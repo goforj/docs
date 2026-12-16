@@ -39,6 +39,19 @@ forj atlas:install --dry-run
 forj atlas:update --dry-run
 ```
 
+## Find the right library
+
+Find the **GoForj library conventions** section in your agent's Project instructions. Each entry links to the library documentation and shows a task, an import path or CLI command, a short example and a related skill. Atlas lists modules declared in `go.mod` separately from other libraries you could use.
+
+For example, the [Validation](/validation) entry points to `goforj.dev/validation/input` for writable fields and [Web](/web) for request binding. Check both APIs from the Project root.
+
+```sh
+go doc goforj.dev/validation/input.Define
+go doc goforj.dev/web.BindValid
+```
+
+For older module paths and local replacements, the guide points to local API checks. Run `forj atlas:update` after changing dependencies to refresh the examples. The index works without MCP and stays in the Project's instructions.
+
 ## Use Codex Without MCP
 
 Start Codex in the Project root, or set the working directory when launching it from another folder.
