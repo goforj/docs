@@ -68,9 +68,12 @@ If you start an agent in `~/code/b` and ask it to edit `~/code/a`, it can miss t
 | Agent | Default user file | Custom location |
 | --- | --- | --- |
 | Codex | `~/.codex/AGENTS.md` | `$CODEX_HOME/AGENTS.md` |
+| OpenCode | `~/.config/opencode/AGENTS.md` | `$XDG_CONFIG_HOME/opencode/AGENTS.md` |
 | Claude Code | `~/.claude/CLAUDE.md` | `$CLAUDE_CONFIG_DIR/CLAUDE.md` |
 | Gemini CLI | `~/.gemini/GEMINI.md` | `$GEMINI_CLI_HOME/.gemini/GEMINI.md` |
 | GitHub Copilot | `~/.copilot/instructions/goforj-atlas.instructions.md` | `$COPILOT_HOME/instructions/goforj-atlas.instructions.md` for Copilot CLI |
+
+If OpenCode has no global `AGENTS.md`, it can [fall back to Claude instructions](https://opencode.ai/docs/rules/) in `~/.claude/CLAUDE.md`. Atlas leaves that fallback active. If the Claude file already contains the current discovery rule, `forj atlas:doctor --global` reports it as inherited. Otherwise setup warns and skips the global OpenCode file. To share the rule through Claude's default profile, run `forj atlas:install --global --agent claude`.
 
 Keep personal instructions outside the `<!-- goforj-atlas-discovery:start -->` and `<!-- goforj-atlas-discovery:end -->` lines. Atlas replaces the text between them and consolidates duplicate sections. If a marker is missing or nested, Atlas leaves that file alone and reports the problem. A nonempty Codex `AGENTS.override.md` also blocks installation for Codex.
 
@@ -151,7 +154,7 @@ forj atlas:update --skills
 Atlas copies those skills into each selected agent's native location:
 
 ```text
-.agents/skills/checkout-rules/SKILL.md             # Codex
+.agents/skills/checkout-rules/SKILL.md             # Codex and OpenCode
 .claude/skills/checkout-rules/SKILL.md             # Claude Code
 .github/instructions/checkout-rules.instructions.md # GitHub Copilot
 .gemini/skills/checkout-rules/SKILL.md             # Gemini CLI
@@ -196,6 +199,7 @@ Atlas is designed around local project files and editor-readable instructions, s
 - Claude Code
 - GitHub Copilot
 - Gemini CLI
+- OpenCode
 
 If an agent is not detected, you can still choose it during custom installation.
 
@@ -206,7 +210,19 @@ Atlas writes each agent's native project files:
 | Codex | `AGENTS.md` | `.agents/skills/*/SKILL.md` | `.codex/config.toml` |
 | Claude Code | `CLAUDE.md` | `.claude/skills/*/SKILL.md` | `.mcp.json` |
 | GitHub Copilot | `.github/copilot-instructions.md` | `.github/instructions/*.instructions.md` | `.vscode/mcp.json` |
-| Gemini CLI | `GEMINI.md` | `.gemini/skills/*/GEMINI.md` | `.gemini/settings.json` |
+| Gemini CLI | `GEMINI.md` | `.gemini/skills/*/SKILL.md` | `.gemini/settings.json` |
+| OpenCode | `AGENTS.md` | `.agents/skills/*/SKILL.md` | `opencode.json` |
+
+### Use OpenCode with Codex
+
+To keep both agents configured, select both in the same installation.
+
+```sh
+forj atlas:install --agent opencode --agent codex
+opencode mcp list
+```
+
+Look for `goforj-atlas` in the connected servers. Atlas registers `forj atlas:mcp` as a [local server](https://opencode.ai/docs/mcp-servers/) in `opencode.json`. It leaves `opencode.jsonc` alone. Both agents use the same `AGENTS.md` and [Project skills](https://opencode.ai/docs/skills/) under `.agents/skills/`. Switching to either agent alone keeps those shared files.
 
 ## MCP context
 
