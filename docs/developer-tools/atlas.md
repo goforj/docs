@@ -59,6 +59,22 @@ forj atlas:install --agent codex --guidelines=true --skills=true --mcp=false
 
 Run `forj atlas:doctor`. The Codex line should show `guidelines=true`, `mcp_config=false` and `skills=true`. For guidance alone, use `--skills=false` during installation.
 
+## Find a Project from another directory
+
+If you start Codex in `~/code/b` and ask it to edit `~/code/a`, the session can miss the instructions in `a`. To help Codex find them, preview and install a short discovery rule from any directory.
+
+```sh
+forj atlas:install --global --dry-run
+forj atlas:install --global
+forj atlas:doctor --global
+```
+
+Look for `Codex discovery: current`, then start a new session. The rule asks Codex to locate the target's `.goforj.yml`, read its `AGENTS.md` and relevant skills before editing, and run framework commands from that Project root. It also asks Codex to check which Project Atlas MCP serves before using it.
+
+This option applies to Codex only. Atlas adds a marked block to `~/.codex/AGENTS.md` or `$CODEX_HOME/AGENTS.md` and preserves other instructions. A nonempty `AGENTS.override.md` takes precedence, so Atlas reports the conflict and leaves both files alone. Project setup never installs this rule automatically.
+
+Run `forj atlas:update --global` to refresh an existing rule or `forj atlas:install --global --remove` to remove the block. These commands leave Project files and MCP configuration alone.
+
 ## Restore Atlas Tools After Cloning
 
 Run `forj atlas:doctor` from the Project root. Check the line for your agent even if the report says `Atlas installed: true`. Generated Projects ignore `.codex/`, so a clone can include `AGENTS.md` and every skill while Codex reports `mcp_config=false`.
