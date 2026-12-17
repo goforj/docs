@@ -37,6 +37,13 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.54.0
+
+- Vue, React, and templ + htmx starter kits can omit the sign-in UI while keeping Go Auth enabled. Use `forj new --frontend-auth off` to make that choice.
+- Commands created by `forj make:command` now pass the command context to the logger with `c.logger.WithContext(ctx)`.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.54.0)
+
 ## v0.53.0
 
 - Apps use `goforj.dev/otlp` to export traces and logs over HTTP/protobuf. If you use gRPC and adopt the new telemetry files, build with the `otlpgrpc` tag. See the [OTLP upgrade steps](https://github.com/goforj/goforj/blob/v0.53.0/UPGRADING.md#v0530).
