@@ -23,12 +23,12 @@
     "test:library-catalog": "node --test .vitepress/scripts/library-catalog.test.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.0",
     "vitepress": "^2.0.0-alpha.21"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.164",
-    "@iconify-json/simple-icons": "^1.2.105",
+    "@iconify-json/lucide": "^1.2.166",
+    "@iconify-json/simple-icons": "^1.2.107",
     "mermaid": "^12.4.1",
     "three": "0.187.0"
   }
