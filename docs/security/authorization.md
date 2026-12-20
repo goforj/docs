@@ -142,11 +142,15 @@ if err != nil {
 return grants.Require("articles:edit")
 ```
 
-Check ownership and the stored workspace separately when the action depends on the record. For a job, queue the verified identity and record identifiers. Resolve grants again when the worker runs.
+Reuse the grants within this request. Each `grants.Require` check runs in memory. Check ownership and the stored workspace separately when the action depends on the record. Resolve grants again on the next request.
+
+For a job, queue the verified identity and record identifiers. Resolve grants again when the worker runs.
 
 ## Cache Membership
 
-The generated `NewRoles` provider wraps the ORM store with `rbac.NewCached`. By default, the first request for a workspace loads its role definitions and the requesting account's assignments. The first request for another account loads just that account's assignments. A warm lookup checks the workspace revision on the primary database so a separate App can revoke access.
+The generated `NewRoles` provider wraps the ORM store with `rbac.NewCached`. By default, the first request for a workspace loads its role definitions and the requesting account's assignments. The first request for another account loads just that account's assignments. Within one role store, concurrent requests for the same uncached account in that workspace share one assignment query.
+
+A warm lookup checks the workspace revision on the primary database. Concurrent requests for the same workspace can share a query that starts after they arrive. If a worker revokes access, the next lookup sees the change without waiting for cache expiry. If the primary is unavailable, the lookup returns an error and no grants.
 
 With the Cache component, the provider uses `stores.Default().Store()`. The default Driver keeps entries in memory. Without that component, the provider creates its own GoForj memory store. In both cases each role store manages its own entries. If you enabled Cache after the first render, edit `app/rbac.go` to use the configured manager. Rendering preserves your provider.
 
@@ -154,7 +158,7 @@ Change the `rbac.CacheConfig` in `NewRoles` to choose how much data to load.
 
 | Mode | When to use it | What it keeps |
 | --- | --- | --- |
-| `rbac.PerUser` | Most Apps, including large workspaces | Active memberships, up to 65,536 entries across workspaces by default. Each entry expires after 15 minutes. |
+| `rbac.PerUser` | Most Apps, including large workspaces | Up to 65,536 entries per role store across workspaces by default, including accounts with no roles. Each entry expires after 15 minutes. |
 | `rbac.PerScope` | Small workspaces where most members are active | Every assignment in a workspace from its first lookup. |
 | `rbac.OnStartup` | A known set of small workspaces that must be ready before serving | Every assignment in the workspaces listed in `Scopes`. Lookups outside that list fail. |
 
@@ -172,7 +176,7 @@ Only `PerUser` uses `Store`, `MaxUsers` and `TTL`. Both bulk modes keep whole wo
 
 ### Run With One Writer
 
-Set `SingleWriter: true` only if the same role store handles every edit. With a memory Driver, warm lookups then issue no SQL. A successful edit updates the database first, then publishes the new role definitions and affected cached assignments. A failed cache update after commit forces the next lookup to reload the workspace.
+Set `SingleWriter: true` only if the same role store handles every edit. With a memory Driver, warm lookups then issue no SQL. An edit commits to the database before the role store updates the cache. A request that overlaps the update can reload the workspace from the primary. If the cache update fails, the store discards the old state. A delayed cache write cannot restore a revoked grant.
 
 Leave `SingleWriter` off if another server, worker or CLI process can change roles. A revision check can race with a later edit. For a sensitive write, check the revision again when committing the change. Stop on a lookup error. Restart role stores after restoring a database backup.
 
