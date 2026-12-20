@@ -8,7 +8,7 @@ description: Check draft ownership in a GoForj App, declare HTTP permissions and
 A member can edit a draft in one workspace and have no access to the same record through another. Put the check in the service that changes the draft. HTTP handlers, jobs and commands can then call the same method.
 
 ::: info Development version
-This guide covers the development CLI and matching framework checkout. Persistent roles also require the unreleased `github.com/goforj/authz/rbac/ormrbac` module. Check `forj new --schema` for the components available in your CLI.
+This guide covers the development CLI. Check `forj new --schema` for `authorization` and `rbac`. The renderer selects compatible Go module versions, including the ORM adapter when you enable persistent roles.
 :::
 
 ## Check Ownership
@@ -95,7 +95,7 @@ Run `go test ./internal/articles`. The test checks that a different member and t
 
 For a new Web API App with Authorization, keep the controller mounts in `app/routes.go`. Wire passes the declared groups to `AuthorizeRoutes` in `app/authorization_http.go`. That file belongs to the App. In an existing App, rendering preserves the current routes and controller providers. To opt in to this step, change the return type of `ProvideRoutes` to `DeclaredRoutes` and add `app.AuthorizeRoutes` to `appHttpControllerSet` in `app/wire/inject_http_controllers_app.go`. Import the App package using your module path.
 
-Mark each protected mount in `app/routes.go`. Place `RequireDeclaration` last in the group's middleware chain. For example, to protect the sample controller after Auth verifies the session, use the following mount.
+Mark each protected mount with `RequireDeclaration` in `app/routes.go`. To protect the sample controller after Auth verifies the session, use the following mount.
 
 ```go
 protected := api.With(authService.RequireAuth)
@@ -103,7 +103,7 @@ declared := protected.With(RequireDeclaration)
 declared.Mount(helloController.Routes())
 ```
 
-In `app/authorization_http.go`, declare one rule per method and controller path in each marked group. A missing or ambiguous declaration stops assembly. If two groups use the same relative path for different operations, give each its own rule map in `AuthorizeRoutes`. Unmarked groups keep their existing middleware.
+In `app/authorization_http.go`, declare one rule per method and full mounted path in each marked group. For example, the sample route uses `"GET /api/v1/hello": {Authenticated: true}` with Auth. Without Auth, the sample is explicitly public. Two groups can mount the same controller under different prefixes and use different rules. A missing or ambiguous declaration stops assembly. Unmarked groups keep their existing middleware.
 
 | Rule | Behavior |
 | --- | --- |
@@ -119,22 +119,20 @@ Run `forj build` and `forj route:list --json`. Check the middleware names on the
 
 Declare fixed roles in `app/authorization.go` and inject `*authz.Access` into the service. Resolve current membership before calling `access.Grants`. Filter visible records in the query before counting, paginating or exporting them.
 
-For editable roles, enable `rbac` with a database. In a development checkout, configure local module replacements for both the authz repository and its nested ORM module. For example, add the following keys under the existing `render` section, keeping the rest of your components and replacements.
+For editable roles, add `rbac` and a database to the owning App's existing components. This example uses SQLite and enables the optional Cache component.
 
 ```yaml
 render:
   components: [cli, web_api, authorization, rbac, database_sqlite, cache]
-  module_replaces:
-    github.com/goforj/authz: /path/to/authz
-    github.com/goforj/authz/rbac/ormrbac: /path/to/authz/rbac/ormrbac
 ```
 
 Run `forj render`, review the new migration in `migrations/app/default`, then apply it with `forj migrate` on a fresh database. An existing installation with role tables should reconcile its migration history before applying any table creation statements.
 
-The App owns `app/rbac.go`. Inject `*rbac.Store` and call `roles.Grants(ctx, workspaceID, accountID)`. With Cache enabled, give each database and table prefix an independent cache namespace. Rotate it after restoring a backup. The store reads the current revision before using cached grants.
+The App owns `app/rbac.go`. Inject `*rbac.Store` and call `roles.Grants(ctx, workspaceID, accountID)`. The renderer creates this file once. If you enable Cache later, update `NewRoles` to call `roles.WithCache` with the store, a namespace and a positive expiry.
+
+Give each deployment, database and table prefix an independent cache namespace. Rotate it after restoring a backup. A cached lookup checks the current revision on the primary database. An edit can still commit after that read. For changes that depend on the permission, check the revision again when committing the change. A failed database or cache lookup must stop the operation.
 
 An assignment can change while a job waits. Queue the verified identity and record identifiers, then resolve grants again at execution. For atomic account creation and initial membership, pass the same ORM transaction to `ormauth.New(tx, dialect)` and `ormrbac.New(tx)`. Shared grant caching is disabled for borrowed sessions.
-
 
 ## Edit a Role
 
