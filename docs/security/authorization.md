@@ -132,16 +132,66 @@ The first App with `rbac` owns the migration. If only `backoffice` enables it, l
 
 For a separate role database, copy the migration into that App's [migration directory](/data/migrations#multi-app-projects), run `forj render` and migrate the App by name. For example, use `migrations/admin/default` and `forj admin migrate` for an independent admin database.
 
-The App owns `app/rbac.go`. Inject `*rbac.Store` and call `roles.Grants(ctx, workspaceID, accountID)`. The renderer creates this file once. If you enable Cache later, update `NewRoles` to call `roles.WithCache` with the store, a namespace and a positive expiry.
+The App owns `app/rbac.go`. Wire injects the `*rbac.Store` returned by `NewRoles`. In a service that already has a verified workspace and account, resolve grants once for the operation.
 
-Give each deployment, database and table prefix an independent cache namespace. Rotate it after restoring a backup. A cached lookup checks the current revision on the primary database. An edit can still commit after that read. For changes that depend on the permission, check the revision again when committing the change. A failed database or cache lookup must stop the operation.
+```go
+grants, err := roles.Grants(ctx, workspaceID, accountID)
+if err != nil {
+	return err
+}
+return grants.Require("articles:edit")
+```
 
-An assignment can change while a job waits. Queue the verified identity and record identifiers, then resolve grants again at execution. For atomic account creation and initial membership, pass the same ORM transaction to `ormauth.New(tx, dialect)` and `ormrbac.New(tx)`. Shared grant caching is disabled for borrowed sessions.
+Check ownership and the stored workspace separately when the action depends on the record. For a job, queue the verified identity and record identifiers. Resolve grants again when the worker runs.
+
+## Cache Membership
+
+The generated `NewRoles` provider wraps the ORM store with `rbac.NewCached`. By default, the first request for a workspace loads its role definitions and the requesting account's assignments. The first request for another account loads just that account's assignments. A warm lookup checks the workspace revision on the primary database so a separate App can revoke access.
+
+With the Cache component, the provider uses `stores.Default().Store()`. The default Driver keeps entries in memory. Without that component, the provider creates its own GoForj memory store. In both cases each role store manages its own entries. If you enabled Cache after the first render, edit `app/rbac.go` to use the configured manager. Rendering preserves your provider.
+
+Change the `rbac.CacheConfig` in `NewRoles` to choose how much data to load.
+
+| Mode | When to use it | What it keeps |
+| --- | --- | --- |
+| `rbac.PerUser` | Most Apps, including large workspaces | Active memberships, up to 65,536 entries across workspaces by default. Each entry expires after 15 minutes. |
+| `rbac.PerScope` | Small workspaces where most members are active | Every assignment in a workspace from its first lookup. |
+| `rbac.OnStartup` | A known set of small workspaces that must be ready before serving | Every assignment in the workspaces listed in `Scopes`. Lookups outside that list fail. |
+
+To cap one store at 10,000 active memberships, change the return statement in `NewRoles`. This example uses the Cache component and the ORM store that the provider opens as `source`.
+
+```go
+return rbac.NewCached(ctx, source, rbac.CacheConfig{
+	Store:    stores.Default().Store(),
+	Load:     rbac.PerUser,
+	MaxUsers: 10_000,
+})
+```
+
+Only `PerUser` uses `Store`, `MaxUsers` and `TTL`. Both bulk modes keep whole workspaces in memory. To preload two workspaces, replace the configuration with `rbac.CacheConfig{Load: rbac.OnStartup, Scopes: []string{"north", "south"}}`. Apply migrations before switching to startup loading. The provider reads those tables during construction.
+
+### Run With One Writer
+
+Set `SingleWriter: true` only if the same role store handles every edit. With a memory Driver, warm lookups then issue no SQL. A successful edit updates the database first, then publishes the new role definitions and affected cached assignments. A failed cache update after commit forces the next lookup to reload the workspace.
+
+Leave `SingleWriter` off if another server, worker or CLI process can change roles. A revision check can race with a later edit. For a sensitive write, check the revision again when committing the change. Stop on a lookup error. Restart role stores after restoring a database backup.
+
+For atomic account creation and initial membership, pass the same ORM transaction to `ormauth.New(tx, dialect)` and `ormrbac.New(tx)`. Borrowed transactions cannot populate the cache. In single-writer mode, wrap the entire transaction in `roles.Scope(workspaceID).ExternalWrite(func() error { ... })`. Open the transaction inside the callback and return after commit or rollback. This coordinates only that role store.
 
 ## Edit a Role
 
-Read the workspace with `roles.Read(ctx, workspaceID)` before displaying an editor. Check the operator's grant and the target's membership. Restrict the roles the operator can delegate. The actor passed to `Apply` records who made the change. Your service decides whether the change is allowed.
+An editor needs the operator's authority, the target's membership and the version of the role being delegated. Use `roles.Lookup(ctx, workspaceID, accountID)` to get a member's direct roles, effective grants and revision in one call. Keep the workspace and revision with the form. A full `roles.Read` loads every member and is suited to an administrative report.
 
-Submit the displayed revision with the edit. Reload the workspace, recheck access and pass the checked revision to `roles.Apply`. If the version changed, return a conflict and reload the form. Test that a rejected request changes neither the member's grants nor the audit history.
+On submit, load the operator and target again. Require the operator's management grant and verify that the target belongs to the same workspace. Check `operator.Direct("reader")` for unexpected permissions or inherited roles before delegating that role. Reject a stale form if either member's revision differs from the submitted revision.
 
-For a large workspace, use `roles.Grants` for individual checks. A full `Read` includes the entire membership. When listing records, apply the workspace and visibility filters before counting, searching, paginating or exporting. Validate every target in a bulk operation before committing any change.
+After those checks, commit the assignment against the same revision.
+
+```go
+return roles.Scope(workspaceID).As(operatorID).Apply(ctx, operator.Revision,
+	rbac.Assign(targetID, "reader"),
+)
+```
+
+The editor reads only the affected membership for this change. `As` supplies audit attribution. Your service authorizes the action. If another edit wins, return a conflict, reload the form and repeat the checks. Test that a denied request leaves both membership and audit history unchanged.
+
+For lists, apply workspace and visibility filters before counting, searching, paginating or exporting. Validate every target in a bulk operation before committing changes.
