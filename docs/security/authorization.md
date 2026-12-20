@@ -126,7 +126,11 @@ render:
   components: [cli, web_api, authorization, rbac, database_sqlite, cache]
 ```
 
-Run `forj render`, review the new migration in `migrations/app/default`, then apply it with `forj migrate` on a fresh database. An existing installation with role tables should reconcile its migration history before applying any table creation statements.
+Run `forj render` and review the new migration in `migrations/app/default`. On a fresh database, apply it with `forj migrate`. If you already have role tables, reconcile the migration history before running any table creation statements.
+
+The first App with `rbac` owns the migration. If only `backoffice` enables it, look in `migrations/backoffice/default` and run `forj backoffice migrate`. When several Apps share role tables, keep that single owner. Point their `NewRoles` providers at the same database.
+
+For a separate role database, copy the migration into that App's [migration directory](/data/migrations#multi-app-projects), run `forj render` and migrate the App by name. For example, use `migrations/admin/default` and `forj admin migrate` for an independent admin database.
 
 The App owns `app/rbac.go`. Inject `*rbac.Store` and call `roles.Grants(ctx, workspaceID, accountID)`. The renderer creates this file once. If you enable Cache later, update `NewRoles` to call `roles.WithCache` with the store, a namespace and a positive expiry.
 
