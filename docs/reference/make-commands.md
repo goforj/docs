@@ -19,6 +19,7 @@ In a multi-app Project, prefix the command with the owning app, such as `forj ad
 | [`make:job`](#make-job) | A queue job and handler registration | [Jobs](/async/jobs#implement-the-job) |
 | [`make:queue`](#make-queue) | Named queue configuration | [Queues](/async/queues#generate-a-named-queue) |
 | [`make:schedule`](#make-schedule) | A recurring task and registration | [Task Scheduling](/async/scheduler#generate-a-schedule) |
+| [`make:policy`](#make-policy) | A domain policy that denies access by default | [Authorization](/security/authorization) |
 | [`make:event`](#make-event) | A typed event | [Events](/async/events#generate-an-event) |
 | [`make:subscriber`](#make-subscriber) | A subscriber and subscription | [Event Subscribers](/async/event-subscribers#generate-a-subscriber) |
 | [`make:model`](#make-model) | A model and repository from a table | [Repositories](/data/repositories#generate-a-repository) |
@@ -166,6 +167,10 @@ forj make:schedule reports:daily --every 24h
 `app/schedules.go` already calls `AppSchedules.Register`; the generator does not modify it. Registration uses each task's `Name`, `Interval`, and `Handle`. Manual fluent schedules can follow that call for cron or calendar rules.
 
 `--remove` deletes the schedule and managed Wire entries. [Task Scheduling](/async/scheduler#generate-a-schedule) shows the task implementation and scheduler lifecycle.
+
+### `make:policy`
+
+With Authorization enabled, run `forj make:policy articles:edit` to create `internal/articles/edit_policy.go`. Use `--diff` or `--dry-run` to preview it. The maker preserves existing edits. Call the policy from the service that changes the record.
 
 ### `make:event`
 
