@@ -8,7 +8,7 @@ description: Check draft ownership in a GoForj App, declare HTTP permissions and
 A member can edit a draft in one workspace and have no access to the same record through another. Put the check in the service that changes the draft. HTTP handlers, jobs and commands can then call the same method.
 
 ::: info Development version
-This guide covers the development CLI. Check `forj new --schema` for `authorization` and `rbac`. The renderer selects compatible Go module versions, including the ORM adapter when you enable persistent roles.
+This guide covers the development CLI. Check `forj new --schema` for `authorization` and `rbac`. To try it in a new Project, [protect a route and test a permission](#declare-route-access).
 :::
 
 ## Check Ownership
@@ -93,27 +93,104 @@ Run `go test ./internal/articles`. The test checks that a different member and t
 
 ## Declare Route Access
 
-For a new Web API App with Authorization, keep the controller mounts in `app/routes.go`. Wire passes the declared groups to `AuthorizeRoutes` in `app/authorization_http.go`. That file belongs to the App. In an existing App, rendering preserves the current routes and controller providers. To opt in to this step, change the return type of `ProvideRoutes` to `DeclaredRoutes` and add `app.AuthorizeRoutes` to `appHttpControllerSet` in `app/wire/inject_http_controllers_app.go`. Import the App package using your module path.
+In a new Web API App with Auth and RBAC, open `app/authorization_http.go`. Change the hello route from `grants.Authenticated()` to this one line in the `grants.Rules` map.
 
-Mark each protected mount with `RequireDeclaration` in `app/routes.go`. To protect the sample controller after Auth verifies the session, use the following mount.
+```go
+"GET /api/v1/hello": grants.Require("hello:read"),
+```
+
+`grants` is the Project's `internal/http/grants` package. The route declares the permission at startup. On each request, the resolver in `AuthorizeRoutes` reads the verified account from Auth and looks up its grants. A signed-in account without the permission receives 403.
+
+The sample uses one scope named `"app"` and the decimal account ID as the subject. For a multi-workspace App, replace `"app"` with the ID of a workspace the caller belongs to. Verify membership before choosing the scope. Check the stored record's workspace and ownership in the service.
+
+| Rule | What the route checks |
+| --- | --- |
+| `grants.Public()` | Skip the grant resolver. Existing group middleware still runs. |
+| `grants.Authenticated()` | Verify the caller. The generated resolver skips the role lookup. |
+| `grants.Require("articles:edit")` | Verify the caller and require the named permission. |
+
+Without Auth, the sample starts with `grants.Public()`. To use your own identity provider, replace `nil` in `rules.Protect(groups, RequireDeclaration, nil)` with a `grants.Resolver`. It receives the request context and the required permission. An empty permission means the route only needs a verified identity. Return `authz.ErrUnauthenticated` for a missing identity and propagate lookup errors. With Auth and no RBAC, resolve your App's own grants in the marked location before declaring a permission.
+
+### Test a Permission
+
+Start in the parent directory. Selecting `rbac` also enables `authorization`. The `--no-global` flag keeps agent setup local to the Project.
+
+```bash
+forj new --no-interaction --no-global --name Portal --module example.com/portal \
+  --path portal --components cli,web_api,auth,rbac,database_sqlite,cache
+cd portal
+forj migrate
+```
+
+Change the hello rule to `grants.Require("hello:read")`, then run `forj build` and `forj route:list --json`. Look for `permission:hello:read` on `GET /api/v1/hello`.
+
+Save this test as `internal/testing/app/permission_test.go`. Replace `example.com/portal` with your module path if it differs. The test uses its own database. A second store changes the role assignment while Alice keeps the same session.
+
+```go
+package app_test
+
+import (
+	"strconv"
+	"testing"
+
+	"example.com/portal/internal/testing/app"
+	"github.com/goforj/authz/rbac"
+	"github.com/goforj/authz/rbac/ormrbac"
+)
+
+// TestHelloPermission checks the same session before and after a role change.
+func TestHelloPermission(t *testing.T) {
+	a := app.New(t)
+	a.Get("/api/v1/hello").RequireUnauthorized()
+	alice := a.Users.Create()
+	alice.Get("/api/v1/hello").RequireForbidden()
+
+	ctx := t.Context()
+	id := strconv.FormatInt(alice.ID, 10)
+	editor := ormrbac.New(a.DB).Scope("app").As("provisioner")
+	if err := editor.Apply(ctx, 0,
+		rbac.Create("reader", "hello:read"),
+		rbac.Assign(id, "reader"),
+	); err != nil {
+		t.Fatal(err)
+	}
+	alice.Get("/api/v1/hello").RequireOK()
+
+	if err := editor.Remove(ctx, id, "reader"); err != nil {
+		t.Fatal(err)
+	}
+	alice.Get("/api/v1/hello").RequireForbidden()
+}
+```
+
+Run `go test ./internal/testing/app -run TestHelloPermission -v`. The test checks for 401 as a guest, 403 before assignment, 200 after assignment and 403 after revocation.
+
+The new scope starts at revision zero. When [editing an existing role](#edit-a-role), pass the revision you checked to `Apply`.
+
+### Protect Another Controller
+
+`forj make:controller articles` adds a mount to the default API group. To require a permission, move `api.Mount(articlesController.Routes())` below the declaration of `declared` in `app/routes.go` and change its receiver.
 
 ```go
 protected := api.With(authService.RequireAuth)
 declared := protected.With(RequireDeclaration)
 declared.Mount(helloController.Routes())
+declared.Mount(articlesController.Routes())
 ```
 
-In `app/authorization_http.go`, declare one rule per method and full mounted path in each marked group. For example, the sample route uses `"GET /api/v1/hello": {Authenticated: true}` with Auth. Without Auth, the sample is explicitly public. Two groups can mount the same controller under different prefixes and use different rules. A missing or ambiguous declaration stops assembly. Unmarked groups keep their existing middleware.
+Add the new method and full mounted path to `grants.Rules` in `app/authorization_http.go`.
 
-| Rule | Behavior |
-| --- | --- |
-| `RouteAccess{Public: true}` | Skip the grant resolver. Existing group middleware still runs. |
-| `RouteAccess{Authenticated: true}` | Require the resolver to verify the caller. |
-| `RouteAccess{Permission: "articles:edit"}` | Require the verified caller's grants to include the permission. |
+```go
+"GET /api/v1/articles": grants.Require("articles:read"),
+```
 
-With Auth, mount protected routes behind `authService.RequireAuth`. Read the verified account with `auth.CurrentUser(r)`. For a custom identity provider, return `authz.ErrUnauthenticated` when the identity is missing. Return lookup failures unchanged. An empty grant set with a nil error represents an authenticated caller with no permissions.
+Run `forj route:list --json` and check for `permission:articles:read`. Each route in a marked group needs exactly one rule. Startup stops if a rule is missing, ambiguous or has no matching declared route. Unmarked groups keep their existing middleware.
 
-Run `forj build` and `forj route:list --json`. Check the middleware names on the actual path. Test the request without credentials, with a signed-in member who lacks access, and with a permitted member. The expected responses are 401, 403 and the handler's success status.
+### Adopt Route Rules in an Existing App
+
+`forj render` preserves App-owned providers and controller mounts. Change the return type of `ProvideRoutes` to `DeclaredRoutes`. In `app/wire/inject_http_controllers_app.go`, import your App package and add `app.AuthorizeRoutes` to `appHttpControllerSet`. Mark the mounts and declare their rules, then run `forj build`.
+
+If you tried an earlier development version, keep its `RouteAccess{Permission: "hello:read"}` declarations and your identity and scope checks. For editable roles, add `roles *rbac.Store` to the parameters of `AuthorizeRoutes` and return `roles.Grants(r.Context(), workspaceID, accountID)` after verifying both IDs. A resolver that returns empty grants on success can verify sign-in but will deny every permission.
 
 ## Resolve Roles
 
@@ -123,7 +200,7 @@ For editable roles, add `rbac` and a database to the owning App's existing compo
 
 ```yaml
 render:
-  components: [cli, web_api, authorization, rbac, database_sqlite, cache]
+  components: [cli, web_api, auth, rbac, database_sqlite, cache]
 ```
 
 Run `forj render` and review the new migration in `migrations/app/default`. On a fresh database, apply it with `forj migrate`. If you already have role tables, reconcile the migration history before running any table creation statements.
@@ -142,7 +219,7 @@ if err != nil {
 return grants.Require("articles:edit")
 ```
 
-Reuse the grants within this request. Each `grants.Require` check runs in memory. Check ownership and the stored workspace separately when the action depends on the record. Resolve grants again on the next request.
+In this service, `grants` is an `authz.Grants` value. Reuse it within this request. Each `grants.Require` check runs in memory. Check ownership and the stored workspace separately when the action depends on the record. Resolve grants again on the next request.
 
 For a job, queue the verified identity and record identifiers. Resolve grants again when the worker runs.
 
