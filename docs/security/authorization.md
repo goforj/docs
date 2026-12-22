@@ -11,11 +11,11 @@ A member can edit a draft in one workspace and have no access to the same record
 To follow this guide with the same development CLI, use Go 1.27 or newer. This replaces `forj` in your [Go install directory](/forj#find-the-installed-command).
 
 ```bash
-go install goforj.dev/cmd/forj@a1cd58e578f6
+go install goforj.dev/cmd/forj@c44c190db8e6
 forj --version
 ```
 
-Check that the version ends in `a1cd58e578f6` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
+Check that the version ends in `c44c190db8e6` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
 :::
 
 ## Check Ownership
@@ -116,7 +116,7 @@ The sample uses one scope named `"app"` and the decimal account ID as the subjec
 | `grants.Authenticated()` | Verify the caller. The generated resolver skips the role lookup. |
 | `grants.Require("articles:edit")` | Verify the caller and require the named permission. |
 
-Without Auth, the sample starts with `grants.Public()`. To use your own identity provider, replace `nil` in `rules.Protect(groups, RequireDeclaration, nil)` with a `grants.Resolver`. It receives the request context and the required permission. An empty permission means the route only needs a verified identity. Return `authz.ErrUnauthenticated` for a missing identity and propagate lookup errors. With Auth and no RBAC, resolve your App's own grants in the marked location before declaring a permission.
+Without Auth, the sample starts with `grants.Public()`. To use your own identity provider, import `github.com/goforj/authz` in `app/authorization_http.go`. Replace `nil` in `rules.Protect(groups, RequireDeclaration, nil)` with a `grants.Resolver`. It receives the request context and the required permission. An empty permission means the route only needs a verified identity. Return `authz.ErrUnauthenticated` for a missing identity and propagate lookup errors. With Auth and no RBAC, resolve your App's own grants in the marked location before declaring a permission.
 
 ### Test a Permission
 
@@ -197,7 +197,14 @@ Run `forj route:list --json` and check for `permission:articles:read`. Each rout
 
 `forj render` preserves App-owned providers and controller mounts. Change the return type of `ProvideRoutes` to `DeclaredRoutes`. In `app/wire/inject_http_controllers_app.go`, import your App package and add `app.AuthorizeRoutes` to `appHttpControllerSet`. Mark the mounts and declare their rules, then run `forj build`.
 
-If you tried an earlier development version, keep its `RouteAccess{Permission: "hello:read"}` declarations and your identity and scope checks. For editable roles, add `roles *rbac.Store` to the parameters of `AuthorizeRoutes` and return `roles.Grants(r.Context(), workspaceID, accountID)` after verifying both IDs. A resolver that returns empty grants on success can verify sign-in but will deny every permission.
+If your App has the earlier `ProtectRoutes` helper, update `app/authorization_http.go` when you adopt the new API. Keep your identity and workspace membership checks.
+
+1. Replace `map[string]RouteAccess` with `grants.Rules`. Use `grants.Public()` for public routes and `grants.Authenticated()` for sign-in checks. Replace each `RouteAccess{Permission: "hello:read"}` with `grants.Require("hello:read")`, keeping the route's permission name.
+2. Change `AuthorizeRoutes` to return `([]web.RouteGroup, error)`. Return `rules.Protect(groups, RequireDeclaration, resolve)` so Wire can report invalid rules at startup.
+3. Give `resolve` the signature `func(web.Context, authz.Permission) (authz.Grants, error)`. An empty permission requires a verified identity. Skip the role lookup unless the handler also needs membership data.
+4. Remove the `RouteAccess` alias and `ProtectRoutes` helper once all callers use `grants`. Run `forj build` and check `forj route:list --json`.
+
+For editable roles, inject `roles *rbac.Store` into `AuthorizeRoutes`. Return `roles.Grants(r.Context(), workspaceID, accountID)` after verifying both IDs. Returning empty grants for a permission check denies access.
 
 ## Resolve Roles
 
@@ -211,6 +218,8 @@ render:
 ```
 
 Run `forj render` and review the new migration in `migrations/app/default`. On a fresh database, apply it with `forj migrate`. If you already have role tables, reconcile the migration history before running any table creation statements.
+
+If you used `github.com/goforj/authz/authzadmin`, change the import to `github.com/goforj/authz/rbac` and replace `authzadmin.` with `rbac.`. The package rename keeps your existing tables and audit history. Use the same table prefix.
 
 The first App with `rbac` owns the migration. If only `backoffice` enables it, look in `migrations/backoffice/default` and run `forj backoffice migrate`. When several Apps share role tables, keep that single owner. Point their `NewRoles` providers at the same database.
 
