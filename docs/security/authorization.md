@@ -1,6 +1,6 @@
 ---
 title: Authorization
-description: Check draft ownership in a GoForj App, declare HTTP permissions and test revocation with a signed-in client.
+description: Check draft ownership in a GoForj App, declare HTTP permissions and test a role transfer between two signed-in accounts.
 ---
 
 # Authorization
@@ -11,11 +11,11 @@ A member can edit a draft in one workspace and have no access to the same record
 To follow this guide with the same development CLI, use Go 1.27 or newer. This replaces `forj` in your [Go install directory](/forj#find-the-installed-command).
 
 ```bash
-go install goforj.dev/cmd/forj@c44c190db8e6
+go install goforj.dev/cmd/forj@b4c3eeaf712e
 forj --version
 ```
 
-Check that the version ends in `c44c190db8e6` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
+Check that the version ends in `b4c3eeaf712e` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
 :::
 
 ## Check Ownership
@@ -131,7 +131,7 @@ forj migrate
 
 Change the hello rule to `grants.Require("hello:read")`, then run `forj build` and `forj route:list --json`. Look for `permission:hello:read` on `GET /api/v1/hello`.
 
-Save this test as `internal/testing/app/permission_test.go`. Replace `example.com/portal` with your module path if it differs. The test uses its own database. A second store changes the role assignment while Alice keeps the same session.
+Save this test as `internal/testing/app/permission_test.go`. Replace `example.com/portal` with your module path if it differs. The test uses its own database. A second store transfers the reader role from Alice to Bob while both stay signed in.
 
 ```go
 package app_test
@@ -145,7 +145,7 @@ import (
 	"github.com/goforj/authz/rbac/ormrbac"
 )
 
-// TestHelloPermission checks the same session before and after a role change.
+// TestHelloPermission checks both sessions before and after a role transfer.
 func TestHelloPermission(t *testing.T) {
 	a := app.New(t)
 	a.Get("/api/v1/hello").RequireUnauthorized()
@@ -163,16 +163,22 @@ func TestHelloPermission(t *testing.T) {
 	}
 	alice.Get("/api/v1/hello").RequireOK()
 
-	if err := editor.Remove(ctx, id, "reader"); err != nil {
+	bob := a.Users.Create()
+	bob.Get("/api/v1/hello").RequireForbidden()
+	if err := editor.Apply(ctx, 1,
+		rbac.Remove(id, "reader"),
+		rbac.Assign(strconv.FormatInt(bob.ID, 10), "reader"),
+	); err != nil {
 		t.Fatal(err)
 	}
 	alice.Get("/api/v1/hello").RequireForbidden()
+	bob.Get("/api/v1/hello").RequireOK()
 }
 ```
 
-Run `go test ./internal/testing/app -run TestHelloPermission -v`. The test checks for 401 as a guest, 403 before assignment, 200 after assignment and 403 after revocation.
+Run `go test ./internal/testing/app -run TestHelloPermission -v`. A guest gets 401. Once Alice has the role, she gets 200 and Bob gets 403. After the transfer, Alice gets 403 and Bob gets 200.
 
-The new scope starts at revision zero. When [editing an existing role](#edit-a-role), pass the revision you checked to `Apply`.
+The test starts with an empty scope at revision zero. Creating and assigning the role advances the revision to one. When [editing an existing role](#edit-a-role), pass the revision you checked to `Apply`.
 
 ### Protect Another Controller
 
@@ -269,6 +275,8 @@ return rbac.NewCached(ctx, source, rbac.CacheConfig{
 
 Only `PerUser` uses `Store`, `MaxUsers` and `TTL`. Both bulk modes keep whole workspaces in memory. To preload two workspaces, replace the configuration with `rbac.CacheConfig{Load: rbac.OnStartup, Scopes: []string{"north", "south"}}`. Apply migrations before switching to startup loading. The provider reads those tables during construction.
 
+If `NewCached` returns `rbac.ErrInvalid`, check the mode and its options. For `OnStartup`, supply 1 to 4,096 distinct, nonempty scope keys. Leave `Scopes` empty in the other modes.
+
 ### Run With One Writer
 
 Set `SingleWriter: true` only if the same role store handles every edit. With a memory Driver, warm lookups then issue no SQL. Writes still require the database. A request that overlaps the update can reload the workspace from the primary. If the cache update fails, the store discards the old state. A delayed cache write cannot restore a revoked grant.
@@ -291,6 +299,8 @@ return roles.Scope(workspaceID).As(operatorID).Apply(ctx, operator.Revision,
 )
 ```
 
-The editor reads only the affected membership for this change. `As` supplies audit attribution. Your service authorizes the action. If another edit wins, return a conflict, reload the form and repeat the checks. Test that a denied request leaves both membership and audit history unchanged.
+The scoped editor reads assignments for the members you name, up to 500 distinct accounts per query. Pass multiple changes to the same `Apply` to commit them at one revision. Deleting a role checks all assignments in the workspace for references. The separate `roles.Apply` method also loads every assignment to return a full view.
+
+`As` supplies audit attribution. Your service authorizes the action. If another edit wins, return a conflict, reload the form and repeat the checks. Test that a denied request leaves both membership and audit history unchanged.
 
 For lists, apply workspace and visibility filters before counting, searching, paginating or exporting. Validate every target in a bulk operation before committing changes.
