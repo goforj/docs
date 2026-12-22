@@ -8,7 +8,14 @@ description: Check draft ownership in a GoForj App, declare HTTP permissions and
 A member can edit a draft in one workspace and have no access to the same record through another. Put the check in the service that changes the draft. HTTP handlers, jobs and commands can then call the same method.
 
 ::: info Development version
-This guide covers the development CLI. Check `forj new --schema` for `authorization` and `rbac`. To try it in a new Project, [protect a route and test a permission](#declare-route-access).
+To follow this guide with the same development CLI, use Go 1.27 or newer. This replaces `forj` in your [Go install directory](/forj#find-the-installed-command).
+
+```bash
+go install goforj.dev/cmd/forj@14d1454a7b1d
+forj --version
+```
+
+Check that the version ends in `14d1454a7b1d` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
 :::
 
 ## Check Ownership
