@@ -11,11 +11,11 @@ A member can edit a draft in one workspace and have no access to the same record
 To follow this guide with the same development CLI, use Go 1.27 or newer. This replaces `forj` in your [Go install directory](/forj#find-the-installed-command).
 
 ```bash
-go install goforj.dev/cmd/forj@14d1454a7b1d
+go install goforj.dev/cmd/forj@a1cd58e578f6
 forj --version
 ```
 
-Check that the version ends in `14d1454a7b1d` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
+Check that the version ends in `a1cd58e578f6` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
 :::
 
 ## Check Ownership
@@ -232,11 +232,13 @@ For a job, queue the verified identity and record identifiers. Resolve grants ag
 
 ## Cache Membership
 
-The generated `NewRoles` provider wraps the ORM store with `rbac.NewCached`. By default, the first request for a workspace loads its role definitions and the requesting account's assignments. The first request for another account loads just that account's assignments. Within one role store, concurrent requests for the same uncached account in that workspace share one assignment query.
+The `rbac` component stores role definitions, permissions, assignments and audit history in the database. The generated `NewRoles` provider wraps the ORM store with `rbac.NewCached`. Use that same store for reads and edits. Every loading mode commits changes to the database before updating the cache. Rolled-back edits never reach the cache.
 
-A warm lookup checks the workspace revision on the primary database. Concurrent requests for the same workspace can share a query that starts after they arrive. If a worker revokes access, the next lookup sees the change without waiting for cache expiry. If the primary is unavailable, the lookup returns an error and no grants.
+After a restart with an empty cache, the App reloads roles and assignments from the database. By default, the first request for a workspace loads its role definitions and the requesting account's assignments. The first request for another account loads just that account's assignments. Within one role store, concurrent requests for the same uncached account in that workspace share one assignment query.
 
-With the Cache component, the provider uses `stores.Default().Store()`. The default Driver keeps entries in memory. Without that component, the provider creates its own GoForj memory store. In both cases each role store manages its own entries. If you enabled Cache after the first render, edit `app/rbac.go` to use the configured manager. Rendering preserves your provider.
+By default, even a warm lookup checks the workspace revision on the primary database. Concurrent requests for the same workspace can share a query that starts after they arrive. If a worker revokes access, the next lookup sees the change without waiting for cache expiry. If the primary is unavailable, the lookup returns an error and no grants. A cache miss triggers a database read. A cache driver error stops the lookup.
+
+For per-user loading, the Cache component supplies `stores.Default().Store()`. The default Driver keeps entries in memory. Without that component, `NewRoles` creates a private GoForj memory cache alongside the same ORM store. If you enabled Cache after the first render, edit `app/rbac.go` to use the configured manager. Rendering preserves your provider.
 
 Change the `rbac.CacheConfig` in `NewRoles` to choose how much data to load.
 
@@ -260,7 +262,7 @@ Only `PerUser` uses `Store`, `MaxUsers` and `TTL`. Both bulk modes keep whole wo
 
 ### Run With One Writer
 
-Set `SingleWriter: true` only if the same role store handles every edit. With a memory Driver, warm lookups then issue no SQL. An edit commits to the database before the role store updates the cache. A request that overlaps the update can reload the workspace from the primary. If the cache update fails, the store discards the old state. A delayed cache write cannot restore a revoked grant.
+Set `SingleWriter: true` only if the same role store handles every edit. With a memory Driver, warm lookups then issue no SQL. Writes still require the database. A request that overlaps the update can reload the workspace from the primary. If the cache update fails, the store discards the old state. A delayed cache write cannot restore a revoked grant.
 
 Leave `SingleWriter` off if another server, worker or CLI process can change roles. A revision check can race with a later edit. For a sensitive write, check the revision again when committing the change. Stop on a lookup error. Restart role stores after restoring a database backup.
 
