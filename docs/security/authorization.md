@@ -113,11 +113,11 @@ Without Auth, the sample starts with `grants.Public()`. To use your own identity
 
 ### Test a Permission
 
-Start in the parent directory. Selecting `rbac` also enables `authorization`. The `--no-global` flag keeps agent setup local to the Project.
+Start in the parent directory. Auth enables Web API, Mail and Cache. Selecting `rbac` also enables `authorization`. The `--no-global` flag keeps agent setup local to the Project.
 
 ```bash
 forj new --no-interaction --no-global --name Portal --module example.com/portal \
-  --path portal --components cli,web_api,auth,rbac,database_sqlite,cache
+  --path portal --components cli,auth,rbac,database_sqlite
 cd portal
 forj migrate
 ```
@@ -196,11 +196,11 @@ If you tried an earlier development version, keep its `RouteAccess{Permission: "
 
 Declare fixed roles in `app/authorization.go` and inject `*authz.Access` into the service. Resolve current membership before calling `access.Grants`. Filter visible records in the query before counting, paginating or exporting them.
 
-For editable roles, add `rbac` and a database to the owning App's existing components. This example uses SQLite and enables the optional Cache component.
+For editable roles, add `rbac` and a database to the owning App's existing components. This example uses Auth and SQLite. An App with its own identity provider can enable RBAC without Auth or the Cache component.
 
 ```yaml
 render:
-  components: [cli, web_api, auth, rbac, database_sqlite, cache]
+  components: [cli, auth, rbac, database_sqlite]
 ```
 
 Run `forj render` and review the new migration in `migrations/app/default`. On a fresh database, apply it with `forj migrate`. If you already have role tables, reconcile the migration history before running any table creation statements.
