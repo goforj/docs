@@ -9,7 +9,10 @@ import (
 )
 
 var markdownImageRegex = regexp.MustCompile(`!\[[^\]]*\]\(([^)]+)\)`)
-var htmlImageRegex = regexp.MustCompile(`(?i)<img[^>]+src=["']([^"']+)["']`)
+var htmlImageRegex = regexp.MustCompile(`(?i)<(?:img|source)\s(?:[^"'<>]|"[^"]*"|'[^']*')*>`)
+
+// imageAttributeRegex consumes quoted values in full to keep alt and title text literal.
+var imageAttributeRegex = regexp.MustCompile(`(?i)(?:\s+(srcset|src)\s*=\s*)?("[^"]*"|'[^']*')`)
 var htmlAnchorLinkRegex = regexp.MustCompile(`(?i)(<a\b[^>]*\bhref\s*=\s*["'])([^"']+)(["'])`)
 var anchorTagRegex = regexp.MustCompile(`(<a (?:id|name)=["'])([^"']+)(["']></a>)`)
 var standaloneAnchorRegex = regexp.MustCompile(`^ {0,3}(?:` + anchorTagRegex.String() + `[ \t]*)+$`)
@@ -20,6 +23,27 @@ var frameworkGuideHeadingRegex = regexp.MustCompile(`(?m)^## Using [Ww]ith GoFor
 
 var markdownHeadingRegex = regexp.MustCompile(`^(#{1,6})\s+(.+?)\s*$`)
 
+// readmeFence distinguishes rendered Markdown from literal examples using the opening marker.
+type readmeFence struct {
+	marker string
+}
+
+// skip includes both fence lines so an example with a shorter nested fence stays intact.
+func (f *readmeFence) skip(line string) bool {
+	trimmed := strings.TrimSpace(line)
+	if !strings.HasPrefix(trimmed, "```") && !strings.HasPrefix(trimmed, "~~~") {
+		return f.marker != ""
+	}
+	marker := trimmed[:len(trimmed)-len(strings.TrimLeft(trimmed, string(trimmed[0])))]
+	if f.marker == "" {
+		f.marker = marker
+	} else if strings.HasPrefix(marker, f.marker) && strings.TrimSpace(trimmed[len(marker):]) == "" {
+		f.marker = ""
+	}
+	return true
+}
+
+// transformReadme resolves repository links before adding the documentation site's headings.
 func transformReadme(readme string, repo RepoConfig, rawBase string) string {
 	updated := rewriteImageLinks(readme, rawBase, path.Dir(repo.ReadmePath))
 	updated = rewriteMarkdownLinks(updated, repo)
@@ -36,20 +60,10 @@ func libraryPageHeading(content string, repo RepoConfig) string {
 		title = repo.Slug
 	}
 	lines := strings.Split(content, "\n")
-	fence := ""
+	var fence readmeFence
 	primary := false
 	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
-			marker := trimmed[:len(trimmed)-len(strings.TrimLeft(trimmed, string(trimmed[0])))]
-			if fence == "" {
-				fence = marker
-			} else if marker[0] == fence[0] && len(marker) >= len(fence) && strings.TrimSpace(trimmed[len(marker):]) == "" {
-				fence = ""
-			}
-			continue
-		}
-		if fence == "" && strings.HasPrefix(line, "# ") {
+		if !fence.skip(line) && strings.HasPrefix(line, "# ") {
 			heading := strings.TrimSpace(strings.TrimPrefix(line, "# "))
 			if !primary && (strings.EqualFold(heading, title) || strings.EqualFold(heading, "GoForj "+title)) {
 				lines[i] = "# " + title + " Library for Go {#" + defaultAnchor(heading) + "}"
@@ -81,30 +95,88 @@ func appendFrameworkGuide(content string, guide FrameworkGuide) string {
 	)
 }
 
+// rewriteImageLinks processes consecutive prose lines together because picture tags can span lines.
 func rewriteImageLinks(content, rawBase, readmeDir string) string {
-	withMarkdownImages := markdownImageRegex.ReplaceAllStringFunc(content, func(match string) string {
-		parts := markdownImageRegex.FindStringSubmatch(match)
-		if len(parts) < 2 {
-			return match
+	var out strings.Builder
+	var fence readmeFence
+	start, offset := 0, 0
+	for line := range strings.SplitAfterSeq(content, "\n") {
+		if fence.skip(line) {
+			if start < offset {
+				out.WriteString(rewriteImageBlock(content[start:offset], rawBase, readmeDir))
+			}
+			out.WriteString(line)
+			start = offset + len(line)
 		}
-		return strings.Replace(match, parts[1], rewriteImageURL(parts[1], rawBase, readmeDir), 1)
-	})
-
-	withHTMLImages := htmlImageRegex.ReplaceAllStringFunc(withMarkdownImages, func(match string) string {
-		parts := htmlImageRegex.FindStringSubmatch(match)
-		if len(parts) < 2 {
-			return match
-		}
-		return strings.Replace(match, parts[1], rewriteImageURL(parts[1], rawBase, readmeDir), 1)
-	})
-
-	return withHTMLImages
+		offset += len(line)
+	}
+	out.WriteString(rewriteImageBlock(content[start:], rawBase, readmeDir))
+	return out.String()
 }
 
+// rewriteImageBlock keeps fallback images and responsive sources relative to the same README.
+func rewriteImageBlock(block, rawBase, readmeDir string) string {
+	block = markdownImageRegex.ReplaceAllStringFunc(block, func(match string) string {
+		parts := markdownImageRegex.FindStringSubmatchIndex(match)
+		return match[:parts[2]] + rewriteImageURL(match[parts[2]:parts[3]], rawBase, readmeDir) + match[parts[3]:]
+	})
+	return htmlImageRegex.ReplaceAllStringFunc(block, func(tag string) string {
+		return imageAttributeRegex.ReplaceAllStringFunc(tag, func(attr string) string {
+			return rewriteImageAttribute(attr, rawBase, readmeDir)
+		})
+	})
+}
+
+// rewriteImageAttribute preserves the original quotes and spacing around the URL.
+func rewriteImageAttribute(attr, rawBase, readmeDir string) string {
+	parts := imageAttributeRegex.FindStringSubmatchIndex(attr)
+	if parts[2] < 0 {
+		return attr
+	}
+	start, end := parts[4]+1, parts[5]-1
+	value := attr[start:end]
+	if strings.EqualFold(attr[parts[2]:parts[3]], "srcset") {
+		value = rewriteImageCandidates(value, rawBase, readmeDir)
+	} else {
+		value = rewriteImageURL(value, rawBase, readmeDir)
+	}
+	return attr[:start] + value + attr[end:]
+}
+
+// rewriteImageCandidates preserves each descriptor and commas inside URLs, including data images.
+func rewriteImageCandidates(value, rawBase, readmeDir string) string {
+	const space = " \t\n\r\f"
+	var out strings.Builder
+	for value != "" {
+		rest := strings.TrimLeft(value, space+",")
+		out.WriteString(value[:len(value)-len(rest)])
+		if rest == "" {
+			break
+		}
+		end := strings.IndexAny(rest, space)
+		if end < 0 {
+			end = len(rest)
+		}
+		url := strings.TrimRight(rest[:end], ",")
+		out.WriteString(rewriteImageURL(url, rawBase, readmeDir))
+		descriptor, next, more := strings.Cut(rest[len(url):], ",")
+		out.WriteString(descriptor)
+		if more {
+			out.WriteByte(',')
+		}
+		value = next
+	}
+	return out.String()
+}
+
+// rewriteImageURL keeps externally hosted assets and fragment references intact.
 func rewriteImageURL(url, rawBase, readmeDir string) string {
 	trimmed := strings.TrimSpace(url)
+	if trimmed == "" {
+		return url
+	}
 	lower := strings.ToLower(trimmed)
-	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "data:") {
+	if strings.HasPrefix(lower, "//") || strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "data:") {
 		return trimmed
 	}
 	if strings.HasPrefix(trimmed, "#") {
@@ -126,6 +198,7 @@ func readmeTarget(dir, target string) string {
 	return resolved
 }
 
+// rewriteMarkdownLinks resolves links in the surrounding prose and leaves examples runnable.
 func rewriteMarkdownLinks(content string, repo RepoConfig) string {
 	base := webGithubBase(repo)
 	branch := repo.Branch
@@ -133,14 +206,9 @@ func rewriteMarkdownLinks(content string, repo RepoConfig) string {
 		branch = "main"
 	}
 	lines := strings.Split(content, "\n")
-	inCode := false
+	var fence readmeFence
 	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") {
-			inCode = !inCode
-			continue
-		}
-		if inCode {
+		if fence.skip(line) {
 			continue
 		}
 		line = rewriteLineLinks(line, base, branch, path.Dir(repo.ReadmePath))
@@ -271,19 +339,9 @@ func rewriteHeadingAnchors(content string) string {
 	lines := strings.Split(content, "\n")
 	explicitAnchors := explicitHeadingAnchorCounts(lines)
 	used := map[string]struct{}{}
-	fence := ""
+	var fence readmeFence
 	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
-			marker := trimmed[:len(trimmed)-len(strings.TrimLeft(trimmed, string(trimmed[0])))]
-			if fence == "" {
-				fence = marker
-			} else if marker[0] == fence[0] && len(marker) >= len(fence) && strings.TrimSpace(trimmed[len(marker):]) == "" {
-				fence = ""
-			}
-			continue
-		}
-		if fence != "" {
+		if fence.skip(line) {
 			continue
 		}
 		if standaloneAnchorRegex.MatchString(line) {
@@ -333,19 +391,9 @@ func rewriteHeadingAnchors(content string) string {
 // explicitHeadingAnchorCounts reserves source-owned IDs before implicit Markdown headings are assigned their anchors.
 func explicitHeadingAnchorCounts(lines []string) map[string]int {
 	counts := map[string]int{}
-	fence := ""
+	var fence readmeFence
 	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
-			marker := trimmed[:len(trimmed)-len(strings.TrimLeft(trimmed, string(trimmed[0])))]
-			if fence == "" {
-				fence = marker
-			} else if marker[0] == fence[0] && len(marker) >= len(fence) && strings.TrimSpace(trimmed[len(marker):]) == "" {
-				fence = ""
-			}
-			continue
-		}
-		if fence != "" {
+		if fence.skip(line) {
 			continue
 		}
 		if standaloneAnchorRegex.MatchString(line) {
