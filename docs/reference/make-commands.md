@@ -22,7 +22,7 @@ In a multi-app Project, prefix the command with the owning app, such as `forj ad
 | [`make:policy`](#make-policy) | A domain policy that denies access by default | [Authorization](/security/authorization) |
 | [`make:event`](#make-event) | A typed event | [Events](/async/events#generate-an-event) |
 | [`make:subscriber`](#make-subscriber) | A subscriber and subscription | [Event Subscribers](/async/event-subscribers#generate-a-subscriber) |
-| [`make:model`](#make-model) | A model and repository from a table | [Repositories](/data/repositories#generate-a-repository) |
+| [`make:model`](#make-model) | A model and typed queries for an existing table | [GoForj ORM upgrade guide](https://github.com/goforj/goforj/blob/v0.58.0/docs/upgrades/orm.md) |
 | [`make:migration`](#make-migration) | One Go file with forward and rollback methods | [Migrations](/data/migrations#create-a-migration) |
 
 See [package placement](#how-package-placement-works), [shared options](#shared-options), [ownership and verification](#ownership-and-verification), and [naming conventions](#naming-conventions) for rules across commands.
@@ -219,33 +219,28 @@ The provider resolves `eventManager.Named("audit")`, returns an error if the bus
 forj make:model invoices --package billing
 ```
 
-The positional argument is the exact name of an existing table in the default database connection. The connection must be available. The command neither creates nor migrates tables and cannot select a named connection. If the table is missing, it may suggest an existing singular or plural variant.
+Use the exact name of a table on the App's default database connection. Run [migrations](/data/migrations) first. The command reads the schema and leaves the table unchanged.
 
 <span id="make-model-files"></span><span id="make-model-card-files"></span><span id="make-model-files-tab"></span><span id="make-model-files-panel"></span>
 
-The command singularizes the table name to create or update `internal/billing/invoice.go`, containing `Invoice` and `InvoiceRepo`. It adds `billing.NewInvoiceRepo` to `app/wire/inject_repositories_app.go`.
+The first run creates `Invoice` in `internal/billing/invoice.go`. GoForj ORM generates `InvoiceQuery` and typed column selectors in `internal/billing/queries_gen.go`. All models in the package share that file. Commit both files.
 
 | Option | Behavior |
 | --- | --- |
 | `--package` (`-p`) | Select a package under `internal`. Models use this instead of `-d`. |
-| `--output` | Set the output directory when `--package` is absent. Default: `./internal/models`. |
-| `--config` | Select relationship YAML. Default: `.db-relationships.yaml`. |
-| `--encrypt` | Generate [encryption hooks](/security/encryption#encrypt-a-model-field) for string fields. Separate columns with commas or repeat the flag. |
-| `--compress` | Add generated field compression for comma-separated or repeated column names. |
+| `--output` | Set the output directory when `--package` is absent. The default is `./internal/models`. |
+| `--encrypt` | Add encryption hooks for string fields when creating the model. |
+| `--compress` | Add compression hooks for string fields when creating the model. |
 
-Relationships add model fields after validating columns and join keys against the database. These entries belong in `.db-relationships.yaml`:
+For either hook, separate field or column names with commas. Run `go mod tidy` to resolve the hook imports.
 
-```yaml
-users:
-  - "1-many id->posts:user_id"
-  - "many-many id->roles:id via user_roles:user_id:role_id"
-```
-
-Generate referenced models in the same package so their types are available.
+If your Project uses GORM and `app/wire/inject_repositories_app.go`, follow the [ORM upgrade guide](https://github.com/goforj/goforj/blob/v0.58.0/docs/upgrades/orm.md) before regenerating models. The current command reads database foreign keys. It no longer accepts `--config` or reads `.db-relationships.yaml`.
 
 <span id="make-model-generated"></span><span id="make-model-card-generated"></span><span id="make-model-generated-tab"></span><span id="make-model-generated-panel"></span>
 
-Generated query and write methods take the caller's context as their first argument. Regeneration updates the schema-derived model while preserving its repository methods. `--remove` deletes the whole model file, including repository helpers, and removes the provider. [Repositories](/data/repositories#generate-a-repository) shows model generation, queries, and tests.
+When the schema changes, update the fields in `Invoice`, keep `//orm:columns` and `TableName`, then rerun the command to refresh the queries. Use `--diff` to preview the changes.
+
+Run `forj make:model invoices --package billing --remove --dry-run` to preview removal. Move any extra declarations, including hooks, out of the model file before removing it. Without `--dry-run`, the command deletes the model file and refreshes the remaining queries. Removing the last model also removes `queries_gen.go`.
 
 ### `make:migration`
 

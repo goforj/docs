@@ -37,6 +37,26 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.58.0
+
+- Select `authorization` for policies and route permissions. Add `rbac` to store editable roles with GoForj ORM. [Test a permission](/security/authorization#test-a-permission) by transferring a role between two signed-in accounts.
+- New Projects with Auth use `github.com/goforj/auth/authapp`. Rendering preserves an existing local Auth service. Follow the [Auth upgrade guide](https://github.com/goforj/goforj/blob/v0.58.0/UPGRADING.md#authentication-in-new-projects) before switching providers.
+- `forj build --api-index-strict` includes controllers mounted from dependencies, including Auth.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.58.0)
+
+## v0.57.0
+
+Generated database Apps use GoForj ORM. Follow the [GORM migration guide](https://github.com/goforj/goforj/blob/v0.57.0/docs/upgrades/orm.md) before rendering an existing Project. The CLI you invoke now runs every command, so pin its version in CI. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.57.0)
+
+## v0.56.0
+
+Atlas added migration guidance for foreign keys, composite indexes, defaults, named constraints and rollbacks. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.56.0)
+
+## v0.55.0
+
+Atlas began selecting the CLI from the target Project's `go.mod`, even when the agent started in another directory. v0.57.0 changed this behavior. [Release notes](https://github.com/goforj/goforj/releases/tag/v0.55.0)
+
 ## v0.54.0
 
 - Vue, React, and templ + htmx starter kits can omit the sign-in UI while keeping Go Auth enabled. Use `forj new --frontend-auth off` to make that choice.
@@ -416,6 +436,7 @@ The versions below reflect November 2, 2026 unless a later release is listed. Fr
 | Library | Version | Minimum Go | What it provides |
 | --- | --- | --- | --- |
 | [Atlas](#atlas) | [v0.4.13](https://github.com/goforj/atlas/tree/v0.4.13) | 1.25.0 | Project guidance, skills, MCP tools, and agent evaluations. |
+| [Authz](#authz) | [v0.3.0](https://github.com/goforj/authz/releases/tag/v0.3.0) | 1.24.0 | Permission checks, scoped roles and audited role changes. |
 | [Cache](#cache) | [v0.8.0](https://github.com/goforj/cache/releases/tag/v0.8.0) | 1.27.0 | Cache helpers, locks, inspectors, and local, distributed, and SQL drivers. |
 | [Collection](#collection) | [v4.0.0](https://github.com/goforj/collection/releases/tag/v4.0.0) | 1.27.0 | Slice-backed collections, fluent transformations, and explicit mutation. |
 | [Console](#console) | [v0.2.0](https://github.com/goforj/console/tree/v0.2.0) | 1.24.0 | Semantic CLI output, layouts, prompts, loaders, and progress. |
@@ -471,6 +492,16 @@ These are tagged library versions, not a record of every change currently on `ma
 | [v0.1.2](https://github.com/goforj/atlas/commits/v0.1.2) | 2026-06-16 (source) | Added project skill helpers. |
 | [v0.1.1](https://github.com/goforj/atlas/commits/v0.1.1) | 2026-06-16 (source) | Loaded documentation through the runtime Git cache. |
 | [v0.1.0](https://github.com/goforj/atlas/commits/v0.1.0) | 2026-06-16 (source) | Established project-local agent guidance and tooling. |
+
+### Authz {#authz}
+
+The core module uses the Go standard library. The separate [GoForj ORM adapter](https://github.com/goforj/authz/tree/v0.3.0/rbac/ormrbac) requires Go 1.27. Installing `github.com/goforj/authz/rbac/ormrbac@v0.1.0` selects authz v0.3.0.
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| [v0.3.0](https://github.com/goforj/authz/releases/tag/v0.3.0) | 2026-12-23 (release) | [Move from `authzadmin` to `rbac`](https://github.com/goforj/authz/blob/v0.3.0/docs/administration.md#move-from-authzadmin). Keep the existing tables and audit history. Transfer a role between members in one transaction. |
+| [v0.2.0](https://github.com/goforj/authz/releases/tag/v0.2.0) | 2026-12-12 (release) | Configure a cache once for subsequent grant lookups. |
+| [v0.1.0](https://github.com/goforj/authz/releases/tag/v0.1.0) | 2026-12-12 (release) | Define roles in Go, compose policies and check permissions in memory. |
 
 ### Cache {#cache}
 
