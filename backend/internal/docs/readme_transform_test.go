@@ -415,3 +415,73 @@ func TestNestedReadmeSource(t *testing.T) {
 		}
 	}
 }
+
+// TestReadmePictureSources covers the responsive images used by the Console README.
+func TestReadmePictureSources(t *testing.T) {
+	t.Parallel()
+	const base = "https://raw.githubusercontent.com/goforj/console/main/"
+	input := `<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/release-dark.png">
+  <source media="(prefers-color-scheme: dark)"
+          srcset='./docs/assets/release-dark.gif'>
+  <img src="./docs/assets/release-light.gif" alt="Release">
+</picture>`
+	want := strings.ReplaceAll(input, "./docs/assets/", base+"docs/assets/")
+	got := transformReadme(input, RepoConfig{Slug: "console", Title: "Console"}, base)
+	if !strings.Contains(got, want) {
+		t.Fatalf("generated picture lost a source or media condition:\n%s", got)
+	}
+}
+
+// TestReadmeImageCandidates preserves descriptors, external URLs and markup outside image attributes.
+func TestReadmeImageCandidates(t *testing.T) {
+	t.Parallel()
+	const base = "https://raw.githubusercontent.com/goforj/goforj/main/"
+	for _, tt := range []struct {
+		name, input, want string
+	}{
+		{
+			name:  "nested README and rooted image",
+			input: `<img srcset="small.png 320w,  ../medium.png 640w, /large.png 1280w" src="small.png">`,
+			want:  `<img srcset="` + base + `internal/atlas/small.png 320w,  ` + base + `internal/medium.png 640w, ` + base + `large.png 1280w" src="` + base + `internal/atlas/small.png">`,
+		},
+		{
+			name:  "data URL, density and whitespace",
+			input: "<SOURCE SRCSET = 'data:image/png;base64,AAAA 1x,\n\t./retina.png 2x'>",
+			want:  "<SOURCE SRCSET = 'data:image/png;base64,AAAA 1x,\n\t" + base + "internal/atlas/retina.png 2x'>",
+		},
+		{
+			name:  "no descriptor and comma in the URL",
+			input: `<img src="view.png" srcset="a,b.png, other.png 2x">`,
+			want:  `<img src="` + base + `internal/atlas/view.png" srcset="` + base + `internal/atlas/a,b.png, ` + base + `internal/atlas/other.png 2x">`,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := rewriteImageLinks(tt.input, base, "internal/atlas")
+			if got != tt.want {
+				t.Fatalf("image markup = %q, want %q", got, tt.want)
+			}
+			if twice := rewriteImageLinks(got, base, "internal/atlas"); twice != got {
+				t.Fatalf("second rewrite changed %q to %q", got, twice)
+			}
+		})
+	}
+}
+
+// TestReadmeImageLiterals protects examples and unrelated attributes from asset resolution.
+func TestReadmeImageLiterals(t *testing.T) {
+	t.Parallel()
+	for _, input := range []string{
+		`<source srcset="https://cdn.example/a.png 1x, //cdn.example/b.png 2x">`,
+		`<img src="#sample" srcset="data:image/png;base64,AAAA">`,
+		`<img data-srcset="lazy.png" alt="Example srcset='local.png'">`,
+		`<img srcset="" src=""><source srcset="  , "><img src="   ">`,
+		`<code srcset="unrelated.png"></code>`,
+		"````html\n<source srcset=\"example.png\">\n```\n<img src=\"example.png\">\n````",
+		"~~~html\n<source srcset='example.png'>\n~~~",
+	} {
+		if got := rewriteImageLinks(input, "https://example.com/", "."); got != input {
+			t.Errorf("unexpected rewrite from %q to %q", input, got)
+		}
+	}
+}
