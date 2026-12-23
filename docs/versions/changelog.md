@@ -37,6 +37,14 @@ The current documentation follows `main`. Changes remain in this section until t
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
 
+## v0.59.0
+
+- New Projects with `rbac` use [authz v0.3.0 and ormrbac v0.1.0](#authz). [Test a permission](/security/authorization#test-a-permission) with two signed-in accounts.
+- The CLI reuses the App binary when its inputs are unchanged. During a build, one progress line shows which steps are still running.
+- `forj resources:show` uses [Console v0.8.0](https://github.com/goforj/console/releases/tag/v0.8.0) for resource details.
+
+[Release notes](https://github.com/goforj/goforj/releases/tag/v0.59.0)
+
 ## v0.58.0
 
 - Select `authorization` for policies and route permissions. Add `rbac` to store editable roles with GoForj ORM. [Test a permission](/security/authorization#test-a-permission) by transferring a role between two signed-in accounts.
