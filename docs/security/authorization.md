@@ -7,14 +7,14 @@ description: Check draft ownership in a GoForj App, declare HTTP permissions and
 
 A member can edit a draft in one workspace and have no access to the same record through another. Put the check in the service that changes the draft. HTTP handlers, jobs and commands can then call the same method.
 
-This guide uses [GoForj v0.58.0](https://github.com/goforj/goforj/releases/tag/v0.58.0) and Go 1.27 or later. Installing this version replaces the `forj` binary in your [Go install directory](/forj#find-the-installed-command).
+This guide uses [GoForj v0.59.0](https://github.com/goforj/goforj/releases/tag/v0.59.0) and Go 1.27 or later. Installing this version replaces the `forj` binary in your [Go install directory](/forj#find-the-installed-command).
 
 ```bash
-go install goforj.dev/cmd/forj@v0.58.0
+go install goforj.dev/forj@v0.59.0
 forj --version
 ```
 
-`forj --version` should print `v0.58.0`. To try authorization in a new Project, [protect a route and test a permission](#declare-route-access).
+`forj --version` should print `v0.59.0`. To try authorization in a new Project, [protect a route and test a permission](#declare-route-access).
 
 ## Check Ownership
 
@@ -120,13 +120,12 @@ Without Auth, the sample starts with `grants.Public()`. To use your own identity
 
 Start in the parent directory. Auth enables Web API, Mail and Cache. Selecting `rbac` also enables `authorization`. The `--no-global` flag keeps agent setup local to the Project.
 
-GoForj v0.58.0 shipped before the [authorization releases](/versions/changelog#authz). The `go get` step installs `ormrbac` v0.1.0 and selects `authz` v0.3.0.
+With `rbac`, the CLI adds [authz v0.3.0 and ormrbac v0.1.0](/versions/changelog#authz) to your Project.
 
 ```bash
 forj new --no-interaction --no-global --name Portal --module example.com/portal \
   --path portal --components cli,auth,rbac,database_sqlite
 cd portal
-go get github.com/goforj/authz/rbac/ormrbac@v0.1.0
 forj migrate
 ```
 
