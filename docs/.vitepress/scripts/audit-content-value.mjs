@@ -497,7 +497,9 @@ function auditMakeCommandReference(reference) {
     [commandPath('job'), 'inject_jobs_app.go'],
     [commandPath('schedule'), 'schedules.go'],
     [commandPath('subscriber'), 'inject_subscribers_app.go'],
-    [commandPath('model'), 'inject_repositories_app.go'],
+    fs.existsSync(path.join(frameworkRoot, 'makecmd/model_native.go'))
+      ? ['makecmd/model_native.go', 'queries_gen.go']
+      : [commandPath('model'), 'inject_repositories_app.go'],
     fs.existsSync(path.join(frameworkRoot, 'schema/migrationfile/files.go'))
       ? ['schema/migrationfile/files.go', 'migration_stream_gen.go']
       : [commandPath('migration'), '.up.sql']

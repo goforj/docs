@@ -7,16 +7,14 @@ description: Check draft ownership in a GoForj App, declare HTTP permissions and
 
 A member can edit a draft in one workspace and have no access to the same record through another. Put the check in the service that changes the draft. HTTP handlers, jobs and commands can then call the same method.
 
-::: info Development version
-To follow this guide with the same development CLI, use Go 1.27 or newer. This replaces `forj` in your [Go install directory](/forj#find-the-installed-command).
+This guide uses [GoForj v0.58.0](https://github.com/goforj/goforj/releases/tag/v0.58.0) and Go 1.27 or later. Installing this version replaces the `forj` binary in your [Go install directory](/forj#find-the-installed-command).
 
 ```bash
-go install goforj.dev/cmd/forj@b4c3eeaf712e
+go install goforj.dev/cmd/forj@v0.58.0
 forj --version
 ```
 
-Check that the version ends in `b4c3eeaf712e` and that `forj new --schema` lists `authorization` and `rbac`. To start with a new Project, [protect a route and test a permission](#declare-route-access).
-:::
+`forj --version` should print `v0.58.0`. To try authorization in a new Project, [protect a route and test a permission](#declare-route-access).
 
 ## Check Ownership
 
@@ -122,10 +120,13 @@ Without Auth, the sample starts with `grants.Public()`. To use your own identity
 
 Start in the parent directory. Auth enables Web API, Mail and Cache. Selecting `rbac` also enables `authorization`. The `--no-global` flag keeps agent setup local to the Project.
 
+GoForj v0.58.0 shipped before the [authorization releases](/versions/changelog#authz). The `go get` step installs `ormrbac` v0.1.0 and selects `authz` v0.3.0.
+
 ```bash
 forj new --no-interaction --no-global --name Portal --module example.com/portal \
   --path portal --components cli,auth,rbac,database_sqlite
 cd portal
+go get github.com/goforj/authz/rbac/ormrbac@v0.1.0
 forj migrate
 ```
 
@@ -225,7 +226,7 @@ render:
 
 Run `forj render` and review the new migration in `migrations/app/default`. On a fresh database, apply it with `forj migrate`. If you already have role tables, reconcile the migration history before running any table creation statements.
 
-If you used `github.com/goforj/authz/authzadmin`, change the import to `github.com/goforj/authz/rbac` and replace `authzadmin.` with `rbac.`. The package rename keeps your existing tables and audit history. Use the same table prefix.
+If you used `github.com/goforj/authz/authzadmin`, change the import to `github.com/goforj/authz/rbac` and replace `authzadmin.` with `rbac.`. Keep the same table prefix to reuse your role assignments and audit history. The [migration guide](https://github.com/goforj/authz/blob/v0.3.0/docs/administration.md#move-from-authzadmin) also covers the change to error messages.
 
 The first App with `rbac` owns the migration. If only `backoffice` enables it, look in `migrations/backoffice/default` and run `forj backoffice migrate`. When several Apps share role tables, keep that single owner. Point their `NewRoles` providers at the same database.
 
