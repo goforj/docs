@@ -1967,6 +1967,15 @@ export default defineConfig({
     }
   },
 
+  transformHtml(html) {
+    // Cloudflare reads forj@v0.59.0 as an email address. Exempt only module versions in rendered code.
+    if (!html.includes('@v')) return
+    const moduleVersion = /(?<=[>\s])(?:goforj\.dev|github\.com\/goforj)\/[\w./-]+@v\d+\.\d+\.\d+(?:[-+][\w.+-]+)?/g
+    return html.replace(/<code\b[^>]*>[\s\S]*?<\/code>/g, code =>
+      code.replace(/>[^<]+/g, text => text.replace(moduleVersion, '<!--email_off-->$&<!--/email_off-->'))
+    )
+  },
+
   buildEnd: finishBuild,
 
   head: [

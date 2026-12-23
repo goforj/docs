@@ -25,6 +25,20 @@ test('navbar links are not nested in the server-rendered HTML', () => {
   }
 })
 
+test('versioned Go commands survive email protection without client JavaScript', () => {
+  for (const route of ['security/authorization', 'forj', 'versions/changelog']) {
+    const html = fs.readFileSync(path.join(root, route + '.html'), 'utf8')
+    const markdown = fs.readFileSync(path.join(root, 'markdown', route + '.md'), 'utf8')
+    const modules = markdown.match(/(?:goforj\.dev|github\.com\/goforj)\/[\w./-]+@v\d+\.\d+\.\d+(?:[-+][\w.+-]+)?/g)
+    assert.ok(modules?.length, route)
+    for (const module of modules) {
+      assert.ok(html.includes(`<!--email_off-->${module}<!--/email_off-->`), module)
+    }
+    assert.doesNotMatch(markdown, /email_off/, route)
+    assert.doesNotMatch(html, /@latest<!--\/email_off-->/, route)
+  }
+})
+
 test('every sitemap URL matches its canonical and is indexable', () => {
   assert.ok(urls.length > 100)
   for (const url of urls) {
