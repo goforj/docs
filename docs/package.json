@@ -29,7 +29,7 @@
   "dependencies": {
     "@iconify-json/lucide": "^1.2.166",
     "@iconify-json/simple-icons": "^1.2.107",
-    "mermaid": "^12.4.1",
+    "mermaid": "^13.0.0",
     "three": "0.187.0"
   }
 }
