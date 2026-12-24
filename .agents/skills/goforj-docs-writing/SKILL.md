@@ -7,6 +7,8 @@ description: Draft or review GoForj developer guides, runnable examples, and ref
 
 Read `../technical-writing/SKILL.md` and `../unslop/SKILL.md` alongside this skill. Follow the docs constitution, terminology, and style guide in `ai/`. Use `ai/source-context-map.md` to find the implementation and the source that owns the page.
 
+For release notes, changelog backfills or upgrade comparisons, follow `ai/docs-versioning.md` from evidence gathering through preview. Run `npm run release:prepare -- <tag>` from `docs/` for the framework diff, library pins and PR recordings. Edit the version page and library archive directly. Run `npm run release:audit` from `docs/` against GitHub before and after updating the archive. Assign every archived root tag in `docs/.vitepress/data/library-periods.json` and run `npm run release:sync` twice from `docs/`. Keep handwritten material above the generated library section. Check upgrade instructions and examples against the original tag.
+
 ## Build the Reader's Path
 
 1. Read the relevant source or executable scenario. Privately note the reader's starting state, the command or file they touch, what changes, and the observation that would prove it. Check each transition where the example depends on another file, process, or tool.

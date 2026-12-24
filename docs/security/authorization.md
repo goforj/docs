@@ -120,7 +120,7 @@ Without Auth, the sample starts with `grants.Public()`. To use your own identity
 
 Start in the parent directory. Auth enables Web API, Mail and Cache. Selecting `rbac` also enables `authorization`. The `--no-global` flag keeps agent setup local to the Project.
 
-With `rbac`, the CLI adds [authz v0.3.0 and ormrbac v0.1.0](/versions/changelog#authz) to your Project.
+With `rbac`, the CLI adds [authz v0.3.0 and ormrbac v0.1.0](/versions/libraries#authz) to your Project.
 
 ```bash
 forj new --no-interaction --no-global --name Portal --module example.com/portal \

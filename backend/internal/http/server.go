@@ -105,7 +105,8 @@ func (s *Server) registerSinglePageApplications(e *echo.Echo) {
 		g.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 			return func(c *echo.Context) error {
 				requestPath := c.Request().URL.Path
-				if requestPath != "/" && path.Ext(requestPath) == "" {
+				// The dots in release tags belong to the page name, as in /versions/releases/v0.60.0.
+				if requestPath != "/" && (path.Ext(requestPath) == "" || strings.HasPrefix(requestPath, "/versions/releases/")) {
 					cleanPath := strings.TrimPrefix(requestPath, "/")
 					cleanPath = strings.TrimSuffix(cleanPath, "/")
 					if cleanPath == "" {

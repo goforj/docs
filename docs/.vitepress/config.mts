@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import release from './data/release.json'
+import { compareVersion } from './releases.mjs'
 import { pageMarkdown, markdownPath } from './page-markdown.mjs'
 import { libraryArtworkURL, reserveLibraryLogoSpace } from './library-logo-layout.mjs'
 import { themePreferencePlugin } from './theme-preference.mjs'
@@ -182,10 +183,8 @@ const truncateDescription = (value: string, max = 180) => {
   return `${trimmed.slice(0, wordBoundary > 100 ? wordBoundary : max).trim()}...`
 }
 
-const releaseAnchor = release.latest.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const expandReleaseTokens = (value: string) => value
   .replaceAll('%%LATEST_RELEASE%%', release.latest)
-  .replaceAll('%%LATEST_RELEASE_ANCHOR%%', releaseAnchor)
 
 const getPageTitle = (path: string, html: string) => {
   const h1Match = h1Regex.exec(html)
@@ -201,6 +200,11 @@ const getPageTitle = (path: string, html: string) => {
 const splitIntoSections = (path: string, html: string) => {
   const pageTitle = getPageTitle(path, html)
   const normalizedPath = path.replace(/\\/g, '/')
+  // Keep historical APIs in the release explorer. Global searches should find current guides.
+  if (normalizedPath.includes('/versions/releases/')) {
+    const version = normalizedPath.split('/').pop()!.replace(/\.md$/, '')
+    return [{ anchor: '', titles: ['Framework', 'Release ' + version], text: version }]
+  }
   const searchMode = normalizedPath.includes('/libraries/') ? 'Library' : 'Framework'
   const result = html.split(headingRegex)
   result.shift()
@@ -216,7 +220,7 @@ const splitIntoSections = (path: string, html: string) => {
     // Onboarding searches use task names while the page keeps its sequential headings.
     if (normalizedPath.endsWith('/getting-started/quickstart.md')) {
       if (anchor === 'create-the-app') title = 'Create a Project'
-      if (anchor === 'run-the-app') title = 'Run Your First App'
+      if (anchor === 'run-the-app') title = 'First App'
     }
     const content = result[i + 2]
     if (!title || !content) continue
@@ -282,7 +286,7 @@ gtag('config', '${gaMeasurementId}');`]
     ]
   : []
 
-const deferredHashHead: [string, Record<string, string>, string] = ['script', {}, `(function(){try{if(!location.hash)return;var key='__goforjDeferredHash';var path=location.pathname+location.search;sessionStorage.setItem(key,JSON.stringify({path:path,hash:location.hash}));history.replaceState(history.state||{},'',path);}catch(e){}})();`]
+const deferredHashHead: [string, Record<string, string>, string] = ['script', {}, `(function(){try{if(!location.hash||location.pathname==='/versions/changelog')return;var key='__goforjDeferredHash';var path=location.pathname+location.search;sessionStorage.setItem(key,JSON.stringify({path:path,hash:location.hash}));history.replaceState(history.state||{},'',path);}catch(e){}})();`]
 const searchHydrationHead: [string, Record<string, string>, string] = ['style', {}, `html:not(.gf-search-ready) .VPNavBarSearch{opacity:0}html.gf-search-ready .VPNavBarSearch{opacity:1;transition:opacity .12s ease}`]
 
 const noindexPages = new Set<string>()
@@ -612,6 +616,22 @@ const llmsPageUrl = (rel: string): string => {
   return pageUrl(rewritten)
 }
 
+// Markdown readers need the same permanent links as the interactive timeline.
+function exportSource(root: string, rel: string) {
+  const raw = fs.readFileSync(path.join(root, rel), 'utf8')
+  if (rel !== 'versions/changelog.md') return raw
+  const directory = path.join(root, 'versions/releases')
+  const links = fs.readdirSync(directory).filter(name => name.endsWith('.md'))
+    .map(name => name.slice(0, -3)).sort((a, b) => compareVersion(b, a))
+    .map(tag => {
+      const source = fs.readFileSync(path.join(directory, tag + '.md'), 'utf8')
+      return `- [${llmsFrontmatterField(source, 'title')}](/versions/releases/${tag})`
+    })
+  return raw.replace('<ReleaseExplorer />', [
+    '# Release notes', '', '[Library releases](/versions/libraries)', '', ...links
+  ].join('\n'))
+}
+
 // pageMarkdownPlugin serves the same exports in development that the build writes to disk.
 const pageMarkdownPlugin = {
   name: 'goforj-page-markdown',
@@ -624,7 +644,7 @@ const pageMarkdownPlugin = {
       const source = files.find((rel) => `/${markdownPath(pageRewrites[rel] || rel)}` === pathname)
       if (!source) return next()
       res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-      res.end(pageMarkdown(expandReleaseTokens(fs.readFileSync(path.join(docsRoot, source), 'utf8'))))
+      res.end(pageMarkdown(expandReleaseTokens(exportSource(docsRoot, source))))
     })
   }
 }
@@ -634,7 +654,7 @@ function generatePageMarkdown(siteConfig: { srcDir: string; outDir: string }) {
   for (const rel of collectMarkdownFiles(siteConfig.srcDir)) {
     const output = path.join(siteConfig.outDir, markdownPath(pageRewrites[rel] || rel))
     fs.mkdirSync(path.dirname(output), { recursive: true })
-    fs.writeFileSync(output, pageMarkdown(expandReleaseTokens(fs.readFileSync(path.join(siteConfig.srcDir, rel), 'utf8'))))
+    fs.writeFileSync(output, pageMarkdown(expandReleaseTokens(exportSource(siteConfig.srcDir, rel))))
   }
 }
 
@@ -670,7 +690,7 @@ async function generateLlmsFiles(siteConfig: { srcDir: string; outDir: string })
   let currentSection = ''
 
   for (const rel of files) {
-    const raw = fs.readFileSync(path.join(siteConfig.srcDir, rel), 'utf-8')
+    const raw = exportSource(siteConfig.srcDir, rel)
     const title = llmsFrontmatterField(raw, 'title') || llmsPageTitleFromBody(raw) || rel
     const description = llmsFrontmatterField(raw, 'description')
     const url = llmsPageUrl(rel)
@@ -1767,7 +1787,8 @@ const referenceSidebar = sectionSidebar('Reference', [
 
 const versionsSidebar = sectionSidebar('Versions', [
   { text: 'Public beta', link: '/versions/' },
-  { text: `Release ${release.latest}`, link: `https://github.com/goforj/goforj/releases/tag/${release.latest}` },
+  { text: 'Library releases', link: '/versions/libraries' },
+  { text: `Release ${release.latest}`, link: `/versions/releases/${release.latest}` },
   { text: 'Changelog', link: '/versions/changelog' }
 ])
 

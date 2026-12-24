@@ -29,6 +29,8 @@ func TestStaticDocumentationRoutes(t *testing.T) {
 	}{
 		{"/", 200, "Home"}, {"/page", 200, "Page"}, {"/page/", 200, "Page"},
 		{"/page.html", 200, "Page"}, {"/guide", 200, "Guide"}, {"/guide/", 200, "Guide"},
+		{"/versions/releases/v0.60.0", 200, "Release notes"},
+		{"/versions/releases/v0.60.1", 404, ""}, {"/versions/releases/missing.js", 404, ""},
 		{"/app.js", 200, "asset"}, {"/missing", 404, ""}, {"/missing/", 404, ""},
 		{"/guide/missing", 404, ""}, {"/missing.js", 404, ""},
 	} {
