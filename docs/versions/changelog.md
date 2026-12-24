@@ -7,37 +7,109 @@ description: GoForj framework and library release history, compiler requirements
 
 [Framework releases](#v0-60-0) · [Library versions and Go requirements](#library-release-lines) · [Drivers and helpers](#driver-and-test-hygiene) · [Upgrade guide](/getting-started/upgrading)
 
-GoForj is in [public beta](/versions/#public-beta). For an existing Project, read the entries between your installed version and the target version. Check `go.mod` to see which library updates apply to your App.
-
-Framework entries describe the library changes that reach generated Apps. **Standalone** notes cover other library changes since the previous framework release. Those versions can differ from the ones in your Project.
-
-Entries follow version order. **Release** dates come from GitHub in UTC. **Source** dates identify the tagged commit when there is no published release. Some early framework tags were assigned retrospectively.
+Upgrading a [public beta](/versions/#public-beta) Project? Read the entries between your installed version and your target. **Standalone** marks library updates released separately during that period. Check `go.mod` for the versions your App uses.
 
 Jump to [v0.50](#v0-50-0), [v0.40](#v0-40-0), [v0.30](#v0-30-0), [v0.20](#v0-20-0), [v0.10](#v0-10-0) or the [first releases](#v0-1-x).
-
-## Unreleased
-
-The documentation follows `main`. No pending framework changes are listed.
 
 ## v0.60.0
 
 [2026-12-24 release](https://github.com/goforj/goforj/releases/tag/v0.60.0)
 
-`forj render` shows the active phase. Build timings and render counts align with dot leaders when space permits. Narrow terminals wrap resource headings.
+**See what a render is doing**
 
-- Migration commands group results by App and connection in a terminal. Redirected lines keep the target details. Check scripts that parse `make:migration`, `make:model` or `make:subscriber` output.
-- Database Projects move from ORM v0.4.1 to [v0.6.0](#orm). Use `db.RawAs[Row]` to read a SQL report into a slice of structs. Inside a transaction, ordinary `Raw` and `RawAs` calls reuse the transaction and save two database round trips. Calls with hooks still use a savepoint.
-- Return raw query and scan errors from the transaction callback. If an operation can fail and the transaction must continue, [use a nested transaction](https://github.com/goforj/goforj/blob/v0.60.0/UPGRADING.md#review-raw-sql-in-transactions).
+`forj render` shows the active phase while it works. When it finishes, dot leaders line up the file counts. Build timings use the same layout. On narrow terminals the dots give way to the values, and resource headings wrap to keep the App name visible.
+
+<a href="/assets/releases/render.gif" target="_blank" rel="noopener">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="/assets/releases/render.png">
+    <img src="/assets/releases/render.gif" width="1094" height="302" loading="lazy" alt="Before and after forj render. The new line shows each phase before reporting one file created and 114 skipped.">
+  </picture>
+</a>
+
+**Scan migrations by database**
+
+After you render and rebuild, `forj migrate` prints the App and connection once above the migrations for that target. In this run, both tables belong to the default connection. Select the image to replay the migration.
+
+<a href="/assets/releases/migrate-apply.gif" target="_blank" rel="noopener"><img src="/assets/releases/migrate-apply.png" width="1497" height="482" loading="lazy" alt="The same two migrations before and after grouping. The new output shows the target once, lists orders and customers and reports two applied migrations."></a>
+
+Redirected migration lines still identify their target. Check scripts that parse `make:migration`, `make:model` or `make:subscriber` output. [Compare the six CLI recordings](https://github.com/goforj/goforj/pull/444).
+
+**ORM v0.6.0 · Read a SQL report into structs**
+
+Database Projects move from [ORM v0.4.1 to v0.6.0](#orm). Suppose you need the most recent failed check for each monitor. With `RawAs`, a SQL alias maps the aggregate to a Go field. You can return the rows directly without a scan loop.
+
+```go
+type Failure struct {
+    MonitorID int64
+    CheckID   int64
+}
+
+func latestFailures(ctx context.Context, db orm.DB) ([]Failure, error) {
+    const query = `SELECT monitor_id, MAX(id) AS check_id
+        FROM checks WHERE status = ? GROUP BY monitor_id`
+    return db.RawAs[Failure](ctx, query, "down")
+}
+```
+
+This SQLite example assumes check IDs increase over time. For monitor 7 with failed checks 41 and 43, the result is one row with `MonitorID: 7` and `CheckID: 43`. With PostgreSQL, use `$1` for the placeholder.
+
+**Transaction behavior.** Inside a transaction, ordinary `Raw` and `RawAs` calls now reuse it and save two database round trips. Calls with hooks still use a savepoint. Return query and scan errors from the callback. To recover and continue, [isolate the operation in a nested transaction](https://github.com/goforj/goforj/blob/v0.60.0/UPGRADING.md#review-raw-sql-in-transactions).
 
 ## v0.59.0
 
 [2026-12-23 release](https://github.com/goforj/goforj/releases/tag/v0.59.0)
 
-- New Projects with `rbac` use [authz v0.3.0 and ormrbac v0.1.0](#authz). You can transfer a role between two members and record who made the change in one transaction. Existing RBAC Projects can [update the dependencies](https://github.com/goforj/goforj/blob/v0.59.0/UPGRADING.md#update-authorization-dependencies) without another database migration.
-- The CLI reuses the App binary when its inputs are unchanged. During a build, one progress line shows which steps are still running.
-- `forj resources:show` uses [Console v0.8.0](https://github.com/goforj/console/releases/tag/v0.8.0) for resource details. Console lets you chain rows into a dotted summary, then call `Print()` or `Render()`. A step loader can show concurrent work on one line.
+**Run the next command without rebuilding**
 
-**Standalone.** [ORM v0.5.0](#orm) added `RawAs` for mapping SQL results to structs. Database Projects still select v0.4.1 in this release.
+In the [Lantern comparison](https://github.com/goforj/goforj/pull/436), the median time for `forj lantern:resolve` fell from **2.21 seconds to 32 milliseconds**. Each version ran ten times after one warm-up on the same Apple Silicon machine with the same SQLite database.
+
+On macOS and Linux, an unchanged App skips generation, API indexing and Go subprocesses. Try these commands in a Project with HTTP routes.
+
+```bash
+forj route:list
+forj route:list
+```
+
+The second run reuses the executable if the build inputs still match. A current binary from `forj dev` works too. Edit a command description and run `forj` to see the updated help. Use `forj --help` for source discovery without a build.
+
+**Console v0.8.0 · See which steps are still running**
+
+When asset preparation and Wire run together, the [build line](https://github.com/goforj/goforj/pull/438) names both. Each step disappears as it finishes. Builds under 150 ms skip the loader. The [Console example](https://github.com/goforj/console/blob/v0.8.0/README.md#steploader) shows the same control with compile and test steps.
+
+<a href="/assets/releases/steps.gif" target="_blank" rel="noopener">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="/assets/releases/steps.png">
+    <img src="/assets/releases/steps.gif" width="916" height="102" loading="lazy" alt="A single Console line moves through Compile and Test, then reports Tests passed.">
+  </picture>
+</a>
+
+For your own commands, use the [summary builder](#console) behind `forj resources:show`. The dots adjust to the terminal width. Here is the output at 40 columns.
+
+```go
+console.Summary().
+    Row("Workers", 12).
+    Row("Failed jobs", 0).
+    Dotted().
+    Print()
+// Workers ............................. 12
+// Failed jobs .......................... 0
+```
+
+**Authz v0.3.0 · Transfer a role in one transaction**
+
+With [Authz and ormrbac](#authz), removing Alice's role and giving it to Bob can succeed or fail together. In an authorized service, use the revision you checked when approving the edit. The actor identifies who made the change in the audit history.
+
+```go
+roles := store.Scope("north").As(actor)
+return roles.Apply(ctx, revision,
+    rbac.Remove("alice", "reader"),
+    rbac.Assign("bob", "reader"),
+)
+```
+
+If another writer changes the revision, reload the assignments and check permissions again. Existing RBAC Projects can [update the dependencies](https://github.com/goforj/goforj/blob/v0.59.0/UPGRADING.md#update-authorization-dependencies) without another database migration.
+
+**Standalone.** [ORM v0.5.0](#orm) added `RawAs`. Generated Projects still select v0.4.1 here. See the [report example in v0.60.0](#v0-60-0).
 
 ## v0.58.0
 
@@ -55,10 +127,27 @@ Generated database Apps use [ORM v0.4.1](#orm). Use `ormtest` to insert fixtures
 
 The CLI you invoke now runs every command, so pin its version in CI.
 
-**Testing changes**
+**Queue v0.8.1 · Check the job your App dispatched**
+
+A count of one can still mean you queued the wrong invoice. In a Go test, use the job definition to read the typed payload without starting a worker.
+
+```go
+jobs := queue.NewFake()
+invoice := queue.Define[int]("invoice").OnQueue("billing")
+if err := invoice.Enqueue(t.Context(), jobs.Dispatcher(), 42); err != nil {
+    t.Fatal(err)
+}
+if id := jobs.RequirePayload(t, invoice); id != 42 {
+    t.Fatalf("invoice ID = %d, want 42", id)
+}
+```
+
+`RequirePayload` fails the test if there is no matching job or more than one. You can also run a recorded handler on demand.
+
+**More testing changes**
 
 - With httpclient v0.6.0, check recorded requests and unused replies. Mail v0.4.1 checks accepted messages and Notification v0.2.1 lets tests script delivery outcomes.
-- Queue v0.8.1 lets tests inspect typed payloads and run recorded handlers on demand. Events v0.5.2 copies mutable event fields so later edits leave earlier assertions intact.
+- Events v0.5.2 copies mutable event fields so later edits leave earlier assertions intact.
 - Cache v0.10.2 supports virtual time for expiration tests. Releasing an expired lock handle leaves its successor intact.
 
 ## v0.56.0
@@ -100,9 +189,29 @@ Atlas began selecting the CLI from the target Project's `go.mod`, even when the 
 
 New Projects include Redis drivers alongside the local defaults. Cache, Events, Queue, Scheduler and Storage now use Redigo for Redis. If you already use Redis queues, [drain existing jobs before upgrading](https://github.com/goforj/goforj/blob/v0.52.0/UPGRADING.md#drain-existing-redis-queues-before-upgrading). Queue v0.8.0 workers cannot consume Asynq jobs.
 
-Command v0.4.0 lets you chain names, summaries and aliases in `Define`. Shell completion only loads suggestions for the selected command.
+**Command v0.4.0 · Keep the flag beside its default**
 
-Cache v0.10.1 lets callers share concurrent `Remember` misses for one key with `WithCoalescing()`. For Events v0.5.0 and Scheduler v2.6.0, use Redigo pools when supplying your own Redis connections. Storage v0.21.0 keeps existing Redis object hashes and directory indexes.
+For a command with an integer `Workers` field, the same declaration supplies help, parsing and the fallback value. Shell completion looks up the selected command before loading suggestions.
+
+```go
+func (c *ImportCmd) Define(cmd *command.Command) {
+    cmd.Name("users:import").Summary("Import users from a file")
+    cmd.Flag(&c.Workers).Default(4).Short('w').Env("IMPORT_WORKERS")
+}
+```
+
+**Cache v0.10.1 · Share a cache miss**
+
+Reuse one cache across requests. If several requests miss the same key in this process, one calls `loadName` and the others share the result.
+
+```go
+users := cache.NewMemory().WithCoalescing()
+name, err := users.Remember[string](ctx, "user:42", time.Minute, loadName)
+```
+
+Here `loadName` has the signature `func() (string, error)`.
+
+**Redis connections.** For Events v0.5.0 and Scheduler v2.6.0, use Redigo pools when supplying your own Redis connections. Storage v0.21.0 keeps existing Redis object hashes and directory indexes.
 
 ## v0.51.0
 
@@ -111,6 +220,17 @@ Cache v0.10.1 lets callers share concurrent `Remember` misses for one key with `
 New Projects default to an in-memory cache, in-process events, and a worker pool. Existing Projects keep their driver selections.
 
 Scheduler v2.5.0 keeps go-redis out of default builds. Web v0.13.0 adds opt-in htmx request helpers on `web.Context`.
+
+**Web v0.13.0 · Return just the list that changed**
+
+In a handler with a `web.Context` named `r`, check the htmx target before choosing a template. A regular visit or a history restore gets the full page.
+
+```go
+if r.IsHTMXTarget("post-list") {
+    return render(r, postList(posts))
+}
+return render(r, postsPage(posts))
+```
 
 ## v0.50.0
 
@@ -123,6 +243,18 @@ Existing v0.4.0 callers must move constructor and request options onto derived c
 Run `forj render` with the upgraded CLI to refresh the health command. Update Project-owned clients and tests, then run `go mod tidy`, `go test ./...`, and `forj build` from the Project root.
 
 **Standalone.** ORM v0.1.0 introduced model queries over an existing `database/sql` pool. Generated database Apps still used GORM.
+
+**httpclient v0.5.0 · Decode the response at the call site**
+
+With a client created by `httpclient.New()`, the type argument tells `Get` which Go value to return. This example expects a JSON object with a numeric `id`.
+
+```go
+type Order struct {
+    ID int64 `json:"id"`
+}
+
+order, err := client.Get[Order](ctx, baseURL+"/orders/42")
+```
 
 ## v0.49.0
 
@@ -160,9 +292,47 @@ GoForj v0.48.0 generates typed queue jobs and uses Env v3 and Crypt v2.
 
 `forj make:job` generates a typed payload, a definition, and one handler registration. Services and schedules can share a `queue.Sender[T]` through Wire. Existing message handlers can stay registered. [Upgrade Queue to v0.7.0 and Wire to v1.4.0](https://github.com/goforj/goforj/blob/v0.48.0/UPGRADING.md#typed-queue-jobs) before regenerating bindings. [Count Words in a Blog Post](/async/post-job)
 
+For example, declare the job once in the billing package. Give workers and callers the same job name and payload type.
+
+```go
+type SendInvoice struct {
+    InvoiceID int64 `json:"invoice_id"`
+}
+
+var SendInvoiceJob = queue.Define[SendInvoice]("billing:send-invoice").
+    Retry(3).
+    Timeout(time.Minute)
+```
+
+In a service with a queue named `q`, send a typed payload.
+
+```go
+send := SendInvoiceJob.Sender(q)
+return send(ctx, SendInvoice{InvoiceID: 42})
+```
+
 ### Cache, Feature and Search
 
 Cache v0.8.0 creates an isolated cache with `cache.NewMemory()`. Feature v0.3.0 evaluates ordered rules against a shared revision. Search v0.3.0 adds reusable queries and `UpsertAndWait` for tests that read a document immediately after indexing.
+
+**Feature v0.3.0 · Test a rollout in memory**
+
+Enable the checkout for Pro customers and keep it off by default. The target supplies the same plan attribute you would read from a tenant.
+
+```go
+flags, err := feature.NewMemory(ctx, map[string]feature.Flag{
+    "checkout": feature.Default(false).When("plan", "pro", true),
+})
+if err != nil {
+    return err
+}
+target := feature.Target{
+    Key:        "tenant:acme",
+    Attributes: map[string]any{"plan": "pro"},
+}
+fmt.Println(flags.For(target).Enabled(ctx, "checkout"))
+// true
+```
 
 Test [cache hits](/data/cache-patterns#check-a-cache-hit-in-a-test) and [flag rules](/applications/feature-flags#test-a-targeted-rollout) in memory. Use [typed search](/applications/search#provision-and-query-the-index) to index and query blog posts through the App's existing manager.
 
@@ -180,7 +350,17 @@ GoForj v0.47.13 cleans up temporary binaries when a legacy `forj dev` watcher ex
 
 [2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.12)
 
-Reduced the time to the first successful HTTP response on repeat starts by changing how `forj dev` schedules builds, frontend startup and database setup.
+**How soon can you open the App?**
+
+`forj dev` overlaps more of the Go build, frontend startup and database setup. [PR #380](https://github.com/goforj/goforj/pull/380) measured the median time to the first HTTP 200 across four warm starts per CLI on an M4 Max.
+
+| Project | Before | v0.47.12 |
+| --- | ---: | ---: |
+| SQLite API | 629 ms | 280 ms |
+| Vue | 1,277 ms | 573 ms |
+| React | 1,046 ms | 618 ms |
+
+The Vue and React runs waited for both the Go App and Vite. First runs still need to install dependencies and initialize the database.
 
 ## v0.47.11
 
@@ -230,7 +410,7 @@ Web v0.11.1 lets API index writes overlap. Wire v1.3.2 reuses generated code aft
 
 [2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.5)
 
-Removed CLI templates from generated App binaries. Lighthouse and OpenAPI assets stay embedded.
+**Smaller App binaries.** Removing the CLI's Project templates cut the [sample SQLite API binary](https://github.com/goforj/goforj/pull/358) from 59.8 MiB to 47.6 MiB on macOS arm64. Lighthouse and OpenAPI assets stay embedded.
 
 ## v0.47.4
 
@@ -285,6 +465,23 @@ With [Web v0.9.0](#web) and [Validation v0.3.0](#validation), Web API handlers c
 Console v0.4.0 includes runtime selection of output modes. Execx v1.2.2 marks the package deprecated. Existing calls still work. Use [Process](#process) for new subprocess code.
 
 **Standalone.** httpclient v0.4.0 moved to `goforj.dev/httpclient`.
+
+**Web v0.9.0 · Choose which fields a client may write**
+
+A post has an ID and a title, but only the title belongs in a create request. With Validation v0.3.0, define that rule once and use it in the handler.
+
+```go
+type Post struct {
+    ID    int    `json:"id"`
+    Title string `json:"title"`
+}
+
+var createPost = input.Define(func(p *Post, rules *input.Rules) {
+    rules.Field(&p.Title).NotBlank()
+})
+```
+
+In the handler, `post, err := web.BindValid(ctx, createPost)` returns the populated model or an error. Handle the error before saving. The client cannot set `ID` through this binding.
 
 ## v0.45.6
 
@@ -354,7 +551,14 @@ GoForj adopts Web v0.8.0. Render to refresh framework-owned HTTP files. In appli
 
 Supported Web API Apps generate an `app.New(t)` helper for in-process HTTP tests. Each test gets its own cookie jar, and SQLite Apps run migrations in a temporary database.
 
-Run `forj build:api-index --strict` and `forj openapi:validate` to validate the App's OpenAPI document. The release also updates GoForj Web to v0.7.0, which adds `webtest.NewOpenAPIContract` for checking HTTP responses against an OpenAPI document.
+**Catch a response that no longer matches the API**
+
+Web v0.7.0 adds `webtest.NewOpenAPIContract` to check real responses against your schema. In CI, build the route index in strict mode and validate the generated document before running the App's tests.
+
+```bash
+forj build:api-index --strict
+forj openapi:validate
+```
 
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.44.0/UPGRADING.md)
 
@@ -365,6 +569,14 @@ Run `forj build:api-index --strict` and `forj openapi:validate` to validate the 
 Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.43.1/UPGRADING.md)
 
 Storage v0.19.1 supports signed requests, streaming transfers and bounded reads. S3 directory listings now fail if the response is incomplete. Execx v1.2.0 fixes pipelines that could hang when a downstream command stopped early.
+
+**Storage v0.19.1 · Bound a file read**
+
+For a CSV importer that keeps the report in memory, cap the read at 8 MiB. A larger file returns `storage.ErrTooLarge` without a partial report.
+
+```go
+data, err := storage.GetWithLimit(ctx, disk, "reports/annual.csv", 8<<20)
+```
 
 ## v0.43.0
 
@@ -423,6 +635,15 @@ GoDump v1.10.0 can hide field types and redact fields by serialization tag. Defa
 
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.42.0/UPGRADING.md)
 
+**GoDump v1.10.0 · Hide fields excluded from JSON**
+
+For a struct with a credential field tagged `json:"-"`, tell the dumper to respect the tag. The field name stays visible while the value is redacted.
+
+```go
+d := godump.NewDumper(godump.WithRedactTags("json"))
+d.Dump(account)
+```
+
 ## v0.41.0
 
 [2026-12-03 release](https://github.com/goforj/goforj/releases/tag/v0.41.0)
@@ -453,6 +674,15 @@ This release adds [`APP_TZ`](/reference/env-vars#app-timezone) for the app and g
 Mail v0.3.2 adds driver benchmarks. For Metrics v0.2.0, check consumers of histogram sums. They now receive `float64` values.
 
 [Changes since v0.39.2](https://github.com/goforj/goforj/compare/v0.39.2...v0.40.0)
+
+**Schedule jobs in local time**
+
+Keep the App on UTC and run the scheduler on Chicago time. With these settings in `.env`, a daily 9 a.m. cron job follows local daylight saving changes.
+
+```dotenv
+APP_TZ=UTC
+CRON_TZ=America/Chicago
+```
 
 ## v0.39.2
 
@@ -490,6 +720,17 @@ Atlas v0.4.14 distinguishes Teams recipients from email addresses.
 - Kept search schemas explicit, provisioning separate from startup, and notification sends synchronous without implicit retries or fallback.
 - Preserved existing resource configuration and the Go 1.26 minimum.
 
+**Keep the first search index local**
+
+For an App with Search enabled and a `catalog` index in `SearchDefinitions()`, set these values in `.env` to store the index on disk with Bleve.
+
+```dotenv
+SEARCH_DRIVER=bleve
+SEARCH_CATALOG_PATH=storage/search/catalog
+```
+
+Run `forj generate --search` to refresh the typed accessor. Use `searches.Catalog()` to select the index in application code.
+
 ## v0.38.0
 
 [2026-11-26 release](https://github.com/goforj/goforj/releases/tag/v0.38.0)
@@ -514,6 +755,27 @@ Events and Queue v0.2.2 carry trace context across service and worker boundaries
 **Standalone.** Notification v0.1.0 introduces a common sender across channels. Validation v0.2.0 checks exact decimal values, scale and allowed currencies.
 
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.37.0/UPGRADING.md)
+
+**Follow an order through three Apps**
+
+From a parent directory, create the Gopher Eats example in a new folder. Start the development services, order a pizza and burn the first attempt in the kitchen. Follow the retry in the trace to see how one order moves between the storefront, kitchen and delivery Apps.
+
+```bash
+forj new --no-interaction \
+  --name="Gopher Eats" --module=example.com/gophereats \
+  --path=./gopher-eats --components=cli \
+  --starter-kit=none --atlas=skip --example=gopher_eats
+cd gopher-eats
+forj dev
+```
+
+**Preview a render**
+
+Run this in the Project root to inspect the proposed changes before writing files. The JSON form lets a review tool read the same plan.
+
+```bash
+forj render --plan --json
+```
 
 ## v0.36.0
 
@@ -610,6 +872,15 @@ Use `forj env:local` to choose local drivers or restore the previous settings.
 
 Storage v0.6.0 adds streaming S3 operations. Select databases and disks together with `backup:create --resources`. Use `--copy-objects` to include S3 contents in the archive.
 
+**Back up records and uploaded files together**
+
+For a Project with a default database and a public S3 disk, this command includes the objects and caps the selected backup artifacts at 1 GiB in total. Restore verifies the archived contents before writing and reads back the restored objects to check them.
+
+```bash
+forj backup:create --resources db.default,storage.public \
+  --copy-objects --max-bytes 1073741824
+```
+
 ## v0.29.0
 
 [2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.29.0)
@@ -695,6 +966,14 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 - Added a default-on component-library choice for Vue, React, and templ + htmx starter kits, with a smaller working shell when the showcase is disabled.
 - Refreshed the Web UI placeholder used when a Project does not select a first-party starter kit.
 - Built a missing conventional App binary before displaying source-aware root command help.
+
+**Check the environment contract in CI**
+
+Run this on a clean checkout. CI can check the committed environment files without copying a developer's private `.env`.
+
+```bash
+forj env:check
+```
 
 ## v0.24.1
 
@@ -834,6 +1113,15 @@ Atlas v0.2.0 adds Gemini support.
 - Renamed the public domain model from app targets to Apps.
 - Added app-aware rendering, discovery, configuration, runtime metadata, and generated tests.
 
+**Compare routes across Apps**
+
+In a Project with an `admin` App, inspect the default routes first and then the routes registered for the admin server.
+
+```bash
+forj route:list
+forj admin route:list
+```
+
 ### Runtime, Build, and Dev
 
 - Added app-scoped build and run behavior.
@@ -875,8 +1163,7 @@ Atlas v0.2.0 adds Gemini support.
 ### App Command Ergonomics
 
 - Added schedule generator support.
-- Cleaned up App command UX.
-- Simplified app command delegation in the CLI.
+- Run App commands directly. For example, `forj route:list` replaces the longer `forj run route:list` form in the development workflow.
 - Improved generated queue developer experience.
 - Logged queue worker allocations on startup.
 - Made Grafana bind mounts friendlier to rootless local development.
@@ -1113,7 +1400,7 @@ Execx v1.1.0 supports pseudo-terminals. Scheduler v1 introduces recurring jobs. 
 
 - Improved the `forj new` flow with validation, path selection, cancellation, hotkeys, and clearer terminal presentation.
 - Ran Wire generation after project creation.
-- Added `--version`.
+- Check which CLI the shell selected with `forj --version`.
 - Added route listing on boot.
 - Refined CLI help alignment and command grouping.
 - Moved environment and crypt packages toward first-party module ownership.
@@ -1195,6 +1482,8 @@ Select a library for its history or a version for its source or release notes. T
 | [Workflow](#workflow) | [v0.2.0](https://github.com/goforj/workflow/releases/tag/v0.2.0) | 1.26.0 | Durable steps, retries and approvals. |
 
 ### Reading the History
+
+Entries follow version order. **Release** dates come from GitHub in UTC. **Source** dates identify the tagged commit when there is no published release. Some early framework tags were assigned retrospectively.
 
 The tables cover numbered root tags, including documentation updates and tags that share a commit. They omit moving aliases and prereleases. [Auth](https://github.com/goforj/auth) has no numbered root release yet. See [v0.58.0](#v0-58-0) for its framework integration.
 
