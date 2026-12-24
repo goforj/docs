@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useData } from 'vitepress'
+import release from '../../data/release.json'
 import { lucideIconBodies, simpleIconBodies } from 'virtual:goforj-icons'
 import { BRAND_ICON_KEYS } from './goforj-hero-catalog.js'
 import { FOUNDRY_AREAS, FOUNDRY_RESOURCES, FOUNDRY_CHOICES } from './goforj-foundry-catalog.js'
@@ -131,7 +132,10 @@ onBeforeUnmount(() => {
     <section class="foundry__hero" aria-labelledby="foundry-title">
       <div class="foundry__sidebar">
       <header class="foundry__intro">
-        <p class="foundry__eyebrow">For gophers and agents</p>
+        <p v-if="props.standalone" class="foundry__eyebrow">For gophers and agents</p>
+        <a v-else class="foundry__release" href="/versions/changelog">
+          <code>{{ release.latest }}</code> What’s new <span aria-hidden="true">→</span>
+        </a>
         <h1 id="foundry-title">The composable<br> stack for<br> <em>building with Go</em></h1>
         <p class="foundry__principles">Code you own · Local-first drivers · One app binary</p>
         <p class="foundry__lead"><button class="foundry__atlas-link" aria-controls="foundry-details" @click="selectPart('atlas')">Atlas</button> equips your coding agents with project guidance, skills, and local context.</p>
@@ -191,6 +195,23 @@ onBeforeUnmount(() => {
 .foundry__hero { min-height:0; display:grid; grid-template-columns:37% minmax(0,1fr); }
 .foundry__sidebar { grid-column:1; min-width:0; display:flex; align-items:center; padding:30px 20px 30px 48px; }
 .foundry__intro { min-width:0; }
+.foundry__intro .foundry__release {
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  min-height:38px;
+  margin:-8px 0 10px;
+  color:var(--gf-accent);
+  font-size:14px;
+  font-weight:600;
+}
+.foundry__release code {
+  padding:3px 7px;
+  border-radius:4px;
+  background:color-mix(in srgb, currentColor 9%, transparent);
+  font:600 12px var(--gf-font-mono, monospace);
+}
+.foundry__release:is(:hover, :focus-visible) { text-decoration:underline; text-underline-offset:3px; }
 .foundry__eyebrow { color:var(--gf-accent); font:10px var(--gf-font-mono,monospace); letter-spacing:.16em; text-transform:uppercase; margin:0 0 27px; }
 .foundry h1 { font-size:clamp(40px,4vw,62px); font-weight:650; letter-spacing:-.055em; line-height:1.13; white-space:nowrap; margin:0 0 25px; }
 .foundry h1 em { font-style:normal; color:var(--gf-accent-hi,var(--gf-accent)); }
