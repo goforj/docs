@@ -3,14 +3,14 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
 import periods from '../../data/library-periods.json'
 import { data } from './releases.data.js'
-import { compareVersion, inRange, matching, matchingLibraries, restoredLimit } from '../../releases.mjs'
+import { changeTopics, compareVersion, inRange, matching, matchingLibraries, restoredLimit } from '../../releases.mjs'
 
 const { releases, packages } = data
 const route = useRoute()
 const libraryAnchors = ['library-release-lines', 'reading-the-history', 'driver-and-test-hygiene', ...new Set(packages.map(item => item.name.toLowerCase()))]
 const latest = releases[0]
 const libraries = [...new Set([...releases.flatMap(r => r.libraries), ...packages.map(p => p.name)])].sort()
-const topics = ['Features', 'Performance', 'Fixes', 'Breaking changes', 'Upgrade steps']
+const topics = [...changeTopics, 'Breaking changes', 'Upgrade steps']
 const compare = ref(false)
 const from = ref(releases[1].version)
 const to = ref(latest.version)
@@ -23,16 +23,16 @@ const filtered = computed(() => Boolean(topic.value || library.value || query.va
 const range = computed(() => compare.value ? inRange(releases, from.value, to.value) : releases)
 const results = computed(() => matching(range.value, query.value, topic.value, library.value, libraries, packages))
 const libraryResults = computed(() => {
-  if (topic.value) return []
+  if (topic.value && !changeTopics.includes(topic.value)) return []
   const selected = new Set(range.value.map(r => r.version))
-  return matchingLibraries(packages, query.value, library.value, libraries)
+  return matchingLibraries(packages, query.value, library.value, libraries, topic.value)
     .filter(p => !compare.value || selected.has(p.period))
 })
 const initialPackages = 3
 const packageLimit = ref(initialPackages)
 watch([query, library, topic, from, to, compare], () => { packageLimit.value = initialPackages }, { flush: 'sync' })
 const actions = computed(() => range.value.filter(r => r.hasSteps).reverse())
-const display = computed(() => compare.value || filtered.value ? results.value : results.value.slice(1, limit.value + 1))
+const display = computed(() => compare.value || filtered.value ? results.value : results.value.slice(0, limit.value))
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' })
 const format = r => date.format(new Date(r.date))
 const pageSize = 10
@@ -115,18 +115,6 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
         <a href="/versions/releases.xml" aria-label="Subscribe to releases via RSS" target="_blank" rel="noopener">RSS ↗</a>
       </nav>
     </header>
-    <a v-if="!compare" class="feature" :href="latest.url">
-      <div>
-        <div class="label"><i></i> Latest release <span>{{ latest.version }}</span></div>
-        <h2>{{ latest.headline }}</h2>
-        <p>{{ latest.description }}</p>
-        <strong>Read release notes <span>→</span></strong>
-      </div>
-      <picture v-if="latest.preview">
-        <source media="(prefers-reduced-motion: reduce)" :srcset="'/assets/releases/' + latest.preview + '.png'">
-        <img :src="'/assets/releases/' + latest.preview + '.gif'" :alt="latest.previewAlt">
-      </picture>
-    </a>
     <a v-if="!compare && periods.sinceLatest" class="recent" href="/versions/libraries#since-latest">
       Since {{ latest.version }} · {{ Object.entries(periods.sinceLatest).map(([name, tags]) => name + ' ' + tags).join(', ') }} ↗
     </a>
@@ -176,7 +164,7 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
       <span aria-live="polite">{{ results.length }} framework {{ results.length === 1 ? 'release' : 'releases' }}<template v-if="libraryResults.length"> · {{ libraryResults.length }} library {{ libraryResults.length === 1 ? 'release' : 'releases' }}</template></span>
     </div>
     <section v-if="libraryResults.length" class="packages">
-      <h2>Library releases</h2>
+      <h2>Standalone library releases</h2>
       <div v-for="item in libraryResults.slice(0, packageLimit)" :key="item.name + item.version">
         <a :href="item.detail || item.url">{{ item.name }} {{ item.version }} ↗</a>
         <small>{{ format(item) }}{{ item.source ? ' · source date' : '' }}</small>
@@ -192,14 +180,31 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
         <small v-if="r.provenance === 'source'">Source date</small>
       </div>
       <div class="body">
-        <div class="meta">{{ r.category }} <span v-if="r.breaking">Breaking changes</span> <span>Go {{ r.go }}+</span> <span v-if="r.examples">{{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span></div>
+        <div class="meta">
+          <b v-if="r.version === latest.version">Latest release</b>
+          <b v-if="r.breaking">Breaking changes</b>
+          <span>Go {{ r.go }}+</span>
+          <span v-if="r.examples">{{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span>
+        </div>
         <h2><a :href="r.url">{{ r.headline }} <span>↗</span></a></h2>
-        <p>{{ r.description }}</p>
-        <div v-if="r.measurement" class="metric"><strong>{{ r.measurement }}</strong>{{ r.metric }}</div>
-        <div v-if="r.sections.length" class="sections">
+        <section v-for="(items, kind) in r.changes" :key="kind" class="changes" :data-kind="kind">
+          <h3>{{ kind === 'Features' ? 'New features' : kind }}</h3>
+          <ul>
+            <li v-for="(text, area) in items" :key="area"><strong>{{ area }}</strong> · {{ text }}</li>
+          </ul>
+          <a v-if="kind === 'Features' && r.preview && items[r.previewArea]" :href="r.url" class="recording">
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" :srcset="'/assets/releases/' + r.preview + '.png'">
+              <img :src="'/assets/releases/' + r.preview + '.gif'" :alt="r.previewAlt" loading="lazy">
+            </picture>
+          </a>
+          <div v-if="kind === 'Performance' && r.measurement && items[r.metricArea]" class="metric"><strong>{{ r.measurement }}</strong>{{ r.metric }}</div>
+        </section>
+        <div v-if="r.sections.length && !changeTopics.includes(topic)" class="sections">
           <a v-for="section in r.sections" :key="section.id" :href="r.url + '#' + section.id">{{ section.title }}&nbsp;↗</a>
         </div>
-        <div v-if="r.hasSteps" class="upgrades">
+        <div v-if="r.hasSteps && !changeTopics.includes(topic)" class="upgrades">
+          <h3>Upgrade considerations</h3>
           <p v-for="(action, kind) in r.upgrades" :key="kind"><strong>{{ kind }}</strong> · {{ action }}</p>
         </div>
         <div v-if="r.libraries?.length" class="tags">
@@ -207,30 +212,36 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
         </div>
       </div>
     </article>
-    <button v-if="!compare && !filtered && limit + 1 < releases.length" class="more" @click="limit += pageSize">Show older releases ↓</button>
+    <button v-if="!compare && !filtered && limit < releases.length" class="more" @click="limit += pageSize">Show older releases ↓</button>
     <footer>Release dates use UTC. Source dates identify the tagged commit when no release was published. <a href="/versions/">Version policy</a></footer>
   </main>
 </template>
 
 <style scoped>
 .releases{max-width:1112px;margin:auto;padding:52px 36px 80px;color:var(--gf-ink);font:16px/1.6 var(--gf-font-body);--rule:1px solid var(--gf-line);--hot:var(--gf-accent-hi)}
-header,nav,.label,.controls,.search,.compare,.tabs,.pair,.pair label,.tags,.meta,.metric{display:flex;align-items:center;gap:12px}
+header,nav,.controls,.search,.compare,.tabs,.pair,.pair label,.tags,.meta,.metric{display:flex;align-items:center;gap:12px}
 header{justify-content:space-between;margin-bottom:26px}
 h1,h2{font-family:var(--gf-font-display);font-weight:650;line-height:1.15}
 h1{font-size:40px;letter-spacing:-1.7px}
 nav{flex-wrap:wrap;gap:24px;font-size:14px}
-a:hover,button:hover,.stamp a,footer a,.step a,.meta,.label,.body h2 span{color:var(--hot)}
-.feature{display:grid;grid-template-columns:1fr 1.05fr;align-items:center;gap:32px;padding:34px 36px;margin-bottom:32px;border:1px solid var(--gf-accent-line);border-radius:18px;background:radial-gradient(ellipse at 92% 70%,var(--gf-accent-soft),transparent 70%),var(--gf-ground-alt);color:var(--gf-ink)}
-.feature:hover{border-color:var(--hot);color:var(--gf-ink)}
-.feature>div:only-child{grid-column:1/-1}
-.feature img{border-radius:9px;width:100%;box-shadow:0 12px 36px #0002}
-.label,.meta,.stamp a,.step a,.metric strong{font-family:var(--gf-font-mono)}
-.label,.meta{font-size:12px;text-transform:uppercase;letter-spacing:1.1px;font-weight:600}
-.label span,.meta span{text-transform:none;color:var(--gf-ink-2);letter-spacing:0}
-i{width:7px;height:7px;background:var(--hot);border-radius:100%;box-shadow:0 0 0 4px var(--gf-accent-soft)}
-.feature h2{margin:14px 0 10px;font-size:clamp(26px,3vw,36px);letter-spacing:-1.2px}
+a:hover,button:hover,.stamp a,footer a,.step a,.body h2 span{color:var(--hot)}
+.meta,.stamp a,.step a,.metric strong{font-family:var(--gf-font-mono)}
+.meta{font-size:12px;flex-wrap:wrap;row-gap:2px;color:var(--gf-ink-2)}
+.meta b{text-transform:uppercase;letter-spacing:1px;color:var(--hot)}
+.changes{margin-top:18px;--mark:var(--hot)}
+.changes[data-kind="Features"]{--mark:light-dark(#08755b,#64d8ad)}
+.changes[data-kind="Performance"]{--mark:light-dark(#7352be,#bfa5ff)}
+.changes[data-kind="Maintenance"]{--mark:var(--gf-ink-2)}
+h3{font-size:14px;font-weight:650;margin:0 0 6px}
+.changes h3{color:var(--mark)}
+.changes ul{list-style:disc;padding-left:18px;margin:0}
+.changes li{color:var(--gf-ink-2);font-size:15px;overflow-wrap:anywhere}
+.changes li+li{margin-top:5px}
+.changes li::marker{color:var(--mark)}
+.changes strong{color:var(--gf-ink);font-weight:600}
+.recording{display:block;width:fit-content;max-width:100%;margin-top:14px}
+.recording img{display:block;border-radius:9px;width:auto;max-width:100%;max-height:290px}
 p,footer,.stamp time,.stamp small,.pair>span,.tabs span{color:var(--gf-ink-2)}
-.feature strong{display:inline-block;margin-top:17px;font-size:14px;color:var(--hot)}
 .controls{margin-bottom:18px;scroll-margin-top:124px}
 .search,select,.compare,.more{border:var(--rule);border-radius:9px;padding:0 15px;height:44px;font-size:14px;background:var(--gf-ground-alt);color:var(--gf-ink)}
 .search{flex:1;min-width:0}
@@ -258,14 +269,14 @@ article{padding:30px 0}
 .body h2 span{font-size:17px}
 .metric{margin-top:14px;font-size:14px}
 .metric strong{color:var(--hot);font-size:16px}
-.recent{display:block;width:fit-content;color:var(--hot);font-size:14px;margin:-14px 0 24px}
+.recent{display:block;width:fit-content;color:var(--hot);font-size:14px;margin:-10px 0 20px}
 .sections{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:14px}
-.sections a{color:var(--hot);overflow-wrap:anywhere}
+.sections a{font-size:13px;color:var(--hot);overflow-wrap:anywhere}
 .sections a:hover{text-decoration:underline}
 .upgrades{margin-top:14px;padding-left:14px;border-left:2px solid var(--gf-accent-line);font-size:14px;overflow-wrap:anywhere}
 .upgrades strong{color:var(--gf-ink)}
 .upgrades p+p{margin-top:5px}
-.meta{flex-wrap:wrap;row-gap:2px}
+.upgrades h3{color:var(--gf-ink-2);font-size:13px}
 .tags{gap:6px;margin-top:14px}
 .tags button,.step b{background:var(--gf-ground-alt);border:var(--rule);border-radius:6px;font-size:12px;line-height:22px;padding:0 9px}
 .tags button[aria-pressed=true]{color:var(--hot);border-color:currentColor}
@@ -288,11 +299,11 @@ footer,.empty{margin-top:30px}
 .step b{display:inline-block;margin-right:5px}
 @media(max-width:760px){
 .releases{padding:30px 20px 56px}
-header,.feature,article,.step{display:block}
+header,article,.step{display:block}
 h1{font-size:34px}
 nav{margin-top:12px;gap:15px}
-.feature,.range{padding:20px}
-.feature img{margin-top:20px}
+.range{padding:20px}
+.changes li{font-size:14px}
 .controls{flex-wrap:wrap;gap:9px}
 .search{flex-basis:100%}
 .controls select,.compare{flex:1;padding:0 6px;font-size:13px;min-width:0;gap:5px}

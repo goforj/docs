@@ -38,11 +38,23 @@ Copy the structure of `docs/versions/releases/v0.60.0.md`. Name the file after t
 | Field | Editorial rule |
 | --- | --- |
 | `date`, `provenance`, `go` | Quote the ISO date and three-part minimum Go version. Use `release` or `source`. The comparison derives compiler increases from adjacent tags. |
-| `category`, `libraries` | Choose the primary change from `Features`, `Performance` or `Fixes`. List relevant library names using the archive's spelling. Omit an empty list. |
+| `changes` | Group individual changes under `Features`, `Performance`, `Fixes` or `Maintenance`. Give each area a concrete result that stands on its own in the timeline. Use several groups when needed. |
+| `libraries` | List affected libraries. Match the archive spelling in both this list and the area names under `changes` so library and topic filters work together. |
 | `upgrades` | Map each affected area to its own instruction. Use Code, Configuration, Database and Operations where applicable. Say who needs to act, what to change and when. |
 | `breaking` | Set to true only for a verified incompatibility. Describe the old behavior, replacement and migration in the notes. A version bump alone proves nothing. |
-| `measurement`, `metric` | Pair the before and after values with a short label. Link to the workload, environment and sample method. See v0.59.0. |
-| `preview`, `previewAlt` | Use a vetted recording when timing or interaction matters. Save a tightly cropped GIF and matching reduced-motion PNG in `docs/public/assets/releases/`. Use the shared basename and describe the visible change. |
+| `measurement`, `metric`, `metricArea` | Name the measured Performance area in `metricArea`. Pair the before and after values with a short label. Link to the workload, environment and sample method. See v0.59.0. |
+| `preview`, `previewAlt`, `previewArea` | Match `previewArea` to the recorded Features area. Use a vetted recording when timing or interaction matters. Save a tightly cropped GIF and matching reduced-motion PNG in `docs/public/assets/releases/`. Use the shared basename and describe the visible change. |
+
+A release can appear in several filters. A feature recording appears with Features, and a measurement appears with Performance. Keep the upgrade steps below the changes. Check each filter alone and together with a library selection.
+
+```yaml
+changes:
+  Features:
+    ORM: "Map SQL results directly into Go structs with RawAs."
+  Performance:
+    ORM: "Reuse the active transaction for calls without hooks."
+libraries: ["ORM"]
+```
 
 Lead with the most useful change. Put short runnable examples beside the result. Give significant library changes their own headings and explain what the reader can now do. For a fix, give the former symptom and a way to verify the correction. Omit empty sections. Keep all upgrade instructions visible. Separate schema or persisted-data changes from runtime behavior and deployment order.
 
@@ -78,7 +90,7 @@ Keep the exclusions in `docs/.vitepress/scripts/audit-library-releases.mjs` narr
 
 ### Include every standalone library release
 
-1. Update the numbered root entries in `docs/versions/libraries.md`. Maintain separately versioned drivers and helpers in their own section. Review them when a framework pin changes.
+1. Update the numbered root entries in `docs/versions/libraries.md`. In the Topics column, list every applicable change group separated by a comma and space. Use the same four names as the timeline. Maintain separately versioned drivers and helpers in their own section. Review them when a framework pin changes.
 2. In `docs/.vitepress/data/library-periods.json`, group each root tag under the first framework release at or after its publication. Use UTC publication times to resolve multiple releases on one day. For historical entries with only a source date, the backfill uses the end of the UTC day. Order those periods by date because early framework tags can run backwards in version order. A period records timing. It does not imply adoption.
    If a library ships after the latest framework release, use the `sinceLatest` group. Describe it under `## Since GoForj vX.Y.Z {#since-latest}` in the archive, including the framework pin where relevant. Add an explicit heading ID such as `{#orm-v0-7-0}` for a detailed example so library searches can link to it. On the next framework release, move those entries into their period and carry the examples and migration instructions into the new page. Remove the group and introduction if nothing remains after the cutoff. Check UTC timestamps when both releases land on the same day.
 3. Use the archive name and a space-separated list of tags, for example `"Cache": "v0.9.0 v0.10.0 v0.10.1"`. Describe important changes above the generated section with the exact name and version, such as `Cache v0.10.0`. Include a practical example and distinguish standalone changes from generated Project defaults.

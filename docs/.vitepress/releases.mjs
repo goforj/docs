@@ -5,6 +5,15 @@ export function compareVersion(a, b) {
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2]
 }
 
+export const changeTopics = ['Features', 'Performance', 'Fixes', 'Maintenance']
+
+function validChanges(groups) {
+  return groups && Object.keys(groups).length && Object.entries(groups).every(([topic, items]) =>
+    changeTopics.includes(topic) && items && typeof items === 'object' && !Array.isArray(items) &&
+    Object.keys(items).length && Object.entries(items).every(([area, text]) =>
+      area.trim() && typeof text === 'string' && text.trim()))
+}
+
 export function releaseIndex(pages) {
   const rows = pages.map(({ url, src, html = '', frontmatter: meta }) => {
     const steps = Object.entries(meta.upgrades || {})
@@ -14,10 +23,14 @@ export function releaseIndex(pages) {
         meta.action || meta.impact || ((meta.breaking || meta.upgrades) && !steps.length) ||
         steps.some(([kind, text]) => !['Code', 'Configuration', 'Database', 'Operations'].includes(kind) ||
           typeof text !== 'string' || !text.trim()) || Boolean(meta.measurement) !== Boolean(meta.metric) || !['release', 'source'].includes(meta.provenance) ||
-        !['Features', 'Fixes', 'Performance'].includes(meta.category) ||
+        meta.category || !validChanges(meta.changes) ||
+        (meta.measurement && !meta.changes.Performance?.[meta.metricArea]) ||
+        (meta.preview && !meta.changes.Features?.[meta.previewArea]) ||
         Boolean(meta.preview) !== Boolean(meta.previewAlt)) {
       throw new Error('Check release metadata in ' + url)
     }
+    const changes = Object.fromEntries(changeTopics.filter(topic => meta.changes[topic]).map(topic => [topic, meta.changes[topic]]))
+    const terms = Object.values(changes).flatMap(group => Object.entries(group).flat())
     const search = src.replace(/^---[\s\S]*?\n---/, '').replace(/<[^>]*>|\]\([^)]+\)/g, ' ')
     const titles = [...src.matchAll(/^## (.+)$/gm)].map(([, title]) => title)
     const anchors = [...html.matchAll(/<h2 id="([^"]+)"/g)].map(([, id]) => id)
@@ -25,8 +38,8 @@ export function releaseIndex(pages) {
     const examples = [...src.matchAll(/^```(?:go|sh|bash|dotenv)\b/gm)].length
     const standalone = [...src.matchAll(/^\| \*\*(\w+)\*\* \[v/gm)].map(([, name]) => name)
     const libraries = [...new Set([...(meta.libraries || []), ...standalone])].sort()
-    return { ...meta, version, url, anchors, sections, examples, libraries, headline: meta.title.slice(version.length + 3),
-      text: [meta.title, meta.description, ...steps.flat(), ...libraries, search].join(' ').toLowerCase() }
+    return { ...meta, changes, version, url, anchors, sections, examples, libraries, headline: meta.title.slice(version.length + 3),
+      text: [meta.title, meta.description, ...terms, ...steps.flat(), ...libraries, search].join(' ').toLowerCase() }
   }).sort((a, b) => compareVersion(b.version, a.version))
   return rows.map((row, i) => {
     const older = rows[i + 1]
@@ -65,15 +78,23 @@ export function matching(rows, query, topic, library, names = [], packages = [])
   const frameworkMatch = q.tag && !q.namedLibrary && rows.some(r => r.version === q.tag && r.libraries.includes(q.library))
   const byPackage = q.tag && q.library && !frameworkMatch
   const periods = byPackage && new Set(packages.filter(p => p.name === q.library && p.version === q.tag).map(p => p.period))
+  const group = changeTopics.includes(topic)
+  const area = q.library
   return rows.filter(r => (!q.tag || (byPackage ? periods.has(r.version) : r.version === q.tag)) &&
     matchesTerms(r.text, q.terms) && (byPackage || !q.library || r.libraries.includes(q.library)) &&
-    (!topic || r.category === topic || (topic === 'Breaking changes' && r.breaking) || (topic === 'Upgrade steps' && r.hasSteps)))
+    (!topic || (group && (area ? r.changes[topic]?.[area] : r.changes[topic])) ||
+      (topic === 'Breaking changes' && r.breaking) || (topic === 'Upgrade steps' && r.hasSteps)))
+    .map(r => {
+      if (!group) return r
+      const items = r.changes[topic]
+      return { ...r, changes: { [topic]: area ? { [area]: items[area] } : items } }
+    })
 }
 
-export function matchingLibraries(packages, query, library, names) {
+export function matchingLibraries(packages, query, library, names, topic = '') {
   const q = releaseQuery(query, library, names)
   if (q.conflict || (q.tag && !q.library) || (!query.trim() && !library)) return []
-  return packages.filter(p => (!q.library || p.name === q.library) && (!q.tag || p.version === q.tag) &&
+  return packages.filter(p => (!topic || p.topics.includes(topic)) && (!q.library || p.name === q.library) && (!q.tag || p.version === q.tag) &&
     matchesTerms([p.name, p.version, p.summary].join(' ').toLowerCase(), q.terms))
 }
 

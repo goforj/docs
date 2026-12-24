@@ -1,3 +1,4 @@
+import { changeTopics } from '../releases.mjs'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import periods from '../data/library-periods.json' with { type: 'json' }
@@ -14,11 +15,14 @@ export function archiveEntries(markdown) {
     const heading = line.match(/^## (\S+) \{#/)
     if (heading) name = heading[1]
     if (!line.startsWith('| [v')) continue
-    const [, link, tag, date, summary] = line.match(/^\| (\[(v[\d.]+)\]\([^)]+\)) \| (.+?) \| (.+) \|$/) || []
-    if (!name || !tag) throw new Error('Invalid library entry ' + line)
+    const [, link, tag, date, summary, labels] = line.match(/^\| (\[(v[\d.]+)\]\([^)]+\)) \| (.+?) \| (.+) \| ([^|]+) \|$/) || []
+    const topics = labels?.split(', ')
+    if (!name || !tag || topics.some(topic => !changeTopics.includes(topic))) {
+      throw new Error('Invalid library entry ' + line)
+    }
     const key = name + ' ' + tag
     if (entries.has(key)) throw new Error('Duplicate ' + key)
-    entries.set(key, { name, link, date, summary: summary.replaceAll('](#', '](/versions/libraries#') })
+    entries.set(key, { name, link, date, topics, summary: summary.replaceAll('](#', '](/versions/libraries#') })
   }
   return entries
 }
@@ -34,7 +38,7 @@ export function libraryIndex(markdown) {
         const anchor = name.toLowerCase() + '-' + version.replaceAll('.', '-')
         items.push({
           detail: markdown.includes('{#' + anchor + '}') ? '/versions/libraries#' + anchor : '',
-          name, version, period, date: entry.date.slice(0, 10), source: entry.date.endsWith('(source)'),
+          name, version, period, topics: entry.topics, date: entry.date.slice(0, 10), source: entry.date.endsWith('(source)'),
           url: entry.link.slice(entry.link.indexOf('](') + 2, -1),
           summary: entry.summary.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '')
         })
