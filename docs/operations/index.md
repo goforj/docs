@@ -13,6 +13,50 @@ Build the App binary, migrate from the staged release, and verify a new instance
 
 Have a working App and the production services it uses. Your deployment platform supplies secrets, TLS, traffic routing, and process supervision. The examples use the default App and the [post API](/data/save-posts).
 
+## Deploy with Docker Compose
+
+::: warning Unreleased preview
+These commands require a preview build of the GoForj CLI with `forj deploy`. Check `forj deploy --help` before you start. For the released CLI, follow [Build the Release](#build-the-release).
+:::
+
+Start with a Project that has a web App, worker, or scheduler. Install the Project's build tools and Docker with the Compose plugin on your workstation. Confirm that your SSH login can run Docker on the Linux host. From the Project root, run the following command with your SSH destination.
+
+```bash
+forj deploy --host deploy@shop.example.com
+```
+
+GoForj builds each App for the host's architecture and starts a Compose stack. Database-backed Apps run migrations before startup. Review schema changes and back up existing databases before deploying. Web Apps listen on private loopback ports by default. Use the printed SSH command to open those URLs from your workstation.
+
+Check the deployed App from the same checkout.
+
+```bash
+forj --env production ps
+forj --env production about --json
+```
+
+Expect the web service to be healthy and the App to report `production`. Run `forj deploy` to update the saved target. To share a host across Projects, give each Project a distinct name. Add `--domain shop.example.com` to start a shared HTTPS proxy on ports 80 and 443. Point DNS at the host first. For an existing container proxy, use `--ingress external` and connect the proxy to your Project's network.
+
+### Run the Bundle Yourself
+
+To deploy without a GoForj installation on the server, build a portable directory for the target architecture. For a Linux amd64 host, run the following in your checkout.
+
+```bash
+forj deploy:render --arch amd64
+```
+
+Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. Keep the same production keys and database credentials across releases. On the host, run these commands inside the transferred directory.
+
+```bash
+docker compose up -d --build --wait
+docker compose ps
+```
+
+With the preview CLI installed there, `forj up` starts the stack and `forj about` runs inside the deployed App. From a development checkout, `forj up` starts only development Compose services.
+
+### Recover a Failed Deployment
+
+For deployments from the same source checkout, `forj deploy:rollback` restores a previous compatible release. Keep `_data/forj/` and the generated image directories. Recovery requires the same Docker host, Apps, routing, environment file, and overrides. Releases with migration services need a separate database recovery plan. Replacing a container can interrupt traffic and change its loopback port.
+
 ## Build the Release
 
 From the Project root, build for the operating system and architecture of your production host.
