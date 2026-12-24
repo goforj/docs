@@ -562,17 +562,17 @@ function auditLatestFrameworkTag() {
   if (release.latest !== latestTag) {
     failures.push(`.vitepress/data/release.json: latest release must match ${latestTag}`)
   }
-  if (!new RegExp(`^## ${escapeRegExp(release.latest)}$`, 'm').test(readDoc('versions/changelog.md'))) {
-    failures.push(`versions/changelog.md: add a heading for latest release ${release.latest}`)
+  if (!fs.existsSync(path.join(docsRoot, 'versions/releases', release.latest + '.md'))) {
+    failures.push('versions/releases: missing notes for ' + release.latest)
   }
-  if (!versions.includes('%%LATEST_RELEASE%%') || !versions.includes('#%%LATEST_RELEASE_ANCHOR%%')) {
+  if (!versions.includes('/versions/releases/%%LATEST_RELEASE%%')) {
     failures.push('versions/index.md: latest tagged framework release must use .vitepress/data/release.json')
   }
   if (
     !config.includes("import release from './data/release.json'") ||
     !config.includes('Release ${release.latest}') ||
     !config.includes('expandReleaseTokens') ||
-    !config.includes('const releaseAnchor = release.latest')
+    !config.includes('/versions/releases/${release.latest}')
   ) {
     failures.push('.vitepress/config.mts: latest tag navigation must use .vitepress/data/release.json')
   }

@@ -26,7 +26,7 @@ test('navbar links are not nested in the server-rendered HTML', () => {
 })
 
 test('versioned Go commands survive email protection without client JavaScript', () => {
-  for (const route of ['security/authorization', 'forj', 'versions/changelog']) {
+  for (const route of ['security/authorization', 'forj', 'versions/libraries']) {
     const html = fs.readFileSync(path.join(root, route + '.html'), 'utf8')
     const markdown = fs.readFileSync(path.join(root, 'markdown', route + '.md'), 'utf8')
     const modules = markdown.match(/(?:goforj\.dev|github\.com\/goforj)\/[\w./-]+@v\d+\.\d+\.\d+(?:[-+][\w.+-]+)?/g)

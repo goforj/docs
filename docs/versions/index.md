@@ -25,33 +25,7 @@ Start independently with the [Quickstart](/getting-started/quickstart), or explo
 
 `%%LATEST_RELEASE%%` is the latest tagged framework release. The root documentation follows `main` and may describe work that has not reached a tagged release yet.
 
-Use these docs when you are building against the current GoForj framework source. If you use the latest tag instead, see [%%LATEST_RELEASE%%](https://github.com/goforj/goforj/releases/tag/%%LATEST_RELEASE%%) for the released behavior.
-
-Installations using `@latest` select the latest tagged release, not `main`. The [Changelog](/versions/changelog#%%LATEST_RELEASE_ANCHOR%%) summarizes the latest release; its Unreleased section describes development work. The public beta badge describes framework maturity, while this documentation follows the active development line.
-
-## Historical Milestones
-
-Earlier pre-`v1.0` versions include retrospective milestone tags. These tags are not padded release marketing. They mark commits where substantial framework layers became coherent enough to describe as a versioned step in the project history.
-
-That matters because GoForj has evolved through several real layers:
-
-- renderer and generator foundation
-- standalone first-party libraries
-- project creation and command UX
-- database, migrations, repositories, and model generation
-- generated logging and local development runtime
-- dev console, Lighthouse, and operational visibility
-- queues, events, cache, storage, lifecycle hooks, API index, and OpenAPI
-- generated auth, mail, web, and frontend starter kits
-- metrics, inspects, runtime attribution, and performance hardening
-- make command expansion and App ergonomics
-- multi-app project architecture
-
-The library ecosystem is part of the version story. GoForj is not only a renderer around one repository. It is backed by first-party packages for HTTP, queues, events, cache, storage, mail, scheduler, metrics, environment loading, cryptography, command execution, console presentation, strings, collections, debugging output, dependency wiring, and local agent tooling. Many of those packages have their own tagged release lines, driver module tags, examples, integration suites, and documentation generation workflows.
-
-The [Changelog](/versions/changelog) starts with current framework releases, followed by the first-party library history and earlier framework milestones.
-
-See [Changelog](/versions/changelog) for the detailed ledger.
+[Read the latest release](/versions/releases/%%LATEST_RELEASE%%), [compare framework versions](/versions/changelog) or [check library requirements](/versions/libraries). A release date is the GitHub publication date in UTC. A source date identifies the tagged commit. Early tags can describe milestones assigned retrospectively.
 
 ## Versioning Model
 
