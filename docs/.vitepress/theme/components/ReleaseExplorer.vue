@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
-import periods from '../../data/library-periods.json'
 import { data } from './releases.data.js'
 import { changeTopics, compareVersion, inRange, matching, matchingLibraries, restoredLimit } from '../../releases.mjs'
 
@@ -18,7 +17,9 @@ const topic = ref('')
 const library = ref('')
 const query = ref('')
 const controls = ref(null)
-const limit = ref(releases.length)
+const pageSize = 10
+const limit = ref(pageSize)
+const recent = packages.filter(p => p.period === 'sinceLatest')
 const filtered = computed(() => Boolean(topic.value || library.value || query.value.trim()))
 const range = computed(() => compare.value ? inRange(releases, from.value, to.value) : releases)
 const results = computed(() => matching(range.value, query.value, topic.value, library.value, libraries, packages))
@@ -32,10 +33,22 @@ const initialPackages = 3
 const packageLimit = ref(initialPackages)
 watch([query, library, topic, from, to, compare], () => { packageLimit.value = initialPackages }, { flush: 'sync' })
 const actions = computed(() => range.value.filter(r => r.hasSteps).reverse())
-const display = computed(() => compare.value || filtered.value ? results.value : results.value.slice(0, limit.value))
+const display = computed(() => results.value.slice(0, limit.value))
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' })
 const format = r => date.format(new Date(r.date))
-const pageSize = 10
+// Keep a working button for keyboard users and browsers without IntersectionObserver.
+const vLoadMore = {
+  mounted(el) {
+    if (!window.IntersectionObserver) return
+    el.observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) el.click()
+    }, { rootMargin: '700px 0px' })
+    el.observer.observe(el)
+  },
+  unmounted(el) {
+    el.observer?.disconnect()
+  }
+}
 function clearFilters() {
   query.value = topic.value = library.value = ''
 }
@@ -115,8 +128,8 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
         <a href="/versions/releases.xml" aria-label="Subscribe to releases via RSS" target="_blank" rel="noopener">RSS ↗</a>
       </nav>
     </header>
-    <a v-if="!compare && periods.sinceLatest" class="recent" href="/versions/libraries#since-latest">
-      Since {{ latest.version }} · {{ Object.entries(periods.sinceLatest).map(([name, tags]) => name + ' ' + tags).join(', ') }} ↗
+    <a v-if="!compare && !filtered && recent.length" class="recent" href="#since-latest">
+      Since {{ latest.version }} · {{ recent.map(item => item.name + ' ' + item.version).join(', ') }} ↓
     </a>
     <div ref="controls" class="controls">
       <label class="search">
@@ -168,51 +181,58 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
       <div v-for="item in libraryResults.slice(0, packageLimit)" :key="item.name + item.version">
         <a :href="item.detail || item.url">{{ item.name }} {{ item.version }} ↗</a>
         <small>{{ format(item) }}{{ item.source ? ' · source date' : '' }}</small>
-        <p>{{ item.summary }}</p>
+        <div v-if="item.body" class="vp-doc notes" v-html="item.body"></div>
+        <p v-else>{{ item.summary }}</p>
       </div>
-      <button v-if="packageLimit < libraryResults.length" @click="packageLimit += 10">Show more library releases ↓</button>
+      <button v-if="packageLimit < libraryResults.length" :key="packageLimit" v-load-more @click="packageLimit += 10">Show more library releases ↓</button>
     </section>
     <div v-if="!display.length && !libraryResults.length" class="empty">No matching releases. <button @click="clearFilters">Clear filters</button></div>
-    <article v-for="r in display" :key="r.version" :id="r.version.replaceAll('.', '-')">
-      <div class="stamp">
-        <a :href="r.url">{{ r.version }}</a>
-        <time :datetime="r.date">{{ format(r) }}</time>
-        <small v-if="r.provenance === 'source'">Source date</small>
-      </div>
-      <div class="body">
-        <div class="meta">
-          <b v-if="r.version === latest.version">Latest release</b>
-          <b v-if="r.breaking">Breaking changes</b>
-          <span>Go {{ r.go }}+</span>
-          <span v-if="r.examples">{{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span>
+    <template v-for="r in display" :key="r.version">
+      <article :id="r.version.replaceAll('.', '-')">
+        <div class="stamp">
+          <a :href="r.url">{{ r.version }}</a>
+          <time :datetime="r.date">{{ format(r) }}</time>
+          <small v-if="r.provenance === 'source'">Source date</small>
+          <a v-if="r.upstream" class="upstream" :href="r.upstream">GitHub ↗</a>
         </div>
-        <h2><a :href="r.url">{{ r.headline }} <span>↗</span></a></h2>
-        <section v-for="(items, kind) in r.changes" :key="kind" class="changes" :data-kind="kind">
-          <h3>{{ kind === 'Features' ? 'New features' : kind }}</h3>
-          <ul>
-            <li v-for="(text, area) in items" :key="area"><strong>{{ area }}</strong> · {{ text }}</li>
-          </ul>
-          <a v-if="kind === 'Features' && r.preview && items[r.previewArea]" :href="r.url" class="recording">
-            <picture>
-              <source media="(prefers-reduced-motion: reduce)" :srcset="'/assets/releases/' + r.preview + '.png'">
-              <img :src="'/assets/releases/' + r.preview + '.gif'" :alt="r.previewAlt" loading="lazy">
-            </picture>
-          </a>
-          <div v-if="kind === 'Performance' && r.measurement && items[r.metricArea]" class="metric"><strong>{{ r.measurement }}</strong>{{ r.metric }}</div>
-        </section>
-        <div v-if="r.sections.length && !changeTopics.includes(topic)" class="sections">
-          <a v-for="section in r.sections" :key="section.id" :href="r.url + '#' + section.id">{{ section.title }}&nbsp;↗</a>
+        <div class="body">
+          <div class="meta">
+            <b v-if="r.version === latest.version">Latest release</b>
+            <b v-if="r.breaking">Breaking changes</b>
+            <span>Go {{ r.go }}+</span>
+            <span v-if="r.examples">{{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span>
+          </div>
+          <h2><a :href="r.url">{{ r.headline }} <span>↗</span></a></h2>
+          <section v-for="(items, kind) in r.changes" :key="kind" class="changes" :data-kind="kind">
+            <h3>{{ kind === 'Features' ? 'New features' : kind }}</h3>
+            <ul>
+              <li v-for="(text, area) in items" :key="area"><strong>{{ area }}</strong> · {{ text }}</li>
+            </ul>
+            <div v-if="kind === 'Performance' && r.measurement && items[r.metricArea]" class="metric"><strong>{{ r.measurement }}</strong>{{ r.metric }}</div>
+          </section>
+          <div class="vp-doc notes" v-html="r.body"></div>
+          <div v-if="r.hasSteps" class="upgrades">
+            <h3>Upgrade considerations</h3>
+            <p v-for="(action, kind) in r.upgrades" :key="kind"><strong>{{ kind }}</strong> · {{ action }}</p>
+          </div>
+          <div v-if="r.libraries?.length" class="tags">
+            <button v-for="name in r.libraries" :key="name" :aria-pressed="library === name" @click="library = library === name ? '' : name">{{ name }}</button>
+          </div>
         </div>
-        <div v-if="r.hasSteps && !changeTopics.includes(topic)" class="upgrades">
-          <h3>Upgrade considerations</h3>
-          <p v-for="(action, kind) in r.upgrades" :key="kind"><strong>{{ kind }}</strong> · {{ action }}</p>
+      </article>
+      <article v-if="r.version === latest.version && recent.length && !compare && !filtered" id="since-latest">
+        <div class="stamp">Since {{ latest.version }}</div>
+        <div class="body">
+          <h2>Standalone library releases</h2>
+          <section v-for="item in recent" :key="item.name + item.version">
+            <h3><a :href="item.detail || item.url">{{ item.name }} {{ item.version }} ↗</a></h3>
+            <div v-if="item.body" class="vp-doc notes" v-html="item.body"></div>
+            <p v-else>{{ item.summary }}</p>
+          </section>
         </div>
-        <div v-if="r.libraries?.length" class="tags">
-          <button v-for="name in r.libraries" :key="name" :aria-pressed="library === name" @click="library = library === name ? '' : name">{{ name }}</button>
-        </div>
-      </div>
-    </article>
-    <button v-if="!compare && !filtered && limit < releases.length" class="more" @click="limit += pageSize">Show older releases ↓</button>
+      </article>
+    </template>
+    <button v-if="limit < results.length" :key="limit" v-load-more class="more" @click="limit += pageSize">Show older releases ↓</button>
     <footer>Release dates use UTC. Source dates identify the tagged commit when no release was published. <a href="/versions/">Version policy</a></footer>
   </main>
 </template>
@@ -239,8 +259,15 @@ h3{font-size:14px;font-weight:650;margin:0 0 6px}
 .changes li+li{margin-top:5px}
 .changes li::marker{color:var(--mark)}
 .changes strong{color:var(--gf-ink);font-weight:600}
-.recording{display:block;width:fit-content;max-width:100%;margin-top:14px}
-.recording img{display:block;border-radius:9px;width:auto;max-width:100%;max-height:290px}
+.notes{margin-top:20px;font-size:15px;overflow-wrap:anywhere;min-width:0}
+.notes :deep(h3),#since-latest h3{margin:24px 0 10px;font-size:19px;line-height:1.35;letter-spacing:-.35px}
+.notes :deep(p),.notes :deep(li){font-size:15px;line-height:1.7}
+.notes :deep(p){margin:10px 0}
+.notes :deep(img){max-width:100%;height:auto;border-radius:9px}
+.notes :deep(table){display:block;overflow-x:auto;max-width:100%}
+.notes :deep(div[class*="language-"]){margin-inline:0;max-width:100%}
+#since-latest{scroll-margin-top:90px}
+#since-latest h3 a{color:var(--hot)}
 p,footer,.stamp time,.stamp small,.pair>span,.tabs span{color:var(--gf-ink-2)}
 .controls{margin-bottom:18px;scroll-margin-top:124px}
 .search,select,.compare,.more{border:var(--rule);border-radius:9px;padding:0 15px;height:44px;font-size:14px;background:var(--gf-ground-alt);color:var(--gf-ink)}
@@ -260,8 +287,9 @@ select{appearance:auto;cursor:pointer}
 .tabs span{margin-left:auto;font-size:13px}
 article,.step{display:grid;grid-template-columns:174px 1fr;border-bottom:var(--rule)}
 article{padding:30px 0}
-.stamp{display:flex;flex-direction:column;align-items:flex-start}
+.stamp{align-self:start;position:sticky;top:94px;display:flex;flex-direction:column;align-items:flex-start}
 .stamp a{font-size:18px;font-weight:600;color:var(--gf-ink)}
+.stamp .upstream{font:13px var(--gf-font-body);color:var(--hot);margin-top:6px}
 .stamp time,.stamp small,footer{font-size:13px}
 .body{position:relative;padding-left:32px;border-left:var(--rule);min-width:0}
 .body:before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:100%;background:var(--gf-ground);border:2px solid var(--hot)}
@@ -270,9 +298,6 @@ article{padding:30px 0}
 .metric{margin-top:14px;font-size:14px}
 .metric strong{color:var(--hot);font-size:16px}
 .recent{display:block;width:fit-content;color:var(--hot);font-size:14px;margin:-10px 0 20px}
-.sections{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:14px}
-.sections a{font-size:13px;color:var(--hot);overflow-wrap:anywhere}
-.sections a:hover{text-decoration:underline}
 .upgrades{margin-top:14px;padding-left:14px;border-left:2px solid var(--gf-accent-line);font-size:14px;overflow-wrap:anywhere}
 .upgrades strong{color:var(--gf-ink)}
 .upgrades p+p{margin-top:5px}
@@ -309,7 +334,7 @@ nav{margin-top:12px;gap:15px}
 .controls select,.compare{flex:1;padding:0 6px;font-size:13px;min-width:0;gap:5px}
 .tabs{gap:5px 14px;font-size:13px}
 .tabs span{margin-left:0}
-.stamp{flex-direction:row;gap:12px;align-items:baseline;margin-bottom:12px}
+.stamp{position:static;flex-wrap:wrap;flex-direction:row;gap:12px;align-items:baseline;margin-bottom:12px}
 .body{border:0;padding:0}
 .body:before{display:none}
 .body h2{font-size:22px}

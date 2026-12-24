@@ -14,6 +14,24 @@ function validChanges(groups) {
       area.trim() && typeof text === 'string' && text.trim()))
 }
 
+// Reuse the same rendered Markdown, including highlighted examples and copy controls.
+// Each page owns its own heading IDs, so qualify them when combining pages.
+export function inlineRelease(html, version) {
+  const byline = html.match(/<p><a href="\/versions\/changelog"[^>]*>All releases<\/a>.*?<\/p>/)
+  if (!byline) throw new Error('Missing release byline for ' + version)
+  const prefix = version.replaceAll('.', '-') + '-'
+  return html.slice(byline.index + byline[0].length).trim()
+    .replace(/(id="|href="#)([^"]+)"/g, (_, attr, id) => attr + prefix + id + '"')
+    .replace(/<(\/?)h2(?=[ >])/g, '<$1h3')
+}
+
+export function inlineLibrary(html, anchor) {
+  const start = html.indexOf('<h3 id="' + anchor + '"')
+  if (start < 0) throw new Error('Missing library details for ' + anchor)
+  const body = html.slice(html.indexOf('</h3>', start) + '</h3>'.length)
+  return body.split(/<h[23] /, 1)[0].trim()
+}
+
 export function releaseIndex(pages) {
   const rows = pages.map(({ url, src, html = '', frontmatter: meta }) => {
     const steps = Object.entries(meta.upgrades || {})
@@ -24,21 +42,17 @@ export function releaseIndex(pages) {
         steps.some(([kind, text]) => !['Code', 'Configuration', 'Database', 'Operations'].includes(kind) ||
           typeof text !== 'string' || !text.trim()) || Boolean(meta.measurement) !== Boolean(meta.metric) || !['release', 'source'].includes(meta.provenance) ||
         meta.category || !validChanges(meta.changes) ||
-        (meta.measurement && !meta.changes.Performance?.[meta.metricArea]) ||
-        (meta.preview && !meta.changes.Features?.[meta.previewArea]) ||
-        Boolean(meta.preview) !== Boolean(meta.previewAlt)) {
+        (meta.measurement && !meta.changes.Performance?.[meta.metricArea])) {
       throw new Error('Check release metadata in ' + url)
     }
     const changes = Object.fromEntries(changeTopics.filter(topic => meta.changes[topic]).map(topic => [topic, meta.changes[topic]]))
     const terms = Object.values(changes).flatMap(group => Object.entries(group).flat())
     const search = src.replace(/^---[\s\S]*?\n---/, '').replace(/<[^>]*>|\]\([^)]+\)/g, ' ')
-    const titles = [...src.matchAll(/^## (.+)$/gm)].map(([, title]) => title)
     const anchors = [...html.matchAll(/<h2 id="([^"]+)"/g)].map(([, id]) => id)
-    const sections = anchors.map((id, index) => ({ id, title: titles[index] }))
     const examples = [...src.matchAll(/^```(?:go|sh|bash|dotenv)\b/gm)].length
     const standalone = [...src.matchAll(/^\| \*\*(\w+)\*\* \[v/gm)].map(([, name]) => name)
     const libraries = [...new Set([...(meta.libraries || []), ...standalone])].sort()
-    return { ...meta, changes, version, url, anchors, sections, examples, libraries, headline: meta.title.slice(version.length + 3),
+    return { ...meta, changes, version, url, anchors, examples, libraries, headline: meta.title.slice(version.length + 3),
       text: [meta.title, meta.description, ...terms, ...steps.flat(), ...libraries, search].join(' ').toLowerCase() }
   }).sort((a, b) => compareVersion(b.version, a.version))
   return rows.map((row, i) => {

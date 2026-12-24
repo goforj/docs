@@ -43,9 +43,8 @@ Copy the structure of `docs/versions/releases/v0.60.0.md`. Name the file after t
 | `upgrades` | Map each affected area to its own instruction. Use Code, Configuration, Database and Operations where applicable. Say who needs to act, what to change and when. |
 | `breaking` | Set to true only for a verified incompatibility. Describe the old behavior, replacement and migration in the notes. A version bump alone proves nothing. |
 | `measurement`, `metric`, `metricArea` | Name the measured Performance area in `metricArea`. Pair the before and after values with a short label. Link to the workload, environment and sample method. See v0.59.0. |
-| `preview`, `previewAlt`, `previewArea` | Match `previewArea` to the recorded Features area. Use a vetted recording when timing or interaction matters. Save a tightly cropped GIF and matching reduced-motion PNG in `docs/public/assets/releases/`. Use the shared basename and describe the visible change. |
 
-A release can appear in several filters. A feature recording appears with Features, and a measurement appears with Performance. Keep the upgrade steps below the changes. Check each filter alone and together with a library selection.
+A release can appear in several filters. Topic filters narrow the highlights. Full notes and examples follow each matching release. Keep the upgrade steps below the changes. Check each filter alone and together with a library selection.
 
 ```yaml
 changes:
@@ -55,6 +54,8 @@ changes:
     ORM: "Reuse the active transaction for calls without hooks."
 libraries: ["ORM"]
 ```
+
+The timeline renders everything after the release page’s “All releases” byline. Keep the byline in place and write the examples once on the release page. For a recording, use a picture element beside the feature with a tightly cropped GIF, descriptive alt text and a reduced-motion PNG in `docs/public/assets/releases/`. Check that scrolling loads older entries, code copies correctly and each image appears once.
 
 Lead with the most useful change. Put short runnable examples beside the result. Give significant library changes their own headings and explain what the reader can now do. For a fix, give the former symptom and a way to verify the correction. Omit empty sections. Keep all upgrade instructions visible. Separate schema or persisted-data changes from runtime behavior and deployment order.
 

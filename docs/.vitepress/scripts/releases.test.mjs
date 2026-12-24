@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { releaseIndex, matching, inRange, compareVersion, matchingLibraries, restoredLimit } from '../releases.mjs'
+import { inlineRelease, inlineLibrary, releaseIndex, matching, inRange, compareVersion, matchingLibraries, restoredLimit } from '../releases.mjs'
 import { releaseFeed } from '../release-feed.mjs'
 import { archiveEntries, expandPeriod, libraryIndex } from './library-periods.mjs'
 import { coverage, checkMinimum, frameworkTimeline } from './audit-library-releases.mjs'
@@ -37,12 +37,12 @@ test('combine command search with impact and library filters', () => {
   assert.ok(releases[0].anchors.includes('typed-queue-jobs'))
 })
 
-test('require paired migration instructions, evidence labels and preview text', () => {
+test('require paired migration instructions and evidence labels', () => {
   for (const fields of [{ changes: {} }, { changes: { Other: { CLI: 'New' } } }, { changes: { Features: {} } },
-    { changes: { Features: ['CLI'] } }, { changes: { Fixes: { Web: ' ' } } }, { breaking: true }, { impact: 'Code' }, { upgrades: {} }, { upgrades: { Wrong: 'step' } }, { upgrades: { Code: ' ' } }, { preview: 'demo', previewArea: 'Queue' },
-    { preview: 'demo', previewAlt: 'Demo', previewArea: 'Missing' },
+    { changes: { Features: ['CLI'] } }, { changes: { Fixes: { Web: ' ' } } }, { breaking: true }, { impact: 'Code' }, { upgrades: {} }, { upgrades: { Wrong: 'step' } }, { upgrades: { Code: ' ' } },
+
     { measurement: '32 ms' }, { measurement: '32 ms', metric: 'CLI startup' },
-    { preview: 'steps', previewAlt: 'Build steps', changes: { Fixes: { CLI: 'Correct output.' } } }, { provenance: 'guess' }, { go: 'latest' }]) {
+    { provenance: 'guess' }, { go: 'latest' }]) {
     assert.throws(() => releaseIndex([page('v0.9.0', fields)]), /Check release metadata/)
   }
 })
@@ -55,9 +55,11 @@ test('the current tag has a release page and each recording has a still', () => 
   for (const tag of tags) {
     const src = readFileSync(new URL(tag + '.md', dir), 'utf8')
     assert.ok(src.includes('# ' + tag + ' · '), tag)
-    const preview = src.match(/^preview: ["']?([\w-]+)/m)?.[1]
-    if (preview) for (const ext of ['gif', 'png']) {
-      assert.ok(readFileSync(new URL('../../public/assets/releases/' + preview + '.' + ext, import.meta.url)).length)
+    for (const [, preview] of src.matchAll(/<img src="\/assets\/releases\/([\w-]+)\.gif"/g)) {
+      assert.ok(src.includes('srcset="/assets/releases/' + preview + '.png"'), tag)
+      for (const ext of ['gif', 'png']) {
+        assert.ok(readFileSync(new URL('../../public/assets/releases/' + preview + '.' + ext, import.meta.url)).length)
+      }
     }
   }
 })
@@ -90,7 +92,7 @@ test('timeline links use rendered heading IDs and include independently released
   input.src = '## Try a query\n```go\nrows, err := query.All(ctx)\n```\n| **ORM** [v0.3.0](url) |'
   input.html = '<h2 id="try-a-query" tabindex="-1">Try a query</h2>'
   const [row] = releaseIndex([input])
-  assert.deepEqual(row.sections, [{ title: 'Try a query', id: 'try-a-query' }])
+  assert.deepEqual(row.anchors, ['try-a-query'])
   assert.equal(row.examples, 1)
   assert.equal(matching([row], 'query', '', 'ORM').length, 1)
 })
@@ -235,4 +237,19 @@ test('topic and library filters select the same change and include matching inde
   assert.deepEqual(matchingLibraries(packages, 'ORM v0.7.0', '', ['ORM'], 'Fixes'), packages)
   assert.deepEqual(matchingLibraries(packages, '', 'ORM', ['ORM'], 'Performance'), [])
   assert.throws(() => archiveEntries(sample.replace('Maintenance', 'Typo')), /Invalid library/)
+})
+
+test('inline release notes retain code controls and isolate repeated heading IDs', () => {
+  const html = '<h1>Version</h1><p><a href="/versions/changelog">All releases</a> · Go 1.27+</p>' +
+    '<h2 id="jobs">Jobs<a href="#jobs">#</a></h2><button class="copy"></button><pre>forj</pre>'
+  assert.equal(inlineRelease(html, 'v0.1.0'),
+    '<h3 id="v0-1-0-jobs">Jobs<a href="#v0-1-0-jobs">#</a></h3><button class="copy"></button><pre>forj</pre>')
+  assert.throws(() => inlineRelease('<p>No byline</p>', 'v0.1.0'), /Missing release byline/)
+})
+
+test('inline standalone examples stop at the next library or archive heading', () => {
+  const html = '<h3 id="api">API</h3><pre>example</pre><h3 id="web">Web</h3><p>Routes</p><h2 id="archive">Archive</h2>'
+  assert.equal(inlineLibrary(html, 'api'), '<pre>example</pre>')
+  assert.equal(inlineLibrary(html, 'web'), '<p>Routes</p>')
+  assert.throws(() => inlineLibrary(html, 'missing'), /Missing library details/)
 })
