@@ -8,6 +8,15 @@ import { runInNewContext } from 'node:vm'
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist')
 
+test('the homepage links the current framework version to the changelog above the headline', () => {
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
+  const { latest } = JSON.parse(fs.readFileSync(path.join(dist, '../data/release.json'), 'utf8'))
+  const intro = html.slice(html.indexOf('class="foundry__intro"'), html.indexOf('id="foundry-title"'))
+  const link = intro.match(/<a [^>]*href="\/versions\/changelog"[^>]*>(.*?)<\/a>/s)
+  assert.ok(link?.[1].includes(latest))
+  assert.match(link[1], /What’s new/)
+})
+
 test('the first paint defaults to light on marketing pages and follows the system in docs', () => {
   for (const [pathname, file, defaultsToDark] of [
     ['/', 'index.html', false],
