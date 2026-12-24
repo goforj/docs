@@ -192,17 +192,16 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
         <small v-if="r.provenance === 'source'">Source date</small>
       </div>
       <div class="body">
-        <div class="meta">{{ r.category }} <span v-if="r.breaking">Breaking changes</span> <span>Go {{ r.go }}+</span></div>
+        <div class="meta">{{ r.category }} <span v-if="r.breaking">Breaking changes</span> <span>Go {{ r.go }}+</span> <span v-if="r.examples">{{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span></div>
         <h2><a :href="r.url">{{ r.headline }} <span>↗</span></a></h2>
         <p>{{ r.description }}</p>
         <div v-if="r.measurement" class="metric"><strong>{{ r.measurement }}</strong>{{ r.metric }}</div>
-        <details v-if="r.sections.length || r.hasSteps" class="inside">
-          <summary>
-            Inside this release<span v-if="r.examples"> · {{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span><span v-if="r.hasSteps"> · Upgrade steps</span>
-          </summary>
+        <div v-if="r.sections.length" class="sections">
+          <a v-for="section in r.sections" :key="section.id" :href="r.url + '#' + section.id">{{ section.title }}&nbsp;↗</a>
+        </div>
+        <div v-if="r.hasSteps" class="upgrades">
           <p v-for="(action, kind) in r.upgrades" :key="kind"><strong>{{ kind }}</strong> · {{ action }}</p>
-          <a v-for="section in r.sections" :key="section.id" :href="r.url + '#' + section.id">{{ section.title }} ↗</a>
-        </details>
+        </div>
         <div v-if="r.libraries?.length" class="tags">
           <button v-for="name in r.libraries" :key="name" :aria-pressed="library === name" @click="library = library === name ? '' : name">{{ name }}</button>
         </div>
@@ -260,12 +259,13 @@ article{padding:30px 0}
 .metric{margin-top:14px;font-size:14px}
 .metric strong{color:var(--hot);font-size:16px}
 .recent{display:block;width:fit-content;color:var(--hot);font-size:14px;margin:-14px 0 24px}
-.inside{font-size:14px;margin-top:12px}
-.inside summary{cursor:pointer;font-weight:600}
-.inside summary span{font-weight:400;color:var(--gf-ink-2)}
-.inside a{display:block;width:fit-content;margin-top:5px;color:var(--hot)}
-.inside a:hover{text-decoration:underline}
-.inside[open]{padding-bottom:8px}
+.sections{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:14px}
+.sections a{color:var(--hot);overflow-wrap:anywhere}
+.sections a:hover{text-decoration:underline}
+.upgrades{margin-top:14px;padding-left:14px;border-left:2px solid var(--gf-accent-line);font-size:14px;overflow-wrap:anywhere}
+.upgrades strong{color:var(--gf-ink)}
+.upgrades p+p{margin-top:5px}
+.meta{flex-wrap:wrap;row-gap:2px}
 .tags{gap:6px;margin-top:14px}
 .tags button,.step b{background:var(--gf-ground-alt);border:var(--rule);border-radius:6px;font-size:12px;line-height:22px;padding:0 9px}
 .tags button[aria-pressed=true]{color:var(--hot);border-color:currentColor}
