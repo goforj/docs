@@ -7,16 +7,6 @@ description: Compare Go requirements, release dates and upgrade notes for GoForj
 
 [Framework releases](/versions/changelog) · [Drivers and helpers](#driver-and-test-hygiene) · [Library catalog](/libraries/)
 
-## Since GoForj v0.61.0 {#since-latest}
-
-### Authz v0.3.1 {#authz-v0-3-1}
-
-GoForj v0.61.0 still selects Authz v0.3.0. The standalone patch reuses compiled role graphs for SQL and committed ORM stores. A warm check reads the revision and the requested member's assignments. Reuse requires a matching scope and revision.
-
-In the [PostgreSQL workload](https://github.com/goforj/authz/blob/v0.3.1/docs/scale.md#loading-64-active-members), a tenant had one million members and only 64 needed checks. Loading per user read 64 assignment rows in 15.10 ms on the first pass. Loading the whole scope read one million rows in 862.10 ms. These are two loading strategies in the same release.
-
-No schema change is required. After a database restore, recreate the store handles and rotate shared cache namespaces before accepting requests. See the [store lifetime guidance](https://github.com/goforj/authz/blob/v0.3.1/docs/administration.md).
-
 ## Library Release Lines
 
 Select a library for its history or a version for its source or release notes. The Go minimum comes from the root module at the latest non-retracted numbered tag. [Drivers and helpers](#driver-and-test-hygiene) can differ. See the [Library Catalog](/libraries/) for installation and examples.
@@ -42,7 +32,7 @@ Select a library for its history or a version for its source or release notes. T
 | [Metrics](#metrics) | [v0.3.0](https://github.com/goforj/metrics/releases/tag/v0.3.0) | 1.24.0 | Registries, counters, gauges, histograms, and Prometheus exposition. |
 | [Notification](#notification) | [v0.2.1](https://github.com/goforj/notification/releases/tag/v0.2.1) | 1.24.0 | Email, SMS, chat, push and on-call delivery. |
 | [Null](#null) | [v6.0.2](https://github.com/goforj/null/commits/v6.0.2) | 1.22.12 | Compatibility fork for nullable SQL and JSON values. |
-| [ORM](#orm) | [v0.7.0](https://github.com/goforj/orm/releases/tag/v0.7.0) | 1.27.0 | Model queries, transactions, SQL reports and field storage. |
+| [ORM](#orm) | [v0.8.0](https://github.com/goforj/orm/releases/tag/v0.8.0) | 1.27.0 | Model queries, transactions, SQL reports and field storage. |
 | [Process](#process) | [v0.6.0](https://github.com/goforj/process/releases/tag/v0.6.0) | 1.27.0 | Subprocesses, pipelines, streaming and test fakes. |
 | [Queue](#queue) | [v0.8.1](https://github.com/goforj/queue/releases/tag/v0.8.1) | 1.27.0 | Typed jobs, workers, retries and backend drivers. |
 | [Scheduler](#scheduler) | [v2.6.0](https://github.com/goforj/scheduler/releases/tag/v2.6.0) | 1.27.0 | Recurring work, locks, execution controls, and task contexts. |
@@ -381,6 +371,7 @@ This fork retains nullable SQL and JSON behavior from the upstream v6 lineage un
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.8.0](https://github.com/goforj/orm/releases/tag/v0.8.0) | 2026-12-24 (release) | Added named SQL methods on model queries and standalone report groups. Review named statements that share a model filename before regeneration. | Features |
 | [v0.7.0](https://github.com/goforj/orm/releases/tag/v0.7.0) | 2026-12-24 (release) | Added JSON and custom field codecs, compression and encryption. Check existing rows and column sizes before changing storage. | Features |
 | [v0.6.0](https://github.com/goforj/orm/releases/tag/v0.6.0) | 2026-12-24 (release) | `Raw` and `RawAs` reuse the active transaction. Return query and scan errors to the caller. To recover and continue, isolate the operation in a nested transaction. | Performance |
 | [v0.5.0](https://github.com/goforj/orm/releases/tag/v0.5.0) | 2026-12-23 (release) | Mapped explicit SQL results into Go structs. | Features |
@@ -658,7 +649,7 @@ Each nested module has its own tags. For example, Queue v0.8.1 added test helper
 | [Feature](#feature) | v0.3.0 | 1.26.0 | [`driver/openfeaturefeature`](https://github.com/goforj/feature/tree/driver/openfeaturefeature/v0.3.0) |
 | [Mail](#mail) | v0.4.0 | 1.24.0 | [`mailses`](https://github.com/goforj/mail/tree/mailses/v0.4.0) |
 | [Notification](#notification) | v0.2.0 | 1.24.0 | [`driver/apns`](https://github.com/goforj/notification/tree/driver/apns/v0.2.0), [`driver/mail`](https://github.com/goforj/notification/tree/driver/mail/v0.2.0), [`driver/sns`](https://github.com/goforj/notification/tree/driver/sns/v0.2.0), [`driver/webpush`](https://github.com/goforj/notification/tree/driver/webpush/v0.2.0) |
-| [ORM](#orm) | v0.5.0 | 1.26.0 | [`cmd/ormgen`](https://github.com/goforj/orm/tree/cmd/ormgen/v0.5.0) |
+| [ORM](#orm) | v0.6.0 | 1.26.0 | [`cmd/ormgen`](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.0) |
 | [ORM](#orm) | v0.4.0 | 1.26.0 | [`gorm`](https://github.com/goforj/orm/tree/gorm/v0.4.0) |
 | [ORM](#orm) | v0.4.0 | 1.27.0 | [`plugins/dberrors`](https://github.com/goforj/orm/tree/plugins/dberrors/v0.4.0), [`plugins/gormbridge`](https://github.com/goforj/orm/tree/plugins/gormbridge/v0.4.0), [`plugins/otel`](https://github.com/goforj/orm/tree/plugins/otel/v0.4.0), [`plugins/prometheus`](https://github.com/goforj/orm/tree/plugins/prometheus/v0.4.0) |
 | [Queue](#queue) | v0.8.0 | 1.27.0 | [`driver/mysqlqueue`](https://github.com/goforj/queue/tree/driver/mysqlqueue/v0.8.0), [`driver/natsqueue`](https://github.com/goforj/queue/tree/driver/natsqueue/v0.8.0), [`driver/postgresqueue`](https://github.com/goforj/queue/tree/driver/postgresqueue/v0.8.0), [`driver/rabbitmqqueue`](https://github.com/goforj/queue/tree/driver/rabbitmqqueue/v0.8.0), [`driver/redisqueue`](https://github.com/goforj/queue/tree/driver/redisqueue/v0.8.0), [`driver/sqlitequeue`](https://github.com/goforj/queue/tree/driver/sqlitequeue/v0.8.0), [`driver/sqlqueuecore`](https://github.com/goforj/queue/tree/driver/sqlqueuecore/v0.8.0), [`driver/sqsqueue`](https://github.com/goforj/queue/tree/driver/sqsqueue/v0.8.0), [`driver/temporalqueue`](https://github.com/goforj/queue/tree/driver/temporalqueue/v0.8.0) |
@@ -675,6 +666,8 @@ Each nested module has its own tags. For example, Queue v0.8.1 added test helper
 | [Workflow](#workflow) | v0.2.0 | 1.27.0 | [`adapter/queue`](https://github.com/goforj/workflow/tree/adapter/queue/v0.2.0) |
 
 ### Releases outside the root version sequence
+
+- [GoForj v0.61.1](/versions/releases/v0.61.1) · [ormgen v0.6.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.0/cmd/ormgen) adds named SQL methods and standalone query groups for ORM v0.8.0. The framework still selects ormgen v0.5.0.
 
 - [GoForj v0.61.0](/versions/releases/v0.61.0) · [ormgen v0.5.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.5.0/cmd/ormgen) reads model field storage declarations for ORM v0.7.0 and checks column compatibility.
 
