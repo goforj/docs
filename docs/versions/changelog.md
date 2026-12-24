@@ -7,7 +7,9 @@ description: GoForj framework and library release history, compiler requirements
 
 [Framework releases](#v0-60-0) · [Library versions and Go requirements](#library-release-lines) · [Drivers and helpers](#driver-and-test-hygiene) · [Upgrade guide](/getting-started/upgrading)
 
-GoForj is in [public beta](/versions/#public-beta). For an existing Project, read the entries between your installed version and the target version. Each framework entry links to the library versions its renderer selects when that record is available. Your Project uses only the modules its components need. Check `go.mod` before applying a library migration.
+GoForj is in [public beta](/versions/#public-beta). For an existing Project, read the entries between your installed version and the target version. Check `go.mod` to see which library updates apply to your App.
+
+Framework entries describe the library changes that reach generated Apps. **Standalone** notes cover other library changes since the previous framework release. Those versions can differ from the ones in your Project.
 
 Entries follow version order. **Release** dates come from GitHub in UTC. **Source** dates identify the tagged commit when there is no published release. Some early framework tags were assigned retrospectively.
 
@@ -19,57 +21,72 @@ The documentation follows `main`. No pending framework changes are listed.
 
 ## v0.60.0
 
-[2026-12-24 release](https://github.com/goforj/goforj/releases/tag/v0.60.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.60.0/internal/coredeps/modules.go)
+[2026-12-24 release](https://github.com/goforj/goforj/releases/tag/v0.60.0)
 
 `forj render` shows the active phase. Build timings and render counts align with dot leaders when space permits. Narrow terminals wrap resource headings.
 
 - Migration commands group results by App and connection in a terminal. Redirected lines keep the target details. Check scripts that parse `make:migration`, `make:model` or `make:subscriber` output.
-- Database Projects use [ORM v0.6.0](#orm). Return raw query and scan errors from the transaction callback. If an operation can fail and the transaction must continue, [use a nested transaction](https://github.com/goforj/goforj/blob/v0.60.0/UPGRADING.md#review-raw-sql-in-transactions).
+- Database Projects move from ORM v0.4.1 to [v0.6.0](#orm). Use `db.RawAs[Row]` to read a SQL report into a slice of structs. Inside a transaction, ordinary `Raw` and `RawAs` calls reuse the transaction and save two database round trips. Calls with hooks still use a savepoint.
+- Return raw query and scan errors from the transaction callback. If an operation can fail and the transaction must continue, [use a nested transaction](https://github.com/goforj/goforj/blob/v0.60.0/UPGRADING.md#review-raw-sql-in-transactions).
 
 ## v0.59.0
 
-[2026-12-23 release](https://github.com/goforj/goforj/releases/tag/v0.59.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.59.0/internal/coredeps/modules.go)
+[2026-12-23 release](https://github.com/goforj/goforj/releases/tag/v0.59.0)
 
-- New Projects with `rbac` use [authz v0.3.0 and ormrbac v0.1.0](#authz). Existing RBAC Projects can [update the dependencies](https://github.com/goforj/goforj/blob/v0.59.0/UPGRADING.md#update-authorization-dependencies) without another database migration.
+- New Projects with `rbac` use [authz v0.3.0 and ormrbac v0.1.0](#authz). You can transfer a role between two members and record who made the change in one transaction. Existing RBAC Projects can [update the dependencies](https://github.com/goforj/goforj/blob/v0.59.0/UPGRADING.md#update-authorization-dependencies) without another database migration.
 - The CLI reuses the App binary when its inputs are unchanged. During a build, one progress line shows which steps are still running.
-- `forj resources:show` uses [Console v0.8.0](https://github.com/goforj/console/releases/tag/v0.8.0) for resource details.
+- `forj resources:show` uses [Console v0.8.0](https://github.com/goforj/console/releases/tag/v0.8.0) for resource details. Console lets you chain rows into a dotted summary, then call `Print()` or `Render()`. A step loader can show concurrent work on one line.
+
+**Standalone.** [ORM v0.5.0](#orm) added `RawAs` for mapping SQL results to structs. Database Projects still select v0.4.1 in this release.
 
 ## v0.58.0
 
-[2026-12-23 release](https://github.com/goforj/goforj/releases/tag/v0.58.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.58.0/internal/coredeps/modules.go)
+[2026-12-23 release](https://github.com/goforj/goforj/releases/tag/v0.58.0)
 
 - Select `authorization` for policies and route permissions. Add `rbac` to store editable roles with GoForj ORM. [Test a permission](/security/authorization#test-a-permission) by transferring a role between two signed-in accounts.
 - New Projects with Auth use `github.com/goforj/auth/authapp`. Rendering preserves an existing local Auth service. Follow the [Auth upgrade guide](https://github.com/goforj/goforj/blob/v0.58.0/UPGRADING.md#authentication-in-new-projects) before switching providers. Stop old writers before migrating. Pending password resets, email confirmations and OAuth callbacks become invalid.
-- `forj build --api-index-strict` includes controllers mounted from dependencies, including Auth.
+- [Web v0.14.0](#web) discovers mounted controllers by import path. As a result, `forj build --api-index-strict` includes routes supplied by dependencies such as Auth.
 
 ## v0.57.0
 
-[2026-12-20 release](https://github.com/goforj/goforj/releases/tag/v0.57.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.57.0/internal/coredeps/modules.go)
+[2026-12-20 release](https://github.com/goforj/goforj/releases/tag/v0.57.0)
 
-Generated database Apps use [ORM v0.4.1](#orm). Run one operation at a time on each transaction and pass the innermost session to helpers. Follow the [GORM migration guide](https://github.com/goforj/goforj/blob/v0.57.0/docs/upgrades/orm.md) before rendering an existing Project. The CLI you invoke now runs every command, so pin its version in CI.
+Generated database Apps use [ORM v0.4.1](#orm). Use `ormtest` to insert fixtures and check the rows a query returns. Run one operation at a time on each transaction and pass the innermost session to helpers. Follow the [GORM migration guide](https://github.com/goforj/goforj/blob/v0.57.0/docs/upgrades/orm.md) before rendering an existing Project.
+
+The CLI you invoke now runs every command, so pin its version in CI.
+
+**Testing changes**
+
+- With httpclient v0.6.0, check recorded requests and unused replies. Mail v0.4.1 checks accepted messages and Notification v0.2.1 lets tests script delivery outcomes.
+- Queue v0.8.1 lets tests inspect typed payloads and run recorded handlers on demand. Events v0.5.2 copies mutable event fields so later edits leave earlier assertions intact.
+- Cache v0.10.2 supports virtual time for expiration tests. Releasing an expired lock handle leaves its successor intact.
 
 ## v0.56.0
 
-[2026-12-18 release](https://github.com/goforj/goforj/releases/tag/v0.56.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.56.0/internal/coredeps/modules.go)
+[2026-12-18 release](https://github.com/goforj/goforj/releases/tag/v0.56.0)
 
 Atlas added migration guidance for foreign keys, composite indexes, defaults, named constraints and rollbacks.
 
+**Standalone.** ORM v0.3.0 lets you inspect SQL for one query or log an entire session.
+
 ## v0.55.0
 
-[2026-12-18 release](https://github.com/goforj/goforj/releases/tag/v0.55.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.55.0/internal/coredeps/modules.go)
+[2026-12-18 release](https://github.com/goforj/goforj/releases/tag/v0.55.0)
 
 Atlas began selecting the CLI from the target Project's `go.mod`, even when the agent started in another directory. v0.57.0 changed this behavior.
 
+**Standalone.** ORM v0.2.0 adds grouped reports and scoped writes for existing models. It requires Go 1.27.
+
 ## v0.54.0
 
-[2026-12-15 release](https://github.com/goforj/goforj/releases/tag/v0.54.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.54.0/internal/coredeps/modules.go)
+[2026-12-15 release](https://github.com/goforj/goforj/releases/tag/v0.54.0)
 
 - Vue, React, and templ + htmx starter kits can omit the sign-in UI while keeping Go Auth enabled. Use `forj new --frontend-auth off` to make that choice.
 - Commands created by `forj make:command` now pass the command context to the logger with `c.logger.WithContext(ctx)`.
 
 ## v0.53.0
 
-[2026-12-14 release](https://github.com/goforj/goforj/releases/tag/v0.53.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.53.0/internal/coredeps/modules.go)
+[2026-12-14 release](https://github.com/goforj/goforj/releases/tag/v0.53.0)
 
 - Apps use `goforj.dev/otlp` to export traces and logs over HTTP/protobuf. If you use gRPC and adopt the new telemetry files, build with the `otlpgrpc` tag. See the [OTLP upgrade steps](https://github.com/goforj/goforj/blob/v0.53.0/UPGRADING.md#v0530).
 - Resource creation and `auth:create-user` use Console prompts. Password entry stays hidden.
@@ -77,21 +94,27 @@ Atlas began selecting the CLI from the target Project's `go.mod`, even when the 
 
 ## v0.52.0
 
-[2026-12-14 release](https://github.com/goforj/goforj/releases/tag/v0.52.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.52.0/internal/coredeps/modules.go)
+[2026-12-14 release](https://github.com/goforj/goforj/releases/tag/v0.52.0)
 
 [`forj make:command` now generates a `Define` method](/applications/commands#bind-arguments-and-flags). Bind arguments and flags directly to Go fields and expose wired commands through `CommandList()`. Upgrade the CLI and the Project's `goforj.dev` module together. [Convert existing commands](https://github.com/goforj/goforj/blob/v0.52.0/docs/upgrades/commands.md) before rendering.
 
 New Projects include Redis drivers alongside the local defaults. Cache, Events, Queue, Scheduler and Storage now use Redigo for Redis. If you already use Redis queues, [drain existing jobs before upgrading](https://github.com/goforj/goforj/blob/v0.52.0/UPGRADING.md#drain-existing-redis-queues-before-upgrading). Queue v0.8.0 workers cannot consume Asynq jobs.
 
+Command v0.4.0 lets you chain names, summaries and aliases in `Define`. Shell completion only loads suggestions for the selected command.
+
+Cache v0.10.1 lets callers share concurrent `Remember` misses for one key with `WithCoalescing()`. For Events v0.5.0 and Scheduler v2.6.0, use Redigo pools when supplying your own Redis connections. Storage v0.21.0 keeps existing Redis object hashes and directory indexes.
+
 ## v0.51.0
 
-[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.51.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.51.0/internal/coredeps/modules.go)
+[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.51.0)
 
 New Projects default to an in-memory cache, in-process events, and a worker pool. Existing Projects keep their driver selections.
 
+Scheduler v2.5.0 keeps go-redis out of default builds. Web v0.13.0 adds opt-in htmx request helpers on `web.Context`.
+
 ## v0.50.0
 
-[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.50.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.50.0/internal/coredeps/modules.go)
+[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.50.0)
 
 GoForj adopts [httpclient v0.5.0](/httpclient), which uses Go's `net/http` and has no external dependencies. A measured CLI and API app with SQLite compiled 95 fewer packages after the update. The monitoring demo keeps `req` as a direct dependency for its Chrome profile and HTTP/1 fallback.
 
@@ -99,13 +122,17 @@ Existing v0.4.0 callers must move constructor and request options onto derived c
 
 Run `forj render` with the upgraded CLI to refresh the health command. Update Project-owned clients and tests, then run `go mod tidy`, `go test ./...`, and `forj build` from the Project root.
 
+**Standalone.** ORM v0.1.0 introduced model queries over an existing `database/sql` pool. Generated database Apps still used GORM.
+
 ## v0.49.0
 
-[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.49.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.49.0/internal/coredeps/modules.go)
+[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.49.0)
 
 GoForj v0.49.0 uses [GoForj SQLite](/sqlite) for generated GORM connections and database backups. In a CLI and web API app on an Apple M4 Max, compiling and linking took 3.11 seconds instead of 4.73 seconds with SQLite uncached. Warm builds took about 0.9 seconds with either driver.
 
 Run `forj render` after upgrading to refresh generated imports. Keep your existing SQLite files and connection settings. The [upgrade notes](https://github.com/goforj/goforj/blob/v0.49.0/UPGRADING.md#v0490) cover Project-owned database code.
+
+**Libraries.** Console v0.7.0 adds optional text labels to messages. This includes the validated prompts, task progress and status summaries introduced in v0.6.0.
 
 ### CLI and development workflow
 
@@ -115,7 +142,7 @@ Run `forj render` after upgrading to refresh generated imports. Keep your existi
 
 ## v0.48.1
 
-[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.48.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.48.1/internal/coredeps/modules.go)
+[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.48.1)
 
 GoForj v0.48.1 starts Docker Compose services while `forj dev` builds the App. A source edit during startup can trigger a rebuild before the App launches. Custom setup tasks keep their configured order.
 
@@ -123,15 +150,19 @@ Lighthouse now logs a warning after three failed reconnect rounds. Rejected requ
 
 ## v0.48.0
 
-[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.48.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.48.0/internal/coredeps/modules.go)
+[2026-12-13 release](https://github.com/goforj/goforj/releases/tag/v0.48.0)
 
-GoForj v0.48.0 generates typed queue jobs and uses Env v3, Crypt v2 and Web v0.12.0.
+GoForj v0.48.0 generates typed queue jobs and uses Env v3 and Crypt v2.
+
+**Libraries.** Web v0.12.0 adds typed path and query helpers and an in-process client for HTTP tests. Wire v1.4.0 accepts methods on package variables as providers, so a job definition can supply its own sender.
 
 ### Typed Queue Jobs
 
 `forj make:job` generates a typed payload, a definition, and one handler registration. Services and schedules can share a `queue.Sender[T]` through Wire. Existing message handlers can stay registered. [Upgrade Queue to v0.7.0 and Wire to v1.4.0](https://github.com/goforj/goforj/blob/v0.48.0/UPGRADING.md#typed-queue-jobs) before regenerating bindings. [Count Words in a Blog Post](/async/post-job)
 
 ### Cache, Feature and Search
+
+Cache v0.8.0 creates an isolated cache with `cache.NewMemory()`. Feature v0.3.0 evaluates ordered rules against a shared revision. Search v0.3.0 adds reusable queries and `UpsertAndWait` for tests that read a document immediately after indexing.
 
 Test [cache hits](/data/cache-patterns#check-a-cache-hit-in-a-test) and [flag rules](/applications/feature-flags#test-a-targeted-rollout) in memory. Use [typed search](/applications/search#provision-and-query-the-index) to index and query blog posts through the App's existing manager.
 
@@ -141,19 +172,19 @@ Read a port with `env.Get("PORT", 8080)` and a required value with `env.MustGet[
 
 ## v0.47.13
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.13) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.13/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.13)
 
 GoForj v0.47.13 cleans up temporary binaries when a legacy `forj dev` watcher exits. A later launch of the same App removes abandoned copies while preserving binaries in use and the macOS warm-start cache.
 
 ## v0.47.12
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.12) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.12/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.12)
 
 Reduced the time to the first successful HTTP response on repeat starts by changing how `forj dev` schedules builds, frontend startup and database setup.
 
 ## v0.47.11
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.11) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.11/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.11)
 
 Choose a Full Stack, Web App, API, CLI or Custom preset in `forj new`. Press Space to change individual components.
 
@@ -161,121 +192,147 @@ With `dev.down_on_exit` enabled, Ctrl+C stops generated Compose services and kee
 
 ## v0.47.10
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.10) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.10/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.10)
 
 Project creation installs frontend dependencies while Go generation runs. Starter builds can overlap Docker Compose startup.
 
+Web v0.11.2 closes unused HTTP connections during graceful shutdown.
+
 ## v0.47.9
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.9) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.9/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.9)
 
 Unchanged Vite Projects reuse installed packages and embedded assets. Lighthouse added support for named queue drivers.
 
 ## v0.47.8
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.8) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.8/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.8)
 
 Development startup groups the frontend and Go App URLs together.
 
 ## v0.47.7
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.7) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.7/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.7)
 
 Generated frontends use `import.meta.dirname` and explicit TypeScript extensions for Vite's native config loader.
 
 ## v0.47.6
 
-[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.6) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.6/internal/coredeps/modules.go)
+[2026-12-12 release](https://github.com/goforj/goforj/releases/tag/v0.47.6)
 
 On macOS, CLI builds with cgo use native file events. Lighthouse editor links no longer pull in the Go type checker.
 
+Web v0.11.1 lets API index writes overlap. Wire v1.3.2 reuses generated code after edits to dependency function bodies. A changed provider signature still triggers generation.
+
+**Standalone.** Authz v0.2.0 supports cached permission lookups. Console v0.6.0 adds validated prompts. The new httpclient v0.5.0 uses Go's standard HTTP client. GoForj adopts it in [v0.50.0](#v0-50-0).
+
 ## v0.47.5
 
-[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.5) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.5/internal/coredeps/modules.go)
+[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.5)
 
 Removed CLI templates from generated App binaries. Lighthouse and OpenAPI assets stay embedded.
 
 ## v0.47.4
 
-[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.4) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.4/internal/coredeps/modules.go)
+[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.4)
 
 With [Web v0.11.0](#web), warm builds update affected API contracts and verify the index and embedded OpenAPI document.
 
 ## v0.47.3
 
-[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.3) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.3/internal/coredeps/modules.go)
+[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.3)
 
 Generated Apps use the v0.20.1 Storage patches for S3, Redis, rclone and test helpers.
 
+The S3 driver updates the AWS S3 client to v1.117.1. The Redis driver updates its client to v9.24.1. The rclone driver and test helpers update provider and test server dependencies.
+
 ## v0.47.2
 
-[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.2) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.2/internal/coredeps/modules.go)
+[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.2)
 
-The scheduler component now uses Scheduler v2.4.1. The React and Vue starter kits use Lucide 1.87.0, and the Vue templates and Lighthouse use Vue 3.5.47.
+Scheduler v2.4.1 fixes the imports used to generate examples and updates Lip Gloss. The React and Vue starter kits use Lucide 1.87.0, and the Vue templates and Lighthouse use Vue 3.5.47.
 
 ## v0.47.1
 
-[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.1/internal/coredeps/modules.go)
+[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.1)
 
 New Apps use `goforj.dev/cli/help`. Existing `goforj.dev/clihelp` imports and custom formatters still work.
 
 ## v0.47.0
 
-[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.47.0/internal/coredeps/modules.go)
+[2026-12-11 release](https://github.com/goforj/goforj/releases/tag/v0.47.0)
 
 The framework module moved to `goforj.dev` and the CLI to `goforj.dev/forj`. [Update imports and module requirements](https://github.com/goforj/goforj/blob/v0.47.0/UPGRADING.md#v0470) before rendering. Wire stays at `github.com/goforj/wire`.
 
+Validation v0.5.0 shares field rules between Go models and JSON. Web v0.10.1 keeps conditional fields out of the required list in OpenAPI and describes selected timestamp fields.
+
+Scheduler v2.4.0 adopts context-first Cache calls. In httpclient v0.4.0, call HTTP methods on a client instance. The package-level verb functions were removed in v0.3.0.
+
 ## v0.46.1
 
-[2026-12-10 release](https://github.com/goforj/goforj/releases/tag/v0.46.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.46.1/internal/coredeps/modules.go)
+[2026-12-10 release](https://github.com/goforj/goforj/releases/tag/v0.46.1)
 
 Atlas now follows generated resource packages, HTTP test helpers and field-first JSON binding. Evaluations check SQLite migrations and transaction rollback.
 
+**Standalone.** The first-party libraries began moving to `goforj.dev` imports. Collection v4.1.0, Process v0.6.0, Secret v0.2.0 and Workflow v0.2.0 use the new paths. Projects on this framework version can keep their GitHub imports.
+
 ## v0.46.0
 
-[2026-12-10 release](https://github.com/goforj/goforj/releases/tag/v0.46.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.46.0/internal/coredeps/modules.go)
+[2026-12-10 release](https://github.com/goforj/goforj/releases/tag/v0.46.0)
 
 With [Web v0.9.0](#web) and [Validation v0.3.0](#validation), Web API handlers can validate writable fields and receive a populated model with `web.BindValid`. The release also adds typed Go migrations, shared repository transactions, and an embedded OpenAPI reference. Database-backed Projects must translate their SQL migrations before the first render. [Save a post](/data/save-posts#save-the-title-and-body) · [Upgrade guide](https://github.com/goforj/goforj/blob/v0.46.0/UPGRADING.md)
 
+Console v0.4.0 includes runtime selection of output modes. Execx v1.2.2 marks the package deprecated. Existing calls still work. Use [Process](#process) for new subprocess code.
+
+**Standalone.** httpclient v0.4.0 moved to `goforj.dev/httpclient`.
+
 ## v0.45.6
 
-[2026-12-10 release](https://github.com/goforj/goforj/releases/tag/v0.45.6) · [Library versions](https://github.com/goforj/goforj/blob/v0.45.6/internal/coredeps/modules.go)
+[2026-12-10 release](https://github.com/goforj/goforj/releases/tag/v0.45.6)
 
 Install the CLI with `go install goforj.dev/forj@latest`. The existing GitHub install path builds the same command. [Install guide](/forj)
 
+**Standalone.** Cache v0.6.1 updates OpenTelemetry Trace in its tooling modules.
+
 ## v0.45.5
 
-[2026-12-08 release](https://github.com/goforj/goforj/releases/tag/v0.45.5) · [Library versions](https://github.com/goforj/goforj/blob/v0.45.5/internal/coredeps/modules.go)
+[2026-12-08 release](https://github.com/goforj/goforj/releases/tag/v0.45.5)
 
 New projects use `internal/resources` and omit `resource_layout` from `.goforj.yml`. Existing settings still work. Use `forj resources:migrate --diff` to preview changes before applying them. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.5/UPGRADING.md#resource-layout-settings)
 
+**Standalone.** Process v0.5.0 simplifies fake responses and assertions in `processtest`.
+
 ## v0.45.4
 
-[2026-12-07 release](https://github.com/goforj/goforj/releases/tag/v0.45.4) · [Library versions](https://github.com/goforj/goforj/blob/v0.45.4/internal/coredeps/modules.go)
+[2026-12-07 release](https://github.com/goforj/goforj/releases/tag/v0.45.4)
 
 File-generating `make:*` commands open an editor on request. Use `--open` for one run or set `FORJ_MAKE_OPEN=auto` for interactive sessions outside CI. Refresh the generated maker files to pick up the new default. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.4/UPGRADING.md#editor-opening-is-opt-in)
 
 ## v0.45.3
 
-[2026-12-07 release](https://github.com/goforj/goforj/releases/tag/v0.45.3) · [Library versions](https://github.com/goforj/goforj/blob/v0.45.3/internal/coredeps/modules.go)
+[2026-12-07 release](https://github.com/goforj/goforj/releases/tag/v0.45.3)
 
 New model repositories take the caller's context on reads, writes, and `Builder`. Refresh the Project's model template before generating new repositories. Existing repositories keep their signatures until you update them and their callers. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.45.3/UPGRADING.md#model-repository-methods-take-context)
 
+**Standalone.** Queue v0.5.1 corrects how Redis enqueue replies are matched to submitted jobs.
+
 ## v0.45.2
 
-[2026-12-07 release](https://github.com/goforj/goforj/releases/tag/v0.45.2) · [Library versions](https://github.com/goforj/goforj/blob/v0.45.2/internal/coredeps/modules.go)
+[2026-12-07 release](https://github.com/goforj/goforj/releases/tag/v0.45.2)
 
 GoForj lowers the cost of warm HTTP, Events, Cache, Storage, and Scheduler metrics and updates its Metrics dependency to v0.2.1. Run `forj render` from an existing v0.45.x Project and rebuild its Apps to pick up the changes. [Benchmark results](/observability#telemetry-overhead)
 
+**Standalone.** Workflow v0.1.0 records named steps for long-running approvals and reminders. Its v0.1.1 adapter supports context-first dispatch with Queue v0.5.0.
+
 ## v0.45.1
 
-[2026-12-06 release](https://github.com/goforj/goforj/releases/tag/v0.45.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.45.1/internal/coredeps/modules.go)
+[2026-12-06 release](https://github.com/goforj/goforj/releases/tag/v0.45.1)
 
-Cache and Storage reuse counters and latency histograms for repeated operations. The release also updates [Queue to v0.5.0](#queue). Finish existing chains and batches on v0.4.1 before replacing workers.
+Cache and Storage reuse counters and latency histograms for repeated operations. [Queue v0.5.0](#queue) removes workflow registration, chains and batches. Temporal still runs individual jobs. Finish existing chains and batches on v0.4.1 before replacing workers.
 
 ## v0.45.0
 
-[2026-12-06 release](https://github.com/goforj/goforj/releases/tag/v0.45.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.45.0/internal/coredeps/modules.go)
+[2026-12-06 release](https://github.com/goforj/goforj/releases/tag/v0.45.0)
 
 Requires Go 1.27 or newer.
 
@@ -287,13 +344,13 @@ Existing Projects with the flat layout must migrate before building or regenerat
 
 ## v0.44.1
 
-[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.44.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.44.1/internal/coredeps/modules.go)
+[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.44.1)
 
 GoForj adopts Web v0.8.0. Render to refresh framework-owned HTTP files. In application-owned code, update `github.com/goforj/web/webmiddleware` imports to `github.com/goforj/web/middleware` and use the `middleware` qualifier.
 
 ## v0.44.0
 
-[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.44.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.44.0/internal/coredeps/modules.go)
+[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.44.0)
 
 Supported Web API Apps generate an `app.New(t)` helper for in-process HTTP tests. Each test gets its own cookie jar, and SQLite Apps run migrations in a temporary database.
 
@@ -303,13 +360,15 @@ Run `forj build:api-index --strict` and `forj openapi:validate` to validate the 
 
 ## v0.43.1
 
-[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.43.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.43.1/internal/coredeps/modules.go)
+[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.43.1)
 
 Renders preserve standalone commands under `cmd/`. Render plans report customized App launchers, and rendering or App removal stops before changing them. [Upgrade notes](https://github.com/goforj/goforj/blob/v0.43.1/UPGRADING.md)
 
+Storage v0.19.1 supports signed requests, streaming transfers and bounded reads. S3 directory listings now fail if the response is incomplete. Execx v1.2.0 fixes pipelines that could hang when a downstream command stopped early.
+
 ## v0.43.0
 
-[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.43.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.43.0/internal/coredeps/modules.go)
+[2026-12-05 release](https://github.com/goforj/goforj/releases/tag/v0.43.0)
 
 Typed HTTP handlers, job handlers, and commands can access the resources configured for the App that runs them.
 
@@ -317,11 +376,13 @@ Typed HTTP handlers, job handlers, and commands can access the resources configu
 - Queue dispatch preserves producer-to-worker traces and uses legacy job envelopes during the upgrade. Replace old SQL workers before starting new ones.
 - Requires Go 1.27 or newer. Review `forj render --plan` before regenerating and rebuilding an existing Project.
 
+**Standalone.** Process v0.4.0 adds execution limits and helpers for testing subprocesses. Storage v0.19.1 fixes incomplete S3 listings.
+
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.43.0/UPGRADING.md)
 
 ## v0.42.2
 
-[2026-12-04 release](https://github.com/goforj/goforj/releases/tag/v0.42.2) · [Library versions](https://github.com/goforj/goforj/blob/v0.42.2/internal/coredeps/modules.go)
+[2026-12-04 release](https://github.com/goforj/goforj/releases/tag/v0.42.2)
 
 This release updates Lighthouse.
 
@@ -329,9 +390,11 @@ This release updates Lighthouse.
 - Lighthouse enforces preview and download size limits while reading files from storage.
 - Upgrade the CLI, then run `forj render` and `forj build` to update Lighthouse in an existing App.
 
+**Standalone.** Storage v0.18.0 extends bounded reads across drivers and keeps eligible large S3 copies on the provider.
+
 ## v0.42.1
 
-[2026-12-04 release](https://github.com/goforj/goforj/releases/tag/v0.42.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.42.1/internal/coredeps/modules.go)
+[2026-12-04 release](https://github.com/goforj/goforj/releases/tag/v0.42.1)
 
 This release improves the local Grafana stack.
 
@@ -340,35 +403,43 @@ This release improves the local Grafana stack.
 - Mail failure rates show 0% when all recorded sends succeed.
 - New Projects include an upgrade skill for coding agents and link to the upgrade guide in the README.
 
+**Standalone.** Process v0.3.0 adds bounded command groups and scoped background work.
+
 [Upgrade guide](/getting-started/upgrading)
 
 ## v0.42.0
 
-[2026-12-04 release](https://github.com/goforj/goforj/releases/tag/v0.42.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.42.0/internal/coredeps/modules.go)
+[2026-12-04 release](https://github.com/goforj/goforj/releases/tag/v0.42.0)
 
 Lighthouse has a redesigned dashboard and request inspector in light and dark mode.
 
 - The request inspector puts duration, status, and trace identifiers alongside the event timeline. The Request and Response tabs show captured HTTP data.
-- GoForj requires Go 1.27 or newer. Generated health checks and demo monitoring use [httpclient v0.2.0](https://github.com/goforj/httpclient/releases/tag/v0.2.0).
+- GoForj requires Go 1.27 or newer. Generated health checks and demo monitoring use [httpclient v0.2.0](#httpclient). Requests take a context first, so canceling a check also interrupts retry delays.
 - After upgrading the CLI, run `forj render` and `forj build` to update an existing App.
+
+GoDump v1.10.0 can hide field types and redact fields by serialization tag. Default dump output stays the same.
+
+**Standalone.** Storage v0.16.0 through v0.17.1 add signed requests, GCS cursors and streaming cloud writes. Process v0.2.0 adds reusable runners. The old GitHub module retracts its unintended v1 versions. In httpclient v0.3.0, HTTP verbs are methods on a client.
 
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.42.0/UPGRADING.md)
 
 ## v0.41.0
 
-[2026-12-03 release](https://github.com/goforj/goforj/releases/tag/v0.41.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.41.0/internal/coredeps/modules.go)
+[2026-12-03 release](https://github.com/goforj/goforj/releases/tag/v0.41.0)
 
-GoForj pins Storage v0.15.0. Storage operations accept the caller's context directly.
+Storage v0.15.0 adds S3 cursors and includes streaming reads and read limits. Pass a context to disk operations and close disks after use. Custom disks must implement `Close`.
 
 - Lighthouse loads S3 folders one page at a time. The S3 filter searches the entries already loaded. Disks without cursor support keep numbered pages and folder-wide filtering.
 - Regenerate and rebuild existing Apps to pick up the Storage providers and Lighthouse updates. If your app pins Storage modules directly, upgrade those pins together and follow the [Storage upgrade guide](https://github.com/goforj/storage/blob/v0.15.0/README.md#upgrading-to-v013).
 - Requires Go 1.26 or newer.
 
+**Standalone.** [Process v0.1.0](#process) succeeds Execx for new subprocess integrations. [httpclient v0.2.0](#httpclient) succeeds HTTPX and supports cancellable retries. Existing Execx and HTTPX callers can migrate separately.
+
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.41.0/UPGRADING.md) · [Changes since v0.40.0](https://github.com/goforj/goforj/compare/v0.40.0...v0.41.0)
 
 ## v0.40.0
 
-[2026-12-02 release](https://github.com/goforj/goforj/releases/tag/v0.40.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.40.0/internal/coredeps/modules.go)
+[2026-12-02 release](https://github.com/goforj/goforj/releases/tag/v0.40.0)
 
 This release adds [`APP_TZ`](/reference/env-vars#app-timezone) for the app and generated local Compose services.
 
@@ -377,11 +448,15 @@ This release adds [`APP_TZ`](/reference/env-vars#app-timezone) for the app and g
 - The app generator now pins Scheduler v2.3.0, which uses the same timezone for cron triggers and calendar filters. If you use distributed Scheduler locks, read the [upgrade guide](https://github.com/goforj/scheduler/blob/v2.3.0/README.md#upgrading).
 - The minimum Go version remains 1.26.
 
+**Standalone.** Secret v0.1.0 separates secret lookup from provider code. Storage v0.12.0 adds Azure Blob, SMB, Google Drive, OneDrive, SharePoint and WebDAV. Console v0.4.0 requires Go 1.26.
+
+Mail v0.3.2 adds driver benchmarks. For Metrics v0.2.0, check consumers of histogram sums. They now receive `float64` values.
+
 [Changes since v0.39.2](https://github.com/goforj/goforj/compare/v0.39.2...v0.40.0)
 
 ## v0.39.2
 
-[2026-12-01 release](https://github.com/goforj/goforj/releases/tag/v0.39.2) · [Library versions](https://github.com/goforj/goforj/blob/v0.39.2/internal/coredeps/modules.go)
+[2026-12-01 release](https://github.com/goforj/goforj/releases/tag/v0.39.2)
 
 This maintenance release refreshes framework and generated frontend dependencies while retaining Go 1.26 support.
 
@@ -389,50 +464,66 @@ This maintenance release refreshes framework and generated frontend dependencies
 - Fixes frontend dependency advisories and rebuilds Lighthouse, demo, Gopher Eats, and starter assets.
 - Updates pinned GitHub Actions. No configuration or persisted-data migration is required.
 
+**Standalone.** Storage v0.7.0 through v0.11.1 preserve S3 copy metadata, stream remote copies and consolidate driver constructors. Enable local `BufferedWrites` only for data you can rebuild.
+
+Cache v0.5.0 scopes SQL flushes to the configured prefix. Events v0.2.3 and Web v0.6.6 update OpenTelemetry Trace and Gorilla WebSocket respectively.
+
 [Changes since v0.39.1](https://github.com/goforj/goforj/compare/v0.39.1...v0.39.2)
 
 ## v0.39.1
 
-[2026-11-27 release](https://github.com/goforj/goforj/releases/tag/v0.39.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.39.1/internal/coredeps/modules.go)
+[2026-11-27 release](https://github.com/goforj/goforj/releases/tag/v0.39.1)
 
 - Updated Atlas guidance for enabling Feature Flags, Search, and Notifications in existing Apps. Run `forj atlas:update` to refresh installed guidance.
 - Moved Search provisioning into a standalone tool that survives rerendering. The new-project wizard now preselects Feature Flags, Search, and Notifications.
 - Made Gopher Eats start a local NATS broker when no external broker is configured and shortened the OpenTelemetry environment template for new Projects.
 
+Atlas v0.4.14 distinguishes Teams recipients from email addresses.
+
+**Standalone.** Storage v0.6.2 updates remote storage dependencies and OpenTelemetry.
+
 ## v0.39.0
 
-[2026-11-26 release](https://github.com/goforj/goforj/releases/tag/v0.39.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.39.0/internal/coredeps/modules.go)
+[2026-11-26 release](https://github.com/goforj/goforj/releases/tag/v0.39.0)
 
-- Added optional App-owned notification senders and search indexes with named accessors and managed cleanup.
+- Added named senders and indexes with App-managed cleanup. Notification v0.1.0 shares one sender interface across chat, email, SMS and push. Search v0.1.1 supports embedded and remote indexes and speeds up SQL queries.
 - Kept search schemas explicit, provisioning separate from startup, and notification sends synchronous without implicit retries or fallback.
 - Preserved existing resource configuration and the Go 1.26 minimum.
 
 ## v0.38.0
 
-[2026-11-26 release](https://github.com/goforj/goforj/releases/tag/v0.38.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.38.0/internal/coredeps/modules.go)
+[2026-11-26 release](https://github.com/goforj/goforj/releases/tag/v0.38.0)
 
-- Added optional App-owned feature evaluators with named accessors, file refresh, stable tenant checks, snapshots, and portable defaults.
+- Feature v0.1.1 provides typed flags, tenant targeting and live file refresh. File sources avoid blocking when a configured path points to a named pipe.
 - Hardened WebSocket client masking with cryptographic randomness.
 - Preserved existing Projects and the Go 1.26 minimum; the default memory evaluator needs no file or background worker.
 
+**Standalone.** Execx v1.2.0 fixes stalled pipelines after cancellation. Str v3.0.1 prevents overflow for large `Excerpt` radii.
+
 ## v0.37.0
 
-[2026-11-12 release](https://github.com/goforj/goforj/releases/tag/v0.37.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.37.0/internal/coredeps/modules.go)
+[2026-11-12 release](https://github.com/goforj/goforj/releases/tag/v0.37.0)
 
 - Added Gopher Eats, a runnable Vue example spanning three independent apps, queue retries, and service events.
 - Added local Tempo, Loki, and Alloy configuration for Projects with Grafana, Observability, and Docker, including cross-service traces and contextual logs.
 - Added experimental read-only upgrade inspection with `forj render --plan`.
 - Preserved Go 1.26 support and existing `.env` files. Redis event deployments should upgrade subscribers before enabling publisher context propagation.
 
+Events and Queue v0.2.2 carry trace context across service and worker boundaries. A subscriber or job handler can now appear in the same trace as the request that initiated the work.
+
+**Standalone.** Notification v0.1.0 introduces a common sender across channels. Validation v0.2.0 checks exact decimal values, scale and allowed currencies.
+
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.37.0/UPGRADING.md)
 
 ## v0.36.0
 
-[2026-11-10 release](https://github.com/goforj/goforj/releases/tag/v0.36.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.36.0/internal/coredeps/modules.go)
+[2026-11-10 release](https://github.com/goforj/goforj/releases/tag/v0.36.0)
 
 - Added OpenTelemetry tracing with optional OTLP export, HTTP context propagation, and correlated Lighthouse timelines.
 - Kept framework-captured request bodies, raw SQL, cache keys, and job payloads local to Lighthouse.
 - Preserved Go 1.26 support. Existing apps retain their `.env` files and can enable export with a collector endpoint after reviewing the upgrade notes.
+
+**Standalone.** Search v0.1.1 supports embedded and remote indexes. Queue v0.3.0 adds Temporal execution and requires Go 1.27. That requirement applies to the standalone Queue upgrade.
 
 [Upgrade notes](https://github.com/goforj/goforj/blob/v0.36.0/UPGRADING.md)
 
@@ -440,86 +531,88 @@ Check `SCHEDULER_SUBPROCESS_SHUTDOWN_TIMEOUT` in older Projects. [Review the pre
 
 ## v0.35.5
 
-[2026-11-02 release](https://github.com/goforj/goforj/releases/tag/v0.35.5) · [Library versions](https://github.com/goforj/goforj/blob/v0.35.5/internal/coredeps/modules.go)
+[2026-11-02 release](https://github.com/goforj/goforj/releases/tag/v0.35.5)
 
 Fixed concurrent stderr access in Atlas MCP readiness diagnostics. This release includes the dependency updates in [v0.35.4](#v0-35-4) and retains Go 1.26 support.
 
 ## v0.35.4
 
-[2026-11-01 source](https://github.com/goforj/goforj/commits/v0.35.4) · [Library versions](https://github.com/goforj/goforj/blob/v0.35.4/internal/coredeps/modules.go)
+[2026-11-01 source](https://github.com/goforj/goforj/commits/v0.35.4)
 
-Updated Storage to v0.6.1, Web to v0.6.5 and Wire to v1.3.1. The cache drivers use v0.4.3.
+Wire v1.3.1 preserves cgo constructors during fresh and cached discovery. Storage v0.6.1 and the Cache v0.4.3 drivers update backend dependencies. Web v0.6.5 updates Echo and Go JOSE. If you use the Prometheus query client directly, [review its API changes](#web).
 
 ## v0.35.3
 
-[2026-10-25 release](https://github.com/goforj/goforj/releases/tag/v0.35.3) · [Library versions](https://github.com/goforj/goforj/blob/v0.35.3/internal/coredeps/modules.go)
+[2026-10-25 release](https://github.com/goforj/goforj/releases/tag/v0.35.3)
 
 - Added matching light/dark favicons and Apple touch icons to Vue, React, and templ + htmx starter kits. Favicons follow the saved theme or the system theme.
 
 ## v0.35.2
 
-[2026-10-25 release](https://github.com/goforj/goforj/releases/tag/v0.35.2) · [Library versions](https://github.com/goforj/goforj/blob/v0.35.2/internal/coredeps/modules.go)
+[2026-10-25 release](https://github.com/goforj/goforj/releases/tag/v0.35.2)
 
 - Aligned the React and templ + htmx starter logos with Vue, centered login branding, and updated Zod to address its security advisory.
 
+**Standalone.** Wire v1.3.1 keeps cgo constructors visible during provider discovery, including when reusing a cache.
+
 ## v0.35.1
 
-[2026-10-20 release](https://github.com/goforj/goforj/releases/tag/v0.35.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.35.1/internal/coredeps/modules.go)
+[2026-10-20 release](https://github.com/goforj/goforj/releases/tag/v0.35.1)
 
 - Fixed first-boot MySQL and MariaDB development database preparation by waiting for the authenticated permanent server before provisioning.
 - Preserved the existing preparation budget, custom hooks, and configuration. Existing projects do not need to be regenerated for this CLI fix.
 
 ## v0.35.0
 
-[2026-10-20 release](https://github.com/goforj/goforj/releases/tag/v0.35.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.35.0/internal/coredeps/modules.go)
+[2026-10-20 release](https://github.com/goforj/goforj/releases/tag/v0.35.0)
 
 Run `forj render --only openapi` to migrate the OpenAPI files without a full render.
 
 ## v0.34.1
 
-[2026-10-20 release](https://github.com/goforj/goforj/releases/tag/v0.34.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.34.1/internal/coredeps/modules.go)
+[2026-10-20 release](https://github.com/goforj/goforj/releases/tag/v0.34.1)
 
 The CLI checks MySQL and PostgreSQL readiness once per service. Custom `dev.pre` commands still run.
 
 ## v0.34.0
 
-[2026-10-19 release](https://github.com/goforj/goforj/releases/tag/v0.34.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.34.0/internal/coredeps/modules.go)
+[2026-10-19 release](https://github.com/goforj/goforj/releases/tag/v0.34.0)
 
 Setup tools can discover Project options with `forj new --schema` and create a Project with `forj new --no-interaction`.
 
 ## v0.33.1
 
-[2026-10-19 release](https://github.com/goforj/goforj/releases/tag/v0.33.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.33.1/internal/coredeps/modules.go)
+[2026-10-19 release](https://github.com/goforj/goforj/releases/tag/v0.33.1)
 
 Removed duplicate resource summaries from embedded development output.
 
 ## v0.33.0
 
-[2026-10-19 release](https://github.com/goforj/goforj/releases/tag/v0.33.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.33.0/internal/coredeps/modules.go)
+[2026-10-19 release](https://github.com/goforj/goforj/releases/tag/v0.33.0)
 
 Development tools can read startup steps, timings and results from an optional JSON Lines file. Check `project:describe --json` for `dev-startup-progress.v1`.
 
 ## v0.32.0
 
-[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.32.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.32.0/internal/coredeps/modules.go)
+[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.32.0)
 
 The App shutdown deadline now caps queue and scheduler cleanup. Check `about` for configured and effective timeouts.
 
 ## v0.31.0
 
-[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.31.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.31.0/internal/coredeps/modules.go)
+[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.31.0)
 
 Use `forj env:local` to choose local drivers or restore the previous settings.
 
 ## v0.30.0
 
-[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.30.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.30.0/internal/coredeps/modules.go)
+[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.30.0)
 
-With [Storage v0.6.0](#storage), select databases and disks together with `backup:create --resources`. Use `--copy-objects` to include S3 contents in the archive.
+Storage v0.6.0 adds streaming S3 operations. Select databases and disks together with `backup:create --resources`. Use `--copy-objects` to include S3 contents in the archive.
 
 ## v0.29.0
 
-[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.29.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.29.0/internal/coredeps/modules.go)
+[2026-10-18 release](https://github.com/goforj/goforj/releases/tag/v0.29.0)
 
 - Added MySQL and PostgreSQL development Compose profiles, preserving existing service selection on the first rerender of older projects.
 - Adopted Web v0.6.4 with Echo 5.4 security fixes and fewer middleware allocations, updated library and frontend dependencies, and fixed zstd decoder crashes.
@@ -527,15 +620,21 @@ With [Storage v0.6.0](#storage), select databases and disks together with `backu
 
 Requires Go 1.26 or newer. Review the [release notes and upgrade guidance](https://github.com/goforj/goforj/releases/tag/v0.29.0), especially HTTP proxy trust and database profile behavior, before upgrading.
 
+Storage v0.5.1 changes the Go minimum for several drivers. Check the [driver requirements](#storage) if you build a disk separately. Events v0.2.1 updates compression and HTTP/2 dependencies across transports.
+
+**Standalone.** GoDump v1.10.0 adds tag-based redaction. Wire v1.3.0 invalidates stale workspace provider caches and supports custom generation commands. Cache v0.4.2 refreshes dependencies while keeping the Redis timing defaults.
+
 ## v0.28.0
 
-[2026-09-12 source](https://github.com/goforj/goforj/commits/v0.28.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.28.0/internal/coredeps/modules.go)
+[2026-09-12 source](https://github.com/goforj/goforj/commits/v0.28.0)
 
 Added interactive module renaming and updated starter dependencies. The framework now requires Go 1.26.
 
+**Standalone.** Str v3.0.0 returns byte indexes for searches and an iterator for `Lines`. Review trimming behavior before switching to the `/v3` import.
+
 ## v0.27.1
 
-[2026-09-03 source](https://github.com/goforj/goforj/commits/v0.27.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.27.1/internal/coredeps/modules.go)
+[2026-09-03 source](https://github.com/goforj/goforj/commits/v0.27.1)
 
 ### Development Watchers
 
@@ -543,31 +642,33 @@ Added interactive module renaming and updated starter dependencies. The framewor
 
 ## v0.27.0
 
-[2026-08-31 source](https://github.com/goforj/goforj/commits/v0.27.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.27.0/internal/coredeps/modules.go)
+[2026-08-31 source](https://github.com/goforj/goforj/commits/v0.27.0)
 
-Project creation validates Go module paths. The release pinned Atlas v0.4.12 and added evaluation coverage for schema-first data resources.
+Project creation validates Go module paths. Atlas v0.4.13 adds evaluations for data generation and workflows that span several parts of an App.
+
+**Standalone.** Cache v0.4.1 protects lock ownership on release. Drain clients that still unlock unconditionally before relying on this guarantee. Collection v4.0.0 replaces the superseded v3 package with a corrected slice-backed module. Both upgrades require Go 1.27.
 
 ## v0.26.1
 
-[2026-08-18 source](https://github.com/goforj/goforj/commits/v0.26.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.26.1/internal/coredeps/modules.go)
+[2026-08-18 source](https://github.com/goforj/goforj/commits/v0.26.1)
 
 Simplified the watcher output that identifies what triggered a rebuild.
 
 ## v0.26.0
 
-[2026-08-18 source](https://github.com/goforj/goforj/commits/v0.26.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.26.0/internal/coredeps/modules.go)
+[2026-08-18 source](https://github.com/goforj/goforj/commits/v0.26.0)
 
 New Projects include a branded README generated by the renderer.
 
 ## v0.25.1
 
-[2026-08-17 source](https://github.com/goforj/goforj/commits/v0.25.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.25.1/internal/coredeps/modules.go)
+[2026-08-17 source](https://github.com/goforj/goforj/commits/v0.25.1)
 
-Updated Atlas to v0.4.1, checked MCP readiness and removed workspace-specific paths.
+Atlas v0.4.1 requires the MCP server to start for Codex and removes workspace-specific documentation paths. The CLI checks server readiness.
 
 ## v0.25.0
 
-[2026-08-17 source](https://github.com/goforj/goforj/commits/v0.25.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.25.0/internal/coredeps/modules.go)
+[2026-08-17 source](https://github.com/goforj/goforj/commits/v0.25.0)
 
 Atlas v0.4.0 added staged evaluations and concurrent runs. The same release changed how Projects handle maintenance, frontend builds and environment files.
 
@@ -597,7 +698,9 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 ## v0.24.1
 
-[2026-08-12 source](https://github.com/goforj/goforj/commits/v0.24.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.24.1/internal/coredeps/modules.go)
+[2026-08-12 source](https://github.com/goforj/goforj/commits/v0.24.1)
+
+**Libraries.** Env v2.6.1 accepts more boolean spellings in environment variables.
 
 ### HTTP Access Logs
 
@@ -606,7 +709,9 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 ## v0.24.0
 
-[2026-08-09 source](https://github.com/goforj/goforj/commits/v0.24.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.24.0/internal/coredeps/modules.go)
+[2026-08-09 source](https://github.com/goforj/goforj/commits/v0.24.0)
+
+**Libraries.** Atlas v0.3.1 tailors the instructions, skills and MCP configuration to each agent. Console v0.2.0 can report progress to a supporting terminal without adding control sequences to redirected output.
 
 ### Development Lifecycle
 
@@ -621,15 +726,15 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 ## v0.23.1
 
-[2026-07-28 source](https://github.com/goforj/goforj/commits/v0.23.1) · [Library versions](https://github.com/goforj/goforj/blob/v0.23.1/internal/coredeps/modules.go)
+[2026-07-28 source](https://github.com/goforj/goforj/commits/v0.23.1)
 
 ### PTY Handling
 
-- Updated the pinned `execx` dependency to `v1.1.4` for its PTY handling fix.
+Execx v1.1.4 keeps reading after a transient pseudo-terminal read so command output no longer ends prematurely.
 
 ## v0.23.0
 
-[2026-07-28 source](https://github.com/goforj/goforj/commits/v0.23.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.23.0/internal/coredeps/modules.go)
+[2026-07-28 source](https://github.com/goforj/goforj/commits/v0.23.0)
 
 ### Generated Schedules
 
@@ -638,7 +743,9 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 ## v0.22.0
 
-[2026-07-26 source](https://github.com/goforj/goforj/commits/v0.22.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.22.0/internal/coredeps/modules.go)
+[2026-07-26 source](https://github.com/goforj/goforj/commits/v0.22.0)
+
+**Libraries.** Env v2.6.0 gives process variables precedence over dotenv values. Check deployment overrides if you previously relied on a file to replace an exported value.
 
 ### Managed Development Environments
 
@@ -648,7 +755,15 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 ## v0.21.0
 
-[2026-07-22 source](https://github.com/goforj/goforj/commits/v0.21.0) · [Library versions](https://github.com/goforj/goforj/blob/v0.21.0/internal/coredeps/modules.go)
+[2026-07-22 source](https://github.com/goforj/goforj/commits/v0.21.0)
+
+**Libraries.** Crypt v1.2.0 reads older ciphertext but changes the format of new writes. Upgrade readers before enabling new writers. Env v2.5.0 applies a file's values together so a failed load leaves the previous environment intact.
+
+Web v0.6.2 caches the API index separately for each target. Mail v0.3.1 requires a sender after defaults apply. Metrics v0.2.0 changes histogram sums to `float64`. Review recording rules and dashboards when upgrading.
+
+Str v2 removes aliases and standardizes Unicode handling. Execx v1.1.3 treats a terminal hangup as the end of the stream.
+
+**Standalone.** Console v0.1.0 introduced prompts, tables and progress displays.
 
 ### Development Service Workflow
 
@@ -673,6 +788,8 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 [2026-06-24 source](https://github.com/goforj/goforj/commits/v0.19.0)
 
+**Libraries.** Atlas v0.3.0 expands guidance for framework workflows and updates the skills installed in Projects.
+
 ### Atlas and Agent Support
 
 - Added first-class Atlas installation during project creation.
@@ -696,9 +813,15 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 - Fixed generated build-link behavior after the multi-app layout release.
 
+Atlas v0.2.0 adds Gemini support.
+
+**Standalone.** Web v0.5.3 adds filters for the API index.
+
 ## v0.18.0
 
 [2026-06-16 source](https://github.com/goforj/goforj/commits/v0.18.0)
+
+**Libraries.** Web v0.5.2 scopes route indexing to each App and preserves request context through root middleware. Queue v0.2.1 includes physical queue name inference from driver defaults.
 
 ### Multi-App Architecture
 
@@ -763,6 +886,10 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 [2026-05-26 source](https://github.com/goforj/goforj/commits/v0.15.0)
 
+**Libraries.** Web v0.4.1 exposes adapter source names and shortens Echo request handling.
+
+**Standalone.** Collection v2.0.2 expands contract tests and keeps examples in separate tooling modules.
+
 ### Runtime Command Aliases and Build Stabilization
 
 - Added runtime aliases for App commands.
@@ -790,6 +917,8 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 [2026-05-20 source](https://github.com/goforj/goforj/commits/v0.13.0)
 
+**Libraries.** Cache v0.3.0 gives observers structured event data.
+
 ### Lighthouse Execution Inspection
 
 - Added Lighthouse execution inspection as a framework capability.
@@ -805,6 +934,8 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 
 [2026-05-06 source](https://github.com/goforj/goforj/commits/v0.12.0)
 
+**Libraries.** Cache v0.2.2, Events v0.1.2, Queue v0.1.16 and Storage v0.4.6 let callers bind a context with `WithContext`. Scheduler v2.1.3 passes observer information through task contexts.
+
 ### Runtime Source Attribution
 
 - Unified execution source attribution across framework ingress points.
@@ -817,6 +948,10 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 ## v0.11.0
 
 [2026-05-02 source](https://github.com/goforj/goforj/commits/v0.11.0)
+
+**Libraries.** Mail v0.1.0 adds message building, attachments and fake delivery. Metrics v0.1.0 exposes counters, gauges and histograms to Prometheus. Queue v0.1.8 reports job types consistently across drivers.
+
+**Standalone.** Wire v1.2.0 uses a custom package loader to speed up generation.
 
 ### Metrics and Observability
 
@@ -832,6 +967,10 @@ Atlas v0.4.0 added staged evaluations and concurrent runs. The same release chan
 ## v0.10.0
 
 [2026-04-27 source](https://github.com/goforj/goforj/commits/v0.10.0)
+
+**Libraries.** Web v0.3.0 adds WebSocket routes. Cache v0.2.0 lets inspectors browse entries, and Storage v0.4.4 fixes listing order. Scheduler v2 makes handlers and hooks error-aware.
+
+**Standalone.** Env v2.4.0 reloads changed environment files. Crypt v1.1.0 adds instance methods. Str v1.3.0 supports case-insensitive search indexes and counts.
 
 ### Vue Starter Kit
 
@@ -906,6 +1045,8 @@ The tag points to the same commit as [v0.18.1](#v0-18-1). It includes the build 
 
 [2026-02-11 source](https://github.com/goforj/goforj/commits/v0.7.0)
 
+**Standalone.** Env v2.0.3 moves loader diagnostics to `ENV_DEBUG`. Set it separately from `APP_DEBUG`.
+
 ### Demo Monitoring Stack and Native Dev Loop
 
 - Added the demo monitoring stack.
@@ -935,6 +1076,8 @@ The tag points to the same commit as [v0.18.1](#v0-18-1). It includes the build 
 
 [2026-01-14 source](https://github.com/goforj/goforj/commits/v0.5.0)
 
+**Libraries.** Env v2.0.1 corrects the `/v2` module path and standardizes the `dev` environment name.
+
 ### Application Logging
 
 - Added structured application logging.
@@ -944,6 +1087,10 @@ The tag points to the same commit as [v0.18.1](#v0-18-1). It includes the build 
 ## v0.4.0
 
 [2026-01-13 source](https://github.com/goforj/goforj/commits/v0.4.0)
+
+**Standalone.** Collection v2 borrows input slices by default. Copy explicitly when the caller needs independent storage. GoDump v1.9.0 adds field redaction, and Wire v1.1.0 adds watch mode.
+
+Execx v1.1.0 supports pseudo-terminals. Scheduler v1 introduces recurring jobs. Storage v0.0.1 includes rclone, and HTTPX v1.1.0 adds proxy and cookie support.
 
 ### Database Architecture
 
@@ -960,6 +1107,8 @@ The tag points to the same commit as [v0.18.1](#v0-18-1). It includes the build 
 
 [2025-12-16 source](https://github.com/goforj/goforj/commits/v0.3.0)
 
+**Standalone.** Collection v1 adds fluent slice operations. Env v1 loads environment values, and Crypt v1 supports key rotation. GoDump v1.7.1 reverts the previous Windows color change.
+
 ### Project Creation and Command UX
 
 - Improved the `forj new` flow with validation, path selection, cancellation, hotkeys, and clearer terminal presentation.
@@ -974,6 +1123,8 @@ The tag points to the same commit as [v0.18.1](#v0-18-1). It includes the build 
 
 [2025-05-28 source](https://github.com/goforj/goforj/commits/v0.2.0)
 
+**Standalone.** GoDump v1.0.1 identifies the first caller outside GoDump in the output header.
+
 ### Renderer and Generator Foundation
 
 - Expanded the project renderer.
@@ -986,6 +1137,8 @@ The tag points to the same commit as [v0.18.1](#v0-18-1). It includes the build 
 - Hardened rendered test coverage around generated projects.
 
 ## v0.1.x
+
+**Standalone.** The first GoDump releases added output to writers, JSON and hex dumps, and control over type names. Null v6.0.1 introduced nullable SQL and JSON values under the GoForj module path.
 
 | Version | Date | Changes |
 | --- | --- | --- |
