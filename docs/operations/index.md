@@ -7,11 +7,11 @@ description: Build a GoForj release, run its migrations, and check the new insta
 
 # Deploy an App
 
-Build the App binary, migrate from the staged release, and verify a new instance before sending it traffic. Keep the previous binary available until the new release passes its checks.
+Deploy a Project with the [Compose preview](#deploy-with-docker-compose) or [build the App binary](#build-the-release) for your own platform. Keep the previous release available until the new one passes its checks.
 
 ## Before You Start
 
-Have a working App and the production services it uses. Your deployment platform supplies secrets, TLS, traffic routing, and process supervision. The examples use the default App and the [post API](/data/save-posts).
+Have a working App and the production services it uses. Decide where to keep production secrets and which services should accept public traffic. The examples use the default App and the [post API](/data/save-posts).
 
 ## Deploy with Docker Compose
 
@@ -19,22 +19,62 @@ Have a working App and the production services it uses. Your deployment platform
 These commands require a preview build of the GoForj CLI with `forj deploy`. Check `forj deploy --help` before you start. For the released CLI, follow [Build the Release](#build-the-release).
 :::
 
-Start with a Project that has a web App, worker, or scheduler. Install the Project's build tools and Docker with the Compose plugin on your workstation. Confirm that your SSH login can run Docker on the Linux host. From the Project root, run the following command with your SSH destination.
+Install the Project's build tools, Docker CLI, and Compose plugin on your workstation. Use a distinct Project name for each stack on a shared host. Review migrations and back up existing databases before deploying.
+
+From the Project root, start the first deployment.
 
 ```bash
-forj deploy --host deploy@shop.example.com
+forj deploy
 ```
 
-GoForj builds each App for the host's architecture and starts a Compose stack. Database-backed Apps run migrations before startup. Review schema changes and back up existing databases before deploying. Web Apps listen on private loopback ports by default. Use the printed SSH command to open those URLs from your workstation.
+Enter an SSH destination such as `deploy@shop.example.com`, or press Enter to use your active Docker context. On a fresh Debian 13 or Ubuntu 24.04 host, the CLI offers to install Docker. Review the plan before confirming. Adding the SSH login to the Docker group grants root-equivalent access.
 
-Check the deployed App from the same checkout.
+For a default HTTP App, enter a domain or press Enter to keep the App private. GoForj builds Linux binaries for the destination, runs migrations, and waits for services to start. Use the printed SSH tunnel command to open private HTTP endpoints from your workstation.
+
+### Check a Deployment
+
+Run these commands from the same checkout.
 
 ```bash
-forj --env production ps
-forj --env production about --json
+forj deploy:status
+forj --env production about
 ```
 
-Expect the web service to be healthy and the App to report `production`. Run `forj deploy` to update the saved target. To share a host across Projects, give each Project a distinct name. Add `--domain shop.example.com` to start a shared HTTPS proxy on ports 80 and 443. Point DNS at the host first. For an existing container proxy, use `--ingress external` and connect the proxy to your Project's network.
+Check the host, service health, and published ports. The App should report `production`. Release history belongs to this checkout. Deployments from other checkouts can change the running containers independently.
+
+For recent logs, run `forj deploy:status --logs`. For a machine-readable report without logs, run `forj deploy:status --json`. Run `forj deploy` again to update the saved destination.
+
+### Use a Public Domain
+
+Point the domain at your host and allow inbound traffic on ports 80 and 443. To set both the host and the domain explicitly, run the following command with your own values.
+
+```bash
+forj deploy --host deploy@shop.example.com --domain shop.example.com
+```
+
+On a fresh host, GoForj Ingress runs one shared NGINX container and requests a Let's Encrypt certificate. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/). Other Apps stay private. Existing managed Caddy hosts keep Caddy.
+
+Certificate issuance can finish after the App becomes ready. Check the expiry with `forj deploy:status` and verify HTTPS from outside the host.
+
+```bash
+curl -fsS https://shop.example.com/-/ready
+```
+
+To withdraw a GoForj Ingress route while keeping the App running, use `forj deploy:unroute`. Remove any domain setting in CI separately. To use your own container proxy on a new deployment, run `forj deploy --ingress external` and connect the proxy to the Project network.
+
+### Automate Deployments
+
+Run `forj deploy:ci` to generate `.github/workflows/forj-deploy.yml`. Review it before committing. By default it deploys a successful push build named `CI` on `main`. Use `--on push` for direct pushes or `--on release` for published releases.
+
+Use a trusted runner labeled `forj-deploy` with the CLI, build tools, Docker Compose, and SSH access. In the GitHub `production` environment, set `FORJ_HOST` and optionally `FORJ_DOMAIN`. Store the contents of `deploy/production/.env` as the `FORJ_PRODUCTION_ENV` secret. Keep that file out of Git.
+
+To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Run `forj deploy` once there, then supply a dedicated random secret of at least 32 bytes in `FORJ_WEBHOOK_SECRET`. Start the listener with your repository name.
+
+```bash
+forj deploy:listen owner/shop
+```
+
+Forward only `POST /deploy` from an HTTPS endpoint to `http://127.0.0.1:9417/deploy`. Configure the GitHub webhook to send JSON workflow run events with the same secret. Preserve the body and signature headers. For direct pushes, use `--on push` and subscribe to push events. A 202 response means the revision was queued. Check the listener output and `forj deploy:status` for the result.
 
 ### Run the Bundle Yourself
 
@@ -55,7 +95,7 @@ With the preview CLI installed there, `forj up` starts the stack and `forj about
 
 ### Recover a Failed Deployment
 
-For deployments from the same source checkout, `forj deploy:rollback` restores a previous compatible release. Keep `_data/forj/` and the generated image directories. Recovery requires the same Docker host, Apps, routing, environment file, and overrides. Releases with migration services need a separate database recovery plan. Replacing a container can interrupt traffic and change its loopback port.
+For deployments from the same source checkout, `forj deploy:rollback` restores a previous compatible release. Keep `_data/forj/` and the generated image directories. Recovery requires the same Docker host, Apps, routing, environment file, and overrides. Releases with migration services need a separate database recovery plan. For updates to an HTTP-only default App behind GoForj Ingress, a temporary container serves requests during replacement. This requires space for two App instances. Projects with migrations or a Compose override use ordinary replacement. Long connections may close after 30 seconds. Rollbacks can interrupt traffic and loopback ports can change.
 
 ## Build the Release
 
