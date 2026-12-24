@@ -20,6 +20,13 @@ const api = endpoint => JSON.parse(execFileSync('gh', ['api', 'repos/' + repo + 
 const release = api('releases/tags/' + tag)
 console.log('#', tag, release.published_at, release.html_url)
 console.log(release.body)
+const documents = git('ls-tree', '--name-only', tag, 'UPGRADING.md')
+if (documents.trim()) {
+  const upgrade = git('show', tag + ':UPGRADING.md')
+  const section = upgrade.split(/^## /m).find(part => part.startsWith(tag + '\n'))
+  if (section) console.log('\n## Upgrade instructions at the tag\n' + section.slice(tag.length).trim())
+  else console.log('Review the headings in ' + url + '/blob/' + tag + '/UPGRADING.md')
+}
 console.log('\n## Framework and generated Project requirements')
 console.log(url + '/compare/' + previous + '...' + tag)
 for (const file of ['go.mod', 'internal/coredeps/modules.go']) {

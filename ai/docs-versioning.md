@@ -46,6 +46,19 @@ Copy the structure of `docs/versions/releases/v0.60.0.md`. Name the file after t
 
 Lead with the most useful change. Put short runnable examples beside the result. Give significant library changes their own headings and explain what the reader can now do. For a fix, give the former symptom and a way to verify the correction. Omit empty sections. Keep all upgrade instructions visible. Separate schema or persisted-data changes from runtime behavior and deployment order.
 
+### Check what the summary left out
+
+Compare the draft against the published release, the tagged upgrade instructions and merged PRs. For each user-visible change, cover it here or confirm that another section already does. In particular, check the behavior of existing Projects, custom implementations and scripts. Check the first release that shipped a change because later upgrade documents can repeat older instructions.
+
+For every measurement, record what was timed, the baseline, hardware, sample size and cache state where available. For a migration, include one way to verify success and any rollback constraint. Use a specific heading above the example. The timeline uses the rendered heading IDs for section links and counts Go, shell and dotenv examples automatically.
+
+### Include every standalone library release
+
+1. Update the numbered root entries in `docs/versions/libraries.md`. Maintain separately versioned drivers and helpers in their own section. Review them when a framework pin changes.
+2. In `docs/.vitepress/data/library-periods.json`, group each root tag under the first framework release at or after its publication. Use UTC publication times to resolve multiple releases on one day. For historical entries with only a source date, the backfill uses the end of the UTC day. Order those periods by date because early framework tags can run backwards in version order. A period records timing. It does not imply adoption.
+3. Use the archive name and a space-separated list of tags, for example `"Cache": "v0.9.0 v0.10.0 v0.10.1"`. Describe important changes above the generated section with the exact name and version, such as `Cache v0.10.0`. Include a practical example and distinguish standalone changes from generated Project defaults.
+4. Run `npm run release:sync` in `docs/`. Review the new rows and run it again to verify zero updates. The generator fills in tags the prose does not name. Edit the archive to correct a row. Keep handwritten text above the generated marker. Build checks catch stale rows, duplicate assignments and missing tags.
+
 ### Verify the release
 
 From the repository root, refresh the current tag when publishing the newest release. Backfills keep the current tag. Packaging also refreshes this file, so a new tag needs its page before deployment.

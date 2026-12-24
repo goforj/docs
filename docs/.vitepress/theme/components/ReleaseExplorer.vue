@@ -161,6 +161,13 @@ watch([compare, from, to, query, topic, library], () => {
         <h2><a :href="r.url">{{ r.headline }} <span>↗</span></a></h2>
         <p>{{ r.description }}</p>
         <div v-if="r.measurement" class="metric"><strong>{{ r.measurement }}</strong>{{ r.metric }}</div>
+        <details v-if="r.sections.length || r.action" class="inside">
+          <summary>
+            Inside this release<span v-if="r.examples"> · {{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span><span v-if="r.action"> · Upgrade steps</span>
+          </summary>
+          <p v-if="r.action"><strong>{{ r.impact }}</strong> · {{ r.action }}</p>
+          <a v-for="section in r.sections" :key="section.id" :href="r.url + '#' + section.id">{{ section.title }} ↗</a>
+        </details>
         <div v-if="r.libraries?.length" class="tags">
           <button v-for="name in r.libraries" :key="name" :aria-pressed="library === name" @click="library = library === name ? '' : name">{{ name }}</button>
         </div>
@@ -217,6 +224,12 @@ article{padding:30px 0}
 .body h2 span{font-size:17px}
 .metric{margin-top:14px;font-size:14px}
 .metric strong{color:var(--hot);font-size:16px}
+.inside{font-size:14px;margin-top:12px}
+.inside summary{cursor:pointer;font-weight:600}
+.inside summary span{font-weight:400;color:var(--gf-ink-2)}
+.inside a{display:block;width:fit-content;margin-top:5px;color:var(--hot)}
+.inside a:hover{text-decoration:underline}
+.inside[open]{padding-bottom:8px}
 .tags{gap:6px;margin-top:14px}
 .tags button,.step b{background:var(--gf-ground-alt);border:var(--rule);border-radius:6px;font-size:12px;line-height:22px;padding:0 9px}
 .tags button[aria-pressed=true]{color:var(--hot);border-color:currentColor}

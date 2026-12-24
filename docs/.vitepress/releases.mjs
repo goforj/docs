@@ -6,7 +6,7 @@ export function compareVersion(a, b) {
 }
 
 export function releaseIndex(pages) {
-  const rows = pages.map(({ url, src, frontmatter: meta }) => {
+  const rows = pages.map(({ url, src, html = '', frontmatter: meta }) => {
     const version = url.split('/').pop()
     if (!/^v\d+\.\d+\.\d+$/.test(version) || !meta.title?.startsWith(version + ' · ') ||
         !meta.description || !/^\d{4}-\d{2}-\d{2}$/.test(meta.date) || !/^\d+\.\d+\.\d+$/.test(meta.go) ||
@@ -16,10 +16,14 @@ export function releaseIndex(pages) {
       throw new Error('Check release metadata in ' + url)
     }
     const search = src.replace(/^---[\s\S]*?\n---/, '').replace(/<[^>]*>|\]\([^)]+\)/g, ' ')
-    const anchors = [...src.matchAll(/^## (.+)$/gm)].map(([, title]) =>
-      title.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ +/g, '-'))
-    return { ...meta, version, url, anchors, headline: meta.title.slice(version.length + 3),
-      text: [meta.title, meta.description, meta.action, search].join(' ').toLowerCase() }
+    const titles = [...src.matchAll(/^## (.+)$/gm)].map(([, title]) => title)
+    const anchors = [...html.matchAll(/<h2 id="([^"]+)"/g)].map(([, id]) => id)
+    const sections = anchors.map((id, index) => ({ id, title: titles[index] }))
+    const examples = [...src.matchAll(/^```(?:go|sh|bash|dotenv)\b/gm)].length
+    const standalone = [...src.matchAll(/^\| \*\*(\w+)\*\* \[v/gm)].map(([, name]) => name)
+    const libraries = [...new Set([...(meta.libraries || []), ...standalone])].sort()
+    return { ...meta, version, url, anchors, sections, examples, libraries, headline: meta.title.slice(version.length + 3),
+      text: [meta.title, meta.description, meta.action, ...libraries, search].join(' ').toLowerCase() }
   }).sort((a, b) => compareVersion(b.version, a.version))
   return rows.map((row, i) => {
     const older = rows[i + 1]

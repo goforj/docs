@@ -3,9 +3,12 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { releaseIndex, matching, inRange, compareVersion } from '../releases.mjs'
 
+import { archiveEntries, expandPeriod } from './library-periods.mjs'
+
 function page(version, fields = {}) {
   return {
     url: '/versions/releases/' + version,
+    html: '<h2 id="typed-queue-jobs">Typed Queue Jobs</h2>',
     src: '## Typed Queue Jobs\nRun forj queue:work',
     frontmatter: {
       title: version + ' · Worker lifecycle', description: 'Run a worker.', go: '1.26.0',
@@ -53,4 +56,37 @@ test('the current tag has a release page and each recording has a still', () => 
       assert.ok(readFileSync(new URL('../../public/assets/releases/' + preview + '.' + ext, import.meta.url)).length)
     }
   }
+})
+
+const sample = [
+  '## Web {#web}',
+  '| [v0.1.10](https://example.org/web) | 2026-01-05 (source) | See [Web](#web). |',
+  '| [v0.1.1](https://example.org/web) | 2026-01-02 (release) | Added middleware. |'
+].join('\n')
+
+test('period summaries preserve source attribution and omit only the exact tag covered in prose', () => {
+  const entries = archiveEntries(sample)
+  const groups = { Web: 'v0.1.1 v0.1.10' }
+  const result = expandPeriod('Web v0.1.10 added a response helper.', groups, entries)
+  assert.equal(entries.size, 0)
+  assert.match(result, /Added middleware/)
+  assert.doesNotMatch(result, /See \[Web\]/)
+  assert.equal(expandPeriod(result, groups, archiveEntries(sample)), result)
+  const full = expandPeriod('Notes', groups, archiveEntries(sample))
+  assert.match(full, /2026-01-05 \(source\)/)
+  assert.ok(full.includes('](/versions/libraries#web)'))
+  assert.throws(() => expandPeriod(full + 'handwritten note', groups, archiveEntries(sample)), /last/)
+  assert.throws(() => expandPeriod('Notes', groups, entries), /already assigned/)
+  assert.throws(() => archiveEntries(sample + '\n' + sample), /Duplicate/)
+  assert.throws(() => archiveEntries('| [v1] |'), /Invalid library/)
+})
+
+test('timeline links use rendered heading IDs and include independently released libraries', () => {
+  const input = page('v0.1.0')
+  input.src = '## Try a query\n```go\nrows, err := query.All(ctx)\n```\n| **ORM** [v0.3.0](url) |'
+  input.html = '<h2 id="try-a-query" tabindex="-1">Try a query</h2>'
+  const [row] = releaseIndex([input])
+  assert.deepEqual(row.sections, [{ title: 'Try a query', id: 'try-a-query' }])
+  assert.equal(row.examples, 1)
+  assert.equal(matching([row], 'query', '', 'ORM').length, 1)
 })
