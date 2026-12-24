@@ -39,12 +39,26 @@ Copy the structure of `docs/versions/releases/v0.60.0.md`. Name the file after t
 | --- | --- |
 | `date`, `provenance`, `go` | Quote the ISO date and three-part minimum Go version. Use `release` or `source`. The comparison derives compiler increases from adjacent tags. |
 | `category`, `libraries` | Choose the primary change from `Features`, `Performance` or `Fixes`. List relevant library names using the archive's spelling. Omit an empty list. |
-| `impact`, `action` | Supply both for an upgrade step. Choose Code, Configuration, Database or Operations. Say who needs to act, what to change and when. Explain additional impacts separately in the page. |
+| `upgrades` | Map each affected area to its own instruction. Use Code, Configuration, Database and Operations where applicable. Say who needs to act, what to change and when. |
 | `breaking` | Set to true only for a verified incompatibility. Describe the old behavior, replacement and migration in the notes. A version bump alone proves nothing. |
 | `measurement`, `metric` | Pair the before and after values with a short label. Link to the workload, environment and sample method. See v0.59.0. |
 | `preview`, `previewAlt` | Use a vetted recording when timing or interaction matters. Save a tightly cropped GIF and matching reduced-motion PNG in `docs/public/assets/releases/`. Use the shared basename and describe the visible change. |
 
 Lead with the most useful change. Put short runnable examples beside the result. Give significant library changes their own headings and explain what the reader can now do. For a fix, give the former symptom and a way to verify the correction. Omit empty sections. Keep all upgrade instructions visible. Separate schema or persisted-data changes from runtime behavior and deployment order.
+
+### Write upgrade instructions for each audience
+
+Use one entry for each affected area, in the order readers should address them. The comparison lists these steps even if a reader jumps over intermediate versions. State the applicable versions for temporary workarounds. Omit the entire mapping for a release that needs no action.
+
+```yaml
+upgrades:
+  Database: "Translate SQL migrations to typed Go before rendering."
+  Code: "Review custom lifecycle providers for duplicate registrations."
+  Configuration: "Check the Lighthouse remote access setting for remote agents."
+  Operations: "Rebuild each App and test shutdown and agent connections."
+```
+
+For a substantial release, open with the main change and a usable example. Give the affected library version and behavior, benchmark evidence, compatibility changes with replacement code, and upgrade checks where relevant. Keep small fixes brief. Check previous and next links in version order. Verify that an exact framework tag and a library name plus tag return the intended results.
 
 ### Check what the summary left out
 
@@ -53,6 +67,8 @@ Compare the draft against the published release, the tagged upgrade instructions
 For every measurement, record what was timed, the baseline, hardware, sample size and cache state where available. For a migration, include one way to verify success and any rollback constraint. Use a specific heading above the example. The timeline uses the rendered heading IDs for section links and counts Go, shell and dotenv examples automatically.
 
 ### Check upstream coverage
+
+The read-only **Release coverage** workflow runs daily at 12:17 UTC on the default branch and supports manual runs. Follow up on a failed run by checking the log for missing tags, dependency changes or a GitHub request error. The workflow never edits the archive or deploys the site.
 
 Run `npm run release:audit` from `docs/` before drafting and again after syncing. The command uses authenticated, read-only GitHub CLI requests. It discovers public GoForj repositories, including archived libraries, and paginates tags and releases. It checks release dates, current root versions, the latest tag on each published driver or tool, Go requirements at those tags and nested releases outside the root sequence. A clean offline build alone cannot detect an upstream release.
 
@@ -64,9 +80,13 @@ Keep the exclusions in `docs/.vitepress/scripts/audit-library-releases.mjs` narr
 
 1. Update the numbered root entries in `docs/versions/libraries.md`. Maintain separately versioned drivers and helpers in their own section. Review them when a framework pin changes.
 2. In `docs/.vitepress/data/library-periods.json`, group each root tag under the first framework release at or after its publication. Use UTC publication times to resolve multiple releases on one day. For historical entries with only a source date, the backfill uses the end of the UTC day. Order those periods by date because early framework tags can run backwards in version order. A period records timing. It does not imply adoption.
-   If a library ships after the latest framework release, use the `sinceLatest` group. Describe it under `## Since GoForj vX.Y.Z {#since-latest}` in the archive, including the framework pin where relevant. On the next framework release, move those entries into their period and carry the examples and migration instructions into the new page. Remove the group and introduction if nothing remains after the cutoff. Check UTC timestamps when both releases land on the same day.
+   If a library ships after the latest framework release, use the `sinceLatest` group. Describe it under `## Since GoForj vX.Y.Z {#since-latest}` in the archive, including the framework pin where relevant. Add an explicit heading ID such as `{#orm-v0-7-0}` for a detailed example so library searches can link to it. On the next framework release, move those entries into their period and carry the examples and migration instructions into the new page. Remove the group and introduction if nothing remains after the cutoff. Check UTC timestamps when both releases land on the same day.
 3. Use the archive name and a space-separated list of tags, for example `"Cache": "v0.9.0 v0.10.0 v0.10.1"`. Describe important changes above the generated section with the exact name and version, such as `Cache v0.10.0`. Include a practical example and distinguish standalone changes from generated Project defaults.
 4. Run `npm run release:sync` in `docs/`. Review the new rows and run it again to verify zero updates. The generator fills in tags the prose does not name. Edit the archive to correct a row. Keep handwritten text above the generated marker. Build checks catch stale rows, duplicate assignments and missing tags.
+
+### Check the RSS feed
+
+The build writes `/versions/releases.xml` from the numbered framework pages and the library archive. Only entries with a published release date appear. Source dates alone do not establish publication. Keep version URLs stable so a corrected summary retains its feed identifier. The feed uses the recorded UTC day for each item.
 
 ### Verify the release
 

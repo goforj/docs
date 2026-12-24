@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { releaseIndex, matching, inRange, compareVersion } from '../releases.mjs'
-
-import { archiveEntries, expandPeriod } from './library-periods.mjs'
+import { releaseIndex, matching, inRange, compareVersion, matchingLibraries } from '../releases.mjs'
+import { releaseFeed } from '../release-feed.mjs'
+import { archiveEntries, expandPeriod, libraryIndex } from './library-periods.mjs'
 import { coverage, checkMinimum } from './audit-library-releases.mjs'
 
 function page(version, fields = {}) {
@@ -19,7 +19,7 @@ function page(version, fields = {}) {
 }
 
 const releases = releaseIndex([page('v0.9.0'), page('v0.11.0', {
-  go: '1.27.0', impact: 'Code', action: 'Update callers.', breaking: true, libraries: ['Queue']
+  go: '1.27.0', upgrades: { Code: 'Update callers.', Database: 'Check rows.' }, breaking: true, libraries: ['Queue']
 }), page('v0.10.0', { go: '1.27.0', date: '2026-09-01' })])
 
 test('upgrade range skips the installed version and records each Go increase once', () => {
@@ -38,7 +38,7 @@ test('combine command search with impact and library filters', () => {
 })
 
 test('require paired migration instructions, evidence labels and preview text', () => {
-  for (const fields of [{ breaking: true }, { impact: 'Code' }, { preview: 'demo' },
+  for (const fields of [{ breaking: true }, { impact: 'Code' }, { upgrades: {} }, { upgrades: { Wrong: 'step' } }, { upgrades: { Code: ' ' } }, { preview: 'demo' },
     { measurement: '32 ms' }, { provenance: 'guess' }, { go: 'latest' }]) {
     assert.throws(() => releaseIndex([page('v0.9.0', fields)]), /Check release metadata/)
   }
@@ -124,4 +124,52 @@ test('discover a missing repository, newer driver and unrecorded independent pat
   assert.ok(coverage(archive, [], cutoff).errors.includes('No upstream tag for web/v0.2.0'))
   const changed = coverage(archive, [{ ...web, published: [] }], cutoff)
   assert.ok(changed.errors.includes('Check date and provenance for web/v0.2.0'))
+})
+
+test('an exact version selects the framework tag even if another page mentions it', () => {
+  const rows = releaseIndex([page('v0.47.1'), page('v0.47.10', { description: 'Since v0.47.1' })])
+  for (const query of ['v0.47.1', '0.47.1']) {
+    assert.deepEqual(matching(rows, query, '', '').map(r => r.version), ['v0.47.1'])
+  }
+  assert.equal(matching(rows, 'v0.47', '', '').length, 2)
+})
+
+test('a library tag can be found before a framework release adopts it', () => {
+  const packages = [
+    { name: 'ORM', version: 'v0.7.0', period: 'sinceLatest', summary: 'JSON fields' },
+    { name: 'Web', version: 'v0.7.0', period: 'v0.9.0', summary: 'HTTP handlers' }
+  ]
+  const names = ['ORM', 'Web']
+  assert.deepEqual(matchingLibraries(packages, 'orm 0.7.0', '', names), [packages[0]])
+  assert.deepEqual(matchingLibraries(packages, 'v0.7.0', 'ORM', names), [packages[0]])
+  assert.deepEqual(matchingLibraries(packages, 'ORM v0.7.0', 'Web', names), [])
+  assert.deepEqual(matchingLibraries(packages, 'v0.7.0', '', names), [])
+  assert.deepEqual(matching(releases, 'ORM v0.7.0', '', '', names, packages), [])
+  assert.equal(matching(releases, 'web v0.7.0', '', '', names, packages)[0].version, 'v0.9.0')
+})
+
+test('preserve all migration areas alongside the derived Go requirement', () => {
+  assert.deepEqual(releases[0].upgrades, { Code: 'Update callers.', Database: 'Check rows.' })
+  assert.deepEqual(releases[1].upgrades, { Go: 'Use Go 1.27.0 or later.' })
+  assert.equal(matching(releases, 'rows', 'Upgrade steps', '').length, 1)
+})
+
+test('RSS escapes text, orders by date and excludes retrospective source dates', () => {
+  const xml = releaseFeed(releases, [
+    { name: 'Web', version: 'v1.0.0', date: '2026-11-01', url: 'https://example.org/web', summary: 'A & B <tag>' },
+    { source: true, name: 'Historical' }
+  ])
+  assert.ok(xml.includes('A &amp; B &lt;tag&gt;'))
+  assert.ok(xml.indexOf('Web v1.0.0') < xml.indexOf('GoForj v0.11.0'))
+  assert.ok(!xml.includes('Historical'))
+})
+
+test('each numbered library tag is searchable and has a publication or source link', () => {
+  const source = readFileSync(new URL('../../versions/libraries.md', import.meta.url), 'utf8')
+  const items = libraryIndex(source)
+  assert.equal(items.length, archiveEntries(source).size)
+  assert.ok(items.every(item => item.url.startsWith('https://github.com/goforj/')))
+  for (const item of items.filter(item => item.detail)) {
+    assert.ok(source.includes('{#' + item.detail.split('#')[1] + '}'))
+  }
 })

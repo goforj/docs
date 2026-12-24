@@ -9,7 +9,21 @@ description: Compare Go requirements, release dates and upgrade notes for GoForj
 
 ## Since GoForj v0.60.0 {#since-latest}
 
-**ORM v0.7.0 and ormgen v0.5.0** let you keep structured values in Go and choose how the database stores each field. [GoForj v0.60.0](/versions/releases/v0.60.0) still selects ORM v0.6.0 for database Projects.
+### Ingress v0.1.0 {#ingress-v0-1-0}
+
+Serve several Docker Projects through one NGINX container. Ingress handles certificates, renewals and WebSocket traffic without mounting the Docker socket. The [setup guide](https://github.com/goforj/ingress/blob/v0.1.0/README.md#serve-an-app) connects each Project to the proxy on its own network.
+
+After registering a domain, check the route and its certificate separately. For a container named `forj-ingress`, replace the example domain with the one you registered.
+
+```sh
+docker exec forj-ingress ingress status --domain shop.example.com
+```
+
+Registration checks the upstream and waits for NGINX to activate the route. Certificate issuance runs asynchronously, so a working upstream can still have a pending certificate.
+
+### ORM v0.7.0 and ormgen v0.5.0 {#orm-v0-7-0}
+
+The new field declarations let you keep structured values in Go and choose how the database stores each field. [GoForj v0.60.0](/versions/releases/v0.60.0) still selects ORM v0.6.0 for database Projects.
 
 In the [Envelope model](https://github.com/goforj/orm/blob/v0.7.0/integration/catalog/envelope.go), settings are a struct and metadata is a map. The declarations below store both as JSON and apply compression and encryption only to the metadata.
 
@@ -52,6 +66,7 @@ Select a library for its history or a version for its source or release notes. T
 | [GoDump](#godump) | [v1.11.0](https://github.com/goforj/godump/releases/tag/v1.11.0) | 1.18 | Debug dumps, diffs, type controls, and field redaction. |
 | [httpclient](#httpclient) | [v0.6.0](https://github.com/goforj/httpclient/releases/tag/v0.6.0) | 1.27.0 | Typed outbound HTTP requests, retries, and a recording test transport. |
 | [HTTPX](#httpx) | [v2.1.4](https://github.com/goforj/httpx/releases/tag/v2.1.4) | 1.27.0 | Legacy HTTP client. See [httpclient](#httpclient). |
+| [Ingress](#ingress) | [v0.1.0](https://github.com/goforj/ingress/releases/tag/v0.1.0) | 1.25 | Shared NGINX proxy and automatic TLS for Docker Projects. |
 | [Mail](#mail) | [v0.4.1](https://github.com/goforj/mail/releases/tag/v0.4.1) | 1.24.0 | Message building, attachments, and mail delivery transports. |
 | [Metrics](#metrics) | [v0.3.0](https://github.com/goforj/metrics/releases/tag/v0.3.0) | 1.24.0 | Registries, counters, gauges, histograms, and Prometheus exposition. |
 | [Notification](#notification) | [v0.2.1](https://github.com/goforj/notification/releases/tag/v0.2.1) | 1.24.0 | Email, SMS, chat, push and on-call delivery. |
@@ -329,6 +344,12 @@ v2.1.0 raises the minimum from Go 1.24.4 to Go 1.27 for generic client methods; 
 | [v2.0.0](https://github.com/goforj/httpx/releases/tag/v2.0.0) | 2026-12-03 (release) | Introduced the v2 request API and refreshed its executable documentation. |
 | [v1.1.0](https://github.com/goforj/httpx/commits/v1.1.0) | 2025-12-28 (source) | Added proxy, cookie, redirect, tracing, HEAD, OPTIONS, browser-profile, and fingerprinting helpers. |
 | [v1.0.0](https://github.com/goforj/httpx/releases/tag/v1.0.0) | 2026-12-03 (release) | Established the HTTP client helpers, request API, and examples. |
+
+## Ingress {#ingress}
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| [v0.1.0](https://github.com/goforj/ingress/releases/tag/v0.1.0) | 2026-12-24 (release) | One NGINX container serves multiple Docker Projects with automatic TLS, HTTP and WebSocket proxying. |
 
 ## Mail {#mail}
 

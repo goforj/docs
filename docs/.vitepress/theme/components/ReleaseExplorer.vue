@@ -2,13 +2,14 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
 import periods from '../../data/library-periods.json'
-import { data as releases } from './releases.data.js'
-import { compareVersion, inRange, matching } from '../../releases.mjs'
+import { data } from './releases.data.js'
+import { compareVersion, inRange, matching, matchingLibraries } from '../../releases.mjs'
 
+const { releases, packages } = data
 const route = useRoute()
-const libraryAnchors = ['library-release-lines', 'reading-the-history', 'driver-and-test-hygiene', ...releases.flatMap(r => r.libraries || []).map(name => name.toLowerCase())]
+const libraryAnchors = ['library-release-lines', 'reading-the-history', 'driver-and-test-hygiene', ...new Set(packages.map(item => item.name.toLowerCase()))]
 const latest = releases[0]
-const libraries = [...new Set(releases.flatMap(r => r.libraries || []))].sort()
+const libraries = [...new Set([...releases.flatMap(r => r.libraries), ...packages.map(p => p.name)])].sort()
 const topics = ['Features', 'Performance', 'Fixes', 'Breaking changes', 'Upgrade steps']
 const compare = ref(false)
 const from = ref(releases[1].version)
@@ -16,11 +17,20 @@ const to = ref(latest.version)
 const topic = ref('')
 const library = ref('')
 const query = ref('')
+const controls = ref(null)
 const limit = ref(releases.length)
 const filtered = computed(() => Boolean(topic.value || library.value || query.value.trim()))
 const range = computed(() => compare.value ? inRange(releases, from.value, to.value) : releases)
-const results = computed(() => matching(range.value, query.value, topic.value, library.value))
-const actions = computed(() => range.value.filter(r => r.action || r.compiler).reverse())
+const results = computed(() => matching(range.value, query.value, topic.value, library.value, libraries, packages))
+const libraryResults = computed(() => {
+  if (topic.value) return []
+  const selected = new Set(range.value.map(r => r.version))
+  return matchingLibraries(packages, query.value, library.value, libraries)
+    .filter(p => !compare.value || selected.has(p.period))
+})
+const packageLimit = ref(3)
+watch([query, library, topic, from, to, compare], () => { packageLimit.value = 3 })
+const actions = computed(() => range.value.filter(r => r.hasSteps).reverse())
 const display = computed(() => compare.value || filtered.value ? results.value : results.value.slice(1, limit.value + 1))
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' })
 const format = r => date.format(new Date(r.date))
@@ -28,6 +38,13 @@ const pageSize = 10
 function clearFilters() {
   query.value = topic.value = library.value = ''
 }
+// Leave the input in view while the first result replaces a long checklist on phones.
+watch(filtered, active => {
+  if (active && controls.value && matchMedia('(max-width: 760px)').matches &&
+      controls.value.getBoundingClientRect().top > 180) {
+    controls.value.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
+}, { flush: 'post' })
 function toggleCompare() {
   compare.value = !compare.value
   clearFilters()
@@ -45,7 +62,8 @@ function readLocation() {
   query.value = params.get('q') || ''
   topic.value = topics.includes(params.get('topic')) ? params.get('topic') : ''
   library.value = libraries.includes(params.get('library')) ? params.get('library') : ''
-  limit.value = pageSize
+  const shown = Number(params.get('shown'))
+  limit.value = Number.isInteger(shown) && shown >= pageSize ? Math.min(shown, releases.length) : pageSize
 }
 // Old links circulated before each tag had its own page.
 function legacyAnchor() {
@@ -72,11 +90,11 @@ onUnmounted(() => {
   window.removeEventListener('popstate', readLocation)
   window.removeEventListener('hashchange', legacyAnchor)
 })
-watch([compare, from, to, query, topic, library], () => {
+watch([compare, from, to, query, topic, library, limit], () => {
   if (route.path !== '/versions/changelog') return
   const url = new URL(location.href)
   const state = { from: compare.value && from.value, to: compare.value && to.value,
-    q: query.value.trim(), topic: topic.value, library: library.value }
+    shown: limit.value > pageSize && limit.value, q: query.value.trim(), topic: topic.value, library: library.value }
   for (const [key, value] of Object.entries(state)) {
     if (value) url.searchParams.set(key, value)
     else url.searchParams.delete(key)
@@ -92,6 +110,7 @@ watch([compare, from, to, query, topic, library], () => {
       <nav aria-label="Release resources">
         <a href="/versions/libraries">Library releases ↗</a>
         <a href="/getting-started/upgrading">Upgrade guide ↗</a>
+        <a href="/versions/releases.xml" aria-label="Subscribe to releases via RSS" target="_blank" rel="noopener">RSS ↗</a>
       </nav>
     </header>
     <a v-if="!compare" class="feature" :href="latest.url">
@@ -109,7 +128,7 @@ watch([compare, from, to, query, topic, library], () => {
     <a v-if="!compare && periods.sinceLatest" class="recent" href="/versions/libraries#since-latest">
       Since {{ latest.version }} · {{ Object.entries(periods.sinceLatest).map(([name, tags]) => name + ' ' + tags).join(', ') }} ↗
     </a>
-    <div class="controls">
+    <div ref="controls" class="controls">
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <input v-model="query" type="search" aria-label="Search releases" placeholder="Search versions, commands or changes">
@@ -138,22 +157,32 @@ watch([compare, from, to, query, topic, library], () => {
         </label>
         <span>{{ range.length }} {{ range.length === 1 ? 'release' : 'releases' }} after {{ from }}</span>
       </div>
-      <h2>Upgrade steps</h2>
-      <p>For the full range, in upgrade order. Check which steps apply to your Project.</p>
-      <p v-if="!actions.length">No specific steps recorded. Review the release notes below.</p>
-      <div v-for="r in actions" :key="r.version" class="step">
-        <a :href="r.url">{{ r.version }}</a>
-        <div>
-          <div v-if="r.compiler"><b>Go</b> Use Go {{ r.compiler }} or later.</div>
-          <div v-if="r.action"><b>{{ r.impact }}</b> {{ r.action }}</div>
+      <details class="checklist" :open="!filtered">
+        <summary>Upgrade steps <span>· {{ actions.length }} {{ actions.length === 1 ? 'release' : 'releases' }}</span></summary>
+        <p>For the full range, in upgrade order. Check which steps apply to your Project.</p>
+        <p v-if="!actions.length">No specific steps recorded. Review the release notes below.</p>
+        <div v-for="r in actions" :key="r.version" class="step">
+          <a :href="r.url">{{ r.version }}</a>
+          <div>
+            <div v-for="(action, kind) in r.upgrades" :key="kind"><b>{{ kind }}</b> {{ action }}</div>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
     <div class="tabs">
       <button v-for="item in ['', ...topics]" :key="item" :aria-pressed="topic === item" @click="topic = item">{{ item || 'All changes' }}</button>
-      <span aria-live="polite">{{ results.length }} {{ results.length === 1 ? 'release' : 'releases' }}</span>
+      <span aria-live="polite">{{ results.length }} framework {{ results.length === 1 ? 'release' : 'releases' }}<template v-if="libraryResults.length"> · {{ libraryResults.length }} library {{ libraryResults.length === 1 ? 'release' : 'releases' }}</template></span>
     </div>
-    <div v-if="!display.length" class="empty">No matching releases. <button @click="clearFilters">Clear filters</button></div>
+    <section v-if="libraryResults.length" class="packages">
+      <h2>Library releases</h2>
+      <div v-for="item in libraryResults.slice(0, packageLimit)" :key="item.name + item.version">
+        <a :href="item.detail || item.url">{{ item.name }} {{ item.version }} ↗</a>
+        <small>{{ format(item) }}{{ item.source ? ' · source date' : '' }}</small>
+        <p>{{ item.summary }}</p>
+      </div>
+      <button v-if="packageLimit < libraryResults.length" @click="packageLimit += 10">Show more library releases ↓</button>
+    </section>
+    <div v-if="!display.length && !libraryResults.length" class="empty">No matching releases. <button @click="clearFilters">Clear filters</button></div>
     <article v-for="r in display" :key="r.version" :id="r.version.replaceAll('.', '-')">
       <div class="stamp">
         <a :href="r.url">{{ r.version }}</a>
@@ -165,11 +194,11 @@ watch([compare, from, to, query, topic, library], () => {
         <h2><a :href="r.url">{{ r.headline }} <span>↗</span></a></h2>
         <p>{{ r.description }}</p>
         <div v-if="r.measurement" class="metric"><strong>{{ r.measurement }}</strong>{{ r.metric }}</div>
-        <details v-if="r.sections.length || r.action" class="inside">
+        <details v-if="r.sections.length || r.hasSteps" class="inside">
           <summary>
-            Inside this release<span v-if="r.examples"> · {{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span><span v-if="r.action"> · Upgrade steps</span>
+            Inside this release<span v-if="r.examples"> · {{ r.examples }} {{ r.examples === 1 ? 'example' : 'examples' }}</span><span v-if="r.hasSteps"> · Upgrade steps</span>
           </summary>
-          <p v-if="r.action"><strong>{{ r.impact }}</strong> · {{ r.action }}</p>
+          <p v-for="(action, kind) in r.upgrades" :key="kind"><strong>{{ kind }}</strong> · {{ action }}</p>
           <a v-for="section in r.sections" :key="section.id" :href="r.url + '#' + section.id">{{ section.title }} ↗</a>
         </details>
         <div v-if="r.libraries?.length" class="tags">
@@ -188,7 +217,7 @@ header,nav,.label,.controls,.search,.compare,.tabs,.pair,.pair label,.tags,.meta
 header{justify-content:space-between;margin-bottom:26px}
 h1,h2{font-family:var(--gf-font-display);font-weight:650;line-height:1.15}
 h1{font-size:40px;letter-spacing:-1.7px}
-nav{gap:24px;font-size:14px}
+nav{flex-wrap:wrap;gap:24px;font-size:14px}
 a:hover,button:hover,.stamp a,footer a,.step a,.meta,.label,.body h2 span{color:var(--hot)}
 .feature{display:grid;grid-template-columns:1fr 1.05fr;align-items:center;gap:32px;padding:34px 36px;margin-bottom:32px;border:1px solid var(--gf-accent-line);border-radius:18px;background:radial-gradient(ellipse at 92% 70%,var(--gf-accent-soft),transparent 70%),var(--gf-ground-alt);color:var(--gf-ink)}
 .feature:hover{border-color:var(--hot);color:var(--gf-ink)}
@@ -201,7 +230,7 @@ i{width:7px;height:7px;background:var(--hot);border-radius:100%;box-shadow:0 0 0
 .feature h2{margin:14px 0 10px;font-size:clamp(26px,3vw,36px);letter-spacing:-1.2px}
 p,footer,.stamp time,.stamp small,.pair>span,.tabs span{color:var(--gf-ink-2)}
 .feature strong{display:inline-block;margin-top:17px;font-size:14px;color:var(--hot)}
-.controls{margin-bottom:18px}
+.controls{margin-bottom:18px;scroll-margin-top:124px}
 .search,select,.compare,.more{border:var(--rule);border-radius:9px;padding:0 15px;height:44px;font-size:14px;background:var(--gf-ground-alt);color:var(--gf-ink)}
 .search{flex:1;min-width:0}
 input{flex:1;min-width:0;outline:none}
@@ -242,7 +271,16 @@ article{padding:30px 0}
 footer,.empty{margin-top:30px}
 .range{padding:24px;border:var(--rule);border-radius:14px;margin:24px 0}
 .pair{flex-wrap:wrap;font-size:14px}
-.range h2{margin:24px 0 4px;font-size:24px}
+.checklist summary{cursor:pointer;margin:18px 0 4px;font-size:20px;font-weight:600}
+.checklist summary span,.packages small{font-size:13px;color:var(--gf-ink-2);font-weight:400}
+.step>div>div+div{margin-top:10px}
+.packages{margin-top:20px;padding:18px;border:var(--rule);border-radius:12px}
+.packages h2{font-size:17px}
+.packages>div{margin-top:14px;font-size:15px}
+.packages a,.packages button{font-weight:600;color:var(--hot)}
+.packages button{margin-top:14px;font-size:14px}
+.packages small{margin-left:10px}
+.packages p{overflow-wrap:anywhere}
 .range p{font-size:14px;margin-bottom:14px}
 .step{grid-template-columns:110px 1fr;gap:12px;border-top:var(--rule);border-bottom:none;padding:14px 0;font-size:15px}
 .step b{display:inline-block;margin-right:5px}

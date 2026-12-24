@@ -23,6 +23,28 @@ export function archiveEntries(markdown) {
   return entries
 }
 
+export function libraryIndex(markdown) {
+  const entries = archiveEntries(markdown)
+  const items = []
+  for (const [period, groups] of Object.entries(periods)) {
+    for (const [name, tags] of Object.entries(groups)) {
+      for (const version of tags.split(' ')) {
+        const entry = entries.get(name + ' ' + version)
+        if (!entry) throw new Error('Missing archive entry for ' + name + ' ' + version)
+        const anchor = name.toLowerCase() + '-' + version.replaceAll('.', '-')
+        items.push({
+          detail: markdown.includes('{#' + anchor + '}') ? '/versions/libraries#' + anchor : '',
+          name, version, period, date: entry.date.slice(0, 10), source: entry.date.endsWith('(source)'),
+          url: entry.link.slice(entry.link.indexOf('](') + 2, -1),
+          summary: entry.summary.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '')
+        })
+      }
+    }
+  }
+  return items.reverse().sort((a, b) => b.date.localeCompare(a.date) ||
+    Number(b.period === 'sinceLatest') - Number(a.period === 'sinceLatest'))
+}
+
 export function expandPeriod(source, groups, entries) {
   if (source.includes(marker) && !source.endsWith(end + '\n')) throw new Error('Keep the generated library section last')
   const body = source.split(marker)[0].trimEnd()

@@ -103,14 +103,16 @@ async function audit() {
   const archive = readFileSync(new URL('../../versions/libraries.md', import.meta.url), 'utf8')
   const { latest } = JSON.parse(readFileSync(new URL('../data/release.json', import.meta.url)))
   const { sinceLatest } = JSON.parse(readFileSync(new URL('../data/library-periods.json', import.meta.url)))
-  const { stdout } = await run('gh', ['api', 'repos/goforj/goforj/releases/tags/' + latest, '--jq', '.published_at'])
+  const { stdout } = await run('gh', ['api', 'repos/goforj/goforj/releases/latest'])
+  const framework = JSON.parse(stdout)
+  if (framework.tag_name !== latest) throw new Error('Update the framework archive for ' + framework.tag_name)
   const org = await pages('orgs/goforj/repos?type=public&per_page=100')
   const queue = org.map(r => r.name).filter(name => !excluded.has(name))
   const repos = []
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (queue.length) repos.push(await inventory(queue.shift()))
   }))
-  const { errors, modules, counts, manifests } = coverage(archive, repos, stdout.trim(), sinceLatest)
+  const { errors, modules, counts, manifests } = coverage(archive, repos, framework.published_at, sinceLatest)
   if (errors.length) throw new Error(errors.sort().join('\n'))
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (manifests.length) {
