@@ -68,7 +68,13 @@ Run `forj deploy:ci` to generate `.github/workflows/forj-deploy.yml`. Review it 
 
 Use a trusted runner labeled `forj-deploy` with the CLI, build tools, Docker Compose, and SSH access. In the GitHub `production` environment, set `FORJ_HOST` and optionally `FORJ_DOMAIN`. Store the contents of `deploy/production/.env` as the `FORJ_PRODUCTION_ENV` secret. Keep that file out of Git.
 
-To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Run `forj deploy` once there, then supply a dedicated random secret of at least 32 bytes in `FORJ_WEBHOOK_SECRET`. Start the listener with your repository name.
+To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Check out the production branch and deploy the current commit once. Replace the host below and add `--domain shop.example.com` if you want managed HTTPS.
+
+```bash
+forj deploy --host deploy@shop.example.com --revision "$(git rev-parse HEAD)"
+```
+
+The revision flag builds in a temporary Git worktree. This keeps generated files out of the clone that receives updates. Check that `git status --short` is empty. Supply a dedicated random secret of at least 32 bytes in `FORJ_WEBHOOK_SECRET` and start the listener with your repository name.
 
 ```bash
 forj deploy:listen owner/shop
