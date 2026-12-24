@@ -58,7 +58,7 @@ upgrades:
   Operations: "Rebuild each App and test shutdown and agent connections."
 ```
 
-For a substantial release, open with the main change and a usable example. Give the affected library version and behavior, benchmark evidence, compatibility changes with replacement code, and upgrade checks where relevant. Keep small fixes brief. Check previous and next links in version order. Verify that an exact framework tag and a library name plus tag return the intended results.
+For a substantial release, open with the main change and a usable example. Give the affected library version and behavior, benchmark evidence, compatibility changes with replacement code, and upgrade checks where relevant. Keep small fixes brief. Check previous and next links in version order. Search for a framework tag and select a library badge on the matching result. The framework release should stay visible. To look up a standalone release that shares the same version, type the library name and tag together. Expand the library results, open an entry and use Back to check that the list stays expanded.
 
 ### Check what the summary left out
 
@@ -70,7 +70,7 @@ For every measurement, record what was timed, the baseline, hardware, sample siz
 
 The read-only **Release coverage** workflow runs daily at 12:17 UTC on the default branch and supports manual runs. Follow up on a failed run by checking the log for missing tags, dependency changes or a GitHub request error. The workflow never edits the archive or deploys the site.
 
-Run `npm run release:audit` from `docs/` before drafting and again after syncing. The command uses authenticated, read-only GitHub CLI requests. It discovers public GoForj repositories, including archived libraries, and paginates tags and releases. It checks release dates, current root versions, the latest tag on each published driver or tool, Go requirements at those tags and nested releases outside the root sequence. A clean offline build alone cannot detect an upstream release.
+Run `npm run release:audit` from `docs/` before drafting and again after syncing. The command uses authenticated, read-only GitHub CLI requests. It discovers public GoForj repositories, including archived libraries, and paginates tags and releases. It compares all numbered framework tags with the release pages and checks each library tag against the first framework cutoff at or after its release or recorded source date. It also checks release dates, current root versions, the latest tag on each published driver or tool, Go requirements at those tags and nested releases outside the root sequence. A clean offline build alone cannot detect an upstream release.
 
 Review tag-only dates against the source commits. Read the changelog or diff at each changed tag, even when a driver and its parent share a version number. The audit checks coverage and metadata. It cannot judge whether a short entry explains the behavior or migration well enough.
 

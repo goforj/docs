@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { compareVersion } from '../releases.mjs'
@@ -25,7 +25,31 @@ async function inventory(repo) {
   return { repo, tags, published }
 }
 
-export function coverage(archive, repos, latestTime, pending) {
+// Historical tags without a release use the end of their recorded UTC source day.
+function sourceTime(day) {
+  return day.slice(0, 10) + 'T23:59:59Z'
+}
+
+export function frameworkTimeline({ tags, published }, pages) {
+  const dates = new Map(published.map(r => [r.tag_name, r.published_at]))
+  const upstream = new Set([...tags, ...dates.keys()].filter(tag => version.test(tag)))
+  const timeline = []
+  for (const tag of upstream) {
+    const page = pages.get(tag)
+    if (!page) throw new Error('Missing framework release ' + tag)
+    const time = dates.get(tag)
+    if (!page.date || page.provenance !== (time ? 'release' : 'source') || (time && page.date !== time.slice(0, 10))) {
+      throw new Error('Check date and provenance for framework ' + tag)
+    }
+    timeline.push({ tag, time: time || sourceTime(page.date) })
+  }
+  for (const tag of pages.keys()) {
+    if (!upstream.has(tag)) throw new Error('No upstream framework tag for ' + tag)
+  }
+  return timeline.sort((a, b) => a.time.localeCompare(b.time) || compareVersion(a.tag, b.tag))
+}
+
+export function coverage(archive, repos, timeline, periods) {
   const errors = []
   const expected = new Map()
   const modules = new Map()
@@ -59,8 +83,10 @@ export function coverage(archive, repos, latestTime, pending) {
           if (time ? entry.date !== time.slice(0, 10) + ' (release)' : !entry.date.endsWith('(source)')) {
             errors.push('Check date and provenance for ' + name)
           }
-          if (time && (time > latestTime) !== Boolean(pending?.[entry.name]?.split(' ').includes(tag))) {
-            errors.push('Check framework period for ' + name)
+          const timestamp = time || sourceTime(entry.date)
+          const period = timeline.find(r => r.time >= timestamp)?.tag || 'sinceLatest'
+          if (!periods[period]?.[entry.name]?.split(' ').includes(tag)) {
+            errors.push('Check framework period for ' + name + ', expected ' + period)
           }
           expected.delete(name)
         }
@@ -102,17 +128,27 @@ async function audit() {
   syncPeriods(false)
   const archive = readFileSync(new URL('../../versions/libraries.md', import.meta.url), 'utf8')
   const { latest } = JSON.parse(readFileSync(new URL('../data/release.json', import.meta.url)))
-  const { sinceLatest } = JSON.parse(readFileSync(new URL('../data/library-periods.json', import.meta.url)))
+  const periods = JSON.parse(readFileSync(new URL('../data/library-periods.json', import.meta.url)))
   const { stdout } = await run('gh', ['api', 'repos/goforj/goforj/releases/latest'])
   const framework = JSON.parse(stdout)
   if (framework.tag_name !== latest) throw new Error('Update the framework archive for ' + framework.tag_name)
+  const directory = new URL('../../versions/releases/', import.meta.url)
+  const history = new Map()
+  for (const file of readdirSync(directory).filter(file => file.endsWith('.md'))) {
+    const source = readFileSync(new URL(file, directory), 'utf8')
+    history.set(file.slice(0, -3), {
+      date: source.match(/^date: "([\d-]+)"$/m)?.[1],
+      provenance: source.match(/^provenance: "(release|source)"$/m)?.[1]
+    })
+  }
+  const timeline = frameworkTimeline(await inventory('goforj'), history)
   const org = await pages('orgs/goforj/repos?type=public&per_page=100')
   const queue = org.map(r => r.name).filter(name => !excluded.has(name))
   const repos = []
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (queue.length) repos.push(await inventory(queue.shift()))
   }))
-  const { errors, modules, counts, manifests } = coverage(archive, repos, framework.published_at, sinceLatest)
+  const { errors, modules, counts, manifests } = coverage(archive, repos, timeline, periods)
   if (errors.length) throw new Error(errors.sort().join('\n'))
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (manifests.length) {
@@ -122,7 +158,7 @@ async function audit() {
       checkMinimum(item, stdout)
     }
   }))
-  console.log(`Checked ${repos.length} public library repositories, ${counts.roots} root tags and ${counts.nested} nested tags across ${modules.size} driver, tool and helper modules.`)
+  console.log(`Checked ${timeline.length} framework versions and ${repos.length} public library repositories, ${counts.roots} root tags and ${counts.nested} nested tags across ${modules.size} driver, tool and helper modules.`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await audit()

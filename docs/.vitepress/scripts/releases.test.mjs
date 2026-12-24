@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { releaseIndex, matching, inRange, compareVersion, matchingLibraries } from '../releases.mjs'
+import { releaseIndex, matching, inRange, compareVersion, matchingLibraries, restoredLimit } from '../releases.mjs'
 import { releaseFeed } from '../release-feed.mjs'
 import { archiveEntries, expandPeriod, libraryIndex } from './library-periods.mjs'
-import { coverage, checkMinimum } from './audit-library-releases.mjs'
+import { coverage, checkMinimum, frameworkTimeline } from './audit-library-releases.mjs'
 
 function page(version, fields = {}) {
   return {
@@ -102,27 +102,28 @@ const web = {
   repo: 'web', tags: ['v0.2.0', 'driver/v0.1.1', 'v1', 'v0.3.0-rc.1'],
   published: [{ tag_name: 'v0.2.0', published_at: '2026-01-01T12:00:00Z' }]
 }
-const cutoff = '2026-01-01T11:00:00Z'
+const cutoff = [{ tag: 'v0.1.0', time: '2026-01-01T11:00:00Z' }]
+const pending = { sinceLatest: { Web: 'v0.2.0' } }
 
 test('compare live publications, module tags and independent minimum Go versions', () => {
-  const result = coverage(archive, [web], cutoff, { Web: 'v0.2.0' })
+  const result = coverage(archive, [web], cutoff, pending)
   assert.deepEqual(result.errors, [])
   assert.deepEqual(result.counts, { libraries: 1, roots: 1, nested: 1 })
   assert.deepEqual(result.manifests.map(m => m.file), ['go.mod', 'driver/go.mod'])
   checkMinimum(result.manifests[1], 'module example.org/driver\n\ngo 1.24.0\n')
   assert.throws(() => checkMinimum(result.manifests[1], 'go 1.27.0'), /requires Go/)
-  assert.ok(coverage(archive, [web], cutoff).errors.some(e => e.includes('framework period')))
+  assert.ok(coverage(archive, [web], cutoff, {}).errors.some(e => e.includes('framework period')))
 })
 
 test('discover a missing repository, newer driver and unrecorded independent patch', () => {
   const repos = [{ ...web, tags: [...web.tags, 'driver/v0.1.2', 'driver/v0.1.3'] },
     { repo: 'another', tags: ['v1.0.0'], published: [] }]
-  const { errors } = coverage(archive, repos, cutoff, { Web: 'v0.2.0' })
+  const { errors } = coverage(archive, repos, cutoff, pending)
   assert.ok(errors.includes('Missing root release another/v1.0.0'))
   assert.ok(errors.includes('Check independent module web/driver/v0.1.2'))
   assert.ok(errors.includes('Missing current module web/driver/v0.1.3'))
-  assert.ok(coverage(archive, [], cutoff).errors.includes('No upstream tag for web/v0.2.0'))
-  const changed = coverage(archive, [{ ...web, published: [] }], cutoff)
+  assert.ok(coverage(archive, [], cutoff, {}).errors.includes('No upstream tag for web/v0.2.0'))
+  const changed = coverage(archive, [{ ...web, published: [] }], cutoff, {})
   assert.ok(changed.errors.includes('Check date and provenance for web/v0.2.0'))
 })
 
@@ -172,4 +173,43 @@ test('each numbered library tag is searchable and has a publication or source li
   for (const item of items.filter(item => item.detail)) {
     assert.ok(source.includes('{#' + item.detail.split('#')[1] + '}'))
   }
+})
+
+test('framework history detects missing, stale and misdated releases and orders retrospective tags by date', () => {
+  const upstream = { tags: ['v0.1.0', 'v0.2.0', 'v1'], published: web.published }
+  const pages = new Map([['v0.1.0', { date: '2026-01-01', provenance: 'source' }]])
+  assert.throws(() => frameworkTimeline(upstream, pages), /Missing framework release v0.2.0/)
+  pages.set('v0.2.0', { date: '2026-01-02', provenance: 'release' })
+  assert.throws(() => frameworkTimeline(upstream, pages), /Check date and provenance/)
+  pages.set('v0.2.0', { date: '2026-01-01', provenance: 'release' })
+  const timeline = frameworkTimeline(upstream, pages)
+  assert.deepEqual(timeline.map(r => r.tag), ['v0.2.0', 'v0.1.0'])
+  assert.equal(timeline[1].time, '2026-01-01T23:59:59Z')
+  pages.set('v0.3.0', {})
+  assert.throws(() => frameworkTimeline(upstream, pages), /No upstream framework tag/)
+})
+
+test('a historical library release belongs to the first cutoff at or after publication', () => {
+  const timeline = [...cutoff, { tag: 'v0.2.0', time: web.published[0].published_at },
+    { tag: 'v0.3.0', time: '2026-01-01T23:59:59Z' }]
+  const groups = tag => ({ [tag]: { Web: 'v0.2.0' } })
+  assert.deepEqual(coverage(archive, [web], timeline, groups('v0.2.0')).errors, [])
+  assert.match(coverage(archive, [web], timeline, groups('v0.3.0')).errors[0], /expected v0.2.0/)
+  const source = archive.replace('(release)', '(source)')
+  assert.deepEqual(coverage(source, [{ ...web, published: [] }], timeline, groups('v0.3.0')).errors, [])
+})
+
+test('a library badge preserves a numbered framework result even with a same-number library tag', () => {
+  const rows = releaseIndex([page('v0.60.0', { libraries: ['ORM'] }), page('v0.59.0')])
+  const tags = [{ name: 'ORM', version: 'v0.60.0', period: 'v0.59.0' }]
+  const find = (query, packages) => matching(rows, query, '', 'ORM', ['ORM'], packages).map(r => r.version)
+  assert.deepEqual(find('v0.60.0', []), ['v0.60.0'])
+  assert.deepEqual(find('0.60.0', tags), ['v0.60.0'])
+  assert.deepEqual(find('ORM v0.60.0', tags), ['v0.59.0'])
+})
+
+test('restore expanded library results from history within archive bounds', () => {
+  assert.equal(restoredLimit('13', 3, 349), 13)
+  assert.equal(restoredLimit('999', 3, 349), 349)
+  for (const value of [null, '-2', '4.5', 'invalid']) assert.equal(restoredLimit(value, 3, 349), 3)
 })

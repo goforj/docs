@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
 import periods from '../../data/library-periods.json'
 import { data } from './releases.data.js'
-import { compareVersion, inRange, matching, matchingLibraries } from '../../releases.mjs'
+import { compareVersion, inRange, matching, matchingLibraries, restoredLimit } from '../../releases.mjs'
 
 const { releases, packages } = data
 const route = useRoute()
@@ -28,8 +28,9 @@ const libraryResults = computed(() => {
   return matchingLibraries(packages, query.value, library.value, libraries)
     .filter(p => !compare.value || selected.has(p.period))
 })
-const packageLimit = ref(3)
-watch([query, library, topic, from, to, compare], () => { packageLimit.value = 3 })
+const initialPackages = 3
+const packageLimit = ref(initialPackages)
+watch([query, library, topic, from, to, compare], () => { packageLimit.value = initialPackages }, { flush: 'sync' })
 const actions = computed(() => range.value.filter(r => r.hasSteps).reverse())
 const display = computed(() => compare.value || filtered.value ? results.value : results.value.slice(1, limit.value + 1))
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' })
@@ -62,8 +63,8 @@ function readLocation() {
   query.value = params.get('q') || ''
   topic.value = topics.includes(params.get('topic')) ? params.get('topic') : ''
   library.value = libraries.includes(params.get('library')) ? params.get('library') : ''
-  const shown = Number(params.get('shown'))
-  limit.value = Number.isInteger(shown) && shown >= pageSize ? Math.min(shown, releases.length) : pageSize
+  limit.value = restoredLimit(params.get('shown'), pageSize, releases.length)
+  packageLimit.value = restoredLimit(params.get('shownLibraries'), initialPackages, packages.length)
 }
 // Old links circulated before each tag had its own page.
 function legacyAnchor() {
@@ -90,10 +91,11 @@ onUnmounted(() => {
   window.removeEventListener('popstate', readLocation)
   window.removeEventListener('hashchange', legacyAnchor)
 })
-watch([compare, from, to, query, topic, library, limit], () => {
+watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
   if (route.path !== '/versions/changelog') return
   const url = new URL(location.href)
   const state = { from: compare.value && from.value, to: compare.value && to.value,
+    shownLibraries: packageLimit.value > initialPackages && packageLimit.value,
     shown: limit.value > pageSize && limit.value, q: query.value.trim(), topic: topic.value, library: library.value }
   for (const [key, value] of Object.entries(state)) {
     if (value) url.searchParams.set(key, value)

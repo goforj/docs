@@ -52,6 +52,7 @@ export function releaseQuery(query, library, names) {
   return {
     terms: terms.filter(t => t !== tag && t !== name?.toLowerCase()),
     tag: tag ? 'v' + tag.replace(/^v/, '') : '',
+    namedLibrary: name,
     library: name || library,
     conflict: Boolean(name && library && name !== library)
   }
@@ -60,7 +61,9 @@ export function releaseQuery(query, library, names) {
 export function matching(rows, query, topic, library, names = [], packages = []) {
   const q = releaseQuery(query, library, names)
   if (q.conflict) return []
-  const byPackage = q.tag && q.library
+  // A badge narrows an existing framework lookup even when both projects share a tag.
+  const frameworkMatch = q.tag && !q.namedLibrary && rows.some(r => r.version === q.tag && r.libraries.includes(q.library))
+  const byPackage = q.tag && q.library && !frameworkMatch
   const periods = byPackage && new Set(packages.filter(p => p.name === q.library && p.version === q.tag).map(p => p.period))
   return rows.filter(r => (!q.tag || (byPackage ? periods.has(r.version) : r.version === q.tag)) &&
     matchesTerms(r.text, q.terms) && (byPackage || !q.library || r.libraries.includes(q.library)) &&
@@ -72,4 +75,10 @@ export function matchingLibraries(packages, query, library, names) {
   if (q.conflict || (q.tag && !q.library) || (!query.trim() && !library)) return []
   return packages.filter(p => (!q.library || p.name === q.library) && (!q.tag || p.version === q.tag) &&
     matchesTerms([p.name, p.version, p.summary].join(' ').toLowerCase(), q.terms))
+}
+
+// Persist only expanded lists. A shared URL cannot request more rows than the archive holds.
+export function restoredLimit(value, initial, total) {
+  const shown = Number(value)
+  return Number.isInteger(shown) && shown > initial ? Math.min(shown, total) : initial
 }
