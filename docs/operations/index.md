@@ -27,7 +27,7 @@ From the Project root, start the first deployment.
 forj deploy
 ```
 
-Enter an SSH destination such as `deploy@shop.example.com`, or press Enter to use your active Docker context. On a fresh Debian 13 or Ubuntu 24.04 host, the CLI offers to install Docker. Review the plan before confirming. Adding the SSH login to the Docker group grants root-equivalent access.
+Enter an SSH destination such as `deploy@shop.example.com`, or press Enter to use your active Docker context. GoForj offers to install Docker on a fresh Debian 13 or Ubuntu 24.04 host. If Debian 13 already has the distribution’s `docker-cli` package and no local runtime or Docker data, GoForj keeps the client and installs the missing engine and tools. Preview the plan with `forj host:provision deploy@shop.example.com --dry-run`. Adding the SSH login to the Docker group grants root-equivalent access.
 
 For a default HTTP App, enter a domain or press Enter to keep the App private. GoForj builds Linux binaries for the destination, runs migrations, and waits for services to start. Use the printed SSH tunnel command to open private HTTP endpoints from your workstation.
 
