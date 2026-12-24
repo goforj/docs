@@ -52,10 +52,19 @@ Compare the draft against the published release, the tagged upgrade instructions
 
 For every measurement, record what was timed, the baseline, hardware, sample size and cache state where available. For a migration, include one way to verify success and any rollback constraint. Use a specific heading above the example. The timeline uses the rendered heading IDs for section links and counts Go, shell and dotenv examples automatically.
 
+### Check upstream coverage
+
+Run `npm run release:audit` from `docs/` before drafting and again after syncing. The command uses authenticated, read-only GitHub CLI requests. It discovers public GoForj repositories, including archived libraries, and paginates tags and releases. It checks release dates, current root versions, the latest tag on each published driver or tool, Go requirements at those tags and nested releases outside the root sequence. A clean offline build alone cannot detect an upstream release.
+
+Review tag-only dates against the source commits. Read the changelog or diff at each changed tag, even when a driver and its parent share a version number. The audit checks coverage and metadata. It cannot judge whether a short entry explains the behavior or migration well enough.
+
+Keep the exclusions in `docs/.vitepress/scripts/audit-library-releases.mjs` narrow. The framework, docs site, organization profile, Harbor application and temporary regexp test have separate purposes. Numbered prereleases, moving aliases, examples, integration harnesses and documentation modules stay out of the stable library history. The imported Process and httpclient tag prefixes preserve Execx and HTTPX history. Check the original module path before adding another exception.
+
 ### Include every standalone library release
 
 1. Update the numbered root entries in `docs/versions/libraries.md`. Maintain separately versioned drivers and helpers in their own section. Review them when a framework pin changes.
 2. In `docs/.vitepress/data/library-periods.json`, group each root tag under the first framework release at or after its publication. Use UTC publication times to resolve multiple releases on one day. For historical entries with only a source date, the backfill uses the end of the UTC day. Order those periods by date because early framework tags can run backwards in version order. A period records timing. It does not imply adoption.
+   If a library ships after the latest framework release, use the `sinceLatest` group. Describe it under `## Since GoForj vX.Y.Z {#since-latest}` in the archive, including the framework pin where relevant. On the next framework release, move those entries into their period and carry the examples and migration instructions into the new page. Remove the group and introduction if nothing remains after the cutoff. Check UTC timestamps when both releases land on the same day.
 3. Use the archive name and a space-separated list of tags, for example `"Cache": "v0.9.0 v0.10.0 v0.10.1"`. Describe important changes above the generated section with the exact name and version, such as `Cache v0.10.0`. Include a practical example and distinguish standalone changes from generated Project defaults.
 4. Run `npm run release:sync` in `docs/`. Review the new rows and run it again to verify zero updates. The generator fills in tags the prose does not name. Edit the archive to correct a row. Keep handwritten text above the generated marker. Build checks catch stale rows, duplicate assignments and missing tags.
 

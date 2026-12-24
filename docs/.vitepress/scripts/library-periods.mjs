@@ -46,7 +46,17 @@ export function expandPeriod(source, groups, entries) {
 }
 
 export function syncPeriods(write) {
-  const entries = archiveEntries(fs.readFileSync(new URL('libraries.md', versions), 'utf8'))
+  const archive = fs.readFileSync(new URL('libraries.md', versions), 'utf8')
+  const entries = archiveEntries(archive)
+  const latest = JSON.parse(fs.readFileSync(new URL('../data/release.json', import.meta.url))).latest
+  if (periods.sinceLatest) {
+    const recent = archive.split('## Library Release Lines')[0]
+    if (!recent.includes('## Since GoForj ' + latest + ' {#since-latest}')) {
+      throw new Error('Review independent releases since the previous framework tag')
+    }
+    const summary = expandPeriod(recent, periods.sinceLatest, entries)
+    if (summary.includes(marker)) throw new Error('Describe each pending release in the library introduction')
+  }
   const updates = []
   for (const name of fs.readdirSync(new URL('releases/', versions)).filter(name => name.endsWith('.md'))) {
     const file = new URL('releases/' + name, versions)

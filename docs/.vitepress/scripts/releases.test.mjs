@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { releaseIndex, matching, inRange, compareVersion } from '../releases.mjs'
 
 import { archiveEntries, expandPeriod } from './library-periods.mjs'
+import { coverage, checkMinimum } from './audit-library-releases.mjs'
 
 function page(version, fields = {}) {
   return {
@@ -89,4 +90,38 @@ test('timeline links use rendered heading IDs and include independently released
   assert.deepEqual(row.sections, [{ title: 'Try a query', id: 'try-a-query' }])
   assert.equal(row.examples, 1)
   assert.equal(matching([row], 'query', '', 'ORM').length, 1)
+})
+
+const archive = `| [Web](#web) | [v0.2.0](https://github.com/goforj/web/releases/tag/v0.2.0) | 1.26.0 | Routes |
+## Reading the History
+## Web {#web}
+| [v0.2.0](https://github.com/goforj/web/releases/tag/v0.2.0) | 2026-01-01 (release) | Added routes. |
+## Drivers and helpers
+| [Web](#web) | v0.1.1 | 1.24.0 | [driver](https://github.com/goforj/web/tree/driver/v0.1.1) |`
+const web = {
+  repo: 'web', tags: ['v0.2.0', 'driver/v0.1.1', 'v1', 'v0.3.0-rc.1'],
+  published: [{ tag_name: 'v0.2.0', published_at: '2026-01-01T12:00:00Z' }]
+}
+const cutoff = '2026-01-01T11:00:00Z'
+
+test('compare live publications, module tags and independent minimum Go versions', () => {
+  const result = coverage(archive, [web], cutoff, { Web: 'v0.2.0' })
+  assert.deepEqual(result.errors, [])
+  assert.deepEqual(result.counts, { libraries: 1, roots: 1, nested: 1 })
+  assert.deepEqual(result.manifests.map(m => m.file), ['go.mod', 'driver/go.mod'])
+  checkMinimum(result.manifests[1], 'module example.org/driver\n\ngo 1.24.0\n')
+  assert.throws(() => checkMinimum(result.manifests[1], 'go 1.27.0'), /requires Go/)
+  assert.ok(coverage(archive, [web], cutoff).errors.some(e => e.includes('framework period')))
+})
+
+test('discover a missing repository, newer driver and unrecorded independent patch', () => {
+  const repos = [{ ...web, tags: [...web.tags, 'driver/v0.1.2', 'driver/v0.1.3'] },
+    { repo: 'another', tags: ['v1.0.0'], published: [] }]
+  const { errors } = coverage(archive, repos, cutoff, { Web: 'v0.2.0' })
+  assert.ok(errors.includes('Missing root release another/v1.0.0'))
+  assert.ok(errors.includes('Check independent module web/driver/v0.1.2'))
+  assert.ok(errors.includes('Missing current module web/driver/v0.1.3'))
+  assert.ok(coverage(archive, [], cutoff).errors.includes('No upstream tag for web/v0.2.0'))
+  const changed = coverage(archive, [{ ...web, published: [] }], cutoff)
+  assert.ok(changed.errors.includes('Check date and provenance for web/v0.2.0'))
 })

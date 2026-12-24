@@ -7,6 +7,31 @@ description: Compare Go requirements, release dates and upgrade notes for GoForj
 
 [Framework releases](/versions/changelog) · [Drivers and helpers](#driver-and-test-hygiene) · [Library catalog](/libraries/)
 
+## Since GoForj v0.60.0 {#since-latest}
+
+**ORM v0.7.0 and ormgen v0.5.0** let you keep structured values in Go and choose how the database stores each field. [GoForj v0.60.0](/versions/releases/v0.60.0) still selects ORM v0.6.0 for database Projects.
+
+In the [Envelope model](https://github.com/goforj/orm/blob/v0.7.0/integration/catalog/envelope.go), settings are a struct and metadata is a map. The declarations below store both as JSON and apply compression and encryption only to the metadata.
+
+```go
+func (m Envelope) Fields(f orm.Fields) {
+    f.Field(m.Settings).JSON()
+    f.Field(m.Metadata).JSON().Compress().Encrypt()
+}
+```
+
+On a read, the ORM decrypts the metadata, decompresses it and decodes the JSON into the map. Supply the compression and encryption providers and manage the keys in your application. Keep fields used for comparisons, ordering or grouping in ordinary columns. Raw SQL sees the stored representation.
+
+**Before deploying**, switch positional `orm.Config` and `orm.Model` literals to named fields. Existing generated bindings still work. To adopt new declarations, install the matching tools and run the generator in the model package.
+
+```sh
+go get goforj.dev/orm@v0.7.0
+go install goforj.dev/orm/cmd/ormgen@v0.5.0
+ormgen sync
+```
+
+Review the column sizes and migrate existing rows and defaults before using the new bindings. Compressed values use bytes in binary columns and base64 in variable-length text columns. [Review field storage and upgrade details](https://github.com/goforj/orm/releases/tag/v0.7.0).
+
 ## Library Release Lines
 
 Select a library for its history or a version for its source or release notes. The Go minimum comes from the root module at the latest non-retracted numbered tag. [Drivers and helpers](#driver-and-test-hygiene) can differ. See the [Library Catalog](/libraries/) for installation and examples.
@@ -31,7 +56,7 @@ Select a library for its history or a version for its source or release notes. T
 | [Metrics](#metrics) | [v0.3.0](https://github.com/goforj/metrics/releases/tag/v0.3.0) | 1.24.0 | Registries, counters, gauges, histograms, and Prometheus exposition. |
 | [Notification](#notification) | [v0.2.1](https://github.com/goforj/notification/releases/tag/v0.2.1) | 1.24.0 | Email, SMS, chat, push and on-call delivery. |
 | [Null](#null) | [v6.0.2](https://github.com/goforj/null/commits/v6.0.2) | 1.22.12 | Compatibility fork for nullable SQL and JSON values. |
-| [ORM](#orm) | [v0.6.0](https://github.com/goforj/orm/releases/tag/v0.6.0) | 1.27.0 | Model queries, transactions and SQL result mapping. |
+| [ORM](#orm) | [v0.7.0](https://github.com/goforj/orm/releases/tag/v0.7.0) | 1.27.0 | Model queries, transactions, SQL reports and field storage. |
 | [Process](#process) | [v0.6.0](https://github.com/goforj/process/releases/tag/v0.6.0) | 1.27.0 | Subprocesses, pipelines, streaming and test fakes. |
 | [Queue](#queue) | [v0.8.1](https://github.com/goforj/queue/releases/tag/v0.8.1) | 1.27.0 | Typed jobs, workers, retries and backend drivers. |
 | [Scheduler](#scheduler) | [v2.6.0](https://github.com/goforj/scheduler/releases/tag/v2.6.0) | 1.27.0 | Recurring work, locks, execution controls, and task contexts. |
@@ -48,6 +73,8 @@ Select a library for its history or a version for its source or release notes. T
 ## Reading the History
 
 Entries follow version order. **Release** dates come from GitHub in UTC. **Source** dates identify the tagged commit when there is no published release. Some early framework tags were assigned retrospectively.
+
+The historical `process/v…` and `httpclient/v…` tags preserve [Execx](#execx) and [HTTPX](#httpx) history. The archive counts them under their original libraries.
 
 The tables cover numbered root tags, including documentation updates and tags that share a commit. They omit moving aliases and prereleases. [Auth](https://github.com/goforj/auth) has no numbered root release yet. See [v0.58.0](/versions/releases/v0.58.0) for its framework integration.
 
@@ -349,6 +376,7 @@ This fork retains nullable SQL and JSON behavior from the upstream v6 lineage un
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| [v0.7.0](https://github.com/goforj/orm/releases/tag/v0.7.0) | 2026-12-24 (release) | Added JSON and custom field codecs, compression and encryption. Check existing rows and column sizes before changing storage. |
 | [v0.6.0](https://github.com/goforj/orm/releases/tag/v0.6.0) | 2026-12-24 (release) | `Raw` and `RawAs` reuse the active transaction. Return query and scan errors to the caller. To recover and continue, isolate the operation in a nested transaction. |
 | [v0.5.0](https://github.com/goforj/orm/releases/tag/v0.5.0) | 2026-12-23 (release) | Mapped explicit SQL results into Go structs. |
 | [v0.4.1](https://github.com/goforj/orm/releases/tag/v0.4.1) | 2026-12-20 (release) | Rejected overlapping operations across savepoints and preserved custom key encoders. |
@@ -600,7 +628,8 @@ Each nested module has its own tags. For example, Queue v0.8.1 added test helper
 | [Feature](#feature) | v0.3.0 | 1.26.0 | [`driver/openfeaturefeature`](https://github.com/goforj/feature/tree/driver/openfeaturefeature/v0.3.0) |
 | [Mail](#mail) | v0.4.0 | 1.24.0 | [`mailses`](https://github.com/goforj/mail/tree/mailses/v0.4.0) |
 | [Notification](#notification) | v0.2.0 | 1.24.0 | [`driver/apns`](https://github.com/goforj/notification/tree/driver/apns/v0.2.0), [`driver/mail`](https://github.com/goforj/notification/tree/driver/mail/v0.2.0), [`driver/sns`](https://github.com/goforj/notification/tree/driver/sns/v0.2.0), [`driver/webpush`](https://github.com/goforj/notification/tree/driver/webpush/v0.2.0) |
-| [ORM](#orm) | v0.4.0 | 1.26.0 | [`cmd/ormgen`](https://github.com/goforj/orm/tree/cmd/ormgen/v0.4.0), [`gorm`](https://github.com/goforj/orm/tree/gorm/v0.4.0) |
+| [ORM](#orm) | v0.5.0 | 1.26.0 | [`cmd/ormgen`](https://github.com/goforj/orm/tree/cmd/ormgen/v0.5.0) |
+| [ORM](#orm) | v0.4.0 | 1.26.0 | [`gorm`](https://github.com/goforj/orm/tree/gorm/v0.4.0) |
 | [ORM](#orm) | v0.4.0 | 1.27.0 | [`plugins/dberrors`](https://github.com/goforj/orm/tree/plugins/dberrors/v0.4.0), [`plugins/gormbridge`](https://github.com/goforj/orm/tree/plugins/gormbridge/v0.4.0), [`plugins/otel`](https://github.com/goforj/orm/tree/plugins/otel/v0.4.0), [`plugins/prometheus`](https://github.com/goforj/orm/tree/plugins/prometheus/v0.4.0) |
 | [Queue](#queue) | v0.8.0 | 1.27.0 | [`driver/mysqlqueue`](https://github.com/goforj/queue/tree/driver/mysqlqueue/v0.8.0), [`driver/natsqueue`](https://github.com/goforj/queue/tree/driver/natsqueue/v0.8.0), [`driver/postgresqueue`](https://github.com/goforj/queue/tree/driver/postgresqueue/v0.8.0), [`driver/rabbitmqqueue`](https://github.com/goforj/queue/tree/driver/rabbitmqqueue/v0.8.0), [`driver/redisqueue`](https://github.com/goforj/queue/tree/driver/redisqueue/v0.8.0), [`driver/sqlitequeue`](https://github.com/goforj/queue/tree/driver/sqlitequeue/v0.8.0), [`driver/sqlqueuecore`](https://github.com/goforj/queue/tree/driver/sqlqueuecore/v0.8.0), [`driver/sqsqueue`](https://github.com/goforj/queue/tree/driver/sqsqueue/v0.8.0), [`driver/temporalqueue`](https://github.com/goforj/queue/tree/driver/temporalqueue/v0.8.0) |
 | [Search](#search) | v0.3.0 | 1.25.0 | [`driver/blevesearch`](https://github.com/goforj/search/tree/driver/blevesearch/v0.3.0) |
@@ -615,7 +644,9 @@ Each nested module has its own tags. For example, Queue v0.8.1 added test helper
 | [Workflow](#workflow) | v0.2.0 | 1.26.0 | [`driver/mysql`](https://github.com/goforj/workflow/tree/driver/mysql/v0.2.0), [`driver/postgres`](https://github.com/goforj/workflow/tree/driver/postgres/v0.2.0), [`driver/sqlite`](https://github.com/goforj/workflow/tree/driver/sqlite/v0.2.0), [`driver/temporal`](https://github.com/goforj/workflow/tree/driver/temporal/v0.2.0) |
 | [Workflow](#workflow) | v0.2.0 | 1.27.0 | [`adapter/queue`](https://github.com/goforj/workflow/tree/adapter/queue/v0.2.0) |
 
-#### Releases outside the root version sequence
+### Releases outside the root version sequence
+
+- [ormgen v0.5.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.5.0/cmd/ormgen) reads model field storage declarations for ORM v0.7.0 and checks column compatibility.
 
 - [Azure Key Vault v0.2.1](https://github.com/goforj/secret/releases/tag/driver/azuresecret/v0.2.1) updated the networking dependency independently of Secret v0.2.0.
 - Storage issued v0.20.1 dependency updates for [Azure Blob](https://github.com/goforj/storage/releases/tag/driver/azureblobstorage/v0.20.1), [rclone](https://github.com/goforj/storage/releases/tag/driver/rclonestorage/v0.20.1), [Redis](https://github.com/goforj/storage/releases/tag/driver/redisstorage/v0.20.1), [S3](https://github.com/goforj/storage/releases/tag/driver/s3storage/v0.20.1) and [storagetest](https://github.com/goforj/storage/releases/tag/storagetest/v0.20.1). The Azure Blob module now requires Go 1.26. [Azure Blob v0.20.2](https://github.com/goforj/storage/releases/tag/driver/azureblobstorage/v0.20.2) updated the Azure SDK.

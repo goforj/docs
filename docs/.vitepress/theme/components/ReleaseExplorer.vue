@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
+import periods from '../../data/library-periods.json'
 import { data as releases } from './releases.data.js'
 import { compareVersion, inRange, matching } from '../../releases.mjs'
 
@@ -104,6 +105,9 @@ watch([compare, from, to, query, topic, library], () => {
         <source media="(prefers-reduced-motion: reduce)" :srcset="'/assets/releases/' + latest.preview + '.png'">
         <img :src="'/assets/releases/' + latest.preview + '.gif'" :alt="latest.previewAlt">
       </picture>
+    </a>
+    <a v-if="!compare && periods.sinceLatest" class="recent" href="/versions/libraries#since-latest">
+      Since {{ latest.version }} · {{ Object.entries(periods.sinceLatest).map(([name, tags]) => name + ' ' + tags).join(', ') }} ↗
     </a>
     <div class="controls">
       <label class="search">
@@ -224,6 +228,7 @@ article{padding:30px 0}
 .body h2 span{font-size:17px}
 .metric{margin-top:14px;font-size:14px}
 .metric strong{color:var(--hot);font-size:16px}
+.recent{display:block;width:fit-content;color:var(--hot);font-size:14px;margin:-14px 0 24px}
 .inside{font-size:14px;margin-top:12px}
 .inside summary{cursor:pointer;font-weight:600}
 .inside summary span{font-weight:400;color:var(--gf-ink-2)}
