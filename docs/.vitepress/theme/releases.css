@@ -1,0 +1,43 @@
+/* Keep each tag and its UTC date together in the timeline and on individual release pages. */
+.vp-doc [id$="independent-library-releases"] + p + .gf-table-scroll {
+    container-type: inline-size;
+    container-name: library-releases;
+}
+
+@container library-releases (max-width: 560px) {
+    .vp-doc .gf-table-scroll > table,
+    .vp-doc .gf-table-scroll tbody {
+        display: block;
+    }
+
+    .vp-doc .gf-table-scroll thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .vp-doc .gf-table-scroll tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px 12px;
+        padding: 12px 0;
+        border-top: 1px solid var(--gf-line);
+    }
+
+    .vp-doc .gf-table-scroll tbody tr > td {
+        padding: 0;
+        border: 0;
+        width: auto;
+    }
+
+    .vp-doc .gf-table-scroll tbody td:nth-child(2) {
+        font-size: 12px;
+    }
+
+    .vp-doc .gf-table-scroll tbody td:last-child {
+        flex-basis: 100%;
+    }
+}

@@ -7,44 +7,15 @@ description: Compare Go requirements, release dates and upgrade notes for GoForj
 
 [Framework releases](/versions/changelog) · [Drivers and helpers](#driver-and-test-hygiene) · [Library catalog](/libraries/)
 
-## Since GoForj v0.60.0 {#since-latest}
+## Since GoForj v0.61.0 {#since-latest}
 
-### Ingress v0.1.0 {#ingress-v0-1-0}
+### Authz v0.3.1 {#authz-v0-3-1}
 
-Serve several Docker Projects through one NGINX container. Ingress handles certificates, renewals and WebSocket traffic without mounting the Docker socket. The [setup guide](https://github.com/goforj/ingress/blob/v0.1.0/README.md#serve-an-app) connects each Project to the proxy on its own network.
+GoForj v0.61.0 still selects Authz v0.3.0. The standalone patch reuses compiled role graphs for SQL and committed ORM stores. A warm check reads the revision and the requested member's assignments. Reuse requires a matching scope and revision.
 
-After registering a domain, check the route and its certificate separately. For a container named `forj-ingress`, replace the example domain with the one you registered.
+In the [PostgreSQL workload](https://github.com/goforj/authz/blob/v0.3.1/docs/scale.md#loading-64-active-members), a tenant had one million members and only 64 needed checks. Loading per user read 64 assignment rows in 15.10 ms on the first pass. Loading the whole scope read one million rows in 862.10 ms. These are two loading strategies in the same release.
 
-```sh
-docker exec forj-ingress ingress status --domain shop.example.com
-```
-
-Registration checks the upstream and waits for NGINX to activate the route. Certificate issuance runs asynchronously, so a working upstream can still have a pending certificate.
-
-### ORM v0.7.0 and ormgen v0.5.0 {#orm-v0-7-0}
-
-The new field declarations let you keep structured values in Go and choose how the database stores each field. [GoForj v0.60.0](/versions/releases/v0.60.0) still selects ORM v0.6.0 for database Projects.
-
-In the [Envelope model](https://github.com/goforj/orm/blob/v0.7.0/integration/catalog/envelope.go), settings are a struct and metadata is a map. The declarations below store both as JSON and apply compression and encryption only to the metadata.
-
-```go
-func (m Envelope) Fields(f orm.Fields) {
-    f.Field(m.Settings).JSON()
-    f.Field(m.Metadata).JSON().Compress().Encrypt()
-}
-```
-
-On a read, the ORM decrypts the metadata, decompresses it and decodes the JSON into the map. Supply the compression and encryption providers and manage the keys in your application. Keep fields used for comparisons, ordering or grouping in ordinary columns. Raw SQL sees the stored representation.
-
-**Before deploying**, switch positional `orm.Config` and `orm.Model` literals to named fields. Existing generated bindings still work. To adopt new declarations, install the matching tools and run the generator in the model package.
-
-```sh
-go get goforj.dev/orm@v0.7.0
-go install goforj.dev/orm/cmd/ormgen@v0.5.0
-ormgen sync
-```
-
-Review the column sizes and migrate existing rows and defaults before using the new bindings. Compressed values use bytes in binary columns and base64 in variable-length text columns. [Review field storage and upgrade details](https://github.com/goforj/orm/releases/tag/v0.7.0).
+No schema change is required. After a database restore, recreate the store handles and rotate shared cache namespaces before accepting requests. See the [store lifetime guidance](https://github.com/goforj/authz/blob/v0.3.1/docs/administration.md).
 
 ## Library Release Lines
 
@@ -53,7 +24,7 @@ Select a library for its history or a version for its source or release notes. T
 | Library | Version | Minimum Go | What it provides |
 | --- | --- | --- | --- |
 | [Atlas](#atlas) | [v0.4.15](https://github.com/goforj/atlas/releases/tag/v0.4.15) | 1.26.0 | Project guidance, skills, MCP tools, and agent evaluations. |
-| [Authz](#authz) | [v0.3.0](https://github.com/goforj/authz/releases/tag/v0.3.0) | 1.24.0 | Permission checks, scoped roles and audited role changes. |
+| [Authz](#authz) | [v0.3.1](https://github.com/goforj/authz/releases/tag/v0.3.1) | 1.24.0 | Permission checks, scoped roles and audited role changes. |
 | [Cache](#cache) | [v0.10.2](https://github.com/goforj/cache/releases/tag/v0.10.2) | 1.27.0 | Cache helpers, locks, inspectors, and local, distributed, and SQL drivers. |
 | [Collection](#collection) | [v4.1.0](https://github.com/goforj/collection/releases/tag/v4.1.0) | 1.27.0 | Slice-backed collections, fluent transformations, and explicit mutation. |
 | [Command](#command) | [v0.4.0](https://github.com/goforj/command/releases/tag/v0.4.0) | 1.27.0 | Typed commands, flags, arguments and shell completion. |
@@ -127,6 +98,7 @@ The core module uses the Go standard library. The separate [GoForj ORM adapter](
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.3.1](https://github.com/goforj/authz/releases/tag/v0.3.1) | 2026-12-24 (release) | Reuse compiled role graphs for repeat SQL and ORM authorization checks. Recreate stores and rotate shared cache namespaces after a restore. | Performance |
 | [v0.3.0](https://github.com/goforj/authz/releases/tag/v0.3.0) | 2026-12-23 (release) | [Move from `authzadmin` to `rbac`](https://github.com/goforj/authz/blob/v0.3.0/docs/administration.md#move-from-authzadmin). Keep the existing tables and audit history. Transfer a role between members in one transaction. | Features, Maintenance |
 | [v0.2.0](https://github.com/goforj/authz/releases/tag/v0.2.0) | 2026-12-12 (release) | Configure a cache once for subsequent grant lookups. | Features, Performance |
 | [v0.1.0](https://github.com/goforj/authz/releases/tag/v0.1.0) | 2026-12-12 (release) | Define roles in Go, compose policies and check permissions in memory. | Features |
@@ -351,6 +323,18 @@ v2.1.0 raises the minimum from Go 1.24.4 to Go 1.27 for generic client methods; 
 | --- | --- | --- | --- |
 | [v0.1.0](https://github.com/goforj/ingress/releases/tag/v0.1.0) | 2026-12-24 (release) | One NGINX container serves multiple Docker Projects with automatic TLS, HTTP and WebSocket proxying. | Features |
 
+### Ingress v0.1.0 {#ingress-v0-1-0}
+
+Serve several Docker Projects through one NGINX container. Ingress handles certificates, renewals and WebSocket traffic without mounting the Docker socket. The [setup guide](https://github.com/goforj/ingress/blob/v0.1.0/README.md#serve-an-app) connects each Project to the proxy on its own network.
+
+After registering a domain, check the route and its certificate separately. For a container named `forj-ingress`, replace the example domain with the one you registered.
+
+```sh
+docker exec forj-ingress ingress status --domain shop.example.com
+```
+
+Registration checks the upstream and waits for NGINX to activate the route. Certificate issuance runs asynchronously, so a working upstream can still have a pending certificate.
+
 ## Mail {#mail}
 
 v0.3.0 makes validation stricter: a sender must remain after defaults, unsafe headers and attachment metadata are rejected, fake and log delivery honor cancellation, and malformed custom endpoints fail at construction. Configure a default sender or provide one per message. Only the root and `mailses` are separately published modules; the other transport packages ship in the root module. See the [tagged compatibility notes](https://github.com/goforj/mail/blob/v0.3.0/README.md#unreleased-compatibility-notes), whose heading predates the tag.
@@ -405,6 +389,31 @@ This fork retains nullable SQL and JSON behavior from the upstream v6 lineage un
 | [v0.3.0](https://github.com/goforj/orm/releases/tag/v0.3.0) | 2026-12-18 (release) | Added per-query SQL debugging and session logging. | Features |
 | [v0.2.0](https://github.com/goforj/orm/releases/tag/v0.2.0) | 2026-12-17 (release) | Added grouped reports, scoped writes and support for existing models. Requires Go 1.27. | Features |
 | [v0.1.0](https://github.com/goforj/orm/releases/tag/v0.1.0) | 2026-12-13 (release) | Added model queries over existing `database/sql` pools. Requires Go 1.25. | Features |
+
+### ORM v0.7.0 and ormgen v0.5.0 {#orm-v0-7-0}
+
+The new field declarations let you keep structured values in Go and choose how the database stores each field. [GoForj v0.61.0](/versions/releases/v0.61.0) selects ORM v0.7.0 for new database Projects.
+
+In the [Envelope model](https://github.com/goforj/orm/blob/v0.7.0/integration/catalog/envelope.go), settings are a struct and metadata is a map. The declarations below store both as JSON and apply compression and encryption only to the metadata.
+
+```go
+func (m Envelope) Fields(f orm.Fields) {
+    f.Field(m.Settings).JSON()
+    f.Field(m.Metadata).JSON().Compress().Encrypt()
+}
+```
+
+On a read, the ORM decrypts the metadata, decompresses it and decodes the JSON into the map. Supply the compression and encryption providers and manage the keys in your application. Keep fields used for comparisons, ordering or grouping in ordinary columns. Raw SQL sees the stored representation.
+
+**Before deploying**, switch positional `orm.Config` and `orm.Model` literals to named fields. Existing generated bindings still work. To adopt new declarations, install the matching tools and run the generator in the model package.
+
+```sh
+go get goforj.dev/orm@v0.7.0
+go install goforj.dev/orm/cmd/ormgen@v0.5.0
+ormgen sync
+```
+
+Review the column sizes and migrate existing rows and defaults before using the new bindings. Compressed values use bytes in binary columns and base64 in variable-length text columns. [Review field storage and upgrade details](https://github.com/goforj/orm/releases/tag/v0.7.0).
 
 ## Process {#process}
 
@@ -667,8 +676,8 @@ Each nested module has its own tags. For example, Queue v0.8.1 added test helper
 
 ### Releases outside the root version sequence
 
-- [ormgen v0.5.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.5.0/cmd/ormgen) reads model field storage declarations for ORM v0.7.0 and checks column compatibility.
+- [GoForj v0.61.0](/versions/releases/v0.61.0) · [ormgen v0.5.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.5.0/cmd/ormgen) reads model field storage declarations for ORM v0.7.0 and checks column compatibility.
 
-- [Azure Key Vault v0.2.1](https://github.com/goforj/secret/releases/tag/driver/azuresecret/v0.2.1) updated the networking dependency independently of Secret v0.2.0.
-- Storage issued v0.20.1 dependency updates for [Azure Blob](https://github.com/goforj/storage/releases/tag/driver/azureblobstorage/v0.20.1), [rclone](https://github.com/goforj/storage/releases/tag/driver/rclonestorage/v0.20.1), [Redis](https://github.com/goforj/storage/releases/tag/driver/redisstorage/v0.20.1), [S3](https://github.com/goforj/storage/releases/tag/driver/s3storage/v0.20.1) and [storagetest](https://github.com/goforj/storage/releases/tag/storagetest/v0.20.1). The Azure Blob module now requires Go 1.26. [Azure Blob v0.20.2](https://github.com/goforj/storage/releases/tag/driver/azureblobstorage/v0.20.2) updated the Azure SDK.
-- [storagetest v0.21.1](https://github.com/goforj/storage/releases/tag/storagetest/v0.21.1) added shared assertions for file existence and content without importing cloud clients.
+- [GoForj v0.47.3](/versions/releases/v0.47.3) · [Azure Key Vault v0.2.1](https://github.com/goforj/secret/releases/tag/driver/azuresecret/v0.2.1) updated the networking dependency independently of Secret v0.2.0.
+- [GoForj v0.47.3](/versions/releases/v0.47.3) · Storage issued v0.20.1 dependency updates for [Azure Blob](https://github.com/goforj/storage/releases/tag/driver/azureblobstorage/v0.20.1), [rclone](https://github.com/goforj/storage/releases/tag/driver/rclonestorage/v0.20.1), [Redis](https://github.com/goforj/storage/releases/tag/driver/redisstorage/v0.20.1), [S3](https://github.com/goforj/storage/releases/tag/driver/s3storage/v0.20.1) and [storagetest](https://github.com/goforj/storage/releases/tag/storagetest/v0.20.1). The Azure Blob module now requires Go 1.26. [Azure Blob v0.20.2](https://github.com/goforj/storage/releases/tag/driver/azureblobstorage/v0.20.2) updated the Azure SDK.
+- [GoForj v0.57.0](/versions/releases/v0.57.0) · [storagetest v0.21.1](https://github.com/goforj/storage/releases/tag/storagetest/v0.21.1) added shared assertions for file existence and content without importing cloud clients.

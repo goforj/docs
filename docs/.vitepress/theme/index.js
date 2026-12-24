@@ -14,6 +14,7 @@ import CodeFile from './components/CodeFile.vue'
 import MakeCommandTabs from './components/MakeCommandTabs.vue'
 import './custom.css'
 import './library-sidebar.css'
+import './releases.css'
 import './home.css'
 import './starter-kits.css'
 

@@ -312,11 +312,14 @@
     "Console": "v0.8.0",
     "ORM": "v0.5.0"
   },
-  "sinceLatest": {
+  "v0.60.0": {
+    "ORM": "v0.6.0"
+  },
+  "v0.61.0": {
     "Ingress": "v0.1.0",
     "ORM": "v0.7.0"
   },
-  "v0.60.0": {
-    "ORM": "v0.6.0"
+  "sinceLatest": {
+    "Authz": "v0.3.1"
   }
 }

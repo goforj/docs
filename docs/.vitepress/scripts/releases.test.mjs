@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { inlineRelease, inlineLibrary, releaseIndex, matching, inRange, compareVersion, matchingLibraries, restoredLimit } from '../releases.mjs'
 import { releaseFeed } from '../release-feed.mjs'
-import { archiveEntries, expandPeriod, libraryIndex } from './library-periods.mjs'
+import { archiveEntries, expandPeriod, libraryIndex, modulePeriods } from './library-periods.mjs'
 import { coverage, checkMinimum, frameworkTimeline } from './audit-library-releases.mjs'
 
 function page(version, fields = {}) {
@@ -70,13 +70,13 @@ const sample = [
   '| [v0.1.1](https://example.org/web) | 2026-01-02 (release) | Added middleware. | Features |'
 ].join('\n')
 
-test('period summaries preserve source attribution and omit only the exact tag covered in prose', () => {
+test('period summaries include every tag even if the release prose names it', () => {
   const entries = archiveEntries(sample)
   const groups = { Web: 'v0.1.1 v0.1.10' }
   const result = expandPeriod('Web v0.1.10 added a response helper.', groups, entries)
   assert.equal(entries.size, 0)
   assert.match(result, /Added middleware/)
-  assert.doesNotMatch(result, /See \[Web\]/)
+  assert.match(result, /See \[Web\]/)
   assert.equal(expandPeriod(result, groups, archiveEntries(sample)), result)
   const full = expandPeriod('Notes', groups, archiveEntries(sample))
   assert.match(full, /2026-01-05 \(source\)/)
@@ -252,4 +252,28 @@ test('inline standalone examples stop at the next library or archive heading', (
   assert.equal(inlineLibrary(html, 'api'), '<pre>example</pre>')
   assert.equal(inlineLibrary(html, 'web'), '<p>Routes</p>')
   assert.throws(() => inlineLibrary(html, 'missing'), /Missing library details/)
+})
+
+test('pending entries need an exact mention and closed periods include independent modules', () => {
+  const groups = { Web: 'v0.1.1 v0.1.10' }
+  const pending = expandPeriod('Web v0.1.10', groups, archiveEntries(sample), [], true)
+  assert.match(pending, /Added middleware/)
+  assert.doesNotMatch(pending, /See \[Web\]/)
+  const heading = '### Releases outside the root version sequence\n'
+  const notes = modulePeriods(heading + '- [GoForj v0.1.0](/versions/releases/v0.1.0) · New driver.')
+  assert.match(expandPeriod('Notes', {}, new Map(), notes.get('v0.1.0')), /New driver/)
+  assert.throws(() => modulePeriods(heading + '- Unassigned driver'), /Assign the independent module/)
+})
+
+test('every archived library tag appears once in its framework rollup', () => {
+  const dir = new URL('../../versions/', import.meta.url)
+  const items = libraryIndex(readFileSync(new URL('libraries.md', dir), 'utf8'))
+  const pages = new Map()
+  for (const item of items.filter(item => item.period !== 'sinceLatest')) {
+    if (!pages.has(item.period)) {
+      const page = readFileSync(new URL('releases/' + item.period + '.md', dir), 'utf8')
+      pages.set(item.period, page.split('<!-- library-period:start -->')[1])
+    }
+    assert.equal(pages.get(item.period)?.split('](' + item.url + ')').length, 2, item.name + ' ' + item.version)
+  }
 })
