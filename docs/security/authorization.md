@@ -7,14 +7,14 @@ description: Check draft ownership in a GoForj App, declare HTTP permissions and
 
 A member can edit a draft in one workspace and have no access to the same record through another. Put the check in the service that changes the draft. HTTP handlers, jobs and commands can then call the same method.
 
-This guide uses [GoForj v0.59.0](https://github.com/goforj/goforj/releases/tag/v0.59.0) and Go 1.27 or later. Installing this version replaces the `forj` binary in your [Go install directory](/forj#find-the-installed-command).
+This guide uses [GoForj v0.61.1](https://github.com/goforj/goforj/releases/tag/v0.61.1) and Go 1.27 or later. Installing this version replaces the `forj` binary in your [Go install directory](/forj#find-the-installed-command).
 
 ```bash
-go install goforj.dev/forj@v0.59.0
+go install goforj.dev/forj@v0.61.1
 forj --version
 ```
 
-`forj --version` should print `v0.59.0`. To try authorization in a new Project, [protect a route and test a permission](#declare-route-access).
+`forj --version` should print `v0.61.1`. To try authorization in a new Project, [protect a route and test a permission](#declare-route-access).
 
 ## Check Ownership
 
@@ -120,7 +120,7 @@ Without Auth, the sample starts with `grants.Public()`. To use your own identity
 
 Start in the parent directory. Auth enables Web API, Mail and Cache. Selecting `rbac` also enables `authorization`. The `--no-global` flag keeps agent setup local to the Project.
 
-With `rbac`, the CLI adds [authz v0.3.0 and ormrbac v0.1.0](/versions/libraries#authz) to your Project.
+With `rbac`, the CLI adds [authz v0.3.1 and ormrbac v0.1.0](/versions/libraries#authz) to your Project.
 
 ```bash
 forj new --no-interaction --no-global --name Portal --module example.com/portal \
@@ -252,6 +252,8 @@ The `rbac` component stores role definitions, permissions, assignments and audit
 After a restart with an empty cache, the App reloads roles and assignments from the database. By default, the first request for a workspace loads its role definitions and the requesting account's assignments. The first request for another account loads just that account's assignments. Within one role store, concurrent requests for the same uncached account in that workspace share one assignment query.
 
 By default, even a warm lookup checks the workspace revision on the primary database. Concurrent requests for the same workspace can share a query that starts after they arrive. If a worker revokes access, the next lookup sees the change without waiting for cache expiry. If the primary is unavailable, the lookup returns an error and no grants. A cache miss triggers a database read. A cache driver error stops the lookup.
+
+After restoring a database, recreate the role store handles and rotate shared cache namespaces before serving requests. A restore can reuse earlier revision values. See the [store lifetime guidance](https://github.com/goforj/authz/blob/v0.3.1/docs/administration.md).
 
 For per-user loading, the Cache component supplies `stores.Default().Store()`. The default Driver keeps entries in memory. Without that component, `NewRoles` creates a private GoForj memory cache alongside the same ORM store. If you enabled Cache after the first render, edit `app/rbac.go` to use the configured manager. Rendering preserves your provider.
 
