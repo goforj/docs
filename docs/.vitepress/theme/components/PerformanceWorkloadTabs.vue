@@ -60,6 +60,7 @@ function onTabKeydown(event, index) {
         :title="chart.title"
         :operation="chart.operation"
         :rows="chart.rows"
+        :row-label="group.rowLabel"
         :columns="chart.columns"
         :note="`${group.description} ${chart.note}`"
         :environment="group.environment"

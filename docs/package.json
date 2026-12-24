@@ -22,7 +22,7 @@
     "preview": "vitepress preview .",
     "performance:refresh": "node ../bin/collect-performance-stats.mjs",
     "performance:check": "node ../bin/collect-performance-stats.mjs --check",
-    "test:performance": "node --test .vitepress/theme/components/performance-measurements.test.mjs ../bin/performance-data.test.mjs",
+    "test:performance": "node --test .vitepress/theme/components/performance-measurements.test.mjs ../bin/performance-data.test.mjs ../benchmarks/models/run.test.mjs && node ../benchmarks/models/run.mjs --check",
     "test:library-catalog": "node --test .vitepress/scripts/library-catalog.test.mjs"
   },
   "devDependencies": {

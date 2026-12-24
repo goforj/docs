@@ -2,6 +2,8 @@
 import { nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import evidence from '../../data/performance-stats.json'
 import searchEvidence from '../../data/search-performance.json'
+import modelEvidence from '../../../../benchmarks/models/results.json'
+import { modelGroup } from '../../../../benchmarks/models/charts.mjs'
 import libraryEvidence from '../../../../benchmarks/library/results.json'
 import PerformanceChart from './PerformanceChart.vue'
 import PerformanceWorkloadTabs from './PerformanceWorkloadTabs.vue'
@@ -179,6 +181,7 @@ const featureChart = {
   }),
 }
 const workloadGroups = {
+  models: modelGroup(modelEvidence),
   http: {
     id: 'http',
     label: 'Web',
@@ -222,6 +225,7 @@ const workloadGroups = {
 }
 const categories = [
   workloadGroups.http,
+  workloadGroups.models,
   workloadGroups.database,
   driverCategories.cache,
   workloadGroups.search,
@@ -327,7 +331,7 @@ onBeforeUnmount(() => {
     <header class="bench-page-header bench-frame">
       <div>
         <h1>Performance <em>benchmarks</em></h1>
-        <p>Compare latency, throughput, and allocations across reproducible Go workloads.</p>
+        <p>Compare latency, throughput, and allocations across reproducible workloads.</p>
       </div>
       <a class="bench-telemetry-link" href="/observability#telemetry-overhead">Telemetry overhead <span aria-hidden="true">↗</span></a>
     </header>

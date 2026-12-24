@@ -15,12 +15,16 @@ import storage from '../../../assets/performance/storage-logo.webp'
 import web from '../../../assets/performance/web-logo.webp'
 const props = defineProps({ id: { type: String, required: true } })
 const images = {
+  orm: '/favicon.svg',
   chi, echo, gorilla_mux: gorilla, goravel, goforj: '/favicon.svg',
   goforj_cache: cache, goforj_events: events, goforj_mail: mail,
   goforj_queue: queue, goforj_scheduler: scheduler, goforj_storage: storage, goforj_web: web,
   goforj_feature: '/assets/library-marks/feature.webp',
 }
 const brands = {
+  raw: 'go',
+  gorm: 'go',
+  eloquent: 'laravel',
   redis: 'redis',
   nats: 'natsdotio',
   jetstream: 'natsdotio',
