@@ -4,7 +4,13 @@
     container-name: library-releases;
 }
 
-@container library-releases (max-width: 560px) {
+/* The timeline allows long prose to break anywhere. Reserve two intact columns
+   for metadata, then stack the summary when it would be too narrow to read. */
+.vp-doc [id$="independent-library-releases"] + p + .gf-table-scroll :is(th, td):nth-child(-n+2) {
+    white-space: nowrap;
+}
+
+@container library-releases (max-width: 42rem) {
     .vp-doc .gf-table-scroll > table,
     .vp-doc .gf-table-scroll tbody {
         display: block;
