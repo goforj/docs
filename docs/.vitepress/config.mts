@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import release from './data/release.json'
+import { releaseFeed } from './release-feed.mjs'
+import { libraryIndex } from './scripts/library-periods.mjs'
 import { compareVersion } from './releases.mjs'
 import { pageMarkdown, markdownPath } from './page-markdown.mjs'
 import { libraryArtworkURL, reserveLibraryLogoSpace } from './library-logo-layout.mjs'
@@ -1490,10 +1492,22 @@ function validateConsolidatedPageRedirects(outDir: string) {
   }
 }
 
+const releaseDirectory = fileURLToPath(new URL('../versions/releases/', import.meta.url))
+const releasePages = fs.readdirSync(releaseDirectory)
+  .filter(file => /^v\d+\.\d+\.\d+\.md$/.test(file))
+  .map(file => file.slice(0, -3)).sort(compareVersion).map(version => {
+    const source = fs.readFileSync(path.join(releaseDirectory, version + '.md'), 'utf8')
+    const field = (name: string) => llmsFrontmatterField(source, name)
+    return { version, title: field('title'), description: field('description'), date: field('date'), provenance: field('provenance') }
+  })
+
 // finishBuild produces the machine-readable corpus and compatibility routes from one finalized page graph.
 async function finishBuild(siteConfig: { srcDir: string; outDir: string }) {
   await generateLlmsFiles(siteConfig)
   generatePageMarkdown(siteConfig)
+  const archive = fs.readFileSync(path.join(siteConfig.srcDir, 'versions/libraries.md'), 'utf8')
+  const feed = releaseFeed([...releasePages].reverse(), libraryIndex(archive))
+  fs.writeFileSync(path.join(siteConfig.outDir, 'versions/releases.xml'), feed)
   generateConsolidatedPageRedirects(siteConfig.outDir)
   validateConsolidatedPageRedirects(siteConfig.outDir)
 }
@@ -1890,6 +1904,14 @@ export default defineConfig({
   appearance: { initialValue: 'dark', storageKey: null, attribute: 'data-vitepress-appearance' },
   transformPageData(pageData) {
     const relativePath = pageRewrites[pageData.filePath] || pageData.filePath
+    if (relativePath.startsWith('versions/releases/')) {
+      const index = releasePages.findIndex(r => relativePath === 'versions/releases/' + r.version + '.md')
+      const neighbor = (i: number) => releasePages[i]
+        ? { text: releasePages[i].title, link: `/versions/releases/${releasePages[i].version}` }
+        : false
+      pageData.frontmatter.prev = neighbor(index - 1)
+      pageData.frontmatter.next = neighbor(index + 1)
+    }
     const robots = pageData.frontmatter.head?.filter((entry: any[]) => entry[0] === 'meta' && entry[1]?.name?.toLowerCase() === 'robots') || []
     if (robots.some((entry: any[]) => /\bnoindex\b/i.test(entry[1]?.content || ''))) {
       noindexPages.add(new URL(pageUrl(relativePath)).pathname)
@@ -2000,6 +2022,7 @@ export default defineConfig({
   buildEnd: finishBuild,
 
   head: [
+    ['link', { rel: 'alternate', type: 'application/rss+xml', title: 'GoForj releases', href: '/versions/releases.xml' }],
     /* Temper typography. Space Grotesk carries the display voice at 700
        and -0.045em; JetBrains Mono replaces the system ui-monospace
        fallback that every code block was landing on. Inter was already
