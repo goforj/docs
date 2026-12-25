@@ -81,8 +81,9 @@ function onTabKeydown(event, index) {
         :reproduce="reproduce"
         :http="group.id === 'http'"
         embedded
-      />
-      <slot />
+      >
+        <slot />
+      </PerformanceChart>
     </div>
   </section>
 </template>

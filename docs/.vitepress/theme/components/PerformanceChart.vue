@@ -35,6 +35,9 @@ const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.le
 const active = computed(() => sortBenchmarks(props.rows.filter(r => r.kind !== 'noop'), 'time'))
 const baseline = computed(() => props.rows.find(row => row.driver === 'raw') ?? active.value[0])
 const warnings = computed(() => benchmarkWarnings(active.value, baseline.value))
+const variableClients = computed(() => warnings.value.variable.length === active.value.length
+  ? 'all clients'
+  : `${warnings.value.variable.length} of ${active.value.length} clients`)
 const comparisons = computed(() => Object.fromEntries(active.value.map(row => [row.driver, Object.fromEntries(metrics.value.map(metric => [metric.id, compareBenchmark(row, baseline.value, metric.id)]))])))
 const percent = value => value === null || !Number.isFinite(value) ? 'unavailable' : `${value > 0 ? '+' : ''}${Number(value.toFixed(1))}%`
 const intervalLabel = comparison => comparison.interval ? `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${comparison.count} paired rounds` : 'Paired 95% CI unavailable'
@@ -142,40 +145,44 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         <span v-for="metric in metrics" :key="metric.id"><small>{{ metric.title }}</small><strong>{{ format(metricValue(row, metric.id), metric.id) }}</strong></span>
       </div>
     </div>
-    <div v-if="comparison" class="bench-comparison-notes">
-      <p v-if="warnings.variable.length === active.length">All clients showed high variation across runs.</p>
-      <p v-else-if="warnings.variable.length">High variation across runs for {{ warnings.variable.join(', ') }}.</p>
-      <p v-if="warnings.overlap.length === active.length - 1">Every other client’s range overlaps the range for {{ baseline.label }}.</p>
-      <p v-else-if="warnings.overlap.length">The measured ranges for {{ warnings.overlap.join(', ') }} overlap the range for {{ baseline.label }}.</p>
-      <details>
-        <summary>How to read these results</summary>
+    <div v-if="comparison" class="bench-evidence">
+      <p v-if="warnings.variable.length || warnings.overlap.length" class="bench-caution">
+        <span v-if="warnings.variable.length">Timings varied widely for {{ variableClients }}.</span>
+        <span v-if="warnings.overlap.length === 1">{{ warnings.overlap[0] }} and {{ baseline.label }} times overlap.</span>
+        <span v-else-if="warnings.overlap.length">{{ warnings.overlap.length }} clients overlapped the timing range for {{ baseline.label }}.</span>
+      </p>
+      <details name="database-evidence">
+        <summary>Methodology</summary>
+        <p>{{ note }}</p>
+        <p v-if="warnings.variable.length">The standard deviation of time per operation exceeded 10% of the mean for {{ warnings.variable.join(', ') }}.</p>
+        <p v-if="warnings.overlap.length">The timing range for {{ baseline.label }} overlaps the observed times for {{ warnings.overlap.join(', ') }}.</p>
         <p>Hover over a measurement to compare its median with {{ baseline.label }}. Lower is better for time, allocations and bytes. Higher is better for throughput.</p>
         <p>Timing intervals compare the same round across clients. Each 95% confidence interval uses Student’s t on log ratios, so it can differ from the median comparison. An interval that includes zero leaves the direction uncertain.</p>
         <p v-for="row in active.filter(row => row.driver !== baseline.driver)" :key="row.driver">
           <strong>{{ row.label }}</strong> · {{ intervalLabel(comparisons[row.driver].time) }}
         </p>
-        <p>Warnings compare time per operation. High variation means the standard deviation exceeds 10% of the mean. Overlap compares the full observed ranges.</p>
-        <p>{{ note }}</p>
+        <p v-if="environment" class="bench-environment">{{ environment }}</p>
       </details>
+      <details name="database-evidence">
+        <summary>Go &amp; SQL</summary>
+        <p>The Go examples come from the benchmarked revision. A separate, untimed run captured the SQL for each client on the same database engine.</p>
+        <p v-if="workload === 'mixed'">The SQL capture shows four reads and one update in a complete cycle.</p>
+        <div class="bench-implementation-grid">
+          <section v-for="row in active" :key="row.driver" class="bench-implementation">
+            <h3>{{ row.label }}</h3>
+            <p v-if="row.statements">{{ row.statements.length }} {{ row.statements.length === 1 ? 'statement' : 'statements' }} captured {{ workload === 'mixed' ? 'per five-operation cycle' : 'per operation' }}.</p>
+            <p v-else>Measured query count and SQL are unavailable in this snapshot.</p>
+            <pre v-if="row.code" aria-label="Go implementation"><code>{{ row.code }}</code></pre>
+            <p v-else>Extracted Go code is unavailable in this snapshot.</p>
+            <details v-if="row.statements?.length"><summary>Captured SQL</summary><pre v-for="(statement, index) in row.statements" :key="index" :aria-label="`SQL statement ${index + 1}`"><code>{{ statement }}</code></pre></details>
+          </section>
+        </div>
+      </details>
+      <slot />
     </div>
-    <details v-if="comparison" class="bench-implementations">
-      <summary>Compare implementations</summary>
-      <p>Go code is extracted from the measured benchmark revision. SQL is captured in a separate preflight with the same client and engine. It is excluded from timing.</p>
-      <p v-if="workload === 'mixed'">The SQL capture shows four reads and one update in a complete cycle.</p>
-      <div class="bench-implementation-grid">
-        <section v-for="row in active" :key="row.driver" class="bench-implementation">
-          <h3>{{ row.label }}</h3>
-          <p v-if="row.statements">{{ row.statements.length }} {{ row.statements.length === 1 ? 'statement' : 'statements' }} captured {{ workload === 'mixed' ? 'per five-operation cycle' : 'per operation' }}.</p>
-          <p v-else>Measured query count and SQL are unavailable in this snapshot.</p>
-          <pre v-if="row.code" aria-label="Go implementation"><code>{{ row.code }}</code></pre>
-          <p v-else>Extracted Go code is unavailable in this snapshot.</p>
-          <details v-if="row.statements?.length"><summary>Captured SQL</summary><pre v-for="(statement, index) in row.statements" :key="index" :aria-label="`SQL statement ${index + 1}`"><code>{{ statement }}</code></pre></details>
-        </section>
-      </div>
-    </details>
-    <footer>
+    <footer v-if="!comparison || missing.length">
       <p v-if="!comparison">{{ note }} <span v-if="!columns" class="bench-scale-note">Time and throughput use logarithmic axes (each interval is 10×). Allocations and bytes use linear axes from zero. {{ http ? 'Rates describe serial handler dispatch, not a concurrent HTTP load test.' : 'Rates are calculated from time per operation, not a concurrent load test.' }} {{ sampleCount ? `Time is the median of ${sampleCount} run averages. Whiskers show the range across runs.` : 'Repeated-run samples are unavailable for these per-operation averages.' }}</span></p>
-      <p v-if="environment" class="bench-environment">{{ environment }}</p>
+      <p v-if="!comparison && environment" class="bench-environment">{{ environment }}</p>
       <div v-if="missing.length" class="bench-missing">
         <span class="bench-missing-title">Not in this snapshot</span>
         <div v-for="row in missing" :key="row.id" class="bench-missing-driver">
@@ -187,11 +194,25 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
   </article>
 </template>
 <style scoped>
-.bench-implementations summary:focus-visible { outline:2px solid var(--gf-nav); outline-offset:2px; }
-.bench-comparison-notes { margin:12px 0; }
-.bench-comparison-notes p, .bench-implementations p { margin:4px 0; font-size:11px; line-height:1.6; color:var(--gf-ink-2); }
-.bench-implementations { margin:12px 0; border-top:1px solid var(--gf-line); padding-top:12px; }
-.bench-comparison-notes summary, .bench-implementations summary { cursor:pointer; color:var(--gf-ink); font-size:12px; }
+.bench-evidence { border-top:1px solid var(--gf-line); margin-top:6px; }
+.bench-evidence p { margin:6px 0; font-size:12px; line-height:1.5; color:var(--gf-ink-2); }
+.bench-evidence .bench-environment { font:11px/1.6 var(--gf-font-mono); overflow-wrap:anywhere; }
+.bench-evidence .bench-caution { display:flex; flex-wrap:wrap; column-gap:.35em; margin:10px 0 2px; }
+.bench-evidence :deep(details) { margin:0; padding:0; border:0; background:none; }
+.bench-evidence :deep(summary) { margin:0; padding:8px 0; cursor:pointer; color:var(--gf-nav); font:550 12px/1.5 var(--gf-font-body); }
+.bench-evidence :deep(summary:hover) { text-decoration:underline; text-underline-offset:3px; }
+/* Use native disclosures with a shared row of labels and full-width content below. */
+@supports selector(details::details-content) {
+  .bench-evidence { display:flex; flex-wrap:wrap; column-gap:22px; }
+  .bench-caution { flex-basis:100%; }
+  .bench-evidence :deep(> details) { display:contents; }
+  .bench-evidence :deep(> details::details-content) { order:1; flex-basis:100%; min-width:0; }
+  .bench-evidence :deep(> details:not([open])::details-content) { display:none; }
+  @container benchmark-chart (width < 475px) {
+    .bench-evidence { column-gap:0; }
+    .bench-evidence :deep(> details > summary) { flex-basis:50%; padding-block:13px; }
+  }
+}
 .bench-implementation-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 340px),1fr)); gap:12px; margin-top:12px; }
 .bench-implementation { min-width:0; border:1px solid var(--gf-line); padding:12px; }
 .bench-implementation h3 { margin:0 0 6px; font-size:14px; }

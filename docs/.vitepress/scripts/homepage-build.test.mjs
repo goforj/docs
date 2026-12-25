@@ -54,6 +54,22 @@ test('the first paint defaults to light on marketing pages and follows the syste
   }
 })
 
+test('the database chart groups supporting evidence without expanding it on first paint', () => {
+  const page = fs.readFileSync(path.join(dist, 'performance.html'), 'utf8')
+  const database = page.split('data-benchmark-category="database"')[1].split('data-benchmark-category="')[0]
+  const disclosures = /<details\b[^>]*\bname="database-evidence"[^>]*>/g
+  const panels = database.match(disclosures)
+  assert.equal(panels.length, 4)
+  for (const panel of panels) assert.doesNotMatch(panel, /\bopen\b/)
+  const [chart, method, implementations, sqlite, history] = database.split(disclosures)
+  assert.match(chart, /bench-table/)
+  assert.doesNotMatch(chart, /bench-environment/)
+  assert.match(method, /bench-environment/)
+  assert.match(implementations, /Captured SQL/)
+  assert.match(sqlite, /SQLite read APIs/)
+  assert.match(history, /history\.json/)
+})
+
 test('theme-dependent previews include both variants in the server-rendered page', () => {
   for (const [file, darkAsset, lightAsset] of [
     ['index.html', 'openapi-dark', 'openapi-light'],
