@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
 import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, sortBenchmarks } from './performance-comparisons.mjs'
 import BenchmarkSetup from './BenchmarkSetup.vue'
@@ -32,13 +32,9 @@ const defaultMetrics = [
 ]
 const metrics = computed(() => props.columns ?? defaultMetrics)
 const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.length)?.latencySamples.length ?? 0)
-const baselineId = ref('raw')
-const showDifferences = ref(false)
-const sortMetric = ref('time')
-const reverseSort = ref(false)
-const active = computed(() => sortBenchmarks(props.rows.filter(r => r.kind !== 'noop'), props.comparison ? sortMetric.value : 'time', props.comparison && reverseSort.value))
-const baseline = computed(() => props.rows.find(row => row.driver === baselineId.value) ?? props.rows.find(row => row.driver === 'raw') ?? active.value[0])
-const warnings = computed(() => benchmarkWarnings(active.value, baseline.value, sortMetric.value))
+const active = computed(() => sortBenchmarks(props.rows.filter(r => r.kind !== 'noop'), 'time'))
+const baseline = computed(() => props.rows.find(row => row.driver === 'raw') ?? active.value[0])
+const warnings = computed(() => benchmarkWarnings(active.value, baseline.value))
 const comparisons = computed(() => Object.fromEntries(active.value.map(row => [row.driver, Object.fromEntries(metrics.value.map(metric => [metric.id, compareBenchmark(row, baseline.value, metric.id)]))])))
 const percent = value => value === null || !Number.isFinite(value) ? 'unavailable' : `${value > 0 ? '+' : ''}${Number(value.toFixed(1))}%`
 const intervalLabel = comparison => comparison.interval ? `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${comparison.count} paired rounds` : 'Paired 95% CI unavailable'
@@ -108,12 +104,6 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         </div>
       </div>
     </header>
-    <div v-if="comparison" class="bench-comparison-controls">
-      <label>Baseline <select :value="baseline?.driver" @change="baselineId = $event.target.value" :aria-label="`${title} baseline`"><option v-for="row in rows" :key="row.driver" :value="row.driver">{{ row.label }}</option></select></label>
-      <label class="bench-difference-toggle"><input v-model="showDifferences" type="checkbox"> Show differences</label>
-      <label>Sort by <select v-model="sortMetric" :aria-label="`${title} sort metric`"><option v-for="metric in metrics" :key="metric.id" :value="metric.id">{{ metric.title }}</option></select></label>
-      <button type="button" :aria-pressed="reverseSort" @click="reverseSort = !reverseSort">{{ reverseSort ? 'Worst first' : 'Best first' }} ↕</button>
-    </div>
     <table class="bench-table">
       <thead><tr>
         <th scope="col"><span class="bench-column-title"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[http ? 'route' : 'server']"></svg>{{ rowLabel || (http ? 'Router' : 'Driver') }}</span></th>
@@ -141,10 +131,6 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
                 <i class="bench-dot" :style="{left: `${position(metricValue(row, metric.id), metric.id)}%`}"></i>
               </span>
             </div>
-            <span v-if="comparison && showDifferences" class="bench-delta">
-              <template v-if="comparisons[row.driver][metric.id].baseline">Baseline</template>
-              <template v-else>{{ percent(comparisons[row.driver][metric.id].delta) }}<span class="bench-sr-only"> {{ metric.title }} compared with {{ baseline.label }}</span></template>
-            </span>
           </td>
         </tr>
       </tbody>
@@ -163,12 +149,12 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       <p v-else-if="warnings.overlap.length">The measured ranges for {{ warnings.overlap.join(', ') }} overlap the range for {{ baseline.label }}.</p>
       <details>
         <summary>How to read these results</summary>
-        <p>Percentages compare each median with {{ baseline.label }}. Lower is better for time, allocations and bytes. Higher is better for throughput.</p>
+        <p>Hover over a measurement to compare its median with {{ baseline.label }}. Lower is better for time, allocations and bytes. Higher is better for throughput.</p>
         <p>Timing intervals compare the same round across clients. Each 95% confidence interval uses Student’s t on log ratios, so it can differ from the median comparison. An interval that includes zero leaves the direction uncertain.</p>
         <p v-for="row in active.filter(row => row.driver !== baseline.driver)" :key="row.driver">
           <strong>{{ row.label }}</strong> · {{ intervalLabel(comparisons[row.driver].time) }}
         </p>
-        <p>Warnings use the sort metric. High variation means the standard deviation exceeds 10% of the mean. Overlap compares the full observed ranges.</p>
+        <p>Warnings compare time per operation. High variation means the standard deviation exceeds 10% of the mean. Overlap compares the full observed ranges.</p>
         <p>{{ note }}</p>
       </details>
     </div>
@@ -201,14 +187,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
   </article>
 </template>
 <style scoped>
-.bench-comparison-controls { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:14px 0; font-size:12px; }
-.bench-comparison-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.bench-difference-toggle, .bench-difference-toggle input { cursor:pointer; }
-.bench-difference-toggle input { appearance:auto; accent-color:var(--gf-accent-hi); }
-.bench-comparison-controls select, .bench-comparison-controls button { padding:5px 8px; border:1px solid var(--gf-line-strong); border-radius:4px; background:var(--gf-ground); color:var(--gf-ink); font:inherit; }
-.bench-comparison-controls :is(select, button, input):focus-visible, .bench-implementations summary:focus-visible { outline:2px solid var(--gf-nav); outline-offset:2px; }
-.bench-delta { display:block; margin-top:3px; font-size:10px; line-height:1.4; color:var(--gf-ink-2); overflow-wrap:anywhere; }
-.bench-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.bench-implementations summary:focus-visible { outline:2px solid var(--gf-nav); outline-offset:2px; }
 .bench-comparison-notes { margin:12px 0; }
 .bench-comparison-notes p, .bench-implementations p { margin:4px 0; font-size:11px; line-height:1.6; color:var(--gf-ink-2); }
 .bench-implementations { margin:12px 0; border-top:1px solid var(--gf-line); padding-top:12px; }
