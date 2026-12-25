@@ -9,6 +9,7 @@ import PerformanceChart from './PerformanceChart.vue'
 import PerformanceWorkloadTabs from './PerformanceWorkloadTabs.vue'
 import { performanceSourceLink } from '../../library-benchmark-preview.mjs'
 import cacheLogo from '../../../assets/performance/cache-logo.webp'
+import ormLogo from '../../../assets/performance/orm-logo.webp'
 import queueLogo from '../../../assets/performance/queue-logo.webp'
 import eventsLogo from '../../../assets/performance/events-logo.webp'
 import storageLogo from '../../../assets/performance/storage-logo.webp'
@@ -181,7 +182,7 @@ const featureChart = {
   }),
 }
 const workloadGroups = {
-  models: modelGroup(modelEvidence),
+  models: modelGroup(modelEvidence, ormLogo),
   http: {
     id: 'http',
     label: 'Web',
