@@ -36,7 +36,8 @@ const commonSetup = computed(() => {
   const kinds = new Set(active.value.map(setupFor))
   return kinds.size === 1 ? kinds.values().next().value : undefined
 })
-const samples = (row, metric) => metric === 'time' ? row.latencySamples : metric === 'ops' ? row.throughputSamples : null
+const sampleKeys = { time: 'latencySamples', ops: 'throughputSamples', allocs: 'allocsSamples', bytes: 'bytesSamples' }
+const samples = (row, metric) => row[sampleKeys[metric]]
 const axes = computed(() => Object.fromEntries(metrics.value.map(metric => {
   const values = metric.domain ?? active.value.flatMap(row => samples(row, metric.id) || [metricValue(row, metric.id)])
   return [metric.id, measurementAxis(values, metric.log)]
