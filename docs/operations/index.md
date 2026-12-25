@@ -33,6 +33,8 @@ For a default HTTP App, enter a domain or press Enter to keep the App private. G
 
 Back up `deploy/production/.env` privately. It holds the App keys and database credentials. Restore it at the same path before deploying from a different checkout. If the file is missing and GoForj finds existing Project volumes on the host, `forj deploy` stops before starting services. This applies even after `down`.
 
+When you add a managed database, GoForj generates its password and reminds you to update the backup. If an existing database's password is missing or blank, restore the key named in the error from your backup and rerun `forj deploy`.
+
 ### Preview a Deployment
 
 To check the plan first, run `forj deploy --dry-run` in the Project root. You can include the host and domain you plan to use.
