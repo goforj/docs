@@ -22,8 +22,8 @@ const count = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
 </script>
 
 <template>
-  <details class="db-report">
-    <summary>More SQLite benchmarks · batch writes, relationships, concurrency and read APIs</summary>
+  <details name="database-evidence">
+    <summary>More SQLite tests</summary>
     <div class="db-body">
       <div class="db-options">
         <label>Suite
@@ -62,8 +62,8 @@ const count = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
       <p><a :href="`https://github.com/goforj/orm/tree/${report.revision}/benchmarks/models/${selected}`">Reproduce ↗</a> · <a :href="`https://github.com/goforj/docs/blob/main/benchmarks/models/${selected}.json`">Measurements and methodology ↗</a></p>
     </div>
   </details>
-  <details class="db-report">
-    <summary>GoForj ORM release history · client overhead</summary>
+  <details name="database-evidence">
+    <summary>ORM releases</summary>
     <div class="db-body">
       <label>Workload
         <select v-model="releaseCase">
@@ -86,9 +86,7 @@ const count = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
 </template>
 
 <style scoped>
-.db-report { border-top:1px solid var(--gf-line); font:13px var(--gf-font-body); color:var(--gf-ink); }
-summary { cursor:pointer; padding:14px 22px; font-weight:600; }
-.db-body { padding:0 22px 14px; }
+.db-body { padding-top:8px; }
 .db-options { display:flex; flex-wrap:wrap; gap:12px; }
 label { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; font-size:12px; }
 select { max-width:100%; color:var(--gf-ink); background:var(--gf-code-chrome); border:1px solid var(--gf-line); padding:6px; font:inherit; }
@@ -101,7 +99,6 @@ select { max-width:100%; color:var(--gf-ink); background:var(--gf-code-chrome); 
 .db-scroll th { font-family:var(--gf-font-body); font-weight:600; }
 .db-body a { color:var(--gf-nav); }
 @media(max-width:600px) {
-  summary, .db-body { padding-inline:12px; }
   .db-scroll thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .db-scroll :is(table, tbody) { display:block; }
   .db-scroll tr { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); padding:8px 0; }
