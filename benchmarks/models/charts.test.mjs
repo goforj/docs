@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import snapshot from './results.json' with { type: 'json' }
+import { modelGroup } from './charts.mjs'
+
+test('the page links to the measured ORM revision and exposes the same operations on both databases', () => {
+  assert.match(snapshot.revision, /^[0-9a-f]{40}$/)
+  const group = modelGroup(snapshot)
+  assert.equal(group.reproduce, `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`)
+  assert.equal(new Set(group.charts.map(c => c.id)).size, 14)
+  assert.equal(snapshot.postgres.fingerprint, snapshot.sqlite.fingerprint)
+  assert.deepEqual(snapshot.postgres.versions, snapshot.sqlite.versions)
+  for (const database of ['postgres', 'sqlite']) {
+    assert.deepEqual(group.charts.filter(c => c.database === database).map(c => c.key),
+      ['find', 'list', 'related', 'count', 'insert', 'update', 'delete'])
+  }
+})
+
+for (const database of ['postgres', 'sqlite']) {
+  test(database + ' shows the median and range from all eight runs', () => {
+    const data = snapshot[database]
+    assert.equal(data.database, database)
+    assert.equal(data.runs.length, 32)
+    assert.equal(data.iterations, 1000)
+    for (const chart of modelGroup(snapshot).charts.filter(c => c.database === database)) {
+      assert.ok(chart.environment.includes(database === 'postgres' ? 'PostgreSQL ' + data.engine : 'SQLite ' + data.sqlite))
+      assert.deepEqual(chart.rows.map(r => r.driver), ['raw', 'orm', 'gorm', 'eloquent'])
+      for (const row of chart.rows) {
+        assert.equal(row.kind, database === 'postgres' ? 'loopback' : 'process')
+        const runs = data.runs.filter(r => r.client === row.driver)
+        assert.deepEqual(runs.map(r => r.round), [0, 1, 2, 3, 4, 5, 6, 7])
+        const samples = runs.map(r => r.results[chart.key].ns / data.iterations).sort((a, b) => a - b)
+        assert.ok(samples.every(n => Number.isFinite(n) && n > 0))
+        assert.deepEqual(row.latencySamples, samples)
+        assert.equal(row.value, (samples[3] + samples[4]) / 2)
+        assert.deepEqual(row.throughputSamples, samples.map(ns => 1e9 / ns))
+      }
+    }
+  })
+}

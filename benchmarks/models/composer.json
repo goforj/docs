@@ -1,9 +1,0 @@
-{
-    "name": "goforj/model-benchmarks",
-    "description": "Eloquent fixtures for the GoForj performance page",
-    "require": {
-        "php": "^8.5",
-        "ext-pdo_sqlite": "*",
-        "illuminate/database": "13.49.0"
-    }
-}
