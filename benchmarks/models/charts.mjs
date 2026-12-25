@@ -16,11 +16,11 @@ function rows(data, key) {
       .map(run => run.results[key].ns / data.iterations).sort((a, b) => a - b)
     const mid = latencySamples.length / 2
     const value = (latencySamples[Math.floor(mid)] + latencySamples[Math.ceil(mid) - 1]) / 2
-    return { driver, label, kind: data.database === 'postgres' ? 'loopback' : 'process', value, latencySamples, throughputSamples: latencySamples.map(ns => 1e9 / ns) }
+    return { driver, label, kind: data.database === 'sqlite' ? 'process' : 'loopback', value, latencySamples, throughputSamples: latencySamples.map(ns => 1e9 / ns) }
   })
 }
 
-const databases = { postgres: 'PostgreSQL', sqlite: 'SQLite' }
+const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
 const columns = [
   { id: 'time', icon: 'clock', title: 'Time / op', direction: 'Lower is faster', log: false },
   { id: 'ops', icon: 'activity', title: 'Operations / sec', shortTitle: 'Ops / sec', direction: 'Higher is faster', log: false },
@@ -28,14 +28,17 @@ const columns = [
 
 function charts(data) {
   const { database, date, cpu, arch, sqlite, engine, versions } = data
-  const postgres = database === 'postgres'
-  const server = postgres ? 'PostgreSQL ' + engine : 'SQLite ' + sqlite
-  const setup = postgres
-    ? 'PostgreSQL runs over loopback with synchronous commits and fsync enabled.'
-    : 'SQLite runs in memory without disk or network I/O.'
+  const inMemory = database === 'sqlite'
+  const server = databases[database] + ' ' + (inMemory ? sqlite : engine.split('-')[0])
+  const setup = {
+    postgres: 'PostgreSQL runs over loopback with synchronous commits and fsync enabled.',
+    mysql: 'MySQL runs over loopback. InnoDB flushes its log at each commit.',
+    mariadb: 'MariaDB runs over loopback. InnoDB flushes its log at each commit.',
+    sqlite: 'SQLite runs in memory without disk or network I/O.',
+  }[database]
   const rounds = data.runs.length / Object.keys(labels).length
   const writes = new Set(['insert', 'update', 'delete'])
-  const writeNote = postgres
+  const writeNote = !inMemory
     ? ' Each write commits separately. Storage latency can dominate these timings. Check the ranges before comparing medians.'
     : ' Each write commits separately.'
   return Object.entries(workloads).map(([key, [tab, operation]]) => ({

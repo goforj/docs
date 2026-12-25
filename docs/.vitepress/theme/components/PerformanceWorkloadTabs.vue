@@ -120,7 +120,9 @@ function onTabKeydown(event, index) {
 }
 @media (max-width: 520px) {
   .bench-workload-tabs { padding-inline: 12px; }
-  .bench-workload-tabs button { padding-inline: 10px; }
+  .bench-databases { padding-inline: 0; }
+  .bench-databases button { flex: 1; padding-inline: 4px; }
+  .bench-workload-tabs:not(.bench-databases) button { padding-inline: 10px; }
 }
 @media (max-width: 360px) {
   .bench-workload-tabs:not(:has(button:nth-child(5))) {
