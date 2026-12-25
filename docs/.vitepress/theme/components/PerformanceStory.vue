@@ -3,7 +3,7 @@ import { nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import evidence from '../../data/performance-stats.json'
 import searchEvidence from '../../data/search-performance.json'
 import modelEvidence from '../../../../benchmarks/models/results.json'
-import { modelGroup } from '../../../../benchmarks/models/charts.mjs'
+import { databaseAnchor, modelGroup } from '../../../../benchmarks/models/charts.mjs'
 import libraryEvidence from '../../../../benchmarks/library/results.json'
 import PerformanceChart from './PerformanceChart.vue'
 import PerformanceWorkloadTabs from './PerformanceWorkloadTabs.vue'
@@ -21,7 +21,7 @@ const featureLogo = '/assets/library-marks/feature.webp'
 const libraryBenchmarks = 'https://github.com/goforj/docs/tree/main/benchmarks/library'
 const environmentFor = id => {
   const snapshot = evidence.sources.find(source => source.repo === id)
-  const metadata = { web: evidence.web.metadata, mail: evidence.mail.metadata, database: evidence.local.metadata }[id]
+  const metadata = { web: evidence.web.metadata, mail: evidence.mail.metadata }[id]
   const revision = `Snapshot ${snapshot.revision.slice(0, 7)}`
   if (!metadata) return `${revision} · Capture date, environment, and repeated-run details were not recorded.`
   const date = metadata.captured_at?.slice(0, 10) || 'Capture date not recorded'
@@ -115,32 +115,6 @@ const httpCharts = Object.entries(httpWorkloads).map(([id, workload]) => ({
   rows: evidence.web.scenarios.find(s => s.id === id).rows.map(row => ({...row, driver: row.framework, value: row.nsOp, kind: workload.kind ?? 'router'})),
   note: workload.note ?? 'This workload calls the handler in process.',
 }))
-const databaseWorkloads = {
-  point_read: {
-    tab: 'Point read',
-    title: 'Read one row',
-    operation: 'Fetch a full row by primary key',
-    note: 'Point reads cycle through all 1,000 primary keys.',
-  },
-  range_read: {
-    tab: 'Range read',
-    title: 'Read a page of 20 rows',
-    operation: 'Fetch a primary-key range ordered by ID',
-    note: 'Each operation returns 20 full rows. The starting key moves one row at a time.',
-  },
-  update: {
-    tab: 'Update',
-    title: 'Update one row',
-    operation: 'Increment a revision column by primary key',
-    note: 'Each update commits before the next statement. The fixture uses each database’s default durability settings.',
-  },
-  mixed: {
-    tab: '80/20 mix',
-    title: 'Mix reads and writes',
-    operation: 'Four point reads, then one committed update',
-    note: 'Reads and updates each cycle through all 1,000 keys. One operation is one SQL statement.',
-  },
-}
 const searchLatencies = ['literal', 'filter_sort', 'facets'].flatMap(id =>
   searchEvidence.scenarios[id].flatMap(row => [row.p50, row.p95]),
 )
@@ -182,7 +156,7 @@ const featureChart = {
   }),
 }
 const workloadGroups = {
-  models: modelGroup(modelEvidence, ormLogo),
+  database: modelGroup(modelEvidence, ormLogo),
   http: {
     id: 'http',
     label: 'Web',
@@ -191,19 +165,6 @@ const workloadGroups = {
     artifact: 'web',
     environment: environmentFor('web'),
     charts: httpCharts,
-  },
-  database: {
-    id: 'database',
-    label: 'Database',
-    description: 'Each workload runs through GORM with one pooled connection and 1,000 seeded rows. MySQL and PostgreSQL run in local containers. SQLite uses a temporary file.',
-    logo: '/favicon.svg',
-    artifact: 'database',
-    environment: environmentFor('database'),
-    charts: Object.entries(databaseWorkloads).map(([id, workload]) => ({
-      ...workload,
-      id: `database-${id}`,
-      rows: evidence.local.scenarios.find(s => s.id === id).rows,
-    })),
   },
   search: {
     id: 'search',
@@ -226,7 +187,6 @@ const workloadGroups = {
 }
 const categories = [
   workloadGroups.http,
-  workloadGroups.models,
   workloadGroups.database,
   driverCategories.cache,
   workloadGroups.search,
@@ -265,12 +225,13 @@ function selectWorkload(group, id) {
 }
 
 async function syncBenchmarkLink() {
-  const hash = window.location.hash
+  const hash = databaseAnchor(window.location.hash)
   const selection = benchmarkLinks.get(hash || '#bench-http')
   if (!selection) return
 
   if (selection.workload) selectedWorkloads[selection.category] = selection.workload
   if (!hash) return
+  if (hash !== window.location.hash) window.history.replaceState(window.history.state, '', hash)
 
   // Wait for a linked workload to render before positioning it below the pinned row.
   await nextTick()
