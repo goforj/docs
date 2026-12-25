@@ -87,19 +87,54 @@ forj deploy --host deploy@shop.example.com --domain shop.example.com
 
 On a fresh host, GoForj installs one shared [GoForj Ingress](https://github.com/goforj/ingress) container. The default v0.1.0 image uses NGINX and handles Let's Encrypt certificates and renewals. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/). Other Apps stay private. Existing managed Caddy hosts keep Caddy.
 
+To try the native Go proxy on a fresh host, add `--ingress native` to the first deployment.
+
+```bash
+forj deploy \
+  --host deploy@shop.example.com \
+  --domain shop.example.com \
+  --ingress native
+```
+
+GoForj verifies the pinned source and builds the preview image on the Docker host. Later deployments reuse the proxy. Other Projects on the same host can use just `--domain` for HTTPS. Selecting `native` leaves an existing NGINX or Caddy proxy in place and stops the deployment.
+
 GoForj checks the certificate at ingress for up to eight seconds. If issuance takes longer, check again with `forj deploy:status`. Verify DNS and HTTPS from outside the host.
 
 ```bash
 curl -fsS https://shop.example.com/-/ready
 ```
 
-To withdraw a GoForj Ingress route while keeping the App running, use `forj deploy:unroute`. Remove any domain setting in CI separately. To use your own container proxy on a new deployment, run `forj deploy --ingress external` and connect the proxy to the Project network.
+To withdraw HTTPS while keeping the App running, use `forj deploy:unroute`. Clear the domain and any native proxy selection in CI. To use your own container proxy on a new deployment, run `forj deploy --ingress external` and connect the proxy to the Project network.
+
+### Publish TCP and UDP Ports
+
+If the default App listens on its container network interface at port 7000, use `--publish` to forward traffic from host port 9000. Add `--dry-run` to preview the mappings offline.
+
+```bash
+forj deploy \
+  --publish 9000:7000/tcp \
+  --publish 9000:7000/udp
+forj deploy:status
+```
+
+A separate GoForj Ingress container binds port 9000 on **all IPv4 interfaces** by default. The App handles authentication and encryption for these connections.
+
+| To do this | Run |
+| --- | --- |
+| Reuse the saved mappings | `forj deploy` |
+| Keep only TCP on port 9000 | `forj deploy --publish 9000:7000` |
+| Send only UDP to the `game` App | `forj deploy --publish 9000:game:7000/udp` |
+| Close all TCP and UDP mappings | `forj deploy --publish none` |
+
+Each explicit list replaces the previous one for this Project. TCP ports 80, 443, and 18081 are reserved. You can withdraw HTTPS and raw ports independently.
 
 ### Automate Deployments
 
 Run `forj deploy:ci` to generate `.github/workflows/forj-deploy.yml`. Review it before committing. By default it deploys a successful push build named `CI` on `main`. Use `--on push` for direct pushes or `--on release` for published releases.
 
 Use a trusted runner labeled `forj-deploy` with the CLI, build tools, Docker Compose, and SSH access. In the GitHub `production` environment, set `FORJ_HOST` and optionally `FORJ_DOMAIN`. Store the contents of `deploy/production/.env` as the `FORJ_PRODUCTION_ENV` secret. Keep that file out of Git.
+
+For the native HTTPS preview, set `FORJ_INGRESS` to `native` alongside `FORJ_DOMAIN`. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
 
 To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Check out the production branch and deploy the current commit once. Replace the host below and add `--domain shop.example.com` if you want managed HTTPS.
 
@@ -126,6 +161,8 @@ forj deploy:render --arch amd64
 Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. The offline render cannot check the host's volumes. For an existing stack, restore the original `deploy/production/.env` **before** running `forj deploy:render`.
 
 If this checkout already manages HTTPS, the portable bundle leaves out the original host's ingress network. Use `forj --env production up` to restart the deployed release. GoForj uses its saved Compose file when the production `.env` and overrides still match, leaving the portable bundle untouched. To publish changes, run `forj deploy` from the Project root.
+
+For TCP or UDP, supply the complete list to `forj deploy:render`. For example, `forj deploy:render --arch amd64 --publish 9000:7000/udp` includes only that mapping. A render never inherits the checkout's saved public ports.
 
 The GoForj CLI uses `.env` for the database settings referenced by the generated stack. Before running Docker Compose directly, unset any matching shell variables such as `ADMIN_DB_HOST`. [Compose gives shell values precedence during interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
 
