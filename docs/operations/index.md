@@ -58,7 +58,7 @@ forj --env production about
 
 Check the host, service health, and published ports. The App should report `production`. Release history belongs to this checkout. Deployments from other checkouts can change the running containers independently.
 
-If the Docker daemon differs from the saved deployment, check `docker context show`, `DOCKER_HOST`, and your SSH alias before retrying. Use a separate checkout for another host.
+If the Docker daemon differs from the saved deployment, check `docker context show`, `DOCKER_HOST`, `DOCKER_CONTEXT`, and your SSH alias. Preview and help flag conflicting Docker settings without displaying the endpoint URL. Use a separate checkout for another host.
 
 From the source checkout, put `--env production` before the command. Inside the [portable bundle](#run-the-bundle-yourself), omit the environment flag.
 
@@ -140,7 +140,13 @@ With the preview CLI installed on the host, `forj deploy` in the bundle builds t
 
 ### Recover a Failed Deployment
 
-Run `forj deploy:status` in the checkout that deployed the App. If the App is missing or stopped, start the stack with `forj --env production up`.
+Run `forj deploy:status` in the checkout that deployed the App. If a deployment is in progress, let it finish and check again.
+
+| What the report shows | What to do |
+| --- | --- |
+| A missing or stopped App | Start the stack with `forj --env production up`. |
+| Ingress is unavailable or still points to a temporary App | Run `forj deploy` from the checkout you want to serve. Starting the App alone cannot restore the HTTPS route. |
+| The route exists but the certificate is unavailable | Check the domain's DNS records and inbound ports 80 and 443, then run `forj deploy:status` again. |
 
 When the report lists a previous release, check the rollback line. To restore a compatible release and see its current ports, run the following commands.
 
