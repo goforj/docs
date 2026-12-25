@@ -1,4 +1,8 @@
 export const performanceColors = {
+  raw: '#9FC3B0',
+  orm: '#FF8257',
+  gorm: '#87AFDB',
+  eloquent: '#F87575',
   memory: '#FF8257',
   file: '#9FC3B0',
   local: '#9FC3B0',

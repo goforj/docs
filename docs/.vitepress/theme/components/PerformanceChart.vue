@@ -98,7 +98,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         </th>
       </tr></thead>
       <tbody>
-        <tr v-for="row in active" :key="row.label" class="bench-row" :class="{'is-forj': row.driver === 'goforj_web'}" :style="{'--driver-color': color(row)}">
+        <tr v-for="row in active" :key="row.label" class="bench-row" :class="{'is-forj': row.driver === 'goforj_web' || row.driver === 'orm'}" :style="{'--driver-color': color(row)}">
           <th scope="row">
             <div class="bench-row-label">
               <span class="bench-row-name"><PerformanceLogo :id="row.driver" /><span>{{ row.label }}</span></span>

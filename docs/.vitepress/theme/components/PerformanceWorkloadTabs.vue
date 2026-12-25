@@ -10,10 +10,11 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 const chart = computed(() => props.group.charts.find(chart => chart.id === props.selected))
+const tabs = computed(() => props.group.charts.filter(item => item.database === chart.value.database))
 const panelId = computed(() => `${props.group.id}-results`)
 
 function onTabKeydown(event, index) {
-  const length = props.group.charts.length
+  const length = tabs.value.length
   const targets = {
     ArrowRight: (index + 1) % length,
     ArrowLeft: (index + length - 1) % length,
@@ -23,7 +24,7 @@ function onTabKeydown(event, index) {
   if (!Object.hasOwn(targets, event.key)) return
   event.preventDefault()
   const nextIndex = targets[event.key]
-  emit('select', props.group.charts[nextIndex].id)
+  emit('select', tabs.value[nextIndex].id)
   event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[nextIndex].focus()
 }
 </script>
@@ -38,9 +39,18 @@ function onTabKeydown(event, index) {
         class="bench-workload-anchor"
         aria-hidden="true"
       ></span>
+      <div v-if="group.databases" class="bench-workload-tabs bench-databases" role="group" aria-label="Database">
+        <button
+          v-for="(label, database) in group.databases"
+          :key="database"
+          type="button"
+          :aria-pressed="chart.database === database"
+          @click="emit('select', group.charts.find(item => item.database === database && item.key === chart.key).id)"
+        >{{ label }}</button>
+      </div>
       <div class="bench-workload-tabs" role="tablist" :aria-label="`${group.label} workloads`">
         <button
-          v-for="(item, index) in group.charts"
+          v-for="(item, index) in tabs"
           :id="`bench-tab-${item.id}`"
           :key="item.id"
           type="button"
@@ -60,9 +70,10 @@ function onTabKeydown(event, index) {
         :title="chart.title"
         :operation="chart.operation"
         :rows="chart.rows"
+        :row-label="group.rowLabel"
         :columns="chart.columns"
         :note="`${group.description} ${chart.note}`"
-        :environment="group.environment"
+        :environment="chart.environment ?? group.environment"
         :logo="group.logo"
         :source="source"
         :reproduce="reproduce"
@@ -98,7 +109,7 @@ function onTabKeydown(event, index) {
   font-weight: 600;
 }
 .bench-workload-tabs button:hover { background: var(--gf-code-chrome); }
-.bench-workload-tabs button[aria-selected='true'] {
+.bench-workload-tabs button:is([aria-selected='true'], [aria-pressed='true']) {
   border-bottom-color: var(--gf-accent);
   background: var(--gf-accent-soft);
   color: var(--gf-accent-hi);
@@ -112,7 +123,7 @@ function onTabKeydown(event, index) {
   .bench-workload-tabs button { padding-inline: 10px; }
 }
 @media (max-width: 360px) {
-  .bench-workload-tabs {
+  .bench-workload-tabs:not(:has(button:nth-child(5))) {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
