@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
+import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, sortBenchmarks } from './performance-comparisons.mjs'
 import BenchmarkSetup from './BenchmarkSetup.vue'
 import PerformanceLogo from './PerformanceLogo.vue'
 import { performanceColors } from './performance-colors.js'
@@ -20,6 +21,8 @@ const props = defineProps({
   embedded: { type: Boolean, default: false },
   columns: { type: Array, default: null },
   rowLabel: { type: String, default: '' },
+  comparison: { type: Boolean, default: false },
+  workload: { type: String, default: '' },
 })
 const defaultMetrics = [
   { id: 'time', icon: 'clock', title: 'Time / op', direction: 'Lower is faster', log: true },
@@ -29,7 +32,16 @@ const defaultMetrics = [
 ]
 const metrics = computed(() => props.columns ?? defaultMetrics)
 const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.length)?.latencySamples.length ?? 0)
-const active = computed(() => props.rows.filter(r => r.kind !== 'noop').sort((a,b) => a.value - b.value))
+const baselineId = ref('raw')
+const sortMetric = ref('time')
+const reverseSort = ref(false)
+const active = computed(() => sortBenchmarks(props.rows.filter(r => r.kind !== 'noop'), props.comparison ? sortMetric.value : 'time', props.comparison && reverseSort.value))
+const baseline = computed(() => props.rows.find(row => row.driver === baselineId.value) ?? props.rows.find(row => row.driver === 'raw') ?? active.value[0])
+const warnings = computed(() => benchmarkWarnings(active.value, baseline.value, sortMetric.value))
+const comparisons = computed(() => Object.fromEntries(active.value.map(row => [row.driver, Object.fromEntries(metrics.value.map(metric => [metric.id, compareBenchmark(row, baseline.value, metric.id)]))])))
+const percent = value => value === null || !Number.isFinite(value) ? 'unavailable' : `${value > 0 ? '+' : ''}${Number(value.toFixed(1))}%`
+const intervalLabel = comparison => comparison.interval ? `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${comparison.count} paired rounds` : 'Paired 95% CI unavailable'
+
 const noop = computed(() => props.rows.filter(r => r.kind === 'noop'))
 const setupFor = row => row.kind === 'router' ? 'process' : row.kind
 const commonSetup = computed(() => {
@@ -55,7 +67,7 @@ const format = (n, metric) => {
     case 'docsPerSecond':
       return rate(n)
     case 'bytes':
-      return `${number(n)} B`
+      return formatBenchmarkBytes(n)
     case 'loadSeconds':
       return `${number(n)} s`
     default:
@@ -90,6 +102,11 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         </div>
       </div>
     </header>
+    <div v-if="comparison" class="bench-comparison-controls">
+      <label>Baseline <select :value="baseline?.driver" @change="baselineId = $event.target.value" :aria-label="`${title} baseline`"><option v-for="row in rows" :key="row.driver" :value="row.driver">{{ row.label }}</option></select></label>
+      <label>Sort by <select v-model="sortMetric" :aria-label="`${title} sort metric`"><option v-for="metric in metrics" :key="metric.id" :value="metric.id">{{ metric.title }}</option></select></label>
+      <button type="button" :aria-pressed="reverseSort" @click="reverseSort = !reverseSort">{{ reverseSort ? 'Worst first' : 'Best first' }} ↕</button>
+    </div>
     <table class="bench-table">
       <thead><tr>
         <th scope="col"><span class="bench-column-title"><svg class="bench-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" v-html="lucideIconBodies[http ? 'route' : 'server']"></svg>{{ rowLabel || (http ? 'Router' : 'Driver') }}</span></th>
@@ -117,6 +134,14 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
                 <i class="bench-dot" :style="{left: `${position(metricValue(row, metric.id), metric.id)}%`}"></i>
               </span>
             </div>
+            <span v-if="comparison" class="bench-delta" :title="intervalLabel(comparisons[row.driver][metric.id])">
+              <template v-if="comparisons[row.driver][metric.id].baseline">Baseline</template>
+              <template v-else>{{ percent(comparisons[row.driver][metric.id].delta) }}<span class="bench-sr-only"> {{ metric.title }} compared with {{ baseline.label }}</span></template>
+            </span>
+            <span v-if="comparison && metric.id === 'time' && !comparisons[row.driver][metric.id].baseline" class="bench-ci" :title="intervalLabel(comparisons[row.driver][metric.id])">
+              <template v-if="comparisons[row.driver][metric.id].interval">Paired 95% CI: {{ percent(comparisons[row.driver][metric.id].interval[0]) }} to {{ percent(comparisons[row.driver][metric.id].interval[1]) }}</template>
+              <template v-else>Paired 95% CI unavailable</template>
+            </span>
           </td>
         </tr>
       </tbody>
@@ -128,8 +153,36 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         <span v-for="metric in metrics" :key="metric.id"><small>{{ metric.title }}</small><strong>{{ format(metricValue(row, metric.id), metric.id) }}</strong></span>
       </div>
     </div>
+    <div v-if="comparison" class="bench-comparison-notes">
+      <p v-if="warnings.variable.length === active.length">All clients showed high variation across runs.</p>
+      <p v-else-if="warnings.variable.length">High variation across runs for {{ warnings.variable.join(', ') }}.</p>
+      <p v-if="warnings.overlap.length === active.length - 1">Every other client’s range overlaps the range for {{ baseline.label }}.</p>
+      <p v-else-if="warnings.overlap.length">The measured ranges for {{ warnings.overlap.join(', ') }} overlap the range for {{ baseline.label }}.</p>
+      <details>
+        <summary>How to read these results</summary>
+        <p>Percentages compare each median with {{ baseline.label }}. Lower is better for time, allocations and bytes. Higher is better for throughput.</p>
+        <p>Timing intervals compare the same round across clients. Each 95% confidence interval uses Student’s t on log ratios, so it can differ from the median comparison. An interval that includes zero leaves the direction uncertain.</p>
+        <p>Warnings use the sort metric. High variation means the standard deviation exceeds 10% of the mean. Overlap compares the full observed ranges.</p>
+        <p>{{ note }}</p>
+      </details>
+    </div>
+    <details v-if="comparison" class="bench-implementations">
+      <summary>Compare implementations</summary>
+      <p>Go code is extracted from the measured benchmark revision. SQL is captured in a separate preflight with the same client and engine. It is excluded from timing.</p>
+      <p v-if="workload === 'mixed'">The SQL capture shows four reads and one update in a complete cycle.</p>
+      <div class="bench-implementation-grid">
+        <section v-for="row in active" :key="row.driver" class="bench-implementation">
+          <h3>{{ row.label }}</h3>
+          <p v-if="row.statements">{{ row.statements.length }} {{ row.statements.length === 1 ? 'statement' : 'statements' }} captured {{ workload === 'mixed' ? 'per five-operation cycle' : 'per operation' }}.</p>
+          <p v-else>Measured query count and SQL are unavailable in this snapshot.</p>
+          <pre v-if="row.code" aria-label="Go implementation"><code>{{ row.code }}</code></pre>
+          <p v-else>Extracted Go code is unavailable in this snapshot.</p>
+          <details v-if="row.statements?.length"><summary>Captured SQL</summary><pre v-for="(statement, index) in row.statements" :key="index" :aria-label="`SQL statement ${index + 1}`"><code>{{ statement }}</code></pre></details>
+        </section>
+      </div>
+    </details>
     <footer>
-      <p>{{ note }} <span v-if="!columns" class="bench-scale-note">Time and throughput use logarithmic axes (each interval is 10×). Allocations and bytes use linear axes from zero. {{ http ? 'Rates describe serial handler dispatch, not a concurrent HTTP load test.' : 'Rates are calculated from time per operation, not a concurrent load test.' }} {{ sampleCount ? `Time is the median of ${sampleCount} run averages. Whiskers show the range across runs.` : 'Repeated-run samples are unavailable for these per-operation averages.' }}</span></p>
+      <p v-if="!comparison">{{ note }} <span v-if="!columns" class="bench-scale-note">Time and throughput use logarithmic axes (each interval is 10×). Allocations and bytes use linear axes from zero. {{ http ? 'Rates describe serial handler dispatch, not a concurrent HTTP load test.' : 'Rates are calculated from time per operation, not a concurrent load test.' }} {{ sampleCount ? `Time is the median of ${sampleCount} run averages. Whiskers show the range across runs.` : 'Repeated-run samples are unavailable for these per-operation averages.' }}</span></p>
       <p v-if="environment" class="bench-environment">{{ environment }}</p>
       <div v-if="missing.length" class="bench-missing">
         <span class="bench-missing-title">Not in this snapshot</span>
@@ -142,6 +195,21 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
   </article>
 </template>
 <style scoped>
+.bench-comparison-controls { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:14px 0; font-size:12px; }
+.bench-comparison-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.bench-comparison-controls select, .bench-comparison-controls button { padding:5px 8px; border:1px solid var(--gf-line-strong); border-radius:4px; background:var(--gf-ground); color:var(--gf-ink); font:inherit; }
+.bench-comparison-controls :is(select, button):focus-visible, .bench-implementations summary:focus-visible { outline:2px solid var(--gf-nav); outline-offset:2px; }
+.bench-delta, .bench-ci { display:block; margin-top:3px; font-size:10px; line-height:1.4; color:var(--gf-ink-2); overflow-wrap:anywhere; }
+.bench-ci { font-size:9px; }
+.bench-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.bench-comparison-notes { margin:12px 0; }
+.bench-comparison-notes p, .bench-implementations p { margin:4px 0; font-size:11px; line-height:1.6; color:var(--gf-ink-2); }
+.bench-implementations { margin:12px 0; border-top:1px solid var(--gf-line); padding-top:12px; }
+.bench-comparison-notes summary, .bench-implementations summary { cursor:pointer; color:var(--gf-ink); font-size:12px; }
+.bench-implementation-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 340px),1fr)); gap:12px; margin-top:12px; }
+.bench-implementation { min-width:0; border:1px solid var(--gf-line); padding:12px; }
+.bench-implementation h3 { margin:0 0 6px; font-size:14px; }
+.bench-implementation pre { max-width:100%; overflow:auto; background:var(--gf-code-chrome); padding:12px; font-size:11px; line-height:1.5; }
 .bench-chart { container: benchmark-chart / inline-size; min-width: 0; padding: 16px 22px; border: 1px solid var(--gf-line); background: var(--gf-ground); scroll-margin-top: 90px; }
 .bench-chart > header { display:flex; justify-content:space-between; align-items:start; gap:20px; margin-bottom:12px; }
 .bench-chart-heading { display:flex; align-items:center; gap:14px; min-width:0; }

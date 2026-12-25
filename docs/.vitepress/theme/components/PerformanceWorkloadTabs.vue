@@ -10,7 +10,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 const chart = computed(() => props.group.charts.find(chart => chart.id === props.selected))
-const tabs = computed(() => props.group.charts.filter(item => item.database === chart.value.database))
+const tabs = computed(() => props.group.charts.filter(item => item.database === chart.value?.database))
 const panelId = computed(() => `${props.group.id}-results`)
 
 function onTabKeydown(event, index) {
@@ -45,7 +45,7 @@ function onTabKeydown(event, index) {
           :key="database"
           type="button"
           :aria-pressed="chart.database === database"
-          @click="emit('select', group.charts.find(item => item.database === database && item.key === chart.key).id)"
+          @click="emit('select', (group.charts.find(item => item.database === database && item.key === chart.key) ?? group.charts.find(item => item.database === database)).id)"
         >{{ label }}</button>
       </div>
       <div class="bench-workload-tabs" role="tablist" :aria-label="`${group.label} workloads`">
@@ -70,6 +70,8 @@ function onTabKeydown(event, index) {
         :title="chart.title"
         :operation="chart.operation"
         :rows="chart.rows"
+        :comparison="group.id === 'database'"
+        :workload="chart.key"
         :row-label="group.rowLabel"
         :columns="chart.columns"
         :note="`${group.description} ${chart.note}`"
@@ -80,6 +82,7 @@ function onTabKeydown(event, index) {
         :http="group.id === 'http'"
         embedded
       />
+      <slot />
     </div>
   </section>
 </template>
