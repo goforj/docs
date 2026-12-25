@@ -119,7 +119,11 @@ To deploy without a GoForj installation on the server, build a portable director
 forj deploy:render --arch amd64
 ```
 
-Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. Keep the same production keys and database credentials across releases. On the host, run these commands inside the transferred directory.
+Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. Keep the same production keys and database credentials across releases.
+
+The GoForj CLI uses `.env` for the database settings referenced by the generated stack. Before running Docker Compose directly, unset any matching shell variables such as `ADMIN_DB_HOST`. [Compose gives shell values precedence during interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
+
+On the host, run these commands inside the transferred directory.
 
 ```bash
 docker compose up -d --build --wait
@@ -130,7 +134,9 @@ With the preview CLI installed on the host, `forj deploy` in the bundle builds t
 
 ### Recover a Failed Deployment
 
-Run `forj deploy:status` in the checkout that deployed the App. When it lists a previous release, check the rollback line. To restore a compatible release and see its current ports, run the following commands.
+Run `forj deploy:status` in the checkout that deployed the App. If the App is missing or stopped, start the stack with `forj --env production up`.
+
+When the report lists a previous release, check the rollback line. To restore a compatible release and see its current ports, run the following commands.
 
 ```bash
 forj deploy:rollback
