@@ -3,34 +3,39 @@ import test from 'node:test'
 import snapshot from './results.json' with { type: 'json' }
 import { modelGroup } from './charts.mjs'
 
-test('the page links to the measured ORM revision and exposes the same operations on both databases', () => {
+const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
+
+test('the page links to the measured ORM revision and exposes the same operations on all four databases', () => {
   assert.match(snapshot.revision, /^[0-9a-f]{40}$/)
   const group = modelGroup(snapshot, 'orm-logo.webp')
   assert.equal(group.logo, 'orm-logo.webp')
   assert.equal(group.reproduce, `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`)
-  assert.equal(new Set(group.charts.map(c => c.id)).size, 16)
-  assert.equal(snapshot.postgres.fingerprint, snapshot.sqlite.fingerprint)
-  assert.deepEqual(snapshot.postgres.versions, snapshot.sqlite.versions)
-  for (const database of ['postgres', 'sqlite']) {
+  assert.equal(new Set(group.charts.map(c => c.id)).size, 32)
+  assert.deepEqual(group.databases, databases)
+  assert.match(snapshot.mysql.engine, /^8[.]4[.]\d+$/)
+  assert.match(snapshot.mariadb.engine, /^11[.]8[.]\d+-MariaDB/)
+  for (const database of Object.keys(databases)) {
+    assert.equal(snapshot.postgres.fingerprint, snapshot[database].fingerprint)
+    assert.deepEqual(snapshot.postgres.versions, snapshot[database].versions)
     assert.deepEqual(group.charts.filter(c => c.database === database).map(c => c.key),
       ['find', 'list', 'related', 'nested', 'count', 'insert', 'update', 'delete'])
   }
 })
 
-for (const database of ['postgres', 'sqlite']) {
+for (const database of Object.keys(databases)) {
   test(database + ' shows the median and range from all eight runs', () => {
     const data = snapshot[database]
     assert.equal(data.database, database)
     assert.equal(data.runs.length, 32)
     assert.equal(data.iterations, 1000)
     for (const chart of modelGroup(snapshot).charts.filter(c => c.database === database)) {
-      assert.ok(chart.environment.includes(database === 'postgres' ? 'PostgreSQL ' + data.engine : 'SQLite ' + data.sqlite))
+      assert.ok(chart.environment.includes(databases[database] + ' ' + (database === 'sqlite' ? data.sqlite : data.engine.split('-')[0])))
       assert.match(data.versions.laravel, /^v[0-9]+[.]/)
       assert.ok(chart.environment.includes('Laravel Go ' + data.versions.laravel))
       assert.equal(chart.rows.find(row => row.driver === 'laravel').label, 'Laravel Go')
       assert.deepEqual(chart.rows.map(r => r.driver), ['raw', 'orm', 'gorm', 'laravel'])
       for (const row of chart.rows) {
-        assert.equal(row.kind, database === 'postgres' ? 'loopback' : 'process')
+        assert.equal(row.kind, database === 'sqlite' ? 'process' : 'loopback')
         const runs = data.runs.filter(r => r.client === row.driver)
         assert.deepEqual(runs.map(r => r.round), [0, 1, 2, 3, 4, 5, 6, 7])
         const samples = runs.map(r => r.results[chart.key].ns / data.iterations).sort((a, b) => a - b)
