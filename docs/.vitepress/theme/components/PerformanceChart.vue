@@ -134,13 +134,9 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
                 <i class="bench-dot" :style="{left: `${position(metricValue(row, metric.id), metric.id)}%`}"></i>
               </span>
             </div>
-            <span v-if="comparison" class="bench-delta" :title="intervalLabel(comparisons[row.driver][metric.id])">
+            <span v-if="comparison" class="bench-delta" :title="row.driver === baseline.driver ? undefined : intervalLabel(comparisons[row.driver][metric.id])">
               <template v-if="comparisons[row.driver][metric.id].baseline">Baseline</template>
               <template v-else>{{ percent(comparisons[row.driver][metric.id].delta) }}<span class="bench-sr-only"> {{ metric.title }} compared with {{ baseline.label }}</span></template>
-            </span>
-            <span v-if="comparison && metric.id === 'time' && !comparisons[row.driver][metric.id].baseline" class="bench-ci" :title="intervalLabel(comparisons[row.driver][metric.id])">
-              <template v-if="comparisons[row.driver][metric.id].interval">Paired 95% CI: {{ percent(comparisons[row.driver][metric.id].interval[0]) }} to {{ percent(comparisons[row.driver][metric.id].interval[1]) }}</template>
-              <template v-else>Paired 95% CI unavailable</template>
             </span>
           </td>
         </tr>
@@ -162,6 +158,9 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         <summary>How to read these results</summary>
         <p>Percentages compare each median with {{ baseline.label }}. Lower is better for time, allocations and bytes. Higher is better for throughput.</p>
         <p>Timing intervals compare the same round across clients. Each 95% confidence interval uses Student’s t on log ratios, so it can differ from the median comparison. An interval that includes zero leaves the direction uncertain.</p>
+        <p v-for="row in active.filter(row => row.driver !== baseline.driver)" :key="row.driver">
+          <strong>{{ row.label }}</strong> · {{ intervalLabel(comparisons[row.driver].time) }}
+        </p>
         <p>Warnings use the sort metric. High variation means the standard deviation exceeds 10% of the mean. Overlap compares the full observed ranges.</p>
         <p>{{ note }}</p>
       </details>
@@ -199,8 +198,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
 .bench-comparison-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .bench-comparison-controls select, .bench-comparison-controls button { padding:5px 8px; border:1px solid var(--gf-line-strong); border-radius:4px; background:var(--gf-ground); color:var(--gf-ink); font:inherit; }
 .bench-comparison-controls :is(select, button):focus-visible, .bench-implementations summary:focus-visible { outline:2px solid var(--gf-nav); outline-offset:2px; }
-.bench-delta, .bench-ci { display:block; margin-top:3px; font-size:10px; line-height:1.4; color:var(--gf-ink-2); overflow-wrap:anywhere; }
-.bench-ci { font-size:9px; }
+.bench-delta { display:block; margin-top:3px; font-size:10px; line-height:1.4; color:var(--gf-ink-2); overflow-wrap:anywhere; }
 .bench-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .bench-comparison-notes { margin:12px 0; }
 .bench-comparison-notes p, .bench-implementations p { margin:4px 0; font-size:11px; line-height:1.6; color:var(--gf-ink-2); }
