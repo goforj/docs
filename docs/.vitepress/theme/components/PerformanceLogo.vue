@@ -25,6 +25,8 @@ const images = {
 const brands = {
   raw: 'go',
   gorm: 'go',
+  bun: 'go',
+  ent: 'go',
   laravel: 'laravel',
   redis: 'redis',
   nats: 'natsdotio',

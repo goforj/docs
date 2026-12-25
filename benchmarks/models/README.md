@@ -1,12 +1,24 @@
 # Database benchmark results
 
-The [performance page](https://goforj.dev/performance#bench-database) reads [results.json](results.json) directly. The [ORM repository](https://github.com/goforj/orm/tree/main/benchmarks/models) owns the clients, database fixtures, version pins and measurement checks.
+The [Database section](https://goforj.dev/performance#bench-database) reads four snapshots. The [ORM benchmark harness](https://github.com/goforj/orm/tree/main/benchmarks/models) owns the database fixtures, version pins and verification.
 
-To refresh PostgreSQL, MySQL, MariaDB and SQLite, check out `orm` alongside `goforj-docs` and run the following from the ORM root with Node.js and Docker installed.
+| File | What it measures |
+| --- | --- |
+| [results.json](results.json) | Raw SQL, GoForj ORM, GORM, Laravel Go, Bun and Ent on PostgreSQL, MySQL, MariaDB and in-memory SQLite |
+| [extended.json](extended.json) | Batch writes, relationships and concurrent operations with GoForj models, named SQL, sqlc and raw SQL on file-backed SQLite |
+| [alternatives.json](alternatives.json) | SQLite reads with raw SQL, GoForj ORM, sqlx, Bob and XORM |
+| [history.json](history.json) | Two tagged ORM releases running the same in-memory driver benchmark without database execution |
+
+## Refresh the page
+
+Check out the ORM repository with its tags alongside `goforj-docs`. Install Go, a C compiler for SQLite, Node.js, Python 3 and Docker. Run this command from the ORM root on an idle machine.
 
 ```sh
 make benchmark-models
-# Verified all 1152 samples.
 ```
 
-For a different layout, set `DOCS_DIR` to the path of the docs checkout. Review the snapshot diff and run `npm run test:performance` from the docs checkout’s `docs` directory. The Reproduce link uses the measured ORM commit, so make sure that commit is available on GitHub before publishing the page.
+Set `DOCS_DIR` to the docs checkout for a different layout. The main suite verifies 2,592 samples across four databases. The two file-backed suites run separately. The history import uses the recorded release pair by default. To compare another pair, run `make bench-regression BASE=<older-tag> CURRENT=<newer-tag>` and pass its output directory as `HISTORY` to `make benchmark-supplement`.
+
+Review the four snapshot diffs together. Check that each measured revision is available on GitHub and run `npm run test:performance` from the docs checkout’s `docs` directory. The Reproduce links point to the benchmark sources. The client versions in each report identify the libraries actually measured.
+
+Compare results within a workload and environment. In the main charts, deltas compare medians. Timing intervals use ratios from paired rounds. High variation can hide small differences, especially on shared machines and during disk writes.

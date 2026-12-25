@@ -5,6 +5,7 @@ import searchEvidence from '../../data/search-performance.json'
 import modelEvidence from '../../../../benchmarks/models/results.json'
 import { databaseAnchor, modelGroup } from '../../../../benchmarks/models/charts.mjs'
 import libraryEvidence from '../../../../benchmarks/library/results.json'
+import DatabaseReports from './DatabaseReports.vue'
 import PerformanceChart from './PerformanceChart.vue'
 import PerformanceWorkloadTabs from './PerformanceWorkloadTabs.vue'
 import { performanceSourceLink } from '../../library-benchmark-preview.mjs'
@@ -324,7 +325,9 @@ onBeforeUnmount(() => {
           :source="category.source ?? source(category.artifact)"
           :reproduce="category.reproduce ?? source(category.artifact, true)"
           @select="selectWorkload(category.id, $event)"
-        />
+        >
+          <DatabaseReports v-if="category.id === 'database'" />
+        </PerformanceWorkloadTabs>
         <PerformanceChart
           v-else
           v-bind="category.chart"

@@ -1,4 +1,4 @@
-const labels = { raw: 'Raw SQL (Go)', orm: 'GoForj ORM', gorm: 'GORM', laravel: 'Laravel Go' }
+const labels = { raw: 'Raw SQL (Go)', orm: 'GoForj ORM', gorm: 'GORM', laravel: 'Laravel Go', bun: 'Bun', ent: 'Ent' }
 const workloads = {
   find: ['Find by ID', 'Load one post by primary key, including all five columns.'],
   list: ['List', 'Load 20 published posts ordered by ID, moving the starting ID each time.'],
@@ -16,15 +16,19 @@ function median(sorted) {
   return (sorted[Math.floor(mid)] + sorted[Math.ceil(mid) - 1]) / 2
 }
 
-function rows(data, key) {
-  return Object.entries(labels).map(([driver, label]) => {
-    const runs = data.runs.filter(run => run.client === driver)
+function rows(data, key, examples) {
+  return Object.entries(labels).filter(([driver]) => data.runs.some(run => run.client === driver && run.results[key])).map(([driver, label]) => {
+    const runs = data.runs.filter(run => run.client === driver && run.results[key])
     const samples = metric => runs.map(run => run.results[key][metric] / data.iterations).sort((a, b) => a - b)
     const latencySamples = samples('ns')
     const allocsSamples = samples('allocs')
     const bytesSamples = samples('bytes')
     return {
-      driver, label, kind: data.database === 'sqlite' ? 'process' : 'loopback',
+      driver, label,
+      code: examples?.[driver]?.[key],
+      statements: data.statements?.[driver]?.[key],
+      rounds: runs.map(run => ({ round: run.round, time: run.results[key].ns / data.iterations, ops: 1e9 * data.iterations / run.results[key].ns, allocs: run.results[key].allocs / data.iterations, bytes: run.results[key].bytes / data.iterations })),
+      kind: data.database === 'sqlite' ? 'process' : 'loopback',
       value: median(latencySamples), latencySamples, throughputSamples: latencySamples.map(ns => 1e9 / ns),
       allocs: median(allocsSamples), allocsSamples,
       bytes: median(bytesSamples), bytesSamples,
@@ -40,7 +44,7 @@ const columns = [
   { id: 'bytes', icon: 'hard-drive', title: 'Bytes / op', shortTitle: 'B / op', direction: 'Lower uses less', log: false },
 ]
 
-function charts(data) {
+function charts(data, examples) {
   const { database, date, cpu, arch, sqlite, engine, versions } = data
   const inMemory = database === 'sqlite'
   const server = databases[database] + ' ' + (inMemory ? sqlite : engine.split('-')[0])
@@ -50,22 +54,22 @@ function charts(data) {
     mariadb: 'MariaDB runs over loopback. InnoDB flushes its log at each commit.',
     sqlite: 'SQLite runs in memory without disk or network I/O.',
   }[database]
-  const rounds = data.runs.length / Object.keys(labels).length
+  const rounds = new Set(data.runs.map(run => run.round)).size
   const writes = new Set(['insert', 'update', 'delete', 'mixed'])
   const writeNote = !inMemory
     ? ' Each write commits separately. Storage latency can dominate these timings. Check the ranges before comparing medians.'
     : ' Each write commits separately.'
-  return Object.entries(workloads).map(([key, [tab, operation]]) => ({
+  return Object.entries(workloads).filter(([key]) => data.runs.some(run => run.results[key])).map(([key, [tab, operation]]) => ({
     id: `database-${database}-${key}`,
     database,
     key,
     tab,
     title: 'Database: ' + tab,
     operation,
-    environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go} · GoForj ORM ${versions.orm} · GORM ${versions.gorm} · Laravel Go ${versions.laravel}`,
+    environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go}${Object.entries(labels).filter(([client]) => versions[client]).map(([client, label]) => ` · ${label} ${versions[client]}`).join('')}`,
     note: `${setup}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is the reciprocal of time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
     columns,
-    rows: rows(data, key),
+    rows: rows(data, key, examples),
   }))
 }
 
@@ -77,9 +81,9 @@ export function modelGroup(snapshot, logo) {
     logo,
     source: 'https://github.com/goforj/docs/blob/main/benchmarks/models/results.json',
     reproduce: `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`,
-    description: 'Compare GoForj ORM, GORM, Laravel Go and raw SQL in one Go binary. Each uses one connection and the same driver per database.',
-    databases,
-    charts: Object.keys(databases).flatMap(database => charts(snapshot[database])),
+    description: 'Compare Go database clients in one binary. Each uses one connection and the same driver per database.',
+    databases: Object.fromEntries(Object.entries(databases).filter(([database]) => snapshot[database])),
+    charts: Object.keys(databases).filter(database => snapshot[database]).flatMap(database => charts(snapshot[database], snapshot.examples)),
   }
 }
 

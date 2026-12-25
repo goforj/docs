@@ -3,6 +3,8 @@ export const performanceColors = {
   orm: '#FF8257',
   gorm: '#87AFDB',
   laravel: '#F19B94',
+  bun: '#D4BE88',
+  ent: '#A5A1E1',
   memory: '#FF8257',
   file: '#9FC3B0',
   local: '#9FC3B0',
