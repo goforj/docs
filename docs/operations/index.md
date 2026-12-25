@@ -96,7 +96,9 @@ forj deploy \
   --ingress native
 ```
 
-GoForj verifies the pinned source and builds the preview image on the Docker host. Later deployments reuse the proxy. Other Projects on the same host can use just `--domain` for HTTPS. Selecting `native` leaves an existing NGINX or Caddy proxy in place and stops the deployment.
+The `native` preview uses Go's standard HTTP library. For pooled HTTP/1.1, use `--ingress pooled` instead. It accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Other HTTP/1.1 methods return 405. The pooled build allows 2,048 concurrent TLS connections and 1,024 upstream connections per route. [Compare the two builds](https://github.com/goforj/ingress/blob/486fccaabb65c4ecd4469b97a4a3f2bd06413183/bench/README.md#compare-the-two-go-images).
+
+GoForj verifies the pinned source and builds the selected image on the Docker host. Later deployments reuse the proxy. Other Projects on the same host can use just `--domain` for HTTPS. If you select a different proxy, GoForj stops the deployment and leaves the current proxy running.
 
 GoForj checks the certificate at ingress for up to eight seconds. If issuance takes longer, check again with `forj deploy:status`. Verify DNS and HTTPS from outside the host.
 
@@ -134,7 +136,7 @@ Run `forj deploy:ci` to generate `.github/workflows/forj-deploy.yml`. Review it 
 
 Use a trusted runner labeled `forj-deploy` with the CLI, build tools, Docker Compose, and SSH access. In the GitHub `production` environment, set `FORJ_HOST` and optionally `FORJ_DOMAIN`. Store the contents of `deploy/production/.env` as the `FORJ_PRODUCTION_ENV` secret. Keep that file out of Git.
 
-For the native HTTPS preview, set `FORJ_INGRESS` to `native` alongside `FORJ_DOMAIN`. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
+For a Go HTTPS preview, set `FORJ_INGRESS` to `native` or `pooled` alongside `FORJ_DOMAIN`. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
 
 To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Check out the production branch and deploy the current commit once. Replace the host below and add `--domain shop.example.com` if you want managed HTTPS.
 
