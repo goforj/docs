@@ -61,5 +61,12 @@
     "source": "https://raw.githubusercontent.com/goforj/mail/main/docs/assets/logo.png",
     "display": "192px-wide WebP derivative for charts and navigation. Original README artwork retained unchanged. Regenerate with sh bin/export-performance-logos.sh (requires cwebp).",
     "derivative": "mail-logo.webp"
+  },
+  {
+    "file": "orm-logo.png",
+    "project": "https://github.com/goforj/orm",
+    "source": "https://raw.githubusercontent.com/goforj/orm/main/docs/assets/logo.png",
+    "display": "192px-wide WebP derivative for charts and navigation. Original README artwork retained unchanged. Regenerate with sh bin/export-performance-logos.sh (requires cwebp).",
+    "derivative": "orm-logo.webp"
   }
 ]

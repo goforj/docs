@@ -1,4 +1,4 @@
-const labels = { raw: 'Raw SQL (Go)', orm: 'GoForj ORM', gorm: 'GORM', eloquent: 'Laravel Eloquent' }
+const labels = { raw: 'Raw SQL (Go)', orm: 'GoForj ORM', gorm: 'GORM', laravel: 'Laravel Go' }
 const workloads = {
   find: ['Find by ID', 'Load one post by primary key, including all five columns.'],
   list: ['List', 'Load 20 published posts ordered by ID, moving the starting ID each time.'],
@@ -27,7 +27,7 @@ const columns = [
 ]
 
 function charts(data) {
-  const { database, date, cpu, arch, sqlite, engine, versions, php } = data
+  const { database, date, cpu, arch, sqlite, engine, versions } = data
   const postgres = database === 'postgres'
   const server = postgres ? 'PostgreSQL ' + engine : 'SQLite ' + sqlite
   const setup = postgres
@@ -45,22 +45,22 @@ function charts(data) {
     tab,
     title: 'Models: ' + tab,
     operation,
-    environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go} · GoForj ORM ${versions.orm} · GORM ${versions.gorm} · PHP ${php} · Eloquent ${versions.eloquent}`,
+    environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go} · GoForj ORM ${versions.orm} · GORM ${versions.gorm} · Laravel Go ${versions.laravel}`,
     note: `${setup}${writes.has(key) ? writeNote : ''} Time shows the median of ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is the reciprocal of time per operation.`,
     columns,
     rows: rows(data, key),
   }))
 }
 
-export function modelGroup(snapshot) {
+export function modelGroup(snapshot, logo) {
   return {
     id: 'models',
     label: 'Models',
     rowLabel: 'Client',
-    logo: '/favicon.svg',
+    logo,
     source: 'https://github.com/goforj/docs/blob/main/benchmarks/models/results.json',
     reproduce: `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`,
-    description: 'Each client uses one connection and the same seed data. Raw SQL uses Go’s database/sql. Laravel Eloquent runs in PHP without HTTP or application startup.',
+    description: 'All four clients run in the same Go binary with one connection and the same driver per database. Raw SQL uses database/sql. Laravel Go uses go.laravel.com/model.',
     databases,
     charts: Object.keys(databases).flatMap(database => charts(snapshot[database])),
   }

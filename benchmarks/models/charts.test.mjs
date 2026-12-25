@@ -5,7 +5,8 @@ import { modelGroup } from './charts.mjs'
 
 test('the page links to the measured ORM revision and exposes the same operations on both databases', () => {
   assert.match(snapshot.revision, /^[0-9a-f]{40}$/)
-  const group = modelGroup(snapshot)
+  const group = modelGroup(snapshot, 'orm-logo.webp')
+  assert.equal(group.logo, 'orm-logo.webp')
   assert.equal(group.reproduce, `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`)
   assert.equal(new Set(group.charts.map(c => c.id)).size, 16)
   assert.equal(snapshot.postgres.fingerprint, snapshot.sqlite.fingerprint)
@@ -24,7 +25,10 @@ for (const database of ['postgres', 'sqlite']) {
     assert.equal(data.iterations, 1000)
     for (const chart of modelGroup(snapshot).charts.filter(c => c.database === database)) {
       assert.ok(chart.environment.includes(database === 'postgres' ? 'PostgreSQL ' + data.engine : 'SQLite ' + data.sqlite))
-      assert.deepEqual(chart.rows.map(r => r.driver), ['raw', 'orm', 'gorm', 'eloquent'])
+      assert.match(data.versions.laravel, /^v[0-9]+[.]/)
+      assert.ok(chart.environment.includes('Laravel Go ' + data.versions.laravel))
+      assert.equal(chart.rows.find(row => row.driver === 'laravel').label, 'Laravel Go')
+      assert.deepEqual(chart.rows.map(r => r.driver), ['raw', 'orm', 'gorm', 'laravel'])
       for (const row of chart.rows) {
         assert.equal(row.kind, database === 'postgres' ? 'loopback' : 'process')
         const runs = data.runs.filter(r => r.client === row.driver)
