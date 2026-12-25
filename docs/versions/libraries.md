@@ -667,6 +667,8 @@ Each nested module has its own tags. For example, Queue v0.8.1 added test helper
 
 ### Releases outside the root version sequence
 
+- [GoForj v0.62.0](/versions/releases/v0.62.0) · [ormgen v0.6.1](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.1/cmd/ormgen) recognizes sized SQL columns in named queries. GoForj selects this generator with ORM v0.8.0.
+
 - [GoForj v0.61.1](/versions/releases/v0.61.1) · [ormgen v0.6.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.0/cmd/ormgen) adds named SQL methods and standalone query groups for ORM v0.8.0. The framework still selects ormgen v0.5.0.
 
 - [GoForj v0.61.0](/versions/releases/v0.61.0) · [ormgen v0.5.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.5.0/cmd/ormgen) reads model field storage declarations for ORM v0.7.0 and checks column compatibility.
