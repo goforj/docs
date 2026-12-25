@@ -31,6 +31,8 @@ Enter an SSH destination such as `deploy@shop.example.com`, or press Enter to us
 
 For a default HTTP App, enter a domain or press Enter to keep the App private. GoForj builds Linux binaries for the destination, runs migrations, and waits for services to start. Use the printed SSH tunnel command to open private HTTP endpoints from your workstation.
 
+Back up `deploy/production/.env` privately. It holds the App keys and database credentials. Restore it at the same path before deploying from a different checkout. If the file is missing and GoForj finds existing Project volumes on the host, `forj deploy` stops before starting services. This applies even after `down`.
+
 ### Preview a Deployment
 
 To check the plan first, run `forj deploy --dry-run` in the Project root. You can include the host and domain you plan to use.
@@ -119,7 +121,7 @@ To deploy without a GoForj installation on the server, build a portable director
 forj deploy:render --arch amd64
 ```
 
-Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. Keep the same production keys and database credentials across releases.
+Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. The offline render cannot check the host's volumes. For an existing stack, restore the original `deploy/production/.env` **before** running `forj deploy:render`.
 
 The GoForj CLI uses `.env` for the database settings referenced by the generated stack. Before running Docker Compose directly, unset any matching shell variables such as `ADMIN_DB_HOST`. [Compose gives shell values precedence during interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
 
