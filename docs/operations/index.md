@@ -123,6 +123,8 @@ forj deploy:render --arch amd64
 
 Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. The offline render cannot check the host's volumes. For an existing stack, restore the original `deploy/production/.env` **before** running `forj deploy:render`.
 
+If this checkout already manages HTTPS, the portable bundle leaves out the original host's ingress network. Use `forj --env production up` to restart the deployed release. GoForj uses its saved Compose file when the production `.env` and overrides still match, leaving the portable bundle untouched. To publish changes, run `forj deploy` from the Project root.
+
 The GoForj CLI uses `.env` for the database settings referenced by the generated stack. Before running Docker Compose directly, unset any matching shell variables such as `ADMIN_DB_HOST`. [Compose gives shell values precedence during interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
 
 On the host, run these commands inside the transferred directory.
