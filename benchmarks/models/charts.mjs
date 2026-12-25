@@ -1,12 +1,13 @@
 const labels = { raw: 'Raw SQL (Go)', orm: 'GoForj ORM', gorm: 'GORM', eloquent: 'Laravel Eloquent' }
 const workloads = {
-  find: ['Find by ID', 'Load one monitor by primary key, including all five columns.'],
-  list: ['List', 'Load 20 enabled monitors ordered by ID, moving the starting ID each time.'],
-  related: ['Relationships', 'Load the same 20 monitors and attach their 40 checks in two queries. Raw SQL groups the checks in Go.'],
-  count: ['Count', 'Count the 1,000 enabled monitors among 2,000 rows.'],
-  insert: ['Insert', 'Create one monitor and return its database-generated ID.'],
-  update: ['Update', 'Change one monitor’s status by primary key without reading it first.'],
-  delete: ['Delete', 'Delete one monitor by primary key without reading it first.'],
+  find: ['Find by ID', 'Load one post by primary key, including all five columns.'],
+  list: ['List', 'Load 20 published posts ordered by ID, moving the starting ID each time.'],
+  related: ['Post comments', 'Load 20 published posts and attach 40 comments in two queries. Each post gets its own comments.'],
+  nested: ['Blog archive', 'Load one blog, its 20 posts including drafts, and their 40 comments in three queries.'],
+  count: ['Count', 'Count the 1,000 published posts among 2,000 posts.'],
+  insert: ['Insert', 'Publish one post and return its database-generated ID.'],
+  update: ['Update', 'Change a post’s category by primary key without reading it first.'],
+  delete: ['Delete', 'Delete one post by primary key without reading it first.'],
 }
 
 function rows(data, key) {

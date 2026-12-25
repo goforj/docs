@@ -6,7 +6,7 @@ To refresh both databases, check out `orm` alongside `goforj-docs` and run the f
 
 ```sh
 make benchmark-models
-# Verified all 448 samples.
+# Verified all 512 samples.
 ```
 
 For a different layout, set `DOCS_DIR` to the path of the docs checkout. Review the snapshot diff and run `npm run test:performance` from the docs checkout’s `docs` directory. The Reproduce link uses the measured ORM commit, so make sure that commit is available on GitHub before publishing the page.

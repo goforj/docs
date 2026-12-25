@@ -7,12 +7,12 @@ test('the page links to the measured ORM revision and exposes the same operation
   assert.match(snapshot.revision, /^[0-9a-f]{40}$/)
   const group = modelGroup(snapshot)
   assert.equal(group.reproduce, `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`)
-  assert.equal(new Set(group.charts.map(c => c.id)).size, 14)
+  assert.equal(new Set(group.charts.map(c => c.id)).size, 16)
   assert.equal(snapshot.postgres.fingerprint, snapshot.sqlite.fingerprint)
   assert.deepEqual(snapshot.postgres.versions, snapshot.sqlite.versions)
   for (const database of ['postgres', 'sqlite']) {
     assert.deepEqual(group.charts.filter(c => c.database === database).map(c => c.key),
-      ['find', 'list', 'related', 'count', 'insert', 'update', 'delete'])
+      ['find', 'list', 'related', 'nested', 'count', 'insert', 'update', 'delete'])
   }
 })
 
