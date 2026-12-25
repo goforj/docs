@@ -33,6 +33,7 @@ const defaultMetrics = [
 const metrics = computed(() => props.columns ?? defaultMetrics)
 const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.length)?.latencySamples.length ?? 0)
 const baselineId = ref('raw')
+const showDifferences = ref(false)
 const sortMetric = ref('time')
 const reverseSort = ref(false)
 const active = computed(() => sortBenchmarks(props.rows.filter(r => r.kind !== 'noop'), props.comparison ? sortMetric.value : 'time', props.comparison && reverseSort.value))
@@ -41,6 +42,11 @@ const warnings = computed(() => benchmarkWarnings(active.value, baseline.value, 
 const comparisons = computed(() => Object.fromEntries(active.value.map(row => [row.driver, Object.fromEntries(metrics.value.map(metric => [metric.id, compareBenchmark(row, baseline.value, metric.id)]))])))
 const percent = value => value === null || !Number.isFinite(value) ? 'unavailable' : `${value > 0 ? '+' : ''}${Number(value.toFixed(1))}%`
 const intervalLabel = comparison => comparison.interval ? `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${comparison.count} paired rounds` : 'Paired 95% CI unavailable'
+
+function comparisonTitle(result) {
+  if (result.baseline) return 'Baseline'
+  return `${percent(result.delta)} vs ${baseline.value.label} · ${intervalLabel(result)}`
+}
 
 const noop = computed(() => props.rows.filter(r => r.kind === 'noop'))
 const setupFor = row => row.kind === 'router' ? 'process' : row.kind
@@ -104,6 +110,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
     </header>
     <div v-if="comparison" class="bench-comparison-controls">
       <label>Baseline <select :value="baseline?.driver" @change="baselineId = $event.target.value" :aria-label="`${title} baseline`"><option v-for="row in rows" :key="row.driver" :value="row.driver">{{ row.label }}</option></select></label>
+      <label class="bench-difference-toggle"><input v-model="showDifferences" type="checkbox"> Show differences</label>
       <label>Sort by <select v-model="sortMetric" :aria-label="`${title} sort metric`"><option v-for="metric in metrics" :key="metric.id" :value="metric.id">{{ metric.title }}</option></select></label>
       <button type="button" :aria-pressed="reverseSort" @click="reverseSort = !reverseSort">{{ reverseSort ? 'Worst first' : 'Best first' }} ↕</button>
     </div>
@@ -123,7 +130,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
               <BenchmarkSetup v-if="!commonSetup && row.kind" :kind="setupFor(row)" />
             </div>
           </th>
-          <td v-for="metric in metrics" :key="metric.id">
+          <td v-for="metric in metrics" :key="metric.id" :title="comparison ? comparisonTitle(comparisons[row.driver][metric.id]) : undefined">
             <div class="bench-measurement" :style="{ '--bench-value-width': valueWidths[metric.id] }">
               <span class="bench-mobile-label" aria-hidden="true">{{ metric.shortTitle || metric.title }}</span>
               <strong class="bench-value">{{ format(metricValue(row, metric.id), metric.id) }}</strong>
@@ -134,7 +141,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
                 <i class="bench-dot" :style="{left: `${position(metricValue(row, metric.id), metric.id)}%`}"></i>
               </span>
             </div>
-            <span v-if="comparison" class="bench-delta" :title="row.driver === baseline.driver ? undefined : intervalLabel(comparisons[row.driver][metric.id])">
+            <span v-if="comparison && showDifferences" class="bench-delta">
               <template v-if="comparisons[row.driver][metric.id].baseline">Baseline</template>
               <template v-else>{{ percent(comparisons[row.driver][metric.id].delta) }}<span class="bench-sr-only"> {{ metric.title }} compared with {{ baseline.label }}</span></template>
             </span>
@@ -196,8 +203,10 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
 <style scoped>
 .bench-comparison-controls { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:14px 0; font-size:12px; }
 .bench-comparison-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.bench-difference-toggle, .bench-difference-toggle input { cursor:pointer; }
+.bench-difference-toggle input { appearance:auto; accent-color:var(--gf-accent-hi); }
 .bench-comparison-controls select, .bench-comparison-controls button { padding:5px 8px; border:1px solid var(--gf-line-strong); border-radius:4px; background:var(--gf-ground); color:var(--gf-ink); font:inherit; }
-.bench-comparison-controls :is(select, button):focus-visible, .bench-implementations summary:focus-visible { outline:2px solid var(--gf-nav); outline-offset:2px; }
+.bench-comparison-controls :is(select, button, input):focus-visible, .bench-implementations summary:focus-visible { outline:2px solid var(--gf-nav); outline-offset:2px; }
 .bench-delta { display:block; margin-top:3px; font-size:10px; line-height:1.4; color:var(--gf-ink-2); overflow-wrap:anywhere; }
 .bench-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .bench-comparison-notes { margin:12px 0; }
