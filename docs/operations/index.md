@@ -119,7 +119,7 @@ forj deploy \
 forj deploy:status
 ```
 
-A separate GoForj Ingress container binds port 9000 on **all IPv4 interfaces** by default. The App handles authentication and encryption for these connections.
+Keep BuildKit enabled to build the port proxy. This separate GoForj Ingress container binds port 9000 on **all IPv4 interfaces** by default. The App handles authentication and encryption for these connections.
 
 | To do this | Run |
 | --- | --- |
@@ -162,6 +162,8 @@ forj deploy:render --arch amd64
 
 Transfer `deploy/production/` privately to the host, including its hidden `.env` file and image directories. The offline render cannot check the host's volumes. For an existing stack, restore the original `deploy/production/.env` **before** running `forj deploy:render`.
 
+If a generated Dockerfile or executable is missing, repeat the render with the same inputs. GoForj restores missing files when the build matches. If you edited a file in an `image-*` directory, move that directory aside and retry. Use `compose.override.yaml` for custom service settings.
+
 If this checkout already manages HTTPS, the portable bundle leaves out the original host's ingress network. Use `forj --env production up` to restart the deployed release. GoForj uses its saved Compose file when the production `.env` and overrides still match, leaving the portable bundle untouched. To publish changes, run `forj deploy` from the Project root.
 
 For TCP or UDP, supply the complete list to `forj deploy:render`. For example, `forj deploy:render --arch amd64 --publish 9000:7000/udp` includes only that mapping. A render never inherits the checkout's saved public ports.
@@ -184,6 +186,7 @@ Run `forj deploy:status` in the checkout that deployed the App. If a deployment 
 | What the report shows | What to do |
 | --- | --- |
 | A missing or stopped App | Start the stack with `forj --env production up`. |
+| A missing or changed build for rollback | Restore the `image-*` directory named in the report from backup. |
 | Ingress is unavailable or still points to a temporary App | Run `forj deploy` from the checkout you want to serve. Starting the App alone cannot restore the HTTPS route. |
 | The route exists but the certificate is unavailable | Check the domain's DNS records and inbound ports 80 and 443, then run `forj deploy:status` again. |
 
