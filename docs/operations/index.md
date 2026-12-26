@@ -168,6 +168,11 @@ If this checkout already manages HTTPS, the portable bundle leaves out the origi
 
 For TCP or UDP, supply the complete list to `forj deploy:render`. For example, `forj deploy:render --arch amd64 --publish 9000:7000/udp` includes only that mapping. A render never inherits the checkout's saved public ports.
 
+If the new bundle drops all TCP and UDP mappings, Compose can leave the previous port proxy running. Keep the same Project name and production `.env`.
+
+- **With the preview CLI**, run `forj deploy --publish none` in the **new** bundle. GoForj removes the old proxy and its network once the replacement is ready.
+- **With Docker Compose alone**, run `docker compose down` in the **old** bundle before starting the new one. This briefly stops the Project and keeps its named volumes. Leave out `--volumes`.
+
 The GoForj CLI uses `.env` for the database settings referenced by the generated stack. Before running Docker Compose directly, unset any matching shell variables such as `ADMIN_DB_HOST`. [Compose gives shell values precedence during interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
 
 On the host, run these commands inside the transferred directory.
