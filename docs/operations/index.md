@@ -35,7 +35,9 @@ The next `forj deploy` uses the saved destination. If you change hosts, specify 
 
 Back up `deploy/production/.env` privately. It holds the App keys and database credentials. Restore it at the same path before deploying from a different checkout. If the file is missing and GoForj finds existing Project volumes on the host, `forj deploy` stops before starting services. This applies even after `down`.
 
-When you add a managed database, GoForj generates its password and reminds you to update the backup. If an existing database's password is missing or blank, restore the key named in the error from your backup and rerun `forj deploy`.
+When you add a managed database from your checkout, GoForj generates its password and reminds you to update the backup. If an existing database's password is missing or blank, restore the key named in the error from your backup and rerun `forj deploy`.
+
+For managed PostgreSQL and MariaDB, GoForj mounts an existing volume read-only to check which engine owns the data. To switch engines, migrate the data to a new database first.
 
 ### Preview a Deployment
 
@@ -64,7 +66,7 @@ forj --env production about
 
 Check the host, service health, and published ports. The App should report `production`. GoForj reports `ready` for an HTTP App that passed its health check. A worker without a health check reports `running`. Check its restart count and logs if it stops processing jobs.
 
-Compare the live release with this checkout's history. If CI deployed a newer release, this checkout can still inspect it. Use the checkout that shipped the live release for rollback, or deploy a known compatible revision to start a new history.
+Compare the live release with this checkout's history. If CI deployed a newer release, this checkout can still inspect it. Use the checkout that shipped the live release to change services, withdraw HTTPS, or roll back. Deploying a known compatible revision starts a new history.
 
 If the Docker daemon differs from the saved deployment, check `docker context show`, `DOCKER_HOST`, `DOCKER_CONTEXT`, and your SSH alias. Preview and help flag conflicting Docker settings without displaying the endpoint URL. Use a separate checkout for another host.
 
@@ -74,6 +76,10 @@ From the source checkout, put `--env production` before the command. Inside the 
 | --- | --- | --- |
 | List stack commands and Apps offline | `forj --env production --help` | `forj --help` |
 | Start the stack and wait for readiness | `forj --env production up` | `forj up` |
+| Restart one service | `forj --env production restart app` | `forj restart app` |
+| Stop services and keep containers | `forj --env production stop` | `forj stop` |
+| Start stopped containers | `forj --env production start` | `forj start` |
+| Remove containers and keep data volumes | `forj --env production down` | `forj down` |
 | Check service state and ports | `forj --env production ps` | `forj ps` |
 | Follow logs for the default App | `forj --env production logs -f app` | `forj logs -f app` |
 | Inspect the running App | `forj --env production about` | `forj about` |
@@ -109,7 +115,9 @@ GoForj checks the certificate at ingress for up to eight seconds. If issuance ta
 curl -fsS https://shop.example.com/-/ready
 ```
 
-To withdraw HTTPS while keeping the App running, use `forj deploy:unroute`. Clear the domain and any native proxy selection in CI. To use your own container proxy on a new deployment, run `forj deploy --ingress external` and connect the proxy to the Project network.
+To withdraw HTTPS while keeping the App running, use `forj deploy:unroute`. GoForj stops routing new requests and waits for active requests to finish before disconnecting the proxy. If the wait times out, leave the network connected and retry `forj deploy:unroute`. Clear `FORJ_DOMAIN` and `FORJ_INGRESS` in CI.
+
+To use your own container proxy on a new deployment, run `forj deploy --ingress external` and connect the proxy to the Project network.
 
 ### Publish TCP and UDP Ports
 
@@ -139,13 +147,13 @@ Run `forj deploy:ci` to generate `.github/workflows/forj-deploy.yml`. By default
 
 For a Project in a Git subdirectory, run the command there. GoForj writes the workflow at the repository root and runs the deployment step in the Project directory.
 
-The default trigger waits for the build to pass. Use `--on push` to deploy each push to the selected branch without waiting for a build, or `--on release` for published releases.
+The workflow queues production deployments and runs one at a time. The default trigger waits for the build to pass. Use `--on push` to deploy without waiting for a build, or `--on release` for published releases. For a push or a successful build, the event commit must still match the branch when the runner checks it out.
 
 Use a trusted self-hosted runner labeled `forj-deploy` with the CLI, build tools, Docker Compose, and SSH access. In the GitHub `production` environment, set `FORJ_HOST` to the SSH destination. For managed HTTPS, set `FORJ_DOMAIN` to the public hostname. If a live route exists, omitting or changing the domain stops the deployment before it replaces the App.
 
-For a new stack, run `forj deploy` once to create `deploy/production/.env`. For an existing stack, restore the file from backup. Store its full contents as the `FORJ_PRODUCTION_ENV` secret. Keep the file out of Git.
+For a new stack, run `forj deploy` once to create `deploy/production/.env`. For an existing stack, restore the file from backup. Store its full contents as the `FORJ_PRODUCTION_ENV` secret. Keep the file out of Git. When you add a managed database, include its password in the secret. The runner deletes its temporary file, so the CLI stops and names any missing keys before deployment.
 
-Set `FORJ_DOMAIN` for managed HTTPS. Set `FORJ_INGRESS` to `native` or `pooled` only if you need to require that engine. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
+Set `FORJ_INGRESS` to `native` or `pooled` only if you need to require that engine. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
 
 To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Check out the production branch and deploy the current commit once. Replace the host below and add `--domain shop.example.com` if you want managed HTTPS.
 
@@ -214,6 +222,8 @@ When the report lists a previous release, check the rollback line. To restore a 
 forj deploy:rollback
 forj deploy:status
 ```
+
+If the CLI reports that rollback completed but cleanup failed, use the displayed `docker rm` command on the host. Repeating the rollback would switch releases again.
 
 Keep `_data/forj/` and the generated image directories. Recovery requires the same Docker host, Apps, routing, environment file, and overrides. Releases with migration services need a separate database recovery plan.
 
