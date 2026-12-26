@@ -95,20 +95,13 @@ Point the domain at your host and allow inbound traffic on ports 80 and 443. To 
 forj deploy --host deploy@shop.example.com --domain shop.example.com
 ```
 
-On a fresh host, GoForj installs one shared [GoForj Ingress](https://github.com/goforj/ingress) container. The default v0.1.0 image uses NGINX and handles Let's Encrypt certificates and renewals. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/). Other Apps stay private. Existing managed Caddy hosts keep Caddy.
+On a fresh host, `--domain` starts one shared [GoForj Ingress](https://github.com/goforj/ingress/tree/960870e5b029ff52b99b2363ebdc46239f46c971) container using Go's standard HTTP library. GoForj verifies the pinned source and builds the image on the Docker host. The first build needs network access. Later deployments reuse the proxy. Give each Project its own domain. Other Apps stay private.
 
-To try the native Go proxy on a fresh host, add `--ingress native` to the first deployment.
+Ingress obtains and renews Let's Encrypt certificates. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/).
 
-```bash
-forj deploy \
-  --host deploy@shop.example.com \
-  --domain shop.example.com \
-  --ingress native
-```
+Use `--ingress native` to require standard Go or `--ingress pooled` to select the [pooled HTTP/1.1 preview](https://github.com/goforj/ingress/blob/960870e5b029ff52b99b2363ebdc46239f46c971/README.md#pooled-http11). The pooled path accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Other HTTP/1.1 methods return 405. Its listener and each upstream pool allow up to 2,048 connections.
 
-The `native` preview uses Go's standard HTTP library. For pooled HTTP/1.1, use `--ingress pooled` instead. It accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Other HTTP/1.1 methods return 405. The pooled build allows 2,048 concurrent TLS connections and 1,024 upstream connections per route. [Compare the two builds](https://github.com/goforj/ingress/blob/486fccaabb65c4ecd4469b97a4a3f2bd06413183/bench/README.md#compare-the-two-go-images).
-
-GoForj verifies the pinned source and builds the selected image on the Docker host. Later deployments reuse the proxy. Other Projects on the same host can use just `--domain` for HTTPS. If you select a different proxy, GoForj stops the deployment and leaves the current proxy running.
+GoForj leaves existing proxies in place. If you request a different engine, the deployment stops. On NGINX v0.1.0, a route change can interrupt requests to any App. [Migrate the whole host to Go](https://github.com/goforj/ingress/blob/960870e5b029ff52b99b2363ebdc46239f46c971/docs/migrate-nginx.md) during maintenance. Check the App's records before retrying an unanswered write.
 
 GoForj checks the certificate at ingress for up to eight seconds. If issuance takes longer, check again with `forj deploy:status`. Look for `connected` on the HTTPS line. A valid certificate alone cannot tell you whether the proxy can reach the App. Verify DNS and HTTPS from outside the host.
 
@@ -152,7 +145,7 @@ Use a trusted self-hosted runner labeled `forj-deploy` with the CLI, build tools
 
 For a new stack, run `forj deploy` once to create `deploy/production/.env`. For an existing stack, restore the file from backup. Store its full contents as the `FORJ_PRODUCTION_ENV` secret. Keep the file out of Git.
 
-For a Go HTTPS preview, set `FORJ_INGRESS` to `native` or `pooled` alongside `FORJ_DOMAIN`. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
+Set `FORJ_DOMAIN` for managed HTTPS. Set `FORJ_INGRESS` to `native` or `pooled` only if you need to require that engine. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
 
 To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Check out the production branch and deploy the current commit once. Replace the host below and add `--domain shop.example.com` if you want managed HTTPS.
 
