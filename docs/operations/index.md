@@ -47,6 +47,8 @@ forj deploy --dry-run --host deploy@shop.example.com --domain shop.example.com
 
 Check the destination, public ports, resource defaults, and migrations. GoForj skips CLI-only Apps and lists them in the preview. A Project needs at least one HTTP App, worker, or scheduler.
 
+If you rename or remove an App, its old container can keep running jobs. GoForj stops the deployment if that container is still active. Verify the listed containers on the Docker host. If you intended to retire them, run the printed `docker stop` command there and retry the deployment.
+
 GoForj generates production Compose from the Project configuration. Add custom development services to `deploy/production/compose.override.yaml` if you need them in production. Review that file separately. Compose applies it during deployment.
 
 The preview works offline and leaves your files untouched. Use `--json` to inspect the plan in CI. To check the server itself, run `forj host:provision deploy@shop.example.com --dry-run`.
@@ -79,7 +81,7 @@ From the source checkout, put `--env production` before the command. Inside the 
 | List HTTP routes | `forj --env production route:list` | `forj route:list` |
 | Check pending database migrations | `forj --env production migrate --dry-run` | `forj migrate --dry-run` |
 
-For a named App, put its name before the App command. For example, `forj --env production admin about` runs `about` inside the deployed `admin` App.
+For a named App, put its name before the App command. For example, `forj --env production admin about` runs `about` inside the deployed `admin` App. If the name matches a stack command, put `--` before it. For an App named `logs`, run `forj --env production -- logs about`.
 
 For recent logs, run `forj deploy:status --logs`. For automation, run `forj deploy:status --json`. A zero exit code means the inspection succeeded. Check `services` for health, `live_state` for the release match, `route_state` for managed HTTPS, and `rollback_available` before recovery.
 
@@ -141,6 +143,8 @@ Each explicit list replaces the previous one for this Project. TCP ports 80, 443
 ### Automate Deployments
 
 Run `forj deploy:ci` to generate `.github/workflows/forj-deploy.yml`. By default it looks for a workflow named `CI` that runs on pushes to `main`. If the build has another name, run `forj deploy:ci --workflow Tests` with its exact name. Review branch and path filters before committing the generated file.
+
+For a Project in a Git subdirectory, run the command there. GoForj writes the workflow at the repository root and runs the deployment step in the Project directory.
 
 The default trigger waits for the build to pass. Use `--on push` to deploy each push to the selected branch without waiting for a build, or `--on release` for published releases.
 
