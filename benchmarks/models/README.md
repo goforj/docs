@@ -17,8 +17,10 @@ Check out the ORM repository with its tags alongside `goforj-docs`. Install Go, 
 make benchmark-models
 ```
 
-Set `DOCS_DIR` to the docs checkout for a different layout. The main suite verifies 2,592 samples across four databases. The two file-backed suites run separately. The history import uses the recorded release pair by default. To compare another pair, run `make bench-regression BASE=<older-tag> CURRENT=<newer-tag>` and pass its output directory as `HISTORY` to `make benchmark-supplement`.
+Set `DOCS_DIR` to the docs checkout for a different layout. The main suite verifies 5,184 samples across four databases. The two file-backed suites run separately. The history import uses the recorded release pair by default. To compare another pair, run `make bench-regression BASE=<older-tag> CURRENT=<newer-tag>` and pass its output directory as `HISTORY` to `make benchmark-supplement`.
 
 Review the four snapshot diffs together. Check that each measured revision is available on GitHub and run `npm run test:performance` from the docs checkout’s `docs` directory. The Reproduce links point to the benchmark sources. The client versions in each report identify the libraries actually measured.
 
-Compare results within a workload and environment. In the main charts, deltas compare medians. Timing intervals use ratios from paired rounds. High variation can hide small differences, especially on shared machines and during disk writes.
+Each chart uses 24 rounds of 1,000 operations per client. The runner measures all six clients on one workload before starting the next. In each workload, every client runs in each position four times and follows each other client four times. Open **Round times** on a chart to compare the individual run averages. The raw snapshot stores the execution order in each sample’s zero-based `position` field.
+
+Compare results within a workload and environment. In the main charts, deltas compare medians. Each timing interval estimates the geometric mean of paired time ratios against raw SQL. The intervals assume independent rounds and cover one comparison at a time. High variation can hide small differences, especially on shared machines and during disk writes.

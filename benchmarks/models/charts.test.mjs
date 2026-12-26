@@ -6,7 +6,7 @@ import history from './history.json' with { type: 'json' }
 import { releaseRows, scenarios } from './reports.mjs'
 import snapshot from './results.json' with { type: 'json' }
 import { databaseAnchor, modelGroup } from './charts.mjs'
-import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, sortBenchmarks } from '../../docs/.vitepress/theme/components/performance-comparisons.mjs'
+import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, roundTimes, sortBenchmarks } from '../../docs/.vitepress/theme/components/performance-comparisons.mjs'
 
 const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
 
@@ -35,10 +35,35 @@ for (const database of Object.keys(databases)) {
     assert.equal(data.database, database)
     const clients = ['raw', 'orm', 'gorm', 'laravel', 'bun', 'ent']
     const rounds = [...new Set(data.runs.map(run => run.round))].sort((a, b) => a - b)
-    assert.equal(rounds.length, 12)
+    assert.equal(data.schedule, 'workload-first-v1')
+    assert.deepEqual(rounds, Array.from({ length: 24 }, (_, i) => i))
     assert.equal(data.runs.length, clients.length * rounds.length)
     assert.equal(data.iterations, 1000)
     for (const chart of modelGroup(snapshot).charts.filter(c => c.database === database)) {
+      assert.equal(chart.iterations, data.iterations)
+      assert.match(chart.note, /back-to-back/)
+      assert.match(chart.note, /24 runs of 1,000 operations/)
+      const orders = rounds.map(round => {
+        const samples = data.runs.filter(run => run.round === round)
+          .sort((a, b) => a.results[chart.key].position - b.results[chart.key].position)
+        assert.deepEqual(samples.map(run => run.results[chart.key].position), [0, 1, 2, 3, 4, 5])
+        return samples.map(run => run.client)
+      })
+      for (const client of clients) {
+        for (let i = 0; i < clients.length; i++) {
+          assert.equal(orders.filter(order => order[i] === client).length, 4)
+        }
+        for (const other of clients.filter(id => id !== client)) {
+          assert.equal(orders.filter(order => order[order.indexOf(client) + 1] === other).length, 4)
+        }
+      }
+      const paired = roundTimes(chart.rows)
+      assert.deepEqual(paired.map(entry => entry.round), rounds)
+      for (const entry of paired) {
+        const measured = data.runs.filter(run => run.round === entry.round)
+        assert.deepEqual(entry.times, clients.map(client =>
+          measured.find(run => run.client === client).results[chart.key].ns / data.iterations))
+      }
       assert.equal(chart.id, `database-${database}-${chart.key}`)
       assert.deepEqual(chart.columns.map(column => column.id), ['time', 'ops', 'allocs', 'bytes'])
       assert.ok(chart.environment.includes(databases[database] + ' ' + (database === 'sqlite' ? data.sqlite : data.engine.split('-')[0])))
@@ -95,7 +120,9 @@ test('old performance links open the corresponding database workload', () => {
 
 test('older and partial snapshots keep available engines and clients without inventing code or SQL', () => {
   const older = { revision: snapshot.revision, sqlite: structuredClone(snapshot.sqlite) }
+  delete older.sqlite.schedule
   delete older.sqlite.statements
+  assert.doesNotMatch(modelGroup(older).charts[0].note, /back-to-back/)
   older.sqlite.runs = older.sqlite.runs.filter(run => ['raw', 'orm'].includes(run.client))
   const group = modelGroup(older)
   assert.deepEqual(group.databases, { sqlite: 'SQLite' })
@@ -125,6 +152,19 @@ test('model exposes extracted code, actual SQL, versions and round identifiers f
   assert.equal(bun.rounds[0].time, raw.results.find.ns / data.iterations)
   assert.match(chart.environment, /Bun v1.2.0/)
   assert.match(chart.environment, /Ent v0.14.0/)
+})
+
+test('round times preserve display order, pair by ID and leave gaps for missing measurements', () => {
+  const rows = [
+    { driver: 'orm', rounds: [{ round: 2, time: 99 }, { round: 0, time: 15 }] },
+    { driver: 'raw', rounds: [{ round: 1, time: 11 }, { round: 2, time: 12 }] },
+  ]
+  assert.deepEqual(roundTimes(rows), [
+    { round: 0, times: [15, undefined] },
+    { round: 1, times: [undefined, 11] },
+    { round: 2, times: [99, 12] },
+  ])
+  assert.deepEqual(roundTimes([{ driver: 'raw' }]), [])
 })
 
 test('paired confidence intervals match rounds rather than sorted observations', () => {

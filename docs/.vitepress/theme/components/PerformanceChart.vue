@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
-import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, sortBenchmarks } from './performance-comparisons.mjs'
+import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, roundTimes, sortBenchmarks } from './performance-comparisons.mjs'
 import BenchmarkSetup from './BenchmarkSetup.vue'
 import PerformanceLogo from './PerformanceLogo.vue'
 import { performanceColors } from './performance-colors.js'
@@ -22,6 +22,7 @@ const props = defineProps({
   columns: { type: Array, default: null },
   rowLabel: { type: String, default: '' },
   comparison: { type: Boolean, default: false },
+  iterations: { type: Number, default: 0 },
   workload: { type: String, default: '' },
 })
 const defaultMetrics = [
@@ -33,6 +34,8 @@ const defaultMetrics = [
 const metrics = computed(() => props.columns ?? defaultMetrics)
 const sampleCount = computed(() => props.rows.find(row => row.latencySamples?.length)?.latencySamples.length ?? 0)
 const active = computed(() => sortBenchmarks(props.rows.filter(r => r.kind !== 'noop'), 'time'))
+const timings = computed(() => roundTimes(active.value))
+const completeRounds = computed(() => timings.value.length && timings.value.every(row => row.times.every(Number.isFinite)))
 const baseline = computed(() => props.rows.find(row => row.driver === 'raw') ?? active.value[0])
 const warnings = computed(() => benchmarkWarnings(active.value, baseline.value))
 const variableClients = computed(() => warnings.value.variable.length === active.value.length
@@ -94,12 +97,16 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
           <h2 v-if="embedded">{{ title }}</h2>
           <h2 v-else><a class="bench-heading-link" :href="`#bench-${id}`">{{ title }}<span aria-hidden="true">#</span></a></h2>
           <p>{{ operation }}</p>
+          <p v-if="comparison && iterations && completeRounds" class="bench-sampling">
+            Median of {{ timings.length }} run averages · {{ number(iterations) }} operations per run per client
+          </p>
         </div>
       </div>
       <div class="bench-chart-meta">
         <div class="bench-chart-count">
           <BenchmarkSetup v-if="commonSetup" :kind="commonSetup" />
-          <span>{{ active.length }} {{ http ? 'routers' : 'results' }}</span>
+          <span v-if="comparison">{{ active.length }} clients</span>
+          <span v-else>{{ active.length }} {{ http ? 'routers' : 'results' }}</span>
         </div>
         <div class="bench-chart-links">
           <a :href="source" target="_blank" rel="noopener noreferrer">Source ↗</a>
@@ -157,11 +164,30 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
         <p v-if="warnings.variable.length">The standard deviation of time per operation exceeded 10% of the mean for {{ warnings.variable.join(', ') }}.</p>
         <p v-if="warnings.overlap.length">The timing range for {{ baseline.label }} overlaps the observed times for {{ warnings.overlap.join(', ') }}.</p>
         <p>Hover over a measurement to compare its median with {{ baseline.label }}. Lower is better for time, allocations and bytes. Higher is better for throughput.</p>
-        <p>Timing intervals compare the same round across clients. Each 95% confidence interval uses Student’s t on log ratios, so it can differ from the median comparison. An interval that includes zero leaves the direction uncertain.</p>
+        <p>For each round, we divide the client’s time by {{ baseline.label }} time. The paired change uses the geometric mean of these ratios, which can differ from the change in chart medians.</p>
+        <p>Each 95% interval uses Student’s t on log ratios for one comparison. It assumes independent rounds. Shared load can affect several rounds in a row. An interval that includes zero leaves the direction uncertain.</p>
         <p v-for="row in active.filter(row => row.driver !== baseline.driver)" :key="row.driver">
           <strong>{{ row.label }}</strong> · {{ intervalLabel(comparisons[row.driver].time) }}
         </p>
         <p v-if="environment" class="bench-environment">{{ environment }}</p>
+      </details>
+      <details v-if="timings.length" name="database-evidence">
+        <summary>Round times</summary>
+        <p>Each cell shows the average time per operation in one run. Columns follow the chart order.</p>
+        <div class="bench-rounds" tabindex="0" role="region" aria-label="Average time per operation by round">
+          <table>
+            <thead><tr>
+              <th scope="col">Round</th>
+              <th v-for="row in active" :key="row.driver" scope="col">{{ row.label }}</th>
+            </tr></thead>
+            <tbody>
+              <tr v-for="entry in timings" :key="entry.round">
+                <th scope="row">{{ entry.round + 1 }}</th>
+                <td v-for="(time, i) in entry.times" :key="active[i].driver">{{ Number.isFinite(time) ? formatBenchmarkTime(time) : 'N/A' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </details>
       <details name="database-evidence">
         <summary>Go &amp; SQL</summary>
@@ -213,6 +239,12 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
     .bench-evidence :deep(> details > summary) { flex-basis:50%; padding-block:13px; }
   }
 }
+.bench-rounds { overflow:auto; max-height:24rem; }
+.bench-rounds table { display:table; width:100%; margin:0; border-collapse:separate; border-spacing:0; }
+.bench-rounds :is(th,td) { white-space:nowrap; border:0; border-bottom:1px solid var(--gf-line); padding:6px 9px; font:12px var(--gf-font-mono); text-align:right; text-transform:none; letter-spacing:normal; }
+.bench-rounds th { background:var(--gf-ground); position:sticky; left:0; }
+.bench-rounds thead th { top:0; left:auto; z-index:1; font:600 12px var(--gf-font-body); }
+.bench-rounds thead th:first-child { left:0; z-index:2; }
 .bench-implementation-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 340px),1fr)); gap:12px; margin-top:12px; }
 .bench-implementation { min-width:0; border:1px solid var(--gf-line); padding:12px; }
 .bench-implementation h3 { margin:0 0 6px; font-size:14px; }

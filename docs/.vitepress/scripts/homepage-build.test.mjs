@@ -59,12 +59,15 @@ test('the database chart groups supporting evidence without expanding it on firs
   const database = page.split('data-benchmark-category="database"')[1].split('data-benchmark-category="')[0]
   const disclosures = /<details\b[^>]*\bname="database-evidence"[^>]*>/g
   const panels = database.match(disclosures)
-  assert.equal(panels.length, 4)
+  assert.equal(panels.length, 5)
   for (const panel of panels) assert.doesNotMatch(panel, /\bopen\b/)
-  const [chart, method, implementations, sqlite, history] = database.split(disclosures)
+  const [chart, method, rounds, implementations, sqlite, history] = database.split(disclosures)
   assert.match(chart, /bench-table/)
   assert.doesNotMatch(chart, /bench-environment/)
   assert.match(method, /bench-environment/)
+  assert.match(chart, /Median of 24 run averages/)
+  assert.match(rounds, /Round times/)
+  assert.equal(rounds.match(/scope="row"/g)?.length, 24)
   assert.match(implementations, /Captured SQL/)
   assert.match(sqlite, /SQLite read APIs/)
   assert.match(history, /history\.json/)

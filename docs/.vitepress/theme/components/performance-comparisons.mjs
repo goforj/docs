@@ -3,6 +3,20 @@ import { metricValue } from './performance-measurements.mjs'
 const critical95 = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042]
 const sampleKeys = { time: 'latencySamples', ops: 'throughputSamples', allocs: 'allocsSamples', bytes: 'bytesSamples' }
 
+// Match by round ID so missing samples never shift later values into the wrong row.
+export function roundTimes(rows) {
+  const times = new Map()
+  for (const row of rows) {
+    for (const { round, time } of row.rounds ?? []) {
+      if (!times.has(round)) times.set(round, new Map())
+      times.get(round).set(row.driver, time)
+    }
+  }
+  return [...times].sort(([a], [b]) => a - b).map(([round, values]) => ({
+    round, times: rows.map(row => values.get(row.driver)),
+  }))
+}
+
 // compareBenchmark pairs rounds before computing a Student t interval on log ratios.
 export function compareBenchmark(row, baseline, metric) {
   if (!baseline) return { delta: null, interval: null, count: 0 }

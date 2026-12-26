@@ -55,6 +55,9 @@ function charts(data, examples) {
     sqlite: 'SQLite runs in memory without disk or network I/O.',
   }[database]
   const rounds = new Set(data.runs.map(run => run.round)).size
+  const scheduleNote = data.schedule === 'workload-first-v1'
+    ? ' All six clients run back-to-back on the same workload. Each client takes every position equally often and follows each other client equally often. Each run starts a fresh process. After 32 warmup operations, the runner recreates the tables and reloads the data using the same client and connection pool. Other activity on the shared host can affect timings.'
+    : ''
   const writes = new Set(['insert', 'update', 'delete', 'mixed'])
   const reads = new Set(['find', 'list', 'related', 'nested', 'count', 'mixed'])
   const readNote = database === 'mysql' || database === 'mariadb'
@@ -70,8 +73,9 @@ function charts(data, examples) {
     tab,
     title: 'Database: ' + tab,
     operation,
+    iterations: data.iterations,
     environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go}${Object.entries(labels).filter(([client]) => versions[client]).map(([client, label]) => ` · ${label} ${versions[client]}`).join('')}`,
-    note: `${setup}${reads.has(key) ? readNote : ''}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is the reciprocal of time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
+    note: `${setup}${scheduleNote}${reads.has(key) ? readNote : ''}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
     columns,
     rows: rows(data, key, examples),
   }))
