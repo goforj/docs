@@ -70,6 +70,13 @@ for (const database of Object.keys(databases)) {
   })
 }
 
+test('statement reuse is disclosed on MySQL and MariaDB workloads that include reads', () => {
+  for (const { database, key, note } of modelGroup(snapshot, 'orm-logo.webp').charts) {
+    const expected = ['mysql', 'mariadb'].includes(database) && !['insert', 'update', 'delete'].includes(key)
+    assert.equal(note.includes('reuse prepared statements'), expected, database + ' ' + key)
+  }
+})
+
 test('old performance links open the corresponding database workload', () => {
   const ids = new Set(modelGroup(snapshot).charts.map(chart => '#bench-' + chart.id))
   assert.equal(databaseAnchor('#bench-models'), '#bench-database')

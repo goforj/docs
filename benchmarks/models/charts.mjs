@@ -56,6 +56,10 @@ function charts(data, examples) {
   }[database]
   const rounds = new Set(data.runs.map(run => run.round)).size
   const writes = new Set(['insert', 'update', 'delete', 'mixed'])
+  const reads = new Set(['find', 'list', 'related', 'nested', 'count', 'mixed'])
+  const readNote = database === 'mysql' || database === 'mariadb'
+    ? ' GoForj ORM can reuse prepared statements for repeated reads during warmup and timing. Each read still queries the server.'
+    : ''
   const writeNote = !inMemory
     ? ' Each write commits separately. Storage latency can dominate these timings. Check the ranges before comparing medians.'
     : ' Each write commits separately.'
@@ -67,7 +71,7 @@ function charts(data, examples) {
     title: 'Database: ' + tab,
     operation,
     environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go}${Object.entries(labels).filter(([client]) => versions[client]).map(([client, label]) => ` · ${label} ${versions[client]}`).join('')}`,
-    note: `${setup}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is the reciprocal of time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
+    note: `${setup}${reads.has(key) ? readNote : ''}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is the reciprocal of time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
     columns,
     rows: rows(data, key, examples),
   }))
