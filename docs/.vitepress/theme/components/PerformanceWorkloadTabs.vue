@@ -72,6 +72,7 @@ function onTabKeydown(event, index) {
         :rows="chart.rows"
         :comparison="group.id === 'database'"
         :workload="chart.key"
+        :iterations="chart.iterations"
         :row-label="group.rowLabel"
         :columns="chart.columns"
         :note="`${group.description} ${chart.note}`"
