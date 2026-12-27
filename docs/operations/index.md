@@ -155,7 +155,9 @@ For a new stack, run `forj deploy` once to create `deploy/production/.env`. For 
 
 Set `FORJ_INGRESS` to `native` or `pooled` only if you need to require that engine. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
 
-To deploy directly from signed GitHub events instead, use a dedicated clone on a trusted machine. Check out the production branch and deploy the current commit once. Replace the host below and add `--domain shop.example.com` if you want managed HTTPS.
+A fresh checkout can restart unchanged Apps and has no previous build for automatic rollback. If startup fails, redeploy a compatible commit with its original production settings.
+
+To keep release history between deployments, run the signed webhook listener in a dedicated clone on a trusted machine. Check out the production branch and deploy the current commit once. Replace the host below and add `--domain shop.example.com` if you want managed HTTPS.
 
 ```bash
 forj deploy --host deploy@shop.example.com --revision "$(git rev-parse HEAD)"
@@ -201,7 +203,9 @@ forj deploy
 forj ps
 ```
 
-The CLI builds the images and runs configured migrations before replacing Apps. Check the service state and ports. In the bundle, `forj up` starts the stack. In a development checkout, bare `forj up` starts development Compose services.
+The CLI builds the images and runs configured migrations before replacing Apps. Check the service state and ports.
+
+In a generated bundle, `forj up` starts the stack and waits for readiness. If the host has a different release, even `forj up --build` stops. To replace that release, verify the new bundle and run `forj deploy` in its directory. In a development checkout, bare `forj up` starts development Compose services.
 
 On a host with Docker Compose alone, use `docker compose up -d --build --wait` and `docker compose ps`. This skips GoForj's host lock and volume checks. Verify the volumes and unset matching shell variables such as `ADMIN_DB_HOST` first. [Compose gives shell values precedence during interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
 
