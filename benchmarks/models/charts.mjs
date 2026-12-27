@@ -59,9 +59,8 @@ function charts(data, examples) {
     ? ' All six clients run back-to-back on the same workload. Each client takes every position equally often and follows each other client equally often. Each run starts a fresh process. After 32 warmup operations, the runner recreates the tables and reloads the data using the same client and connection pool. Other activity on the shared host can affect timings.'
     : ''
   const writes = new Set(['insert', 'update', 'delete', 'mixed'])
-  const reads = new Set(['find', 'list', 'related', 'nested', 'count', 'mixed'])
-  const readNote = database === 'mysql' || database === 'mariadb'
-    ? ' GoForj ORM can reuse prepared statements for repeated reads during warmup and timing. Each read still queries the server.'
+  const reuseNote = database === 'mysql' || database === 'mariadb'
+    ? ' GoForj ORM can reuse prepared statements during warmup and timing. Each operation still sends its current parameters to the server.'
     : ''
   const writeNote = !inMemory
     ? ' Each write commits separately. Storage latency can dominate these timings. Check the ranges before comparing medians.'
@@ -75,7 +74,7 @@ function charts(data, examples) {
     operation,
     iterations: data.iterations,
     environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go}${Object.entries(labels).filter(([client]) => versions[client]).map(([client, label]) => ` · ${label} ${versions[client]}`).join('')}`,
-    note: `${setup}${scheduleNote}${reads.has(key) ? readNote : ''}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
+    note: `${setup}${scheduleNote}${reuseNote}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
     columns,
     rows: rows(data, key, examples),
   }))
