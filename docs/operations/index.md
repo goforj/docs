@@ -21,23 +21,37 @@ These commands require a preview build of the GoForj CLI with `forj deploy`. Che
 
 Install the Project's build tools, Docker CLI, and Compose plugin on your workstation. Use a distinct Project name for each stack on a shared host. Review migrations and back up existing databases before deploying.
 
-From the Project root, run the same command for the first deployment and each source update.
+From the Project root, run the same command for the first deployment and each source update. To see the plan first, use [`forj deploy --dry-run`](#preview-a-deployment).
 
 ```bash
 forj deploy
 ```
 
-Enter an SSH destination such as `deploy@shop.example.com`, or press Enter to use your active Docker context. GoForj offers to install Docker on a fresh Debian 13 or Ubuntu 24.04 host. If Debian 13 already has the distribution’s `docker-cli` package and no local runtime or Docker data, GoForj keeps the client and installs the missing engine and tools. Preview the plan with `forj host:provision deploy@shop.example.com --dry-run`. Adding the SSH login to the Docker group grants root-equivalent access.
+The first interactive deployment asks where to run the App. If the default App serves HTTP, it also asks for a domain.
 
-For a default HTTP App, enter a domain or press Enter to keep the App private. GoForj builds Linux binaries for the destination, runs migrations, and waits for services to start. Use the printed SSH tunnel command to open private HTTP endpoints from your workstation.
+| Prompt | Press Enter | Or enter |
+| --- | --- | --- |
+| SSH host | Use the Docker context shown in the prompt. | An SSH destination such as `deploy@shop.example.com`. |
+| Public domain | Keep HTTP private on the Docker host. | A hostname such as `shop.example.com` for [managed HTTPS](#use-a-public-domain). |
+
+If the SSH host needs Docker, review the installation plan before you approve it. Adding the SSH login to the Docker group grants root-equivalent access.
+
+GoForj builds Linux binaries, runs configured migrations, and waits for services to start.
+
+- For **private HTTP**, start the printed SSH tunnel if needed, then open the link. A Web UI links to its homepage. For an API, look for `"status":"ready"` at `/-/ready`.
+- For **public HTTPS**, run the printed `curl` command to verify access.
 
 The next `forj deploy` uses the saved destination. If you change hosts, specify the domain again or choose `--ingress loopback` for private HTTP. Check the preview before moving public ports.
 
 Back up `deploy/production/.env` privately. It holds the App keys and database credentials. Restore it at the same path before deploying from a different checkout. If the file is missing and GoForj finds existing Project volumes on the host, `forj deploy` stops before starting services. This applies even after `down`.
 
+::: details Docker Installation and Database Checks
+GoForj offers to install Docker on a fresh Debian 13 or Ubuntu 24.04 host. Preview the plan with `forj host:provision deploy@shop.example.com --dry-run`. If Debian 13 already has the distribution's `docker-cli` package and no local runtime or Docker data, GoForj keeps the client and installs the missing engine and tools.
+
 When you add a managed database from your checkout, GoForj generates its password and reminds you to update the backup. If an existing database's password is missing or blank, restore the key named in the error from your backup and rerun `forj deploy`.
 
 For managed PostgreSQL and MariaDB, GoForj mounts an existing volume read-only to check which engine owns the data. To switch engines, migrate the data to a new database first.
+:::
 
 ### Preview a Deployment
 
@@ -64,7 +78,9 @@ forj deploy:status
 forj --env production about
 ```
 
-Check the host, service health, and published ports. The App should report `production`. GoForj reports `ready` for an HTTP App that passed its health check. A worker without a health check reports `running`. Check its restart count and logs if it stops processing jobs.
+Use the readiness link from `forj deploy:status`. The App's `about` command shows its address inside the container. Check that the environment is `production`.
+
+A worker without a health check reports `running`. Check its restart count and logs if it stops processing jobs.
 
 Compare the live release with this checkout's history. If CI deployed a newer release, this checkout can still inspect it. Use the checkout that shipped the live release to change services, withdraw HTTPS, or roll back. Deploying a known compatible revision starts a new history.
 
@@ -223,12 +239,13 @@ Run `forj deploy:status` in the checkout that deployed the App. If a deployment 
 | The previous release is running but GoForj could not save its history | Fix the write error in `_data/forj/`. Run `forj deploy:status` in the same checkout. If it offers to finish the rollback, run `forj deploy:rollback` again. |
 | The route exists but the certificate is unavailable | Check the domain's DNS records and inbound ports 80 and 443, then run `forj deploy:status` again. |
 
-When the report lists a previous release, check the rollback line. To restore a compatible release and see its current ports, run the following commands.
+When `forj deploy:status` offers a rollback, restore the previous release from the same checkout.
 
 ```bash
 forj deploy:rollback
-forj deploy:status
 ```
+
+Check the restored release ID. For an HTTP App, open the printed readiness link. If GoForj cannot read the new address, run `forj deploy:status`. Fix or revert your source changes before the next deployment. Rollback leaves your working files untouched.
 
 If the CLI reports that rollback completed but cleanup failed, use the displayed `docker rm` command on the host. Repeating the rollback would switch releases again.
 
