@@ -95,9 +95,9 @@ for (const database of Object.keys(databases)) {
   })
 }
 
-test('statement reuse is disclosed on MySQL and MariaDB workloads that include reads', () => {
+test('statement reuse is disclosed on MySQL and MariaDB read and write workloads', () => {
   for (const { database, key, note } of modelGroup(snapshot, 'orm-logo.webp').charts) {
-    const expected = ['mysql', 'mariadb'].includes(database) && !['insert', 'update', 'delete'].includes(key)
+    const expected = ['mysql', 'mariadb'].includes(database)
     assert.equal(note.includes('reuse prepared statements'), expected, database + ' ' + key)
   }
 })
