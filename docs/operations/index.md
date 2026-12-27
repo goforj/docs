@@ -53,7 +53,7 @@ If you rename or remove an App, its old container can keep running jobs. GoForj 
 
 GoForj generates production Compose from the Project configuration. Add custom development services to `deploy/production/compose.override.yaml` if you need them in production. Review that file separately. Compose applies it during deployment.
 
-The preview works offline and leaves your files untouched. Use `--json` to inspect the plan in CI. To check the server itself, run `forj host:provision deploy@shop.example.com --dry-run`.
+The preview works offline and leaves your files untouched. If the plan looks right, copy the deployment command from the last line. Use `--json` to inspect the plan in CI. To check the server itself, run `forj host:provision deploy@shop.example.com --dry-run`.
 
 ### Check a Deployment
 
@@ -87,9 +87,9 @@ From the source checkout, put `--env production` before the command. Inside the 
 | List HTTP routes | `forj --env production route:list` | `forj route:list` |
 | Check pending database migrations | `forj --env production migrate --dry-run` | `forj migrate --dry-run` |
 
-For a named App, put its name before the App command. For example, `forj --env production admin about` runs `about` inside the deployed `admin` App. If the name matches a stack command, put `--` before it. For an App named `logs`, run `forj --env production -- logs about`.
+For a named App, put its name before the App command. For example, `forj --env production admin about` runs `about` inside the deployed `admin` App. Run `forj --env production help admin about` for that command's help. If the App name matches a stack command, put `--` before it. For an App named `logs`, run `forj --env production -- logs about`.
 
-For recent logs, run `forj deploy:status --logs`. For automation, run `forj deploy:status --json`. A zero exit code means the inspection succeeded. Check `services` for health, `live_state` for the release match, `route_state` for managed HTTPS, and `rollback_available` before recovery.
+For recent logs, run `forj deploy:status --logs`. For automation, run `forj deploy:status --json`. A zero exit code means the inspection succeeded. Check `services` for health, `live_state` for the release match, and `route_state` for managed HTTPS. If `rollback_available` is false, read `rollback_reason` before attempting recovery.
 
 If repeated SSH connections slow down deployments, [configure connection reuse for that host](https://docs.docker.com/engine/security/protect-access/#ssh-tips).
 
@@ -167,6 +167,8 @@ The revision flag builds in a temporary Git worktree. This keeps generated files
 forj deploy:listen owner/shop
 ```
 
+Check the workflow and branch in the startup message. The listener waits for a successful `CI` run on a push to `main` by default. If your workflow is named `Tests`, restart with `forj deploy:listen owner/shop --workflow Tests`. A warning about a missing local workflow leaves the listener running with the original settings.
+
 Forward only `POST /deploy` from an HTTPS endpoint to `http://127.0.0.1:9417/deploy`. Configure the GitHub webhook to send JSON workflow run events with the same secret. Preserve the body and signature headers. For direct pushes, use `--on push` and subscribe to push events. A 202 response means the revision was queued. Check the listener output and `forj deploy:status` for the result.
 
 ### Run the Bundle Yourself
@@ -214,6 +216,7 @@ Run `forj deploy:status` in the checkout that deployed the App. If a deployment 
 | A missing or changed build for rollback | Restore the `image-*` directory named in the report from backup. |
 | Ingress is disconnected or unavailable | Run `forj deploy` from the checkout you want to serve. Starting the App alone cannot restore the HTTPS route. |
 | A traffic switch timed out | Let outstanding requests finish. Retry the interrupted command from the same checkout, either `forj deploy` or `forj deploy:rollback`. |
+| The previous release is running but GoForj could not save its history | Fix the write error in `_data/forj/`. Run `forj deploy:status` in the same checkout. If it offers to finish the rollback, run `forj deploy:rollback` again. |
 | The route exists but the certificate is unavailable | Check the domain's DNS records and inbound ports 80 and 443, then run `forj deploy:status` again. |
 
 When the report lists a previous release, check the rollback line. To restore a compatible release and see its current ports, run the following commands.
