@@ -46,6 +46,20 @@ export function compareBenchmark(row, baseline, metric) {
   return { delta, pairedDelta: 100 * Math.expm1(mean), interval: [100 * Math.expm1(mean - margin), 100 * Math.expm1(mean + margin)], count: pairs.length, pairedCV, fasterRounds }
 }
 
+export function percent(value) {
+  if (!Number.isFinite(value)) return 'unavailable'
+  const rounded = Number(value.toFixed(1))
+  return `${rounded > 0 ? '+' : ''}${rounded}%`
+}
+
+export function intervalLabel(comparison) {
+  if (!comparison.interval) return 'Paired 95% CI unavailable'
+  const rounds = comparison.fasterRounds === undefined
+    ? `${comparison.count} paired rounds`
+    : `Faster in ${comparison.fasterRounds} of ${comparison.count} rounds`
+  return `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${rounds}`
+}
+
 // completeTiming requires all 24 distinct rounds so two incomplete rows cannot look conclusive.
 function completeTiming(row) {
   return Number.isFinite(row.value) && row.value > 0 && row.rounds?.length === 24 &&

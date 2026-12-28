@@ -40,6 +40,40 @@ const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', 
 const drivers = { postgres: ['pgx', 'pgx'], mysql: ['mysql', 'go-sql-driver/mysql'], mariadb: ['mysql', 'go-sql-driver/mysql'], sqlite: ['sqlite3', 'go-sqlite3'] }
 const writes = new Set(['insert', 'update', 'delete', 'mixed'])
 
+// validBooleanSample prevents missing metrics from reaching the chart as zeroes.
+function validBooleanSample(sample, position) {
+  return sample.position === position &&
+    Number.isSafeInteger(sample.ns) && sample.ns > 0 &&
+    Number.isSafeInteger(sample.allocs) && sample.allocs > 0 &&
+    Number.isSafeInteger(sample.bytes) && sample.bytes >= sample.allocs
+}
+
+// booleanCountDiagnostic keeps the separately measured filter arms out of the primary ranking.
+function booleanCountDiagnostic(data, expectedRounds) {
+  const arms = { orm: 'GoForj ORM · bound', 'orm-fixed': 'GoForj ORM · fixed', raw: 'Raw SQL · bound', 'raw-fixed': 'Raw SQL · fixed' }
+  const { rounds: batches, statements } = data.booleanCount
+  const drivers = Object.keys(arms)
+  if (batches.length !== expectedRounds) throw new Error(`Incomplete ${data.database} Boolean count rounds`)
+  for (const [round, entries] of batches.entries()) {
+    const clients = new Set(entries.map(sample => sample.client))
+    if (entries.length !== drivers.length || !drivers.every(driver => clients.has(driver) && statements?.[driver]) ||
+      !entries.every(validBooleanSample)) {
+      throw new Error(`Invalid ${data.database} Boolean count sample in round ${round + 1}`)
+    }
+  }
+  return {
+    iterations: data.iterations,
+    rows: Object.entries(arms).map(([driver, label]) => {
+      const rounds = batches.map((entries, round) => {
+        const sample = entries.find(entry => entry.client === driver)
+        return { round, position: sample.position, time: sample.ns / data.iterations, allocs: sample.allocs / data.iterations, bytes: sample.bytes / data.iterations }
+      })
+      const samples = metric => rounds.map(round => round[metric]).sort((a, b) => a - b)
+      return { driver, label, rounds, statement: statements[driver], value: median(samples('time')), allocs: median(samples('allocs')), bytes: median(samples('bytes')) }
+    }),
+  }
+}
+
 function scheduleNote(data, key) {
   const turns = data.schedule === 'network-write-turns-v2'
   if (!turns && data.schedule !== 'workload-first-v1') return ''
@@ -87,6 +121,7 @@ function charts(data, examples) {
     note: `${setup}${scheduleNote(data, key)}${reuseNote}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
     columns,
     rows: rows(data, key, examples),
+    ...(key === 'count' && data.booleanCount?.rounds?.length ? { booleanCount: booleanCountDiagnostic(data, rounds) } : {}),
   }))
 }
 

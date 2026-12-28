@@ -10,6 +10,81 @@ import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, ormTimingEvi
 
 const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
 
+test('Boolean count is optional and never changes the primary charts or their six clients', () => {
+  const older = structuredClone(snapshot)
+  for (const database of Object.keys(databases)) delete older[database].booleanCount
+  const original = modelGroup(older).charts
+  assert.equal(original.length, 36)
+  assert.ok(original.every(chart => !Object.hasOwn(chart, 'booleanCount')))
+  for (const database of Object.keys(databases)) {
+    const data = structuredClone(older)
+    data[database].booleanCount = { statements: {}, rounds: [] }
+    assert.deepEqual(modelGroup(data).charts, original)
+    data[database].booleanCount = null
+    assert.deepEqual(modelGroup(data).charts, original)
+  }
+})
+
+for (const database of Object.keys(databases)) {
+  test(database + ' keeps the four Boolean filter arms separate and preserves paired round evidence', () => {
+    const data = structuredClone(snapshot)
+    for (const engine of Object.keys(databases)) delete data[engine].booleanCount
+    const original = modelGroup(data).charts
+    const clients = ['orm', 'orm-fixed', 'raw', 'raw-fixed']
+    const booleanCount = {
+      statements: Object.fromEntries(clients.map(client => [client, `captured ${database} ${client}`])),
+      rounds: Array.from({ length: 24 }, (_, round) => [0, 1, 3, 2].map((offset, position) => {
+        const arm = (offset + round) % clients.length
+        return { client: clients[arm], position, ns: (arm + 1) * (round + 1) * data[database].iterations, allocs: (arm + 1) * data[database].iterations, bytes: (round + arm + 1) * data[database].iterations }
+      })),
+    }
+    data[database].booleanCount = booleanCount
+    const charts = modelGroup(data).charts
+    assert.deepEqual(charts.map(({ booleanCount, ...chart }) => chart), original)
+    assert.deepEqual(charts.filter(chart => Object.hasOwn(chart, 'booleanCount')).map(chart => chart.id), [`database-${database}-count`])
+    const diagnostic = charts.find(chart => chart.id === `database-${database}-count`).booleanCount
+    assert.equal(diagnostic.iterations, data[database].iterations)
+    assert.deepEqual(diagnostic.rows.map(row => row.driver), clients)
+    assert.deepEqual(diagnostic.rows.map(row => row.label), ['GoForj ORM · bound', 'GoForj ORM · fixed', 'Raw SQL · bound', 'Raw SQL · fixed'])
+    for (const [arm, row] of diagnostic.rows.entries()) {
+      assert.equal(row.statement, booleanCount.statements[row.driver])
+      assert.equal(row.value, (arm + 1) * 12.5)
+      assert.equal(row.allocs, arm + 1)
+      assert.equal(row.bytes, arm + 12.5)
+      assert.deepEqual(row.rounds, booleanCount.rounds.map((entries, round) => {
+        const sample = entries.find(entry => entry.client === row.driver)
+        return { round, position: sample.position, time: sample.ns / diagnostic.iterations, allocs: sample.allocs / diagnostic.iterations, bytes: sample.bytes / diagnostic.iterations }
+      }))
+    }
+    for (const client of ['orm', 'raw']) {
+      const bound = diagnostic.rows.find(row => row.driver === client)
+      const fixed = diagnostic.rows.find(row => row.driver === client + '-fixed')
+      const pair = compareBenchmark(fixed, bound, 'time')
+      assert.equal(pair.count, 24)
+      assert.equal(pair.fasterRounds, 0)
+      assert.ok(Math.abs(pair.pairedDelta - (client === 'orm' ? 100 : 100 / 3)) < 1e-10)
+    }
+    for (const change of [
+      first => first.pop(),
+      first => { first[1].client = first[0].client },
+      first => { first[2].position = 0 },
+      first => { first[0].ns = 0 },
+      first => { first[1].bytes = -1 },
+      first => { first[2].allocs = null },
+    ]) {
+      const bad = structuredClone(data)
+      change(bad[database].booleanCount.rounds[0])
+      assert.throws(() => modelGroup(bad), /Invalid .* Boolean count sample in round 1/)
+    }
+    const statement = booleanCount.statements.orm
+    delete booleanCount.statements.orm
+    assert.throws(() => modelGroup(data), /Invalid .* Boolean count sample in round 1/)
+    booleanCount.statements.orm = statement
+    booleanCount.rounds.pop()
+    assert.throws(() => modelGroup(data), /Incomplete .* Boolean count rounds/)
+  })
+}
+
 test('the page links to the measured ORM revision and exposes the same operations on all four databases', () => {
   assert.match(snapshot.revision, /^[0-9a-f]{40}$/)
   const group = modelGroup(snapshot, 'orm-logo.webp')
