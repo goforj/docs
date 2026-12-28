@@ -37,6 +37,18 @@ function rows(data, key, examples) {
 }
 
 const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
+const drivers = { postgres: ['pgx', 'pgx'], mysql: ['mysql', 'go-sql-driver/mysql'], mariadb: ['mysql', 'go-sql-driver/mysql'], sqlite: ['sqlite3', 'go-sqlite3'] }
+const writes = new Set(['insert', 'update', 'delete', 'mixed'])
+
+function scheduleNote(data, key) {
+  const turns = data.schedule === 'network-write-turns-v2'
+  if (!turns && data.schedule !== 'workload-first-v1') return ''
+  const order = turns && data.database !== 'sqlite' && writes.has(key)
+    ? 'Clients take turns doing five operations on separate copies of the data. Only one client runs at a time. Each client takes every turn position equally often. The timer excludes handoffs. Go heap counters include allocations between turns.'
+    : 'All six clients run back-to-back on the same workload. Each client takes every position equally often and follows each other client equally often.'
+  return ` ${order} Each run starts a fresh process. After 32 warmup operations, the runner recreates the tables and reloads the data using the same client and connection pool. Other activity on the shared host can affect timings.`
+}
+
 const columns = [
   { id: 'time', icon: 'clock', title: 'Time / op', direction: 'Lower is faster', log: false },
   { id: 'ops', icon: 'activity', title: 'Operations / sec', shortTitle: 'Ops / sec', direction: 'Higher is faster', log: false },
@@ -55,10 +67,8 @@ function charts(data, examples) {
     sqlite: 'SQLite runs in memory without disk or network I/O.',
   }[database]
   const rounds = new Set(data.runs.map(run => run.round)).size
-  const scheduleNote = data.schedule === 'workload-first-v1'
-    ? ' All six clients run back-to-back on the same workload. Each client takes every position equally often and follows each other client equally often. Each run starts a fresh process. After 32 warmup operations, the runner recreates the tables and reloads the data using the same client and connection pool. Other activity on the shared host can affect timings.'
-    : ''
-  const writes = new Set(['insert', 'update', 'delete', 'mixed'])
+  const [driver, driverLabel] = drivers[database]
+  const driverVersion = versions[driver] ? ` · ${driverLabel} ${versions[driver]}` : ''
   const reuseNote = database === 'mysql' || database === 'mariadb'
     ? ' GoForj ORM can reuse prepared statements during warmup and timing. Each operation still sends its current parameters to the server.'
     : ''
@@ -73,8 +83,8 @@ function charts(data, examples) {
     title: 'Database: ' + tab,
     operation,
     iterations: data.iterations,
-    environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go}${Object.entries(labels).filter(([client]) => versions[client]).map(([client, label]) => ` · ${label} ${versions[client]}`).join('')}`,
-    note: `${setup}${scheduleNote}${reuseNote}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
+    environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go}${driverVersion}${Object.entries(labels).filter(([client]) => versions[client]).map(([client, label]) => ` · ${label} ${versions[client]}`).join('')}`,
+    note: `${setup}${scheduleNote(data, key)}${reuseNote}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
     columns,
     rows: rows(data, key, examples),
   }))
