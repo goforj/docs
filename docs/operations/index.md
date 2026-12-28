@@ -50,7 +50,7 @@ GoForj offers to install Docker on a fresh Debian 13 or Ubuntu 24.04 host. Previ
 
 When you add a managed database from your checkout, GoForj generates its password and reminds you to update the backup. If an existing database's password is missing or blank, restore the key named in the error from your backup and rerun `forj deploy`.
 
-GoForj reads database settings for each App and its migration from the production `.env`. If `DB_DSN` references another variable, define that variable earlier in the same file. Finish editing the file before you deploy. If GoForj reports a change during deployment, review the file and rerun `forj deploy`.
+GoForj reads database settings for each App and its migration from the production `.env`. If `DB_DSN` references another variable, define that variable earlier in the same file. Finish editing `.env` and `compose.override.yaml` before you deploy. If GoForj reports a change during deployment, review the files and rerun `forj deploy`.
 
 For managed PostgreSQL and MariaDB, GoForj mounts an existing volume read-only to check which engine owns the data. To switch engines, migrate the data to a new database first.
 :::
@@ -126,7 +126,7 @@ Point the domain at your host and allow inbound traffic on ports 80 and 443. To 
 forj deploy --host deploy@shop.example.com --domain shop.example.com
 ```
 
-On a fresh host, `--domain` starts one shared [GoForj Ingress](https://github.com/goforj/ingress/tree/960870e5b029ff52b99b2363ebdc46239f46c971) container using Go's standard HTTP library. GoForj verifies the pinned source and builds the image on the Docker host. The first build needs network access. Later deployments reuse the proxy. Give each Project its own domain. Other Apps stay private.
+On a fresh host, `--domain` starts one shared [GoForj Ingress](https://github.com/goforj/ingress/tree/9076d9128191715c83d8dc02c59acac8e6c37773) container using Go's standard HTTP library. GoForj verifies the pinned source and builds the image on the Docker host. The first build needs network access. Later deployments reuse the proxy. Give each Project its own domain. Other Apps stay private.
 
 Ingress obtains and renews Let's Encrypt certificates. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/).
 
