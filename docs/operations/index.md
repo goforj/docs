@@ -50,6 +50,8 @@ GoForj offers to install Docker on a fresh Debian 13 or Ubuntu 24.04 host. Previ
 
 When you add a managed database from your checkout, GoForj generates its password and reminds you to update the backup. If an existing database's password is missing or blank, restore the key named in the error from your backup and rerun `forj deploy`.
 
+GoForj reads database settings for each App and its migration from the production `.env`. If `DB_DSN` references another variable, define that variable earlier in the same file. Finish editing the file before you deploy. If GoForj reports a change during deployment, review the file and rerun `forj deploy`.
+
 For managed PostgreSQL and MariaDB, GoForj mounts an existing volume read-only to check which engine owns the data. To switch engines, migrate the data to a new database first.
 :::
 
@@ -244,7 +246,7 @@ Run `forj deploy:status` in the checkout that deployed the App. If a deployment 
 | The live release differs from this checkout | Use the checkout that made the deployment or run `forj deploy` from the revision you intend to serve. |
 | A missing or changed build for rollback | Restore the `image-*` directory named in the report from backup. |
 | Ingress is disconnected or unavailable | Run `forj deploy` from the checkout you want to serve. Starting the App alone cannot restore the HTTPS route. |
-| A traffic switch timed out | Let outstanding requests finish. Retry the interrupted command from the same checkout, either `forj deploy` or `forj deploy:rollback`. |
+| A traffic switch timed out | Leave both containers in place until outstanding requests finish. Retry the interrupted command from the same checkout, either `forj deploy` or `forj deploy:rollback`. |
 | The previous release is running but GoForj could not save its history | Fix the write error in `_data/forj/`. Run `forj deploy:status` in the same checkout. If it offers to finish the rollback, run `forj deploy:rollback` again. |
 | The route exists but the certificate is unavailable | Check the domain's DNS records and inbound ports 80 and 443, then run `forj deploy:status` again. |
 
