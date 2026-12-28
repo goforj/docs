@@ -74,7 +74,13 @@ const pairs = computed(() => ['orm', 'raw'].map(driver => {
 .bench-boolean-scroll thead th { top:0; z-index:1; font:600 12px var(--gf-font-body); }
 .bench-boolean-scroll thead th:first-child { z-index:2; }
 details > p { margin:6px 0; font-size:12px; line-height:1.5; color:var(--gf-ink-2); }
-.bench-boolean-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 340px),1fr)); gap:12px; margin-top:12px; }
+.bench-boolean-grid { display:grid; align-items:start; gap:12px; margin-top:12px; }
+@container benchmark-chart (width >= 780px) {
+  .bench-boolean-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container benchmark-chart (width >= 1580px) {
+  .bench-boolean-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
 .bench-boolean-arm { min-width:0; border:1px solid var(--gf-line); padding:12px; }
 .bench-boolean-arm h3 { margin:0 0 6px; font-size:14px; }
 .bench-boolean-arm pre { max-width:100%; overflow:auto; background:var(--gf-code-chrome); padding:12px; font-size:11px; line-height:1.5; }

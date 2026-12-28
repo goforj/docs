@@ -85,6 +85,33 @@ for (const database of Object.keys(databases)) {
   })
 }
 
+test('the published Count diagnostics match the six-client fixture on all four engines', () => {
+  const charts = modelGroup(snapshot).charts
+  const arms = ['orm', 'orm-fixed', 'raw', 'raw-fixed']
+  for (const database of Object.keys(databases)) {
+    const data = snapshot[database]
+    const primary = data.runs[0].results.count
+    const { rows, booleanCount } = charts.find(chart => chart.id === `database-${database}-count`)
+    assert.equal(rows.length, 6)
+    assert.equal(booleanCount.iterations, data.iterations)
+    assert.deepEqual(booleanCount.rows.map(row => row.driver), arms)
+    for (const row of booleanCount.rows) {
+      const [client, fixed] = row.driver.split('-')
+      const [bound] = data.statements[client].count
+      const literal = database === 'postgres' ? 'TRUE' : '1'
+      assert.equal(row.statement, fixed ? bound.replace(/(?:\$1|\?)$/, literal) : bound)
+      assert.equal(row.rounds.length, 24)
+    }
+    for (const [round, entries] of data.booleanCount.rounds.entries()) {
+      assert.deepEqual(entries.map(sample => sample.client), [0, 1, 3, 2].map(i => arms[(round + i) % arms.length]))
+      for (const sample of entries) {
+        assert.equal(sample.sum, primary.sum)
+        assert.equal(sample.state, primary.state)
+      }
+    }
+  }
+})
+
 test('the page links to the measured ORM revision and exposes the same operations on all four databases', () => {
   assert.match(snapshot.revision, /^[0-9a-f]{40}$/)
   const group = modelGroup(snapshot, 'orm-logo.webp')
@@ -230,6 +257,7 @@ test('older and partial snapshots keep available engines and clients without inv
   const older = { revision: snapshot.revision, sqlite: structuredClone(snapshot.sqlite) }
   delete older.sqlite.schedule
   delete older.sqlite.statements
+  delete older.sqlite.booleanCount
   assert.doesNotMatch(modelGroup(older).charts[0].note, /back-to-back/)
   older.sqlite.runs = older.sqlite.runs.filter(run => ['raw', 'orm'].includes(run.client))
   const group = modelGroup(older)
@@ -245,6 +273,7 @@ test('older and partial snapshots keep available engines and clients without inv
 
 test('model exposes extracted code, actual SQL, versions and round identifiers for all six clients', () => {
   const data = structuredClone(snapshot.sqlite)
+  delete data.booleanCount
   const raw = data.runs.find(run => run.client === 'raw')
   data.runs = ['raw', 'orm', 'gorm', 'laravel', 'bun', 'ent'].map(client => ({ ...structuredClone(raw), client }))
   data.versions.bun = 'v1.2.0'
