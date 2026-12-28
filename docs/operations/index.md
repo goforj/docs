@@ -71,43 +71,50 @@ The preview works offline and leaves your files untouched. If the plan looks rig
 
 ### Check a Deployment
 
-Run these commands from the same checkout.
+Run `forj deploy:status` from the checkout that shipped the release. Open its readiness link to check the App. A worker without a health check reports `running`. Check its restart count and logs if it stops processing jobs.
 
-```bash
-forj deploy:status
-forj --env production about
+Open a console to run several commands against the same target. The prompt shows the target, Compose project, and host.
+
+```text
+$ forj use production
+[production] shop-production · deploy@shop.example.com > ps
+[production] shop-production · deploy@shop.example.com > about
+[production] shop-production · deploy@shop.example.com > logs -f app
 ```
 
-Use the readiness link from `forj deploy:status`. The App's `about` command shows its address inside the container. Check that the environment is `production`.
+Press Ctrl+C to stop following logs. Type `exit` or press Ctrl+D to return to your shell. This selection lasts only for the current console. Other terminals keep their own context.
 
-A worker without a health check reports `running`. Check its restart count and logs if it stops processing jobs.
+| In the console | What it does |
+| --- | --- |
+| `help` | List service controls and Apps. |
+| `ps` | Show services and ports. |
+| `logs -f app` | Follow the default App's logs. |
+| `about` or `app about` | Check the running App's environment and internal address. |
+| `admin about` | Inspect an App named `admin`. |
+| `app --help` | List commands in the running App. |
+| `route:list` | List HTTP routes. |
+| `migrate --dry-run` | Check for pending migrations. |
+| `up` | Start the stack and wait for readiness. |
+| `restart app` | Restart one service. |
+| `stop` and `start` | Stop and start existing containers. |
+| `down` | Remove containers and networks. Keep named volumes. |
 
-Compare the live release with this checkout's history. If CI deployed a newer release, this checkout can still inspect it. Use the checkout that shipped the live release to change services, withdraw HTTPS, or roll back. Deploying a known compatible revision starts a new history.
+The console asks before changing services. Press Enter to cancel. For `down` and unfamiliar App commands, type the exact Compose project name to proceed. If an App name conflicts with a command, put `--` first, as in `-- logs about`.
 
-If the Docker daemon differs from the saved deployment, check `docker context show`, `DOCKER_HOST`, `DOCKER_CONTEXT`, and your SSH alias. Preview and help flag conflicting Docker settings without displaying the endpoint URL. Use a separate checkout for another host.
+For **one command or a script**, pass the command after the target. This form skips the console and its confirmations. Inside a [portable bundle](#run-the-bundle-yourself), use `forj ps` or `forj about` directly.
 
-From the source checkout, put `--env production` before the command. Inside the [portable bundle](#run-the-bundle-yourself), omit the environment flag.
+```bash
+forj use production ps
+forj use production admin about
+```
 
-| Task | Source checkout | Bundle on the host |
-| --- | --- | --- |
-| List stack commands and Apps offline | `forj --env production --help` | `forj --help` |
-| Start the stack and wait for readiness | `forj --env production up` | `forj up` |
-| Restart one service | `forj --env production restart app` | `forj restart app` |
-| Stop services and keep containers | `forj --env production stop` | `forj stop` |
-| Start stopped containers | `forj --env production start` | `forj start` |
-| Remove containers and keep data volumes | `forj --env production down` | `forj down` |
-| Check service state and ports | `forj --env production ps` | `forj ps` |
-| Follow logs for the default App | `forj --env production logs -f app` | `forj logs -f app` |
-| Inspect the running App | `forj --env production about` | `forj about` |
-| List commands in the running App | `forj --env production app --help` | `forj app --help` |
-| List HTTP routes | `forj --env production route:list` | `forj route:list` |
-| Check pending database migrations | `forj --env production migrate --dry-run` | `forj migrate --dry-run` |
+Run `forj use` to list targets offline. The first source deployment creates `deploy/production.yml`. You can supply separate Compose bindings such as `deploy/qa-eu.yml` and `deploy/qa-us.yml`. Each can select its own project and host while both Apps run with `APP_ENV=staging`. Opening a console leaves `APP_ENV` unchanged.
 
-For a named App, put its name before the App command. For example, `forj --env production admin about` runs `about` inside the deployed `admin` App. Run `forj --env production help admin about` for that command's help. If the App name matches a stack command, put `--` before it. For an App named `logs`, run `forj --env production -- logs about`.
+Run `forj deploy` and `forj deploy:status` outside the console. If CI shipped a newer release, use the checkout that shipped it to change services, withdraw HTTPS, or roll back. You can still inspect the live stack from another checkout.
+
+If the Docker daemon differs from the saved deployment, check `docker context show`, `DOCKER_HOST`, `DOCKER_CONTEXT`, and your SSH alias. If repeated SSH connections slow down deployments, [configure connection reuse for that host](https://docs.docker.com/engine/security/protect-access/#ssh-tips).
 
 For recent logs, run `forj deploy:status --logs`. For automation, run `forj deploy:status --json`. A zero exit code means the inspection succeeded. Check `services` for health, `live_state` for the release match, and `route_state` for managed HTTPS. If `rollback_available` is false, read `rollback_reason` before attempting recovery.
-
-If repeated SSH connections slow down deployments, [configure connection reuse for that host](https://docs.docker.com/engine/security/protect-access/#ssh-tips).
 
 ### Use a Public Domain
 
@@ -203,7 +210,7 @@ If the render creates credentials, it records a random identifier in `.env` and 
 
 If a generated Dockerfile or executable is missing, repeat the render with the same inputs. GoForj restores missing files when the build matches. If you edited a file in an `image-*` directory, move that directory aside and retry. Use `compose.override.yaml` for custom service settings.
 
-The portable bundle leaves out the original host's shared HTTPS network. In the original checkout, `forj --env production up` can restart the saved release when the production settings and live state still match. The compatibility command `forj --env production deploy` rebuilds the saved bundle and refuses a different render. Use `forj deploy` at the Project root to ship source edits.
+The portable bundle leaves out the original host's shared HTTPS network. In the original checkout, `forj use production up` can restart the saved release when its settings and live state still match. Use `forj deploy` from the Project root to ship source edits. In a portable bundle, `forj deploy` applies that bundle's build.
 
 For TCP or UDP, supply the complete list to `forj deploy:render`. For example, `forj deploy:render --arch amd64 --publish 9000:7000/udp` includes only that mapping. A render never inherits the checkout's saved public ports.
 
@@ -231,7 +238,7 @@ Run `forj deploy:status` in the checkout that deployed the App. If a deployment 
 
 | What the report shows | What to do |
 | --- | --- |
-| A stopped App named `admin` | Start just that service with `forj --env production up admin`. |
+| A stopped App named `admin` | Start just that service with `forj use production up admin`. |
 | The live release differs from this checkout | Use the checkout that made the deployment or run `forj deploy` from the revision you intend to serve. |
 | A missing or changed build for rollback | Restore the `image-*` directory named in the report from backup. |
 | Ingress is disconnected or unavailable | Run `forj deploy` from the checkout you want to serve. Starting the App alone cannot restore the HTTPS route. |
