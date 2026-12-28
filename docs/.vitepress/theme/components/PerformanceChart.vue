@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
-import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, ormTimingEvidence, roundTimes, sortBenchmarks } from './performance-comparisons.mjs'
+import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, intervalLabel, ormTimingEvidence, percent, roundTimes, sortBenchmarks } from './performance-comparisons.mjs'
 import BenchmarkSetup from './BenchmarkSetup.vue'
 import PerformanceLogo from './PerformanceLogo.vue'
+import PerformanceBooleanCount from './PerformanceBooleanCount.vue'
 import { performanceColors } from './performance-colors.js'
 import { formatBenchmarkTime, metricValue, measurementAxis } from './performance-measurements.mjs'
 const props = defineProps({
@@ -24,6 +25,7 @@ const props = defineProps({
   comparison: { type: Boolean, default: false },
   iterations: { type: Number, default: 0 },
   workload: { type: String, default: '' },
+  booleanCount: { type: Object, default: null },
 })
 const defaultMetrics = [
   { id: 'time', icon: 'clock', title: 'Time / op', direction: 'Lower is faster', log: true },
@@ -43,19 +45,6 @@ const variableClients = computed(() => warnings.value.variable.length === active
   ? 'all clients'
   : `${warnings.value.variable.length} of ${active.value.length} clients`)
 const comparisons = computed(() => Object.fromEntries(active.value.map(row => [row.driver, Object.fromEntries(metrics.value.map(metric => [metric.id, compareBenchmark(row, baseline.value, metric.id)]))])))
-function percent(value) {
-  if (!Number.isFinite(value)) return 'unavailable'
-  const rounded = Number(value.toFixed(1))
-  return `${rounded > 0 ? '+' : ''}${rounded}%`
-}
-
-function intervalLabel(comparison) {
-  if (!comparison.interval) return 'Paired 95% CI unavailable'
-  const rounds = comparison.fasterRounds === undefined
-    ? `${comparison.count} paired rounds`
-    : `Faster in ${comparison.fasterRounds} of ${comparison.count} rounds`
-  return `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${rounds}`
-}
 
 function comparisonTitle(result) {
   if (result.baseline) return 'Baseline'
@@ -226,6 +215,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
           </section>
         </div>
       </details>
+      <PerformanceBooleanCount v-if="booleanCount" :key="id + environment" :diagnostic="booleanCount" />
       <slot />
     </div>
     <footer v-if="!comparison || missing.length">
