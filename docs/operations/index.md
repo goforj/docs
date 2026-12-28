@@ -82,7 +82,7 @@ $ forj use production
 [production] shop-production · deploy@shop.example.com > logs -f app
 ```
 
-Press Ctrl+C to stop following logs. Type `exit` or press Ctrl+D to return to your shell. This selection lasts only for the current console. Other terminals keep their own context.
+Press Ctrl+C to stop following logs. Type `exit` or press Ctrl+D to return to your shell. The selection lasts only for this console. Switching Docker contexts in another terminal leaves the console on its original target.
 
 | In the console | What it does |
 | --- | --- |
@@ -110,7 +110,7 @@ forj use production admin about
 
 Run `forj use` to list targets offline. The first source deployment creates `deploy/production.yml`. You can supply separate Compose bindings such as `deploy/qa-eu.yml` and `deploy/qa-us.yml`. Each can select its own project and host while both Apps run with `APP_ENV=staging`. Opening a console leaves `APP_ENV` unchanged.
 
-Run `forj deploy` and `forj deploy:status` outside the console. If CI shipped a newer release, use the checkout that shipped it to change services, withdraw HTTPS, or roll back. You can still inspect the live stack from another checkout.
+Run `forj deploy` and `forj deploy:status` outside the console. If CI shipped a newer release, use the checkout that shipped it to change services, run migrations, withdraw HTTPS, or roll back. You can still inspect the live stack from another checkout with `ps`, `logs`, `about`, or `route:list`.
 
 If the Docker daemon differs from the saved deployment, check `docker context show`, `DOCKER_HOST`, `DOCKER_CONTEXT`, and your SSH alias. If repeated SSH connections slow down deployments, [configure connection reuse for that host](https://docs.docker.com/engine/security/protect-access/#ssh-tips).
 
@@ -195,6 +195,8 @@ forj deploy:listen owner/shop
 Check the workflow and branch in the startup message. The listener waits for a successful `CI` run on a push to `main` by default. If your workflow is named `Tests`, restart with `forj deploy:listen owner/shop --workflow Tests`. A warning about a missing local workflow leaves the listener running with the original settings.
 
 Forward only `POST /deploy` from an HTTPS endpoint to `http://127.0.0.1:9417/deploy`. Configure the GitHub webhook to send JSON workflow run events with the same secret. Preserve the body and signature headers. For direct pushes, use `--on push` and subscribe to push events. A 202 response means the revision was queued. Check the listener output and `forj deploy:status` for the result.
+
+After a restart, the listener resumes work for the same repository, branch, trigger, and workflow. If you switch from `--on push` to `--on success`, a queued push needs a matching successful workflow event before it can deploy.
 
 ### Run the Bundle Yourself
 
