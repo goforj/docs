@@ -497,7 +497,7 @@ function resetOutlineScrollerPosition() {
   }
 }
 
-function stickyOffset(extraPadding = 0) {
+function stickyOffset(target, extraPadding = 0) {
   if (typeof document === 'undefined') return 0
   const nav = document.querySelector('.VPNav')
   const navBar = document.querySelector('.VPNavBar')
@@ -511,7 +511,9 @@ function stickyOffset(extraPadding = 0) {
   ) || 64
   const banner = document.querySelector('.gf-docs-preview-banner')
   const bannerBottom = banner ? banner.getBoundingClientRect().bottom : 0
-  const navFloor = Math.max(cssNavHeight, Math.ceil(navBarHeight))
+  // On narrow screens the docs nav scrolls away. The benchmark tabs reserve their own space.
+  const benchNavScrolledAway = navBottom <= 0 && target.closest('.bench-page')
+  const navFloor = benchNavScrolledAway ? 0 : Math.max(cssNavHeight, Math.ceil(navBarHeight))
   const navOffset = Math.max(navBottom > 0 ? navBottom : 0, navFloor)
   const offset = Math.max(
     navOffset,
@@ -532,7 +534,7 @@ function desiredHashTop(target, extraPadding = 0) {
   const scrollMargin = target.closest('.gf-library-directory, .bench-page')
     ? parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0
     : 0
-  return Math.max(0, window.scrollY + target.getBoundingClientRect().top - Math.max(stickyOffset(extraPadding), scrollMargin))
+  return Math.max(0, window.scrollY + target.getBoundingClientRect().top - Math.max(stickyOffset(target, extraPadding), scrollMargin))
 }
 
 function scrollToHashWithOffset(hash, behavior = 'auto', extraPadding = 0) {
@@ -551,7 +553,7 @@ function isHashTargetMisaligned(hash, extraPadding = 0) {
   const desiredTop = desiredHashTop(target, extraPadding)
   const distance = Math.abs(window.scrollY - desiredTop)
   const rectTop = target.getBoundingClientRect().top
-  const hiddenBehindNav = rectTop < (stickyOffset(extraPadding) - 4)
+  const hiddenBehindNav = rectTop < (stickyOffset(target, extraPadding) - 4)
   return hiddenBehindNav || distance >= 18
 }
 

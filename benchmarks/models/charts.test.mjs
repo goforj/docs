@@ -6,7 +6,7 @@ import history from './history.json' with { type: 'json' }
 import { releaseRows, scenarios } from './reports.mjs'
 import snapshot from './results.json' with { type: 'json' }
 import { databaseAnchor, modelGroup } from './charts.mjs'
-import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, roundTimes, sortBenchmarks } from '../../docs/.vitepress/theme/components/performance-comparisons.mjs'
+import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, ormTimingEvidence, roundTimes, sortBenchmarks } from '../../docs/.vitepress/theme/components/performance-comparisons.mjs'
 
 const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
 
@@ -35,13 +35,12 @@ for (const database of Object.keys(databases)) {
     assert.equal(data.database, database)
     const clients = ['raw', 'orm', 'gorm', 'laravel', 'bun', 'ent']
     const rounds = [...new Set(data.runs.map(run => run.round))].sort((a, b) => a - b)
-    assert.equal(data.schedule, 'workload-first-v1')
+    assert.equal(data.schedule, 'network-write-turns-v2')
     assert.deepEqual(rounds, Array.from({ length: 24 }, (_, i) => i))
     assert.equal(data.runs.length, clients.length * rounds.length)
     assert.equal(data.iterations, 1000)
     for (const chart of modelGroup(snapshot).charts.filter(c => c.database === database)) {
       assert.equal(chart.iterations, data.iterations)
-      assert.match(chart.note, /back-to-back/)
       assert.match(chart.note, /24 runs of 1,000 operations/)
       const orders = rounds.map(round => {
         const samples = data.runs.filter(run => run.round === round)
@@ -63,6 +62,13 @@ for (const database of Object.keys(databases)) {
         const measured = data.runs.filter(run => run.round === entry.round)
         assert.deepEqual(entry.times, clients.map(client =>
           measured.find(run => run.client === client).results[chart.key].ns / data.iterations))
+      }
+      for (const [i, row] of chart.rows.entries()) {
+        for (const [j, other] of chart.rows.entries()) {
+          if (i === j) continue
+          const faster = paired.filter(entry => entry.times[i] < entry.times[j]).length
+          assert.equal(compareBenchmark(row, other, 'time').fasterRounds, faster)
+        }
       }
       assert.equal(chart.id, `database-${database}-${chart.key}`)
       assert.deepEqual(chart.columns.map(column => column.id), ['time', 'ops', 'allocs', 'bytes'])
@@ -94,6 +100,33 @@ for (const database of Object.keys(databases)) {
     }
   })
 }
+
+test('only network writes use short turns and each engine names its own SQL driver', () => {
+  const drivers = { postgres: 'pgx v5.14.1', mysql: 'go-sql-driver/mysql v1.11.0', mariadb: 'go-sql-driver/mysql v1.11.0', sqlite: 'go-sqlite3 v1.14.55' }
+  for (const chart of modelGroup(snapshot).charts) {
+    const turns = chart.database !== 'sqlite' && ['insert', 'delete', 'update', 'mixed'].includes(chart.key)
+    assert.equal(chart.note.includes('turns doing five operations'), turns, chart.id)
+    assert.equal(chart.note.includes('excludes handoffs'), turns, chart.id)
+    assert.equal(chart.note.includes('back-to-back'), !turns, chart.id)
+    assert.ok(chart.environment.includes(drivers[chart.database]), chart.environment)
+    for (const driver of new Set(Object.values(drivers))) {
+      if (driver !== drivers[chart.database]) assert.ok(!chart.environment.includes(driver), chart.environment)
+    }
+  }
+})
+
+test('earlier schedules retain uninterrupted client runs without inventing driver versions', () => {
+  const older = structuredClone(snapshot)
+  for (const name of Object.keys(databases)) {
+    older[name].schedule = 'workload-first-v1'
+    for (const driver of ['pgx', 'mysql', 'sqlite3']) delete older[name].versions[driver]
+  }
+  for (const chart of modelGroup(older).charts) {
+    assert.match(chart.note, /back-to-back/)
+    assert.doesNotMatch(chart.note, /five operations|handoffs/)
+    assert.doesNotMatch(chart.environment, /pgx |go-sql-driver\/mysql |go-sqlite3 /)
+  }
+})
 
 test('statement reuse is disclosed on MySQL and MariaDB read and write workloads', () => {
   for (const { database, key, note } of modelGroup(snapshot, 'orm-logo.webp').charts) {
@@ -173,10 +206,20 @@ test('paired confidence intervals match rounds rather than sorted observations',
   const result = compareBenchmark(row, baseline, 'time')
   assert.equal(result.delta, 100)
   assert.equal(result.count, 3)
+  assert.equal(result.fasterRounds, 0)
   assert.ok(Math.abs(result.pairedDelta - 100) < 1e-10)
   assert.ok(result.interval.every(value => Math.abs(value - 100) < 1e-10))
   assert.equal(compareBenchmark(row, row, 'time').baseline, true)
   assert.equal(compareBenchmark(row, undefined, 'time').interval, null)
+})
+
+test('only strictly faster matched times count, even when rounds arrive out of order', () => {
+  const baseline = { driver: 'raw', value: 20, rounds: [{ round: 2, time: 40, ops: 25 }, { round: 0, time: 10, ops: 100 }, { round: 1, time: 20, ops: 50 }] }
+  const row = { driver: 'orm', value: 20, rounds: [{ round: 0, time: 10, ops: 100 }, { round: 1, time: 21, ops: 48 }, { round: 2, time: 19, ops: 53 }, { round: 3, time: 1 }] }
+  const result = compareBenchmark(row, baseline, 'time')
+  assert.equal(result.count, 3)
+  assert.equal(result.fasterRounds, 1)
+  assert.equal(compareBenchmark(row, baseline, 'ops').fasterRounds, undefined)
 })
 
 test('paired log-ratio interval uses the small-sample Student t critical value', () => {
@@ -196,6 +239,69 @@ test('unpaired, zero and invalid samples retain median deltas without false inte
   assert.equal(compareBenchmark(row, baseline, 'bytes').delta, null)
   assert.equal(compareBenchmark(row, baseline, 'bytes').interval, null)
   assert.equal(compareBenchmark({ driver: 'old', value: 5 }, baseline, 'time').delta, -50)
+})
+
+function timingRow(driver, time) {
+  const rounds = Array.from({ length: 24 }, (_, round) => ({ round, time: typeof time === 'function' ? time(round) : time }))
+  const sorted = rounds.map(run => run.time).sort((a, b) => a - b)
+  return { driver, label: driver, value: (sorted[11] + sorted[12]) / 2, rounds }
+}
+
+const uncertainORMTiming = rows => ormTimingEvidence(rows).uncertain
+
+test('the ORM timing rule excludes raw SQL, treats small gaps as uncertain and checks every competitor', () => {
+  const raw = timingRow('raw', round => round % 2 === 0 ? 1 : 1000)
+  const leader = timingRow('bun', 95)
+  const runnerUp = timingRow('orm', 100)
+  assert.equal(uncertainORMTiming([raw, leader]), false)
+  assert.equal(uncertainORMTiming([runnerUp, raw, leader]), false)
+  assert.equal(uncertainORMTiming([leader, runnerUp, timingRow('laravel', 96)]), true)
+  assert.equal(uncertainORMTiming([leader, timingRow('orm', 95)]), true)
+  assert.equal(uncertainORMTiming([timingRow('orm', 95.01), timingRow('ent', 100)]), true)
+  assert.equal(uncertainORMTiming([leader, runnerUp, timingRow('ent', round => round % 2 ? 110 : 150)]), true)
+  const evidence = ormTimingEvidence([raw, runnerUp, leader, timingRow('ent', 96)])
+  assert.equal(evidence.first, 'bun')
+  assert.deepEqual(evidence.pairs.map(entry => [entry.label, entry.reasons]), [['ent', ['median gap under 5%']], ['orm', []]])
+  assert.equal(evidence.pairs[0].pair.count, 24)
+})
+
+test('shared drift, noisy paired ratios and an interval crossing equality each block a timing lead', () => {
+  const fast = timingRow('orm', i => i % 2 ? 70 : 90)
+  const slow = timingRow('ent', i => i % 2 ? 140 : 180)
+  assert.equal(compareBenchmark(fast, slow, 'time').pairedCV, 0)
+  assert.equal(uncertainORMTiming([fast, slow]), true)
+  assert.deepEqual(ormTimingEvidence([fast, slow]).variable, ['orm', 'ent'])
+  const a = timingRow('orm', i => i % 2 ? 97 : 103)
+  const b = timingRow('bun', i => i % 2 ? 124 : 116)
+  const pair = compareBenchmark(a, b, 'time')
+  assert.ok(pair.pairedCV > 0.05 && pair.interval[1] < 0)
+  assert.equal(pair.pairedCV, compareBenchmark(b, a, 'time').pairedCV)
+  assert.equal(uncertainORMTiming([a, b]), true)
+  assert.deepEqual(ormTimingEvidence([a, b]).pairs[0].reasons, ['high paired variation'])
+  const c = timingRow('orm', i => i < 11 ? 92 : i >= 13 ? 108 : 100)
+  const d = timingRow('gorm', i => i < 11 ? 92 : i >= 13 ? 108 : 106)
+  const close = compareBenchmark(c, d, 'time')
+  assert.ok(close.delta < -5 && close.pairedCV < 0.05 && close.interval[1] > 0)
+  assert.equal(uncertainORMTiming([c, d]), true)
+  assert.deepEqual(ormTimingEvidence([c, d]).pairs[0].reasons, ['interval reaches or exceeds zero'])
+})
+
+test('the timing rule requires complete, unique and valid round data even when both clients miss a round', () => {
+  const first = timingRow('orm', 10)
+  const second = timingRow('bun', 20)
+  second.rounds.reverse()
+  assert.equal(uncertainORMTiming([first, second]), false)
+  for (const patch of [{ round: 1 }, { round: 24 }, { round: -1 }, { round: 0.5 }, { time: 0 }, { time: NaN }, { time: Infinity }]) {
+    const bad = structuredClone(first)
+    Object.assign(bad.rounds[0], patch)
+    assert.equal(uncertainORMTiming([bad, second]), true)
+  }
+  assert.equal(uncertainORMTiming([{ ...first, value: NaN }, second]), true)
+  assert.equal(uncertainORMTiming([{ ...first, rounds: undefined }, second]), true)
+  first.rounds.pop()
+  second.rounds.shift()
+  assert.equal(uncertainORMTiming([first, second]), true)
+  assert.deepEqual(ormTimingEvidence([second, first]), { uncertain: true, incomplete: ['orm', 'bun'], pairs: [] })
 })
 
 test('spread warnings distinguish variability from overlapping measured ranges', () => {

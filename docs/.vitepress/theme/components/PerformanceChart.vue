@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { lucideIconBodies } from 'virtual:goforj-icons'
-import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, roundTimes, sortBenchmarks } from './performance-comparisons.mjs'
+import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, ormTimingEvidence, roundTimes, sortBenchmarks } from './performance-comparisons.mjs'
 import BenchmarkSetup from './BenchmarkSetup.vue'
 import PerformanceLogo from './PerformanceLogo.vue'
 import { performanceColors } from './performance-colors.js'
@@ -38,12 +38,24 @@ const timings = computed(() => roundTimes(active.value))
 const completeRounds = computed(() => timings.value.length && timings.value.every(row => row.times.every(Number.isFinite)))
 const baseline = computed(() => props.rows.find(row => row.driver === 'raw') ?? active.value[0])
 const warnings = computed(() => benchmarkWarnings(active.value, baseline.value))
+const ormTiming = computed(() => ormTimingEvidence(active.value))
 const variableClients = computed(() => warnings.value.variable.length === active.value.length
   ? 'all clients'
   : `${warnings.value.variable.length} of ${active.value.length} clients`)
 const comparisons = computed(() => Object.fromEntries(active.value.map(row => [row.driver, Object.fromEntries(metrics.value.map(metric => [metric.id, compareBenchmark(row, baseline.value, metric.id)]))])))
-const percent = value => value === null || !Number.isFinite(value) ? 'unavailable' : `${value > 0 ? '+' : ''}${Number(value.toFixed(1))}%`
-const intervalLabel = comparison => comparison.interval ? `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${comparison.count} paired rounds` : 'Paired 95% CI unavailable'
+function percent(value) {
+  if (!Number.isFinite(value)) return 'unavailable'
+  const rounded = Number(value.toFixed(1))
+  return `${rounded > 0 ? '+' : ''}${rounded}%`
+}
+
+function intervalLabel(comparison) {
+  if (!comparison.interval) return 'Paired 95% CI unavailable'
+  const rounds = comparison.fasterRounds === undefined
+    ? `${comparison.count} paired rounds`
+    : `Faster in ${comparison.fasterRounds} of ${comparison.count} rounds`
+  return `Paired change ${percent(comparison.pairedDelta)} · 95% CI ${percent(comparison.interval[0])} to ${percent(comparison.interval[1])} · ${rounds}`
+}
 
 function comparisonTitle(result) {
   if (result.baseline) return 'Baseline'
@@ -153,7 +165,8 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       </div>
     </div>
     <div v-if="comparison" class="bench-evidence">
-      <p v-if="warnings.variable.length || warnings.overlap.length" class="bench-caution">
+      <p v-if="ormTiming.uncertain || warnings.variable.length || warnings.overlap.length" class="bench-caution">
+        <span v-if="ormTiming.uncertain">These runs show no clear timing lead among ORMs.</span>
         <span v-if="warnings.variable.length">Timings varied widely for {{ variableClients }}.</span>
         <span v-if="warnings.overlap.length === 1">{{ warnings.overlap[0] }} and {{ baseline.label }} times overlap.</span>
         <span v-else-if="warnings.overlap.length">{{ warnings.overlap.length }} clients overlapped the timing range for {{ baseline.label }}.</span>
@@ -161,7 +174,16 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       <details name="database-evidence">
         <summary>Methodology</summary>
         <p>{{ note }}</p>
+        <p>Rows follow median time. Raw SQL is the baseline. To compare ORMs, we check the lowest ORM median against every other ORM. We report no clear lead if any gap is under 5%, rounds are missing, or a paired 95% interval includes zero or favors the other ORM.</p>
+        <p>We also report no clear lead if any ORM’s times vary by more than 10% or any of those paired ratios vary by more than 5%. We divide the sample standard deviation by the mean. For ratios, we take the geometric mean of the variation in both directions.</p>
         <p v-if="warnings.variable.length">The standard deviation of time per operation exceeded 10% of the mean for {{ warnings.variable.join(', ') }}.</p>
+        <p v-if="ormTiming.incomplete">Missing or invalid rounds prevent a complete comparison for {{ ormTiming.incomplete.join(', ') }}.</p>
+        <p v-if="ormTiming.pairs.length"><strong>ORM comparisons</strong> · Each change measures {{ ormTiming.first }} against the named ORM. Negative values mean less time per operation.</p>
+        <p v-for="entry in ormTiming.pairs" :key="entry.label">
+          <strong>{{ ormTiming.first }} vs {{ entry.label }}</strong> · Median change {{ percent(entry.pair.delta) }} · Paired variation {{ number(entry.pair.pairedCV * 100) }}% · {{ intervalLabel(entry.pair) }}
+          <span v-if="entry.reasons.length"> · {{ entry.reasons.join(', ') }}</span>
+        </p>
+        <p><strong>Raw SQL comparisons</strong></p>
         <p v-if="warnings.overlap.length">The timing range for {{ baseline.label }} overlaps the observed times for {{ warnings.overlap.join(', ') }}.</p>
         <p>Hover over a measurement to compare its median with {{ baseline.label }}. Lower is better for time, allocations and bytes. Higher is better for throughput.</p>
         <p>For each round, we divide the client’s time by {{ baseline.label }} time. The paired change uses the geometric mean of these ratios, which can differ from the change in chart medians.</p>
