@@ -75,13 +75,13 @@ The preview works offline and leaves your files untouched. If the plan looks rig
 
 Run `forj deploy:status` from the checkout that shipped the release. Open its readiness link to check the App. A worker without a health check reports `running`. Check its restart count and logs if it stops processing jobs.
 
-Open a console to run several commands against the same target. The prompt shows the target, Compose project, and host.
+Open a console to run several commands against the same target. The prompt shows the target, Project, and host.
 
 ```text
 $ forj use production
-[production] shop-production · deploy@shop.example.com > ps
-[production] shop-production · deploy@shop.example.com > about
-[production] shop-production · deploy@shop.example.com > logs -f app
+[production] shop · deploy@shop.example.com > ps
+[production] shop · deploy@shop.example.com > about
+[production] shop · deploy@shop.example.com > logs -f app
 ```
 
 Press Ctrl+C to stop following logs. Type `exit` or press Ctrl+D to return to your shell. The selection lasts only for this console. Switching Docker contexts in another terminal leaves the console on its original target.
@@ -101,7 +101,7 @@ Press Ctrl+C to stop following logs. Type `exit` or press Ctrl+D to return to yo
 | `stop` and `start` | Stop and start existing containers. |
 | `down` | Remove containers and networks. Keep named volumes. |
 
-The console asks before changing services. Press Enter to cancel. For `down` and unfamiliar App commands, type the exact Compose project name to proceed. If an App name conflicts with a command, put `--` first, as in `-- logs about`.
+The console asks before changing services. Press Enter to cancel. For `down` and unfamiliar App commands, type the full Compose project name shown at confirmation, such as `shop-production`. If an App name conflicts with a command, put `--` first, as in `-- logs about`.
 
 For **one command or a script**, pass the command after the target. This form skips the console and its confirmations. Inside a [portable bundle](#run-the-bundle-yourself), use `forj ps` or `forj about` directly.
 
