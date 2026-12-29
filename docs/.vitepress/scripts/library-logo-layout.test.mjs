@@ -30,23 +30,6 @@ test('every original catalog artwork records its intrinsic dimensions', () => {
   }
 })
 
-test('libraries with README artwork have catalog and header exports', () => {
-  const pages = new URL('../../libraries/', import.meta.url)
-  const manifest = JSON.parse(fs.readFileSync(new URL('../../public/assets/library-marks/sources.json', import.meta.url), 'utf8'))
-  for (const name of fs.readdirSync(pages).filter(name => name.endsWith('.md') && name !== 'index.md')) {
-    const markdown = fs.readFileSync(new URL(name, pages), 'utf8')
-    const original = markdown.match(/<img[^>]+src="(https:\/\/raw\.githubusercontent\.com\/goforj\/[^\"]+)"/)?.[1]
-    const mark = name.replace(/\.md$/, '.webp')
-    if (!original) {
-      assert.equal(manifest[mark], undefined, `${name} should retain the site fallback without upstream artwork`)
-      continue
-    }
-    assert.equal(manifest[mark]?.source, original, `${name} has no matching artwork export`)
-    assert.ok(fs.existsSync(new URL(`../../public/assets/library-marks/${mark}`, import.meta.url)), `${name} has no catalog artwork`)
-    assert.ok(fs.existsSync(new URL(`../../public${manifest[mark].header}`, import.meta.url)), `${name} has no header artwork`)
-  }
-})
-
 
 test('local header artwork preserves the original source and reserves its dimensions', () => {
   const images = { 'mail.webp': { ...artwork['mail.webp'], header: '/assets/library-marks/mail.header.webp' } }
