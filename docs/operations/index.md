@@ -41,7 +41,7 @@ GoForj builds Linux binaries, runs configured migrations, and waits for services
 - For **private HTTP**, start the printed SSH tunnel if needed, then open the link. A Web UI links to its homepage. For an API, look for `"status":"ready"` at `/-/ready`.
 - For **public HTTPS**, run the printed `curl` command to verify access.
 
-The next `forj deploy` uses the saved destination. If you change hosts, specify the domain again or choose `--ingress loopback` for private HTTP. Check the preview before moving public ports.
+The next `forj deploy` uses the saved destination. On the same host, `--ingress loopback` keeps a saved domain public. To withdraw HTTPS, run `forj deploy:unroute`. If you change hosts, specify the domain again or choose `--ingress loopback` for private HTTP. Preview the public ports before moving them.
 
 Back up `deploy/production/.env` privately. It holds the App keys and database credentials. Restore it at the same path before deploying from a different checkout. If the file is missing and GoForj finds existing Project volumes on the host, `forj deploy` stops before starting services. This applies even after `down`.
 
@@ -89,7 +89,7 @@ Press Ctrl+C to stop following logs. Type `exit` or press Ctrl+D to return to yo
 | In the console | What it does |
 | --- | --- |
 | `help` | List service controls and Apps. |
-| `ps` | Show services and ports. |
+| `ps` | Show service status and ports. Use `ps -a` to include stopped containers. |
 | `logs -f app` | Follow the default App's logs. |
 | `about` or `app about` | Check the running App's environment and internal address. |
 | `admin about` | Inspect an App named `admin`. |
@@ -126,13 +126,15 @@ Point the domain at your host and allow inbound traffic on ports 80 and 443. To 
 forj deploy --host deploy@shop.example.com --domain shop.example.com
 ```
 
-On a fresh host, `--domain` starts one shared [GoForj Ingress](https://github.com/goforj/ingress/tree/9076d9128191715c83d8dc02c59acac8e6c37773) container using Go's standard HTTP library. GoForj verifies the pinned source and builds the image on the Docker host. The first build needs network access. Later deployments reuse the proxy. Give each Project its own domain. Other Apps stay private.
+On a fresh host, `--domain` starts one shared [GoForj Ingress](https://github.com/goforj/ingress/tree/5e4b50079f418e4969d5f5e1b693a10bdd039f21) container using Go's standard HTTP library. GoForj verifies the pinned source and builds the image on the Docker host. The first build needs network access. Later deployments reuse the proxy. Give each Project its own domain. The shared proxy routes that domain to the default HTTP App.
 
-Ingress obtains and renews Let's Encrypt certificates. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/).
+GoForj Ingress uses CertMagic to obtain and renew Let's Encrypt certificates automatically. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/).
 
-Use `--ingress native` to require standard Go or `--ingress pooled` to select the [pooled HTTP/1.1 preview](https://github.com/goforj/ingress/blob/960870e5b029ff52b99b2363ebdc46239f46c971/README.md#pooled-http11). The pooled path accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Other HTTP/1.1 methods return 405. Its listener and each upstream pool allow up to 2,048 connections.
+For Cloudflare DNS validation or a certificate you already own, [configure HTTPS on the Docker host](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/docs/https.md) before registering the domain. The proxy reads `/etc/forj/ingress.yml`. Keep DNS tokens and private keys out of the Project. The deployment command stays the same.
 
-GoForj leaves existing proxies in place. If you request a different engine, the deployment stops. On NGINX v0.1.0, a route change can interrupt requests to any App. [Migrate the whole host to Go](https://github.com/goforj/ingress/blob/960870e5b029ff52b99b2363ebdc46239f46c971/docs/migrate-nginx.md) during maintenance. Check the App's records before retrying an unanswered write.
+Use `--ingress native` to require standard Go or `--ingress pooled` to select the [pooled HTTP/1.1 preview](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/README.md#pooled-http11). The pooled path accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Other HTTP/1.1 methods return 405. Its listener and each upstream pool allow up to 2,048 connections.
+
+GoForj reuses the existing proxy. If you request a different engine, the deployment stops. Earlier Go previews need a [planned upgrade](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/docs/migrate-nginx.md#update-an-existing-go-image) to use CertMagic. On NGINX v0.1.0, a route change can interrupt requests to any App. [Migrate the whole host to Go](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/docs/migrate-nginx.md) during maintenance. Check the App's records before retrying an unanswered write.
 
 GoForj checks the certificate at ingress for up to eight seconds. If issuance takes longer, check again with `forj deploy:status`. Look for `connected` on the HTTPS line. A valid certificate alone cannot tell you whether the proxy can reach the App. Verify DNS and HTTPS from outside the host.
 
@@ -140,7 +142,9 @@ GoForj checks the certificate at ingress for up to eight seconds. If issuance ta
 curl -fsS https://shop.example.com/-/ready
 ```
 
-To withdraw HTTPS while keeping the App running, use `forj deploy:unroute`. GoForj stops routing new requests and waits for active requests to finish before disconnecting the proxy. If the wait times out, leave the network connected and retry `forj deploy:unroute`. Clear `FORJ_DOMAIN` and `FORJ_INGRESS` in CI.
+To withdraw HTTPS while keeping the App running, run `forj deploy:unroute` from the checkout that deployed it. GoForj stops routing new requests, clears the saved domain and waits for active requests to finish before disconnecting the proxy. If the wait times out, retry `forj deploy:unroute` before deploying privately.
+
+Clear `FORJ_DOMAIN` and `FORJ_INGRESS` in CI to keep HTTPS off. Published TCP and UDP ports stay open until you run `forj deploy --publish none`.
 
 To use your own container proxy on a new deployment, run `forj deploy --ingress external` and connect the proxy to the Project network.
 
@@ -155,7 +159,7 @@ forj deploy \
 forj deploy:status
 ```
 
-Keep BuildKit enabled to build the port proxy. This separate GoForj Ingress container binds port 9000 on **all IPv4 interfaces** by default. The App handles authentication and encryption for these connections.
+Keep BuildKit enabled to build the port proxy. This separate GoForj Ingress container binds port 9000 on **all IPv4 interfaces** by default. The App handles authentication and encryption for these connections. For example, if the App serves HTTP on port 3000, `--publish 9000:3000` exposes that endpoint without TLS on port 9000, even with a managed domain.
 
 | To do this | Run |
 | --- | --- |
@@ -245,7 +249,8 @@ Run `forj deploy:status` in the checkout that deployed the App. If a deployment 
 | A stopped App named `admin` | Start just that service with `forj use production up admin`. |
 | The live release differs from this checkout | Use the checkout that made the deployment or run `forj deploy` from the revision you intend to serve. |
 | A missing or changed build for rollback | Restore the `image-*` directory named in the report from backup. |
-| Ingress is disconnected or unavailable | Run `forj deploy` from the checkout you want to serve. Starting the App alone cannot restore the HTTPS route. |
+| A withdrawn route still has a connected proxy | Wait for active requests to finish, then retry `forj deploy:unroute` in the same checkout. |
+| Ingress is disconnected or unavailable | To restore public HTTPS, run `forj deploy` from the checkout with the intended domain. To finish removing HTTPS, retry `forj deploy:unroute`. |
 | A traffic switch timed out | Leave both containers in place until outstanding requests finish. Retry the interrupted command from the same checkout, either `forj deploy` or `forj deploy:rollback`. |
 | The previous release is running but GoForj could not save its history | Fix the write error in `_data/forj/`. Run `forj deploy:status` in the same checkout. If it offers to finish the rollback, run `forj deploy:rollback` again. |
 | The route exists but the certificate is unavailable | Check the domain's DNS records and inbound ports 80 and 443, then run `forj deploy:status` again. |
