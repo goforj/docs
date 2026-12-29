@@ -38,7 +38,7 @@ If the SSH host needs Docker, review the installation plan before you approve it
 
 GoForj builds Linux binaries, runs configured migrations, and waits for services to start.
 
-- For **private HTTP**, start the printed SSH tunnel if needed, then open the link. A Web UI links to its homepage. For an API, look for `"status":"ready"` at `/-/ready`.
+- For **private HTTP**, open the link to the Web UI or check for `"status":"ready"` at `/-/ready` on an API. If GoForj prints an `ssh -N` command, start it first and leave it running in a second terminal.
 - For **public HTTPS**, run the printed `curl` command to verify access.
 
 The next `forj deploy` uses the saved destination. On the same host, `--ingress loopback` keeps a saved domain public. To withdraw HTTPS, run `forj deploy:unroute`. If you change hosts, specify the domain again or choose `--ingress loopback` for private HTTP. Preview the public ports before moving them.
@@ -84,7 +84,9 @@ $ forj use production
 [production] shop · deploy@shop.example.com > logs -f app
 ```
 
-Press Ctrl+C to stop following logs. Type `exit` or press Ctrl+D to return to your shell. The selection lasts only for this console. Switching Docker contexts in another terminal leaves the console on its original target.
+Type `logs -f`, a space, and the first letters of a service name. Press Tab to complete it. Press Ctrl+C to stop following logs.
+
+Type `exit` or press Ctrl+D to return to your shell. The selection lasts only for this console. Switching Docker contexts in another terminal leaves the console on its original target.
 
 | In the console | What it does |
 | --- | --- |
@@ -247,7 +249,8 @@ Run `forj deploy:status` in the checkout that deployed the App. If a deployment 
 | What the report shows | What to do |
 | --- | --- |
 | A stopped App named `admin` | Start just that service with `forj use production up admin`. |
-| The live release differs from this checkout | Use the checkout that made the deployment or run `forj deploy` from the revision you intend to serve. |
+| SSH exits with `Address already in use` | Change only the local port in the printed command. For example, `-L 127.0.0.1:8080:127.0.0.1:41000` lets you use `http://127.0.0.1:8080/-/ready` while the Docker host keeps port 41000. |
+| The live release differs from this checkout | Check the release in the checkout that deployed it. If a traffic switch stopped midway, follow the recovery steps below. |
 | A missing or changed build for rollback | Restore the `image-*` directory named in the report from backup. |
 | A withdrawn route still has a connected proxy | Wait for active requests to finish, then retry `forj deploy:unroute` in the same checkout. |
 | Ingress is disconnected or unavailable | To restore public HTTPS, run `forj deploy` from the checkout with the intended domain. To finish removing HTTPS, retry `forj deploy:unroute`. |
