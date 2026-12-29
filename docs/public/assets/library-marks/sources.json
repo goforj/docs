@@ -20,6 +20,13 @@
     "height": 1000,
     "header": "/assets/library-marks/collection.header.webp"
   },
+  "command.webp": {
+    "source": "https://raw.githubusercontent.com/goforj/command/main/docs/assets/logo.png",
+    "sourceSha256": "434312a3a36a4e27e06f7281cb075de7eb7e4bc551f6d1363d410ce41f49bb5d",
+    "width": 1254,
+    "height": 1254,
+    "header": "/assets/library-marks/command.header.webp"
+  },
   "console.webp": {
     "source": "https://raw.githubusercontent.com/goforj/console/main/docs/assets/logo.png",
     "sourceSha256": "745789250e1d0a80f616d5b2246457a7fd27b35909f303accbd1a34ec7cf60b1",
