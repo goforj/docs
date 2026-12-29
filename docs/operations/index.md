@@ -34,7 +34,7 @@ The first interactive deployment asks where to run the App. If the default App s
 | SSH host | Use the Docker context shown in the prompt. | An SSH destination such as `deploy@shop.example.com`. |
 | Public domain | Keep HTTP private on the Docker host. | A hostname such as `shop.example.com` for [managed HTTPS](#use-a-public-domain). |
 
-If the SSH host needs Docker, review the installation plan before you approve it. Adding the SSH login to the Docker group grants root-equivalent access.
+If the SSH host needs Docker or Compose, review the installation plan before you approve it. When Docker already works, GoForj can add just the missing Compose plugin. Adding the SSH login to the Docker group grants root-equivalent access.
 
 GoForj builds Linux binaries, runs configured migrations, and waits for services to start.
 
@@ -46,7 +46,10 @@ The next `forj deploy` uses the saved destination. On the same host, `--ingress 
 Back up `deploy/production/.env` privately. It holds the App keys and database credentials. Restore it at the same path before deploying from a different checkout. If the file is missing and GoForj finds existing Project volumes on the host, `forj deploy` stops before starting services. This applies even after `down`.
 
 ::: details Docker Installation and Database Checks
-GoForj offers to install Docker on a fresh Debian 13 or Ubuntu 24.04 host. Preview the plan with `forj host:provision deploy@shop.example.com --dry-run`. If Debian 13 already has the distribution's `docker-cli` package and no local runtime or Docker data, GoForj keeps the client and installs the missing engine and tools.
+On Debian 13 and Ubuntu 24.04, preview the installation plan with `forj host:provision deploy@shop.example.com --dry-run`. Installation requires root or passwordless sudo.
+
+- **On a fresh host**, GoForj installs Docker Engine, Buildx and Compose. On Debian 13, it can keep the distribution's `docker-cli` package if the host has no local runtime or Docker data.
+- **If Docker works and Compose is missing**, GoForj offers the plugin that matches the Docker CLI's apt package. It leaves the running engine and group membership alone. If the plugin is already installed but fails, check `docker compose version` on the host and fix the installation before retrying.
 
 When you add a managed database from your checkout, GoForj generates its password and reminds you to update the backup. If an existing database's password is missing or blank, restore the key named in the error from your backup and rerun `forj deploy`.
 
