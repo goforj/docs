@@ -19,6 +19,8 @@ make benchmark-models
 
 Set `DOCS_DIR` to the docs checkout for a different layout. The main suite verifies 5,184 samples across four databases. The two file-backed suites run separately. The history import uses the recorded release pair by default. To compare another pair, run `make bench-regression BASE=<older-tag> CURRENT=<newer-tag>` and pass its output directory as `HISTORY` to `make benchmark-supplement`.
 
+If other work ran on the host during measurement, record what you observed in [observations.json](observations.json). Run `shasum -a 256 results.json` from `benchmarks/models` for the snapshot digest. The page shows each note under **Methodology** only for the listed database, ORM revision and UTC date. The chart tests check the digest to catch a second run on the same day. Keep every sample.
+
 Review the four snapshot diffs together. Check that each measured revision is available on GitHub. To validate the charts, install Node.js and run `npm run test:performance` from the docs checkout’s `docs` directory. The Reproduce links point to the benchmark sources. The client versions in each report identify the libraries actually measured.
 
 Each chart uses 24 rounds of 1,000 operations per client. The runner measures all six clients on one workload before starting the next. Every client starts in each position four times. Open **Round times** on a chart to compare the individual run averages. The raw snapshot stores the starting order in each sample’s zero-based `position` field.

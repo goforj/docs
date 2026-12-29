@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import observations from './observations.json' with { type: 'json' }
 import alternatives from './alternatives.json' with { type: 'json' }
 import extended from './extended.json' with { type: 'json' }
 import history from './history.json' with { type: 'json' }
@@ -9,6 +12,32 @@ import { databaseAnchor, modelGroup } from './charts.mjs'
 import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, ormTimingEvidence, roundTimes, sortBenchmarks } from '../../docs/.vitepress/theme/components/performance-comparisons.mjs'
 
 const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
+
+test('host observations describe the measured file and leave every chart value intact', () => {
+  const measured = readFileSync(new URL('./results.json', import.meta.url))
+  const fixture = structuredClone(snapshot)
+  fixture.revision = observations.revision
+  for (const [database, note] of Object.entries(observations.notes)) {
+    if (observations.revision === snapshot.revision && note.date === snapshot[database].date) {
+      assert.equal(createHash('sha256').update(measured).digest('hex'), observations.sha256)
+    }
+    fixture[database].date = note.date
+  }
+  const actual = modelGroup(fixture).charts
+  const other = modelGroup({ ...fixture, revision: '0'.repeat(40) }).charts
+  for (const [index, chart] of actual.entries()) {
+    const note = observations.notes[chart.database]
+    const suffix = note ? ' ' + note.text : ''
+    assert.equal(chart.note, other[index].note + suffix)
+    assert.deepEqual({ ...chart, note: other[index].note }, other[index])
+  }
+  for (const [database, note] of Object.entries(observations.notes)) {
+    assert.ok(note.text.trim())
+    const changed = structuredClone(fixture)
+    changed[database].date = '2000-01-01'
+    assert.ok(modelGroup(changed).charts.every(chart => !chart.note.includes(note.text)))
+  }
+})
 
 test('Boolean count is optional and never changes the primary charts or their six clients', () => {
   const older = structuredClone(snapshot)

@@ -1,3 +1,5 @@
+import observations from './observations.json' with { type: 'json' }
+
 const labels = { raw: 'Raw SQL (Go)', orm: 'GoForj ORM', gorm: 'GORM', laravel: 'Laravel Go', bun: 'Bun', ent: 'Ent' }
 const workloads = {
   find: ['Find by ID', 'Load one post by primary key, including all five columns.'],
@@ -90,8 +92,9 @@ const columns = [
   { id: 'bytes', icon: 'hard-drive', title: 'Bytes / op', shortTitle: 'B / op', direction: 'Lower uses less', log: false },
 ]
 
-function charts(data, examples) {
+function charts(data, examples, observation) {
   const { database, date, cpu, arch, sqlite, engine, versions } = data
+  const hostNote = observation && observation.date === date ? ' ' + observation.text : ''
   const inMemory = database === 'sqlite'
   const server = databases[database] + ' ' + (inMemory ? sqlite : engine.split('-')[0])
   const setup = {
@@ -118,7 +121,7 @@ function charts(data, examples) {
     operation,
     iterations: data.iterations,
     environment: `${date} UTC · ${cpu} · Linux ${arch} · ${server} · Go ${versions.go}${driverVersion}${Object.entries(labels).filter(([client]) => versions[client]).map(([client, label]) => ` · ${label} ${versions[client]}`).join('')}`,
-    note: `${setup}${scheduleNote(data, key)}${reuseNote}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.`,
+    note: `${setup}${scheduleNote(data, key)}${reuseNote}${writes.has(key) ? writeNote : ''} Time and memory show medians across ${rounds} runs of ${data.iterations.toLocaleString('en-US')} operations. Whiskers show the range of run averages. Throughput is one second divided by the median time per operation. Allocations and bytes cover the Go client and driver heap only. Server memory and native allocations are excluded.${hostNote}`,
     columns,
     rows: rows(data, key, examples),
     ...(key === 'count' && data.booleanCount?.rounds?.length ? { booleanCount: booleanCountDiagnostic(data, rounds) } : {}),
@@ -126,6 +129,7 @@ function charts(data, examples) {
 }
 
 export function modelGroup(snapshot, logo) {
+  const notes = snapshot.revision === observations.revision ? observations.notes : {}
   return {
     id: 'database',
     label: 'Database',
@@ -135,7 +139,7 @@ export function modelGroup(snapshot, logo) {
     reproduce: `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`,
     description: 'Compare Go database clients in one binary. Each uses one connection and the same driver per database.',
     databases: Object.fromEntries(Object.entries(databases).filter(([database]) => snapshot[database])),
-    charts: Object.keys(databases).filter(database => snapshot[database]).flatMap(database => charts(snapshot[database], snapshot.examples)),
+    charts: Object.keys(databases).filter(database => snapshot[database]).flatMap(database => charts(snapshot[database], snapshot.examples, notes[database])),
   }
 }
 

@@ -1,0 +1,10 @@
+{
+  "revision": "90b72a0e3a3f9630b5c2e3a0e7396237220c56e7",
+  "sha256": "5209535835890c06fbe6033d6d61ddc5b8567ad5b75ec1b3f6a8c27315391f98",
+  "notes": {
+    "mysql": {
+      "date": "2026-12-29",
+      "text": "Other Go tests ran on the host during parts of MySQL rounds 19 and 20. We kept all 24 rounds. We could not isolate the effect on individual timings."
+    }
+  }
+}
