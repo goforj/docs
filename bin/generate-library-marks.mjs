@@ -15,7 +15,11 @@ try {
   for (const name of (await fs.readdir(pages)).filter(name => name.endsWith('.md') && name !== 'index.md').sort()) {
     const source = await fs.readFile(path.join(pages, name), 'utf8')
     const url = source.match(/<img[^>]+src="(https:\/\/raw\.githubusercontent\.com\/goforj\/[^\"]+)"/)?.[1]
-    if (!url) throw new Error(`No original library artwork in ${name}`)
+    // Libraries without their own artwork retain the catalog's site-icon fallback.
+    if (!url) {
+      console.log(`Skipped ${name} (no original library artwork)`)
+      continue
+    }
     const response = await fetch(url)
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`)
     const bytes = Buffer.from(await response.arrayBuffer())
