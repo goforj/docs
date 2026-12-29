@@ -246,10 +246,11 @@ On a host with Docker Compose alone, use `docker compose up -d --build --wait` a
 
 Run `forj deploy:status` in the checkout that deployed the App. If a deployment is in progress, let it finish and check again.
 
-| What the report shows | What to do |
+| What you see | What to do |
 | --- | --- |
 | A stopped App named `admin` | Start just that service with `forj use production up admin`. |
 | SSH exits with `Address already in use` | Change only the local port in the printed command. For example, `-L 127.0.0.1:8080:127.0.0.1:41000` lets you use `http://127.0.0.1:8080/-/ready` while the Docker host keeps port 41000. |
+| `db` or `cache` cannot find its client | App commands run inside the container. The default image omits SQL clients and `redis-cli`. Use `db --method local --print` to preview the client command. The cache shell requires a Redis-backed store. |
 | The live release differs from this checkout | Check the release in the checkout that deployed it. If a traffic switch stopped midway, follow the recovery steps below. |
 | A missing or changed build for rollback | Restore the `image-*` directory named in the report from backup. |
 | A withdrawn route still has a connected proxy | Wait for active requests to finish, then retry `forj deploy:unroute` in the same checkout. |
