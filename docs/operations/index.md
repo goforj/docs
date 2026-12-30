@@ -247,6 +247,8 @@ forj deploy:status
 forj deploy:status --json
 ```
 
+If you press Ctrl+C or CI sends SIGTERM during activation, give GoForj up to three minutes to restore a compatible release. Check the live release ID before rolling back. A database migration can keep running after the CLI exits. GoForj blocks changes to that deployment until the migration finishes. Check its result before retrying.
+
 When a compatible previous release is available, restore it with the interactive rollback. Check the restored release ID and readiness URL before returning traffic.
 
 ```bash
