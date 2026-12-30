@@ -1,16 +1,24 @@
 {
-  "revision": "90b72a0e3a3f9630b5c2e3a0e7396237220c56e7",
-  "sha256": "5209535835890c06fbe6033d6d61ddc5b8567ad5b75ec1b3f6a8c27315391f98",
+  "revision": "71711abcf7dd83b05088a3275b6e2fb6ab678843",
+  "sha256": "4bc35c83ae7cac1584d7876f80ac0c7f58aed2f2a3bc5fd6191413a0a9bffadb",
   "notes": {
+    "postgres": {
+      "date": "2026-12-30",
+      "text": "Other Go tests and builds ran on the host during the PostgreSQL comparison. We kept all 24 rounds. We could not isolate the effect on individual timings."
+    },
     "mysql": {
-      "date": "2026-12-29",
-      "text": "Other Go tests ran on the host during parts of MySQL rounds 19 and 20. We kept all 24 rounds. We could not isolate the effect on individual timings."
+      "date": "2026-12-30",
+      "text": "Other Go tests and builds ran on the host during the MySQL comparison. Separate Go benchmarks overlapped parts of rounds 20 through 22. We kept all 24 rounds. We could not isolate the effect on individual timings."
+    },
+    "mariadb": {
+      "date": "2026-12-30",
+      "text": "Other Go builds ran on the host during the MariaDB comparison. We kept all 24 rounds. We could not isolate the effect on individual timings."
     }
   },
   "sqlitePair": {
-    "revision": "d24bd89abc2c6acd3c9a966af8876627551baa54",
-    "sha256": "c14664c1755d77743d0b80243944d0110546f0dc59bff4fc578ac613d1ebc252",
+    "revision": "71711abcf7dd83b05088a3275b6e2fb6ab678843",
+    "sha256": "79bbdb1bf557b6806cf6a4b418f8e33c60109818b1848a3c3fd675b4d868629d",
     "date": "2026-12-30",
-    "text": "A separate test process ran on the host during parts of rounds 4 through 7. We kept all 24 rounds for each driver. Its effect on individual timings is unknown."
+    "text": "We observed Go compiler processes on the host during round 4 of the paired SQLite comparison. We kept all 24 rounds for each driver. The effect on individual timings is unknown."
   }
 }
