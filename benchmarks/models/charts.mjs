@@ -92,7 +92,7 @@ const columns = [
   { id: 'bytes', icon: 'hard-drive', title: 'Bytes / op', shortTitle: 'B / op', direction: 'Lower uses less', log: false },
 ]
 
-function charts(data, examples, observation) {
+function charts(data, examples, observation, sqliteDriver) {
   const { database, date, cpu, arch, sqlite, engine, versions } = data
   const hostNote = observation && observation.date === date ? ' ' + observation.text : ''
   const inMemory = database === 'sqlite'
@@ -104,7 +104,7 @@ function charts(data, examples, observation) {
     sqlite: 'SQLite runs in memory without disk or network I/O.',
   }[database]
   const rounds = new Set(data.runs.map(run => run.round)).size
-  const [driver, driverLabel] = drivers[database]
+  const [driver, driverLabel] = sqliteDriver === 'sqlite' ? ['goforjSQLite', 'GoForj SQLite'] : drivers[database]
   const driverVersion = versions[driver] ? ` · ${driverLabel} ${versions[driver]}` : ''
   const reuseNote = database === 'mysql' || database === 'mariadb'
     ? ' GoForj ORM can reuse prepared statements during warmup and timing. Each operation still sends its current parameters to the server.'
@@ -113,7 +113,8 @@ function charts(data, examples, observation) {
     ? ' Each write commits separately. Storage latency can dominate these timings. Check the ranges before comparing medians.'
     : ' Each write commits separately.'
   return Object.entries(workloads).filter(([key]) => data.runs.some(run => run.results[key])).map(([key, [tab, operation]]) => ({
-    id: `database-${database}-${key}`,
+    id: `database-${sqliteDriver ?? database}-${key}`,
+    ...(sqliteDriver ? { sqliteDriver } : {}),
     database,
     key,
     tab,
@@ -128,8 +129,17 @@ function charts(data, examples, observation) {
   }))
 }
 
-export function modelGroup(snapshot, logo) {
+export function modelGroup(snapshot, logo, sqliteSnapshot) {
+  if (sqliteSnapshot) {
+    for (const [key, driver] of Object.entries({ sqlite: 'goforj.dev/sqlite', sqlite3: 'github.com/mattn/go-sqlite3' })) {
+      if (sqliteSnapshot[key]?.database !== 'sqlite' || sqliteSnapshot[key]?.driver !== driver) {
+        throw new Error(`Invalid SQLite driver report ${key}`)
+      }
+    }
+  }
+  const available = Object.keys(databases).filter(database => snapshot[database] || (database === 'sqlite' && sqliteSnapshot))
   const notes = snapshot.revision === observations.revision ? observations.notes : {}
+  const sqliteNote = sqliteSnapshot?.revision === observations.sqlitePair?.revision ? observations.sqlitePair : undefined
   return {
     id: 'database',
     label: 'Database',
@@ -137,9 +147,23 @@ export function modelGroup(snapshot, logo) {
     logo,
     source: 'https://github.com/goforj/docs/blob/main/benchmarks/models/results.json',
     reproduce: `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`,
-    description: 'Compare Go database clients in one binary. Each uses one connection and the same driver per database.',
-    databases: Object.fromEntries(Object.entries(databases).filter(([database]) => snapshot[database])),
-    charts: Object.keys(databases).filter(database => snapshot[database]).flatMap(database => charts(snapshot[database], snapshot.examples, notes[database])),
+    description: 'Each chart compares Go clients in one binary. All clients use the same driver and one connection each.',
+    databases: Object.fromEntries(available.map(database => [database, databases[database]])),
+    ...(sqliteSnapshot ? { sqliteDrivers: { sqlite: 'GoForj SQLite', sqlite3: 'go-sqlite3' } } : {}),
+    charts: available.flatMap(database => {
+      if (database !== 'sqlite' || !sqliteSnapshot) return charts(snapshot[database], snapshot.examples, notes[database])
+      return ['sqlite', 'sqlite3'].flatMap(driver => charts(sqliteSnapshot[driver], sqliteSnapshot.examples, sqliteNote, driver).map(chart => ({
+        ...chart,
+        revision: sqliteSnapshot.revision,
+        source: 'https://github.com/goforj/docs/blob/main/benchmarks/models/sqlite.json',
+        reproduce: `https://github.com/goforj/orm/tree/${sqliteSnapshot.revision}/benchmarks/models`,
+        reproduceCommand: 'go -C benchmarks run ./cmd/bench models --sqlite',
+        operation: chart.key === 'insert'
+          ? 'Publish one post and return its generated ID. Raw SQL uses LastInsertId. All five ORMs use RETURNING.'
+          : chart.operation,
+        note: `${chart.note} All six clients use ${sqliteSnapshot[driver].driver}. Each driver ran first in 12 of the 24 rounds. Both drivers use the same SQLite source revision. GoForj SQLite embeds a Go build of SQLite. The go-sqlite3 driver calls the system library through cgo.`,
+      })))
+    }),
   }
 }
 
@@ -153,4 +177,15 @@ export function databaseAnchor(hash) {
   }
   if (Object.hasOwn(legacy, hash)) return `#bench-database-postgres-${legacy[hash]}`
   return hash.replace(/^#bench-models(?=-|$)/, '#bench-database')
+}
+
+// databaseWorkloads keeps the two SQLite driver reports in separate workload panels.
+export function databaseWorkloads(group, selected) {
+  return group.charts.filter(chart => chart.database === selected.database && chart.sqliteDriver === selected.sqliteDriver)
+}
+
+// databaseSelection preserves the current workload when changing database or SQLite driver.
+export function databaseSelection(group, selected, database, sqliteDriver = database === 'sqlite' ? 'sqlite' : undefined) {
+  const candidates = group.charts.filter(chart => chart.database === database && (!group.sqliteDrivers || chart.sqliteDriver === sqliteDriver))
+  return (candidates.find(chart => chart.key === selected.key) ?? candidates[0]).id
 }

@@ -2,7 +2,7 @@
 import { nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import evidence from '../../data/performance-stats.json'
 import searchEvidence from '../../data/search-performance.json'
-import modelEvidence from '../../../../benchmarks/models/results.json'
+import { data as modelEvidence } from './database-benchmarks.data.js'
 import { databaseAnchor, modelGroup } from '../../../../benchmarks/models/charts.mjs'
 import libraryEvidence from '../../../../benchmarks/library/results.json'
 import DatabaseReports from './DatabaseReports.vue'
@@ -157,7 +157,7 @@ const featureChart = {
   }),
 }
 const workloadGroups = {
-  database: modelGroup(modelEvidence, ormLogo),
+  database: modelGroup(modelEvidence.network, ormLogo, modelEvidence.sqlite),
   http: {
     id: 'http',
     label: 'Web',
@@ -277,6 +277,7 @@ onMounted(() => {
   window.addEventListener('scroll', scheduleActiveCategory, { passive: true })
   window.addEventListener('resize', scheduleActiveCategory)
   window.addEventListener('hashchange', syncBenchmarkLink)
+  window.addEventListener('popstate', syncBenchmarkLink)
   // The docs layout restores the initial fragment when it mounts.
   nextTick(syncBenchmarkLink)
 })
@@ -287,6 +288,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', scheduleActiveCategory)
   window.removeEventListener('resize', scheduleActiveCategory)
   window.removeEventListener('hashchange', syncBenchmarkLink)
+  window.removeEventListener('popstate', syncBenchmarkLink)
 })
 </script>
 <template>

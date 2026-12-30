@@ -16,6 +16,8 @@ const props = defineProps({
   missing: { type: Array, default: () => [] },
   source: { type: String, required: true },
   reproduce: { type: String, required: true },
+  reproduceCommand: { type: String, default: '' },
+  revision: { type: String, default: '' },
   note: { type: String, required: true },
   http: { type: Boolean, default: false },
   environment: { type: String, default: '' },
@@ -202,6 +204,8 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       </details>
       <details name="database-evidence">
         <summary>Go &amp; SQL</summary>
+        <p v-if="revision">Benchmark runner revision <a :href="`https://github.com/goforj/orm/tree/${revision}`"><code>{{ revision.slice(0, 12) }}</code></a>.</p>
+        <p v-if="reproduceCommand">At this revision, run <code>{{ reproduceCommand }}</code>.</p>
         <p>The Go examples come from the benchmarked revision. A separate, untimed run captured the SQL for each client on the same database engine.</p>
         <p v-if="workload === 'mixed'">The SQL capture shows four reads and one update in a complete cycle.</p>
         <div class="bench-implementation-grid">

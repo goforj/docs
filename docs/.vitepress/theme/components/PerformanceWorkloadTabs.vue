@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import PerformanceChart from './PerformanceChart.vue'
+import { databaseSelection, databaseWorkloads } from '../../../../benchmarks/models/charts.mjs'
 
 const props = defineProps({
   group: { type: Object, required: true },
@@ -10,7 +11,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 const chart = computed(() => props.group.charts.find(chart => chart.id === props.selected))
-const tabs = computed(() => props.group.charts.filter(item => item.database === chart.value?.database))
+const tabs = computed(() => databaseWorkloads(props.group, chart.value))
 const panelId = computed(() => `${props.group.id}-results`)
 
 function onTabKeydown(event, index) {
@@ -45,8 +46,21 @@ function onTabKeydown(event, index) {
           :key="database"
           type="button"
           :aria-pressed="chart.database === database"
-          @click="emit('select', (group.charts.find(item => item.database === database && item.key === chart.key) ?? group.charts.find(item => item.database === database)).id)"
+          @click="emit('select', databaseSelection(group, chart, database))"
         >{{ label }}</button>
+      </div>
+      <div v-if="group.sqliteDrivers && chart.database === 'sqlite'" class="bench-sqlite-drivers" role="group" aria-label="SQLite driver">
+        <span class="bench-driver-label">SQLite driver</span>
+        <div class="bench-driver-options">
+          <button
+            v-for="(label, driver) in group.sqliteDrivers"
+            :key="driver"
+            type="button"
+            :aria-pressed="chart.sqliteDriver === driver"
+            @click="emit('select', databaseSelection(group, chart, 'sqlite', driver))"
+          >{{ label }}</button>
+        </div>
+        <span class="bench-driver-scope">Same driver for all six clients</span>
       </div>
       <div class="bench-workload-tabs" role="tablist" :aria-label="`${group.label} workloads`">
         <button
@@ -79,8 +93,10 @@ function onTabKeydown(event, index) {
         :note="`${group.description} ${chart.note}`"
         :environment="chart.environment ?? group.environment"
         :logo="group.logo"
-        :source="source"
-        :reproduce="reproduce"
+        :source="chart.source ?? source"
+        :reproduce="chart.reproduce ?? reproduce"
+        :reproduce-command="chart.reproduceCommand"
+        :revision="chart.revision"
         :http="group.id === 'http'"
         embedded
       >
@@ -124,7 +140,26 @@ function onTabKeydown(event, index) {
   outline: 2px solid var(--gf-nav);
   outline-offset: -2px;
 }
+.bench-sqlite-drivers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--gf-line);
+  background: var(--gf-code-chrome);
+  font-size: 11px;
+}
+.bench-driver-label { color: var(--gf-ink); font-weight: 600; }
+.bench-driver-options { display: flex; padding: 3px; border: 1px solid var(--gf-line); background: var(--gf-ground); }
+.bench-driver-options button { padding: 6px 12px; color: var(--gf-ink-2); font-size: 12px; font-weight: 600; }
+.bench-driver-options button:hover { background: var(--gf-code-chrome); }
+.bench-driver-options button[aria-pressed='true'] { background: var(--gf-accent-soft); color: var(--gf-accent-hi); box-shadow: inset 0 -2px var(--gf-accent); }
+.bench-driver-options button:focus-visible { outline: 2px solid var(--gf-nav); outline-offset: -2px; }
+.bench-driver-scope { color: var(--gf-ink-2); }
 @media (max-width: 520px) {
+  .bench-sqlite-drivers { padding: 10px 12px; gap: 8px 12px; }
+  .bench-driver-scope { flex-basis: 100%; }
   .bench-workload-tabs { padding-inline: 12px; }
   .bench-databases { padding-inline: 0; }
   .bench-databases button { flex: 1; padding-inline: 4px; }

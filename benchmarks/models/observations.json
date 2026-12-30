@@ -6,5 +6,11 @@
       "date": "2026-12-29",
       "text": "Other Go tests ran on the host during parts of MySQL rounds 19 and 20. We kept all 24 rounds. We could not isolate the effect on individual timings."
     }
+  },
+  "sqlitePair": {
+    "revision": "d24bd89abc2c6acd3c9a966af8876627551baa54",
+    "sha256": "c14664c1755d77743d0b80243944d0110546f0dc59bff4fc578ac613d1ebc252",
+    "date": "2026-12-30",
+    "text": "A separate test process ran on the host during parts of rounds 4 through 7. We kept all 24 rounds for each driver. Its effect on individual timings is unknown."
   }
 }
