@@ -84,7 +84,7 @@ forj use
 forj use production
 ```
 
-Runtime commands such as `ps`, `logs`, `about`, and `down` print the selected destination to standard error and run against that deployment. Development commands such as `build`, `dev`, and `make:controller` continue to use the local checkout.
+Runtime commands such as `ps`, `logs`, `about`, and `down` print the selected destination to standard error and run against that deployment. Development commands such as `build`, `dev`, and `make:controller` continue to use the local checkout. Framework backup commands use the checkout's database and storage configuration. Check it with `forj backup:plan`.
 
 ```bash
 forj ps
@@ -93,7 +93,9 @@ forj admin about
 forj build
 ```
 
-Run a command against another target once by naming the target before the command. This does not change the saved selection.
+GoForj checks the saved Docker daemon identity even when you name the selected target again. If you move production to a new host, review `deploy.yaml` and run `forj use production` again to verify the new destination.
+
+If the Project also has a staging target, name it before a runtime command to run it once and keep production selected.
 
 ```bash
 forj use staging about
@@ -154,11 +156,14 @@ Verify the public endpoint from outside the host.
 curl -fsS https://shop.example.com/-/ready
 ```
 
-Withdraw managed HTTPS and leave the App running with `forj deploy:unroute`. Confirm the target when prompted. For automation, include both target and no-interaction flags.
+Use `forj deploy:unroute` to withdraw managed HTTPS and leave the App running. If CI sets `FORJ_DOMAIN`, clear it first. The generated workflow passes it as an explicit request to enable HTTPS.
 
 ```bash
-forj deploy:unroute --target production --no-interaction
+forj deploy:unroute --target production
+forj deploy:status --target production
 ```
+
+Confirm the target when prompted. Check that the domain is gone from the status report. HTTPS stays off across deployments, even if another checkout still lists the domain in `deploy.yaml`. To restore it, deploy with `--domain shop.example.com`.
 
 Use `--ingress external` when your own container proxy will connect to the Project network. Use `--ingress loopback` for private host access. If you already published a managed domain, withdraw it with `forj deploy:unroute` first.
 
@@ -174,13 +179,13 @@ forj deploy --target production \
 
 The separate GoForj Ingress port proxy binds published ports on all IPv4 interfaces by default. The App handles authentication and encryption for these connections. A published HTTP port does not use managed HTTPS.
 
-An explicit `--publish` list replaces the saved mappings for this target. Use `none` to close all TCP and UDP mappings.
+An explicit `--publish` list replaces the saved mappings for this target. To close all TCP and UDP mappings, clear `FORJ_PUBLISH` in CI and deploy with `--publish none`.
 
 ```bash
 forj deploy --target production --publish none
 ```
 
-TCP ports 80, 443, and 18081 are reserved. HTTPS routes and raw TCP or UDP mappings can be withdrawn independently.
+Raw ports stay closed until you explicitly pass `--publish` again. Withdrawing HTTPS leaves raw ports open, including any that forward plain HTTP. Keep `deploy.yaml` current for new hosts and offline previews. GoForj reserves TCP ports 80, 443, and 18081.
 
 ## Automate Deployments
 
