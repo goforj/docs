@@ -63,6 +63,10 @@ On the first deploy, GoForj uses `deploy/<target>/.env` if present or creates se
 forj deploy --target production --env-file /secure/shop.env
 ```
 
+To develop with SQLite and deploy with PostgreSQL, include `postgres` in `DB_SUPPORTED_DRIVERS` in your Project's `.env.example` and `.env`, then run `forj generate --db`. Commit `.env.example` so CI builds with the same driver list. Set `DB_DRIVER=postgres` in the production file. The App and its migration use the same connection. Switching drivers does not move existing data.
+
+For an existing PostgreSQL or MariaDB server, supply `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in that file. For a named App, prefix every connection setting, including the driver. For example, the `admin` App uses `ADMIN_DB_DRIVER`, `ADMIN_DB_HOST`, and the other `ADMIN_DB_*` keys. This keeps its migrations separate from the default App's database.
+
 Put optional Compose changes in `deploy/<target>/compose.override.yaml`. GoForj saves the override and its referenced files on the host. A clone without an override reuses that snapshot. Supply a complete replacement to change it or deploy a zero-byte `compose.override.yaml` to remove it.
 
 ### Preview a Deployment
@@ -95,6 +99,8 @@ forj admin about
 forj build
 ```
 
+If an App shares a CLI command name, put `--` before the App name. For example, `forj -- logs --help` shows help for the deployed App named `logs`. The command `forj logs --help` shows how to read service logs.
+
 GoForj checks the saved Docker daemon identity even when you name the selected target again. If you move production to a new host, review `deploy.yaml` and run `forj use production` again to verify the new destination.
 
 If the Project also has a staging target, name it before a runtime command to run it once and keep production selected.
@@ -106,7 +112,7 @@ forj use staging logs -f
 
 Run `forj use production --help` to see the available service controls and App command syntax. Run `forj use local` to return this checkout to local development.
 
-Before changing a configured deployment, type the Compose project name when prompted. GoForj also asks before running App commands it cannot identify as read-only.
+Before changing an existing deployment, type the Compose project name when prompted. This also applies when you specify `--host` from a checkout without `deploy.yaml`. GoForj asks before running App commands it cannot identify as read-only.
 
 CI ignores personal selections and cannot set or clear them. Name the target on each command. For changes, pass `--no-interaction` to confirm the operation.
 
@@ -178,7 +184,7 @@ forj deploy --target production \
 
 The separate GoForj Ingress port proxy binds published ports on all IPv4 interfaces by default. The App handles authentication and encryption for these connections. A published HTTP port does not use managed HTTPS.
 
-An explicit `--publish` list replaces the saved mappings for this target. To close all TCP and UDP mappings, clear `FORJ_PUBLISH` in CI and deploy with `--publish none`.
+Each explicit `--publish` list replaces all saved mappings for the target. To keep only TCP in the example above, deploy with `--publish 9000:7000/tcp`. Later deploys reuse that list even if `deploy.yaml` still includes UDP. Clear `FORJ_PUBLISH` in CI before removing any mappings. Use `--publish none` to close all raw ports.
 
 ```bash
 forj deploy --target production --publish none
@@ -188,7 +194,7 @@ Raw ports stay closed until you explicitly pass `--publish` again. Withdrawing H
 
 ## Automate Deployments
 
-Run `forj deploy:ci` to create `.github/workflows/forj-deploy.yml`. The command uses the active target, the only shared target, or `production` for a new Project. Pass `--target` to choose another. By default, the workflow deploys after a successful `CI` workflow on a push to `main`. Review and commit the generated workflow and `deploy.yaml`.
+Run `forj deploy:ci` to create `.github/workflows/forj-deploy.yml`. The command uses the active target, the only shared target, or `production` for a new Project. Pass `--target` to choose another. By default, the workflow deploys after a successful `CI` workflow on a push to `main`. GoForj checks that the build workflow's branch filters accept pushes to that branch. Review and commit the generated workflow and `deploy.yaml`.
 
 ```bash
 forj deploy:ci
