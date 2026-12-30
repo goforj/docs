@@ -77,7 +77,9 @@ Review the Apps, migrations, public ports, target, and generated command. A Proj
 
 ### Select a Runtime Target
 
-Use `forj use` to list shared targets and show the active selection. Select production once for this user and Project checkout. The selection persists across terminals in your user configuration directory. Other checkouts start in local development.
+Run `forj use` to list targets without connecting to a host. An asterisk (`*`) marks your selection. If you see `!`, review the changed destination before selecting it again. The list shows configured domains. Run `forj deploy:status` to check the live deployment.
+
+Select production once for this checkout. GoForj saves the selection in your user configuration directory. It persists across terminals. Other checkouts start in local development.
 
 ```bash
 forj use
@@ -102,21 +104,18 @@ forj use staging about
 forj use staging logs -f
 ```
 
-Return the checkout to local development with `forj use local`. CI ignores personal selections. In automation, name the target on each command.
+Run `forj use production --help` to see the available service controls and App command syntax. Run `forj use local` to return this checkout to local development.
 
-```bash
-forj use local
-forj use production --no-interaction restart
-```
+Before changing a configured deployment, type the Compose project name when prompted. GoForj also asks before running App commands it cannot identify as read-only.
 
-Before changing a configured deployment, type the Compose project name when prompted. GoForj also asks before running App commands it cannot identify as read-only. In automation, pass an explicit target and `--no-interaction`, including for rollback.
+CI ignores personal selections and cannot set or clear them. Name the target on each command. For changes, pass `--no-interaction` to confirm the operation.
 
-```bash
-forj deploy --target production --no-interaction
-forj deploy:rollback --target production --no-interaction
-```
-
-Run `forj use production --help` to list service controls and App commands available for the selected target. Keep using your usual terminal.
+| Task | CI command |
+| --- | --- |
+| Inspect services | `forj use production ps` |
+| Restart services | `forj use production --no-interaction restart` |
+| Deploy | `forj deploy --target production --no-interaction` |
+| Roll back | `forj deploy:rollback --target production --no-interaction` |
 
 ### Deploy to Multiple Targets
 
