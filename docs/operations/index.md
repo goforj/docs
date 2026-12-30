@@ -44,7 +44,7 @@ forj deploy:status
 forj logs -f
 ```
 
-`deploy.yaml` records shared target details such as the host, Docker context, domain, ingress mode, and published ports. The first guided deployment saves the destination here. Edit this file when you need to change a shared target, then review and commit it so another checkout can use the destination. It contains no production secrets.
+`deploy.yaml` records shared target details such as the host, Docker context, domain, ingress mode, and published ports. During guided setup, GoForj saves the target once the host has the release, before migrations run. Review and commit this file so another checkout can use the destination. It contains no production secrets.
 
 ```yaml
 targets:
@@ -98,6 +98,8 @@ forj about
 forj admin about
 forj build
 ```
+
+Use `forj stop app` and `forj start app` to stop and start an existing container. `forj restart app` restarts it. These commands skip generated migrations. Use `forj up` to recreate missing services and wait for readiness. Compose can rerun migration dependencies during `up`.
 
 If an App shares a CLI command name, put `--` before the App name. For example, `forj -- logs --help` shows help for the deployed App named `logs`. The command `forj logs --help` shows how to read service logs.
 
@@ -174,7 +176,7 @@ Use `--ingress external` when your own container proxy will connect to the Proje
 
 ### Publish TCP and UDP Ports
 
-Use `--publish` to forward host ports to an App listening on its container network interface. Repeat the flag for each mapping. The default protocol is TCP.
+Use `--publish` to forward host ports to an App listening on its container network interface. Repeat the flag for each mapping. The default protocol is TCP. To route UDP to a named App, use a mapping such as `9001:game:7000/udp`. The App name must fit Docker's 63-character DNS label limit.
 
 ```bash
 forj deploy --target production \
@@ -247,7 +249,14 @@ forj deploy:status
 forj deploy:status --json
 ```
 
-If you press Ctrl+C or CI sends SIGTERM during activation, give GoForj up to three minutes to restore a compatible release. Check the live release ID before rolling back. A database migration can keep running after the CLI exits. GoForj blocks changes to that deployment until the migration finishes. Check its result before retrying.
+If you press Ctrl+C or CI sends SIGTERM during activation, give GoForj up to three minutes to restore a compatible release. Check the live release ID before rolling back. A database migration can keep running after the CLI exits. GoForj blocks changes to that deployment until the migration finishes. Inspect the service and its logs, even if the first deployment failed. For the default App on production, run these commands.
+
+```bash
+forj use production ps -a
+forj use production logs --tail 30 migrate_app
+```
+
+Correct the failure and retry with `forj deploy --target production`. If the failed update added a managed database, GoForj reuses its saved password. Pass `--env-file` again for other settings you changed during that update. Automatic rollback stays disabled while a release with migrations is unfinished.
 
 When a compatible previous release is available, restore it with the interactive rollback. Check the restored release ID and readiness URL before returning traffic.
 
