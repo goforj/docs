@@ -8,7 +8,8 @@ import extended from './extended.json' with { type: 'json' }
 import history from './history.json' with { type: 'json' }
 import { releaseRows, scenarios } from './reports.mjs'
 import snapshot from './results.json' with { type: 'json' }
-import { databaseAnchor, modelGroup } from './charts.mjs'
+import { databaseAnchor, databaseSelection, databaseWorkloads, modelGroup } from './charts.mjs'
+import sqliteSnapshot from './sqlite.json' with { type: 'json' }
 import { benchmarkWarnings, compareBenchmark, formatBenchmarkBytes, ormTimingEvidence, roundTimes, sortBenchmarks } from '../../docs/.vitepress/theme/components/performance-comparisons.mjs'
 
 const databases = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' }
@@ -114,13 +115,18 @@ for (const database of Object.keys(databases)) {
   })
 }
 
-test('the published Count diagnostics match the six-client fixture on all four engines', () => {
-  const charts = modelGroup(snapshot).charts
+const archived = modelGroup(snapshot)
+const published = modelGroup(snapshot, undefined, sqliteSnapshot)
+const comparisons = [
+  ...Object.keys(databases).map(database => [database, database, snapshot[database], archived]),
+  ...['sqlite', 'sqlite3'].map(driver => [driver, 'sqlite', sqliteSnapshot[driver], published]),
+]
+
+test('the published Count diagnostics match the six-client fixture on all four engines and both SQLite drivers', () => {
   const arms = ['orm', 'orm-fixed', 'raw', 'raw-fixed']
-  for (const database of Object.keys(databases)) {
-    const data = snapshot[database]
+  for (const [id, database, data, group] of comparisons) {
     const primary = data.runs[0].results.count
-    const { rows, booleanCount } = charts.find(chart => chart.id === `database-${database}-count`)
+    const { rows, booleanCount } = group.charts.find(chart => chart.id === `database-${id}-count`)
     assert.equal(rows.length, 6)
     assert.equal(booleanCount.iterations, data.iterations)
     assert.deepEqual(booleanCount.rows.map(row => row.driver), arms)
@@ -160,9 +166,8 @@ test('the page links to the measured ORM revision and exposes the same operation
   }
 })
 
-for (const database of Object.keys(databases)) {
-  test(database + ' shows the median and range from all measured runs', () => {
-    const data = snapshot[database]
+for (const [id, database, data, group] of comparisons) {
+  test((data.driver ?? database) + ' shows the median and range from all measured runs', () => {
     assert.equal(data.database, database)
     const clients = ['raw', 'orm', 'gorm', 'laravel', 'bun', 'ent']
     const rounds = [...new Set(data.runs.map(run => run.round))].sort((a, b) => a - b)
@@ -170,7 +175,9 @@ for (const database of Object.keys(databases)) {
     assert.deepEqual(rounds, Array.from({ length: 24 }, (_, i) => i))
     assert.equal(data.runs.length, clients.length * rounds.length)
     assert.equal(data.iterations, 1000)
-    for (const chart of modelGroup(snapshot).charts.filter(c => c.database === database)) {
+    const workloads = group.charts.filter(c => (c.sqliteDriver ?? c.database) === id)
+    assert.equal(workloads.length, 9)
+    for (const chart of workloads) {
       assert.equal(chart.iterations, data.iterations)
       assert.match(chart.note, /24 runs of 1,000 operations/)
       const orders = rounds.map(round => {
@@ -201,7 +208,7 @@ for (const database of Object.keys(databases)) {
           assert.equal(compareBenchmark(row, other, 'time').fasterRounds, faster)
         }
       }
-      assert.equal(chart.id, `database-${database}-${chart.key}`)
+      assert.equal(chart.id, `database-${id}-${chart.key}`)
       assert.deepEqual(chart.columns.map(column => column.id), ['time', 'ops', 'allocs', 'bytes'])
       assert.ok(chart.environment.includes(databases[database] + ' ' + (database === 'sqlite' ? data.sqlite : data.engine.split('-')[0])))
       assert.match(data.versions.laravel, /^v[0-9]+[.]/)
@@ -506,6 +513,119 @@ test('release medians use matched samples for each tagged runtime', () => {
       assert.match(row.version, /^v\d+\.\d+\.\d+$/)
       assert.match(row.revision, /^[a-f0-9]{40}$/)
       assert.ok(row.medians.every(n => Number.isFinite(n) && n >= 0))
+    }
+  }
+})
+
+test('the browser loads only the displayed captures and reconstructs every chart from all its samples', async () => {
+  const { default: loader } = await import('../../docs/.vitepress/theme/components/database-benchmarks.data.js')
+  const { network, sqlite } = loader.load()
+  assert.ok(!Object.hasOwn(network, 'sqlite'))
+  assert.deepEqual(modelGroup(network, undefined, sqlite), published)
+})
+
+test('the SQLite host note follows the recorded pair and never carries over to a new capture', () => {
+  const note = observations.sqlitePair
+  assert.ok(note.text.trim())
+  const fixture = structuredClone(sqliteSnapshot)
+  if (note.revision === fixture.revision && [fixture.sqlite.date, fixture.sqlite3.date].includes(note.date)) {
+    const file = readFileSync(new URL('./sqlite.json', import.meta.url))
+    assert.equal(createHash('sha256').update(file).digest('hex'), note.sha256)
+  }
+  fixture.revision = note.revision
+  fixture.sqlite.date = fixture.sqlite3.date = note.date
+  const charts = modelGroup(snapshot, undefined, fixture).charts
+  assert.equal(charts.filter(chart => chart.sqliteDriver).length, 18)
+  for (const chart of charts) assert.equal(chart.note.includes(note.text), chart.database === 'sqlite')
+  fixture.sqlite.date = fixture.sqlite3.date = '2000-01-01'
+  assert.ok(modelGroup(snapshot, undefined, fixture).charts.every(chart => !chart.note.includes(note.text)))
+  fixture.sqlite.date = fixture.sqlite3.date = note.date
+  fixture.revision = '0'.repeat(40)
+  assert.ok(modelGroup(snapshot, undefined, fixture).charts.every(chart => !chart.note.includes(note.text)))
+})
+
+test('published SQLite comparisons use one source revision, SQL workload and schedule with two pinned drivers', () => {
+  const { sqlite, sqlite3, revision } = sqliteSnapshot
+  assert.match(revision, /^(?!0{40}$)[0-9a-f]{40}$/)
+  for (const field of ['versions', 'fingerprint', 'engine', 'sqlite', 'cpu', 'arch', 'iterations', 'schedule', 'statements']) {
+    assert.deepEqual(sqlite[field], sqlite3[field], field)
+  }
+  assert.match(sqlite.versions.goforjSQLite, /^v[0-9]+[.]/)
+  assert.match(sqlite.versions.sqlite3, /^v[0-9]+[.]/)
+  assert.deepEqual(sqlite.booleanCount.statements, sqlite3.booleanCount.statements)
+  for (const chart of published.charts.filter(chart => chart.database === 'sqlite' && chart.key === 'insert')) {
+    assert.match(chart.operation, /LastInsertId.*RETURNING/)
+    for (const row of chart.rows) {
+      if (row.driver === 'raw') assert.match(row.code, /LastInsertId/)
+      else assert.match(row.statements[0], /\bRETURNING\b/i)
+    }
+  }
+})
+
+test('paired SQLite charts keep both driver reports separate and preserve the network snapshots', () => {
+  const paired = structuredClone(sqliteSnapshot)
+  paired.revision = '1'.repeat(40)
+  paired.examples = Object.fromEntries(Object.entries(paired.examples).map(([client, workloads]) => [client, Object.fromEntries(Object.keys(workloads).map(key => [key, `paired ${client} ${key}`]))]))
+  for (const [index, driver] of ['sqlite', 'sqlite3'].entries()) {
+    paired[driver].date = `2001-01-0${index + 1}`
+    paired[driver].cpu = `paired CPU ${driver}`
+    paired[driver].iterations = 500 + index
+    for (const run of paired[driver].runs) run.results.insert.ns *= index + 2
+    paired[driver].statements.orm.insert = [`captured ${driver} insert`]
+  }
+  const original = modelGroup(snapshot)
+  const group = modelGroup(snapshot, 'logo', paired)
+  assert.deepEqual(group.databases, databases)
+  assert.deepEqual(group.sqliteDrivers, { sqlite: 'GoForj SQLite', sqlite3: 'go-sqlite3' })
+  assert.equal(group.charts.length, 45)
+  assert.equal(new Set(group.charts.map(chart => chart.id)).size, 45)
+  assert.deepEqual(group.charts.filter(chart => chart.database !== 'sqlite'), original.charts.filter(chart => chart.database !== 'sqlite'))
+  for (const driver of ['sqlite', 'sqlite3']) {
+    const data = paired[driver]
+    const charts = group.charts.filter(chart => chart.sqliteDriver === driver)
+    assert.equal(charts.length, 9)
+    for (const chart of charts) {
+      assert.equal(chart.id, `database-${driver}-${chart.key}`)
+      assert.equal(databaseAnchor(`#bench-${chart.id}`), `#bench-${chart.id}`)
+      assert.equal(chart.revision, paired.revision)
+      assert.match(chart.source, /benchmarks\/models\/sqlite.json$/)
+      assert.equal(chart.reproduce, `https://github.com/goforj/orm/tree/${paired.revision}/benchmarks/models`)
+      assert.equal(chart.reproduceCommand, 'go -C benchmarks run ./cmd/bench models --sqlite')
+      assert.ok(chart.environment.includes(data.cpu))
+      assert.ok(chart.environment.includes(data.date))
+      assert.ok(chart.environment.includes(driver === 'sqlite' ? `GoForj SQLite ${data.versions.goforjSQLite}` : `go-sqlite3 ${data.versions.sqlite3}`))
+      assert.ok(!chart.environment.includes(driver === 'sqlite' ? 'go-sqlite3' : 'GoForj SQLite'))
+      assert.ok(chart.note.includes(`All six clients use ${data.driver}.`))
+      assert.equal(chart.iterations, data.iterations)
+      for (const row of chart.rows) {
+        assert.equal(row.code, paired.examples[row.driver][chart.key])
+        assert.deepEqual(row.statements, data.statements[row.driver][chart.key])
+        assert.deepEqual(row.rounds, data.runs.filter(run => run.client === row.driver).map(run => ({ round: run.round, time: run.results[chart.key].ns / data.iterations, ops: 1e9 * data.iterations / run.results[chart.key].ns, allocs: run.results[chart.key].allocs / data.iterations, bytes: run.results[chart.key].bytes / data.iterations })))
+      }
+    }
+  }
+})
+
+test('SQLite driver and database selections preserve workloads and default to GoForj SQLite', () => {
+  const group = modelGroup(snapshot, undefined, sqliteSnapshot)
+  for (const selected of group.charts) {
+    const tabs = databaseWorkloads(group, selected)
+    assert.equal(tabs.length, 9)
+    assert.ok(tabs.every(chart => chart.database === selected.database && chart.sqliteDriver === selected.sqliteDriver))
+    assert.equal(databaseSelection(group, selected, 'sqlite'), `database-sqlite-${selected.key}`)
+    assert.equal(databaseSelection(group, selected, 'sqlite', 'sqlite3'), `database-sqlite3-${selected.key}`)
+    for (const database of ['postgres', 'mysql', 'mariadb']) {
+      assert.equal(databaseSelection(group, selected, database), `database-${database}-${selected.key}`)
+    }
+  }
+  const partial = { charts: [{ id: 'database-sqlite-find', database: 'sqlite', key: 'find' }] }
+  assert.equal(databaseSelection(partial, { key: 'insert' }, 'sqlite'), 'database-sqlite-find')
+})
+
+test('SQLite reports fail clearly instead of assigning the wrong driver label', () => {
+  for (const driver of ['sqlite', 'sqlite3']) {
+    for (const change of [undefined, { ...sqliteSnapshot[driver], database: 'postgres' }, { ...sqliteSnapshot[driver], driver: 'other' }]) {
+      assert.throws(() => modelGroup(snapshot, undefined, { ...sqliteSnapshot, [driver]: change }), new RegExp(`Invalid SQLite driver report ${driver}`))
     }
   }
 })

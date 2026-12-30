@@ -38,7 +38,7 @@ const count = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
           </select>
         </label>
       </div>
-      <p>These runs use a local SQLite file with WAL and synchronous NORMAL. Compare clients within this table. The main SQLite chart runs in memory.</p>
+      <p>These runs use go-sqlite3 with a local SQLite file, WAL, and synchronous NORMAL. Compare clients within this table. The main SQLite chart runs in memory.</p>
       <p v-if="scenario.pool">Throughput counts completed operations across {{ scenario.rows[0].workers }} workers. P95 measures individual operations including time waiting for a connection.</p>
       <p v-else-if="scenario.batch">Each operation writes a whole batch. GoForj ORM uses its batch API. The SQL clients share a query strategy, including JSON encoding for inserts and upserts.</p>
       <p v-else-if="selected === 'alternatives'">All five clients read the same blog fixture. Bob uses its query builder and struct mapper. SQL and sqlx use handwritten queries.</p>
@@ -57,7 +57,7 @@ const count = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
           </tbody>
         </table>
       </div>
-      <p>{{ report.generated_at.slice(0, 10) }} UTC · {{ env.go }} · {{ env.goos }}/{{ env.goarch }} · SQLite {{ env.sqlite_version }} · {{ env.samples }} runs · {{ count(scenario.rows[0].operations) }} operations per client</p>
+      <p>{{ report.generated_at.slice(0, 10) }} UTC · {{ env.go }} · {{ env.goos }}/{{ env.goarch }} · SQLite {{ env.sqlite_version }} · go-sqlite3 · {{ env.samples }} runs · {{ count(scenario.rows[0].operations) }} operations per client</p>
       <p>GoForj ORM {{ env.orm }} · {{ versions.join(' · ') }}</p>
       <p><a :href="`https://github.com/goforj/orm/tree/${report.revision}/benchmarks/models/${selected}`">Reproduce ↗</a> · <a :href="`https://github.com/goforj/docs/blob/main/benchmarks/models/${selected}.json`">Measurements and methodology ↗</a></p>
     </div>

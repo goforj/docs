@@ -45,3 +45,52 @@ test('all-zero allocation results have a finite axis and zero-length bars', () =
   assert.ok(axis.ticks.every(Number.isFinite))
   assert.equal(axis.position(0), 0)
 })
+
+// The SFC is compiled for these checks so its real computed state drives the rendered controls.
+async function renderWorkloadTabs(group, selected) {
+  const { readFileSync } = await import('node:fs')
+  const { parse, compileScript } = await import('@vue/compiler-sfc')
+  const Vue = await import('vue')
+  const { renderToString } = await import('@vue/server-renderer')
+  const chartHelpers = await import('../../../../benchmarks/models/charts.mjs')
+  const source = readFileSync(new URL('./PerformanceWorkloadTabs.vue', import.meta.url), 'utf8')
+  const { descriptor } = parse(source)
+  const compiled = compileScript(descriptor, { id: 'workload-tabs-test', inlineTemplate: true })
+  const code = compiled.content
+    .replace(/import \{([^}]+)\} from ['"]vue['"]/g, (_, names) => `const {${names.replace(/ as /g, ': ')}} = Vue`)
+    .replace(/import PerformanceChart from [^\n]+/, '')
+    .replace(/import \{([^}]+)\} from [^\n]+charts.mjs['"]/, (_, names) => `const {${names}} = chartHelpers`)
+    .replace('export default', 'return')
+  const Chart = Vue.defineComponent({
+    inheritAttrs: false,
+    props: ['source', 'reproduce', 'reproduceCommand', 'revision', 'rows', 'environment'],
+    setup: props => () => Vue.h('article', { 'data-chart': JSON.stringify(props) }),
+  })
+  const Component = new Function('Vue', 'PerformanceChart', 'chartHelpers', code)(Vue, Chart, chartHelpers)
+  return renderToString(Vue.h(Component, { group, selected, source: group.source, reproduce: group.reproduce }))
+}
+
+test('SQLite renders an accessible driver switch and only the selected driver workloads and sources', async () => {
+  const { default: snapshot } = await import('../../../../benchmarks/models/results.json', { with: { type: 'json' } })
+  const { default: sqlite } = await import('../../../../benchmarks/models/sqlite.json', { with: { type: 'json' } })
+  const { modelGroup } = await import('../../../../benchmarks/models/charts.mjs')
+  const group = modelGroup(snapshot, 'logo', sqlite)
+  for (const driver of ['sqlite', 'sqlite3']) {
+    const html = await renderWorkloadTabs(group, `database-${driver}-insert`)
+    assert.match(html, /role="group" aria-label="SQLite driver"/)
+    assert.match(html, new RegExp(`aria-pressed="true">${group.sqliteDrivers[driver]}`))
+    assert.equal([...html.matchAll(/role="tab"/g)].length, 9)
+    assert.equal([...html.matchAll(/role="tab"[^>]*aria-selected="true"/g)].length, 1)
+    assert.match(html, new RegExp(`id="bench-tab-database-${driver}-insert"`))
+    assert.doesNotMatch(html, new RegExp(`id="bench-tab-database-${driver === 'sqlite' ? 'sqlite3' : 'sqlite'}-`))
+    assert.match(html, /Same driver for all six clients/)
+    assert.match(html, /benchmarks\/models\/sqlite.json/)
+    assert.match(html, new RegExp(sqlite.revision))
+    assert.match(html, /go -C benchmarks run .\/cmd\/bench models --sqlite/)
+    assert.doesNotMatch(html, /benchmarks\/models\/results.json/)
+  }
+  const network = await renderWorkloadTabs(group, 'database-postgres-insert')
+  assert.doesNotMatch(network, /aria-label="SQLite driver"/)
+  assert.match(network, /benchmarks\/models\/results.json/)
+  assert.doesNotMatch(network, /benchmarks\/models\/sqlite.json/)
+})
