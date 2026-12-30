@@ -33,11 +33,13 @@ function onTabKeydown(event, index) {
 <template>
   <section :id="`bench-${group.id}`" class="bench-workloads">
     <div class="bench-workload-card">
+      <!-- VitePress tries to focus hash targets after history navigation. Keep focus on the controls. -->
       <span
         v-for="item in group.charts"
         :id="`bench-${item.id}`"
         :key="item.id"
         class="bench-workload-anchor"
+        inert
         aria-hidden="true"
       ></span>
       <div v-if="group.databases" class="bench-workload-tabs bench-databases" role="group" aria-label="Database">

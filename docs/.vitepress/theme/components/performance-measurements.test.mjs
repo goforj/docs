@@ -77,6 +77,9 @@ test('SQLite renders an accessible driver switch and only the selected driver wo
   const group = modelGroup(snapshot, 'logo', sqlite)
   for (const driver of ['sqlite', 'sqlite3']) {
     const html = await renderWorkloadTabs(group, `database-${driver}-insert`)
+    const anchors = [...html.matchAll(/<span [^>]*class="bench-workload-anchor"[^>]*>/g)]
+    assert.equal(anchors.length, group.charts.length)
+    for (const [anchor] of anchors) assert.match(anchor, /\sinert(?:[=>\s])/)
     assert.match(html, /role="group" aria-label="SQLite driver"/)
     assert.match(html, new RegExp(`aria-pressed="true">${group.sqliteDrivers[driver]}`))
     assert.equal([...html.matchAll(/role="tab"/g)].length, 9)
