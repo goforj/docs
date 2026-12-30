@@ -170,7 +170,7 @@ forj deploy:unroute --target production
 forj deploy:status --target production
 ```
 
-Confirm the target when prompted. Check that the domain is gone from the status report. HTTPS stays off across deployments, even if another checkout still lists the domain in `deploy.yaml`. To restore it, deploy with `--domain shop.example.com`.
+Confirm the target when prompted. If the command times out while requests are draining, run it again after they finish. Check that the domain is gone from the status report. HTTPS stays off across deployments, even if another checkout still lists the domain in `deploy.yaml`. To restore it, deploy with `--domain shop.example.com`.
 
 Use `--ingress external` when your own container proxy will connect to the Project network. Use `--ingress loopback` for private host access. If you already published a managed domain, withdraw it with `forj deploy:unroute` first.
 
@@ -238,7 +238,7 @@ For TCP or UDP, pass the complete list to `forj deploy:render`. A render does no
 forj deploy:render --arch amd64 --publish 9000:7000/udp
 ```
 
-Run `forj deploy` from the bundle directory to apply the rendered release. Use `forj ps` and `forj about` to inspect it. Keep the same Project name and host-side settings when replacing a bundle. Do not remove the named volumes.
+Run `forj deploy` from the bundle directory to apply the rendered release. Here `forj ps` and `forj about` always use the bundle's binding. Switch targets from the source checkout. Keep the same Project name and host-side settings when replacing a bundle. Do not remove the named volumes.
 
 ## Recover a Failed Deployment
 
@@ -257,6 +257,10 @@ forj use production logs --tail 30 migrate_app
 ```
 
 Correct the failure and retry with `forj deploy --target production`. If the failed update added a managed database, GoForj reuses its saved password. Pass `--env-file` again for other settings you changed during that update. Automatic rollback stays disabled while a release with migrations is unfinished.
+
+If you lose the connection during a command such as `forj migrate`, check its result before retrying. The command can finish inside the container. If GoForj cannot confirm its exit within 30 seconds, the error names the container and the deployment lock it kept.
+
+On the Docker host, run `docker top <container-id> -eo pid,comm` to check for running processes. Check with other operators and CI before clearing a stale lock. Once you know the command has finished and no deployment is active, remove only the `forj-deploy-lock-<compose-project>` volume named in the error. Keep the state and App data volumes.
 
 When a compatible previous release is available, restore it with the interactive rollback. Check the restored release ID and readiness URL before returning traffic.
 
