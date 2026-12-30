@@ -16,7 +16,7 @@ Have a working App and the production services it uses. Decide where to keep pro
 ## Deploy with Docker Compose
 
 ::: warning Unreleased preview
-These commands require a preview build of the GoForj CLI with `forj deploy`. Check `forj deploy --help` before you start. For the released CLI, follow [Build the Release](#build-the-release).
+These commands require the [GoForj CLI preview](https://github.com/goforj/goforj/pull/453#user-content-try-it). Run `forj deploy --help` to check your installation. For the released CLI, follow [Build the Release](#build-the-release).
 :::
 
 Install the Project's build tools, Docker CLI, and Compose plugin on your workstation. Use a distinct Project name for each stack on a shared host. Review migrations and back up existing databases before deploying.
@@ -131,15 +131,15 @@ Point the domain at your host and allow inbound traffic on ports 80 and 443. To 
 forj deploy --host deploy@shop.example.com --domain shop.example.com
 ```
 
-On a fresh host, `--domain` starts one shared [GoForj Ingress](https://github.com/goforj/ingress/tree/5e4b50079f418e4969d5f5e1b693a10bdd039f21) container using Go's standard HTTP library. GoForj verifies the pinned source and builds the image on the Docker host. The first build needs network access. Later deployments reuse the proxy. Give each Project its own domain. The shared proxy routes that domain to the default HTTP App.
+On a fresh host, `--domain` starts [GoForj Ingress](https://github.com/goforj/ingress/tree/v0.3.0) and routes the domain to your default HTTP App. GoForj verifies the pinned source and builds the image on the Docker host. The first build needs network access.
+
+Later deployments reuse the same proxy. Give each Project its own domain. Back up the `forj-ingress-data` volume and keep it private. It holds routes, certificate keys and ACME account data for every Project on the host.
 
 GoForj Ingress uses CertMagic to obtain and renew Let's Encrypt certificates automatically. Register only domains you control. Registration accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/).
 
-For Cloudflare DNS validation or a certificate you already own, [configure HTTPS on the Docker host](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/docs/https.md) before registering the domain. The proxy reads `/etc/forj/ingress.yml`. Keep DNS tokens and private keys out of the Project. The deployment command stays the same.
+For Cloudflare DNS validation or a certificate you already own, [configure HTTPS on the Docker host](https://github.com/goforj/ingress/blob/v0.3.0/docs/https.md) before registering the domain. The proxy reads `/etc/forj/ingress.yml`. Keep DNS tokens and private keys out of the Project. The deployment command stays the same.
 
-Use `--ingress native` to require standard Go or `--ingress pooled` to select the [pooled HTTP/1.1 preview](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/README.md#pooled-http11). The pooled path accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Other HTTP/1.1 methods return 405. Its listener and each upstream pool allow up to 2,048 connections.
-
-GoForj reuses the existing proxy. If you request a different engine, the deployment stops. Earlier Go previews need a [planned upgrade](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/docs/migrate-nginx.md#update-an-existing-go-image) to use CertMagic. On NGINX v0.1.0, a route change can interrupt requests to any App. [Migrate the whole host to Go](https://github.com/goforj/ingress/blob/5e4b50079f418e4969d5f5e1b693a10bdd039f21/docs/migrate-nginx.md) during maintenance. Check the App's records before retrying an unanswered write.
+**Existing hosts keep their proxy.** Plan a maintenance window to [update an older Go image](https://github.com/goforj/ingress/blob/v0.3.0/docs/migrate-nginx.md#update-an-existing-go-image) or [migrate from NGINX v0.1.0](https://github.com/goforj/ingress/blob/v0.3.0/docs/migrate-nginx.md). On that NGINX release, a route change can interrupt requests to any App. Check the App's records before retrying an unanswered write.
 
 GoForj checks the certificate at ingress for up to eight seconds. If issuance takes longer, check again with `forj deploy:status`. Look for `connected` on the HTTPS line. A valid certificate alone cannot tell you whether the proxy can reach the App. Verify DNS and HTTPS from outside the host.
 
@@ -187,7 +187,9 @@ Use a trusted self-hosted runner labeled `forj-deploy` with the CLI, build tools
 
 For a new stack, run `forj deploy` once to create `deploy/production/.env`. For an existing stack, restore the file from backup. Store its full contents as the `FORJ_PRODUCTION_ENV` secret. Keep the file out of Git. When you add a managed database, include its password in the secret. The runner deletes its temporary file, so the CLI stops and names any missing keys before deployment.
 
-Set `FORJ_INGRESS` to `native` or `pooled` only if you need to require that engine. For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
+For managed HTTPS, leave `FORJ_INGRESS` unset. If you run your own proxy, set `FORJ_INGRESS` to `external` and leave `FORJ_DOMAIN` unset.
+
+For TCP and UDP, set `FORJ_PUBLISH` to the full list, such as `9000:7000/tcp,9000:7000/udp`. Set it to `none` to close those ports. A checkout with no saved mappings stops if another checkout already published ports.
 
 A fresh checkout can restart unchanged Apps and has no previous build for automatic rollback. If startup fails, redeploy a compatible commit with its original production settings.
 
