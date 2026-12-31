@@ -99,7 +99,9 @@ forj admin about
 forj build
 ```
 
-Use `forj stop app` and `forj start app` to stop and start an existing container. `forj restart app` restarts it. These commands skip generated migrations. Use `forj up` to recreate missing services and wait for readiness. Compose can rerun migration dependencies during `up`.
+Use `forj stop app` and `forj start app` to stop and start an existing container. `forj restart app` restarts it. These commands skip generated migrations.
+
+Use `forj up` to recreate missing services and wait for readiness. GoForj reuses verified images on the host and downloads build inputs only for generated images that need repair. Compose can rerun migration dependencies during `up`.
 
 If an App shares a CLI command name, put `--` before the App name. For example, `forj -- logs --help` shows help for the deployed App named `logs`. The command `forj logs --help` shows how to read service logs.
 
@@ -249,7 +251,11 @@ forj deploy:status
 forj deploy:status --json
 ```
 
-If you press Ctrl+C or CI sends SIGTERM during activation, give GoForj up to three minutes to restore a compatible release. Check the live release ID before rolling back. A database migration can keep running after the CLI exits. GoForj blocks changes to that deployment until the migration finishes. Inspect the service and its logs, even if the first deployment failed. For the default App on production, run these commands.
+A healthy container can run the wrong executable if someone moves its Docker image tag. If status reports `unverified` and suggests `up`, run the suggested command. Check status again. The live release ID should match the saved release.
+
+If you press Ctrl+C or CI sends SIGTERM during activation, give GoForj up to three minutes to restore a compatible release. Check the live release ID before rolling back.
+
+A database migration can keep running after the CLI exits. GoForj blocks changes to that deployment until the migration finishes. On failure, the CLI reports the service and exit code. App logs stay out of the default deployment output. To inspect the default App's migration on production, run these commands even if the first deployment failed.
 
 ```bash
 forj use production ps -a
