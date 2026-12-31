@@ -57,11 +57,20 @@ The Docker host stores production settings, deployment history, and rollback art
 
 ### Supply Production Settings
 
-On the first deploy, GoForj uses `deploy/<target>/.env` if present or creates settings on the host. Use `--env-file` to supply a complete replacement from a private file. Keep credentials out of Git.
+On the first deploy, GoForj reads `deploy/<target>/.env` if present or creates settings on the host. Later deploys reuse the host copy. **`--env-file` replaces the complete file.** To change one value, save the current settings first.
 
 ```bash
-forj deploy --target production --env-file /secure/shop.env
+forj deploy:settings --target production --out "$HOME/shop-settings"
+cp "$HOME/shop-settings/.env" "$HOME/shop-settings/next.env"
 ```
+
+Edit `next.env`. Keep the generated App keys and database passwords. Check that nobody else has changed the settings since your export, then deploy the edited file.
+
+```bash
+forj deploy --target production --env-file "$HOME/shop-settings/next.env"
+```
+
+Choose a new directory outside Git and GoForj Projects for each export. It contains plaintext secrets, the Compose override and any files the override references. Store an encrypted backup off the host. Save App data and databases separately.
 
 To develop with SQLite and deploy with PostgreSQL, include `postgres` in `DB_SUPPORTED_DRIVERS` in your Project's `.env.example` and `.env`, then run `forj generate --db`. Commit `.env.example` so CI builds with the same driver list. Set `DB_DRIVER=postgres` in the production file. The App and its migration use the same connection. Switching drivers does not move existing data.
 
@@ -198,11 +207,13 @@ Raw ports stay closed until you explicitly pass `--publish` again. Withdrawing H
 
 ## Automate Deployments
 
-Run `forj deploy:ci` to create `.github/workflows/forj-deploy.yml`. The command uses the active target, the only shared target, or `production` for a new Project. Pass `--target` to choose another. By default, the workflow deploys after a successful `CI` workflow on a push to `main`. GoForj checks that the build workflow's branch filters accept pushes to that branch. Review and commit the generated workflow and `deploy.yaml`.
+If you already have a workflow named `CI` that runs on pushes to `main`, generate a deployment that waits for it to succeed. Replace `production` with your target in `deploy.yaml`.
 
 ```bash
-forj deploy:ci
+forj deploy:ci --target production
 ```
+
+GoForj checks the existing workflow's branch filters. Review and commit `.github/workflows/forj-deploy.yml` and `deploy.yaml`. If you omit `--target`, the command uses the active target, the only shared target, or `production` for a new Project.
 
 Use a trusted self-hosted runner labeled `forj-deploy` with the GoForj CLI, Project build tools, Docker Compose, and SSH access to the host. A fresh CI checkout reads the committed target and uses production settings and release history stored on the Docker host. It does not need a copy of `deploy/production/.env`.
 
@@ -210,8 +221,8 @@ Use `--workflow` when your build has another exact workflow name. Use `--on push
 
 ```bash
 forj deploy:ci --target staging --workflow Tests --branch staging
-forj deploy:ci --on push
-forj deploy:ci --on release
+forj deploy:ci --target production --on push
+forj deploy:ci --target production --on release
 ```
 
 For direct event delivery, run the signed webhook listener in a dedicated clean clone on the production branch. Deploy the first release before starting the listener. Set `FORJ_WEBHOOK_SECRET` to a random secret of at least 32 bytes in the listener process environment. Configure the same secret in GitHub.
@@ -251,6 +262,8 @@ forj deploy:status
 forj deploy:status --json
 ```
 
+In JSON, `current` is the last completed release and `live_state` describes what Docker is running. If `pending` appears, check `pending.operation`, `pending.release` and `pending.recovery`. A healthy App can still be serving the old release. An unfinished first deploy returns JSON with `live_state: "unfinished"` and a nonzero exit code. Inspect services and logs before retrying.
+
 A healthy container can run the wrong executable if someone moves its Docker image tag. If status reports `unverified` and suggests `up`, run the suggested command. Check status again. The live release ID should match the saved release.
 
 If you press Ctrl+C or CI sends SIGTERM during activation, give GoForj up to three minutes to restore a compatible release. Check the live release ID before rolling back.
@@ -262,13 +275,28 @@ forj use production ps -a
 forj use production logs --tail 30 migrate_app
 ```
 
-Correct the failure and retry with `forj deploy --target production`. If the failed update added a managed database, GoForj reuses its saved password. Pass `--env-file` again for other settings you changed during that update. Automatic rollback stays disabled while a release with migrations is unfinished.
+Correct the failure and retry with `forj deploy --target production`. If the failed update added a managed database, GoForj reuses its saved password. Pass `--env-file` again for other settings you changed during that update.
 
 If you lose the connection during a command such as `forj migrate`, check its result before retrying. The command can finish inside the container. If GoForj cannot confirm its exit within 30 seconds, the error names the container and the deployment lock it kept.
 
-On the Docker host, run `docker top <container-id> -eo pid,comm` to check for running processes. Check with other operators and CI before clearing a stale lock. Once you know the command has finished and no deployment is active, remove only the `forj-deploy-lock-<compose-project>` volume named in the error. Keep the state and App data volumes.
+Lock errors show the operation and creation time when available. Age alone cannot tell you whether an operation finished. On the target Docker host, use `docker top <container-id> -eo pid,comm` and check with other operators and CI. Only after the operation has stopped, remove the specific `forj-deploy-lock-<compose-project>` volume named in the error. Keep the state and App data volumes.
 
-When a compatible previous release is available, restore it with the interactive rollback. Check the restored release ID and readiness URL before returning traffic.
+### Recover a Database App
+
+Generated database Apps run a migration service on every deployment. **Both automatic rollback and `forj deploy:rollback` are disabled, even for code-only updates.** To recover, choose a revision that works with the current database schema. If the schema needs repair, follow your database recovery plan first.
+
+Set `GOOD_REVISION` to the tested commit. In a clean checkout, confirm that its `deploy.yaml` still points to the right host before deploying. The `--revision` flag verifies the checkout.
+
+```bash
+git switch --detach "$GOOD_REVISION"
+forj use
+forj deploy --target production --revision "$(git rev-parse HEAD)"
+forj deploy:status --target production
+```
+
+### Roll Back a Compatible Release
+
+When `rollback_available` is true, restore the previous release interactively. Check the restored release ID and readiness URL before returning traffic.
 
 ```bash
 forj deploy:rollback
@@ -280,9 +308,7 @@ For unattended recovery, name the target and confirm the operation explicitly.
 forj deploy:rollback --target production --no-interaction
 ```
 
-Keep the `forj-deploy-state-<compose-project>` volume and its release artifacts. GoForj checks that your selection still points to the saved Docker daemon. Review `deploy.yaml` and select the target again after an intentional destination change. A replacement daemon starts a new history.
-
-GoForj refuses automatic rollback for releases with migrations. Use a compatible forward deployment or a database recovery plan. If an update stops during handoff, leave both containers in place, check status, and follow the retry command for the same target.
+If an update stops during handoff, leave both containers in place, check status, and follow the retry command for the same target.
 
 For recent logs, use the selected target or name one for a single command.
 
@@ -290,6 +316,25 @@ For recent logs, use the selected target or name one for a single command.
 forj use production logs -f
 forj use staging ps
 ```
+
+### Replace a Docker Host
+
+Keep the original `forj-deploy-state-<compose-project>` volume for recovery on the original daemon. A replacement daemon starts a new release history. Copying that volume cannot transfer the old daemon's identity.
+
+Keep the replacement isolated until you have verified it. Restore `forj-ingress-data` only when replacing the whole shared proxy. It contains routes and private keys for every Project. Review each route before accepting traffic.
+
+1. [Save the deployed settings](#supply-production-settings) and record the domain, ingress mode and published ports from `forj deploy:status --target production --json`. Settings exports exclude routing. Back up databases, App volumes, Ingress data and custom HTTPS configuration separately. Keep the backups private.
+2. Stop writes on the old host before the final backup. Restore the data under the original Compose project and volume names, preserving ownership and labels. If the export contains `compose.override.yaml`, copy it and its referenced files into `deploy/production/`. Preserve relative paths and executable permissions. Review any ports the override exposes. Keep private files out of Git.
+3. Run `forj use local` and verify the replacement destination. Update `deploy.yaml`. **Remove stale domains and port mappings.** Only the old daemon remembers withdrawals. For a private first deploy, remove `domain` from the target. The `loopback` setting alone leaves a configured domain public.
+
+```bash
+forj deploy --target production --ingress loopback --publish none \
+  --env-file "$HOME/shop-settings/.env"
+forj use production
+forj deploy:status
+```
+
+Check a known database row and App file. Once ready, restore the intended [HTTPS route](#use-https) with `--domain` and pass the [complete port list](#publish-tcp-and-udp-ports) with `--publish`. Keep `--publish none` when no additional listeners are needed. Verify public access before retiring the old host.
 
 ## Build the Release
 
