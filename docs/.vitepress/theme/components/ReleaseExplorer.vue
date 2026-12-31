@@ -129,7 +129,9 @@ watch([compare, from, to, query, topic, library, limit, packageLimit], () => {
       </nav>
     </header>
     <a v-if="!compare && !filtered && recent.length" class="recent" href="#since-latest">
-      Since {{ latest.version }} · {{ recent.map(item => item.name + ' ' + item.version).join(', ') }} ↓
+      Since {{ latest.version }} ·
+      <template v-if="recent.length <= 2">{{ recent.map(item => item.name + ' ' + item.version).join(', ') }}</template>
+      <template v-else>{{ recent.length }} library releases</template> ↓
     </a>
     <div ref="controls" class="controls">
       <label class="search">
