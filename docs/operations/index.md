@@ -81,6 +81,10 @@ forj deploy --target production --env-file "$HOME/shop-settings/next.env"
 
 Choose a new directory outside Git and GoForj Projects for each export. It contains plaintext secrets, the Compose override and any files the override references. Store an encrypted backup off the host. Save App data and databases separately.
 
+`APP_NAME` sets the display name. For an App named `admin`, set `ADMIN_APP_NAME` to give it a different name. You still run `forj admin about`.
+
+Set `APP_SHUTDOWN_TIMEOUT` in the production settings before deploying. The default gives the App 30 seconds to drain work and 30 seconds to clean up resources. GoForj adds five seconds for the process to exit, so Docker waits up to 65 seconds. For example, `ADMIN_APP_SHUTDOWN_TIMEOUT=45s` gives `admin` up to 95 seconds. If a Compose override changes the timeout, set its `stop_grace_period` too. Rollback uses the saved policy.
+
 To develop with SQLite and deploy with PostgreSQL, include `postgres` in `DB_SUPPORTED_DRIVERS` in your Project's `.env.example` and `.env`, then run `forj generate --db`. Commit `.env.example` so CI builds with the same driver list. Set `DB_DRIVER=postgres` in the production file. The App and its migration use the same connection. Switching drivers does not move existing data.
 
 ### Connect an Existing Database
@@ -357,7 +361,7 @@ RestartSec=10
 WantedBy=multi-user.target
 ```
 
-On shutdown, `KillMode=mixed` signals the listener first. The six-minute grace period gives GoForj time to finish cleanup. If the result of a change is still unknown, GoForj keeps the lock for inspection.
+On shutdown, `KillMode=mixed` signals the listener first. The six-minute grace period allows cleanup with the default App shutdown budget. Increase `TimeoutStopSec` for longer shutdowns. If the result of a change is still unknown, GoForj keeps the lock for inspection.
 
 Enable the service, restart it while idle and check that the listener rejects an unsigned request with HTTP `401`. If startup fails, read `sudo journalctl -u shop-deploy -n 30`.
 
@@ -425,7 +429,7 @@ If status shows a different live release or a mix of builds, run `forj use produ
 
 A healthy container can run the wrong executable if someone moves its Docker image tag. If status reports `unverified` and suggests `up`, run the suggested command. Check status again. The live release ID should match the saved release.
 
-If you press Ctrl+C or CI sends SIGTERM during activation, give GoForj up to three minutes to restore a compatible release. Check the live release ID before rolling back.
+If you press Ctrl+C or CI sends SIGTERM, let GoForj finish cleanup. After a confirmed failure, GoForj can restore the last compatible release. Recovery allows three minutes by default and more time for longer shutdown budgets. If Docker never confirms the outcome, GoForj keeps the lock. Check `forj deploy:status --target production` before retrying.
 
 A database migration can keep running after the CLI exits. GoForj blocks changes to that deployment until the migration finishes. On failure, the CLI reports the service and exit code. App logs stay out of the default deployment output. To inspect the default App's migration on production, run these commands even if the first deployment failed.
 
@@ -438,9 +442,18 @@ Correct the failure and retry with `forj deploy --target production`. If the fai
 
 If you lose the connection during a command such as `forj migrate`, check its result before retrying. The command can finish inside the container. If GoForj cannot confirm its exit within 30 seconds, the error names the container and the deployment lock it kept.
 
-If Compose disconnects during a change, Docker may still be working. When GoForj keeps the lock, run `forj use production ps -a` and check the containers on the target host. Wait for Docker to finish before clearing the lock or retrying.
+### Check a Retained Deployment Lock
 
-Lock errors show the operation, creation time and GitHub Actions run ID when available. Check the run before removing a CI lock. Age alone cannot tell you whether an operation finished. On the target Docker host, use `docker top <container-id> -eo pid,comm` and check with other operators and CI. Only after the operation has stopped, remove the specific `forj-deploy-lock-<compose-project>` volume named in the error. Keep the state and App data volumes.
+Docker can finish a change after Compose disconnects. Run `forj use production ps -a` and check the operation, creation time and any GitHub Actions run ID in the lock error. Verify the Docker host and the Compose project before inspecting the lock. For example, on the target host for `shop-production`, run these commands.
+
+```bash
+docker volume inspect --format '{{json .Labels}}' forj-deploy-lock-shop-production
+docker ps -a --filter label=com.docker.compose.project=shop-production
+```
+
+Check the CI run and ask other operators about active work. For an App command, inspect its process with `docker top <container-id> -eo pid,comm`. The lock's age cannot tell you whether the operation finished.
+
+Only after confirming Docker has finished and the `dev.goforj.deploy.owner` label is unchanged, remove the specific `forj-deploy-lock-<compose-project>` volume named in the error. Keep the deployment state and App data volumes. Check status again and follow the recovery command for that target. If GoForj recovers a pending release, verify its ID before deploying again or rolling back.
 
 ### Recover a Database App
 
