@@ -326,7 +326,7 @@ If you rename a generated workflow, keep its deploy step `id` and `working-direc
 
 Without `--target`, GoForj uses the active target, the only shared target, or `production` for a new Project.
 
-For Projects with Git submodules, run `git submodule update --init --recursive` in the trusted checkout first. GoForj stages the pinned files and skips ignored files. Previews never fetch dependencies. The generated GitHub Actions workflow checks out submodules recursively, so the runner needs read access to each repository.
+A Project in `apps/shop` can depend on a submodule in `libraries/shared`. With `--revision`, GoForj checks tracked changes across the repository and stages the pinned dependencies, including siblings. Run `git submodule update --init --recursive` in a trusted checkout first. Previews never fetch dependencies or copy ignored files. The generated GitHub Actions workflow checks out submodules recursively, so the runner needs read access to each repository.
 
 Use a trusted self-hosted runner labeled `forj-deploy` with the GoForj CLI, Project build tools, Docker Compose, and SSH access to the host. A fresh CI checkout reads the committed target and uses production settings and release history stored on the Docker host. It does not need a copy of `deploy/production/.env`.
 
@@ -342,7 +342,7 @@ forj deploy:listen owner/shop --target production
 
 The listener fixes its destination at startup and checks it again after checkout updates. Without `--target`, it uses your selection or the only shared target. It defaults to successful `CI` runs on pushes to `main`. Use `--workflow Tests` for another build workflow or `--on push` for direct push events. Forward HTTPS `POST /deploy` to `http://127.0.0.1:9417/deploy` and preserve GitHub's signature headers and request body. A `202` response means the revision was queued. Check listener output and `forj deploy:status` for the result.
 
-The listener updates submodules to the commits pinned by the verified branch tip. If a dependency update fails, stop the listener and check the repository URLs and access in its dedicated clone. Run `git submodule sync --recursive`, then `git submodule update --init --recursive --checkout -- .`. Check `git status` before restarting.
+The listener updates submodules to the commits pinned by the verified branch tip. If a dependency update fails, stop the listener and check the repository URLs and access in its dedicated clone. Run `git submodule sync --recursive`, then `git submodule update --init --recursive --checkout`. Check `git status` before restarting.
 
 The listener reports delivery counts at startup and retries queue errors after 1, 2 and 4 seconds. Redelivery wakes a pending revision and skips completed ones. If a timeout, lost connection or missing migration result leaves a delivery **unconfirmed**, the listener keeps its record across restarts and skips redelivery. Check `forj deploy:status --target production` and verify the migration result before deciding whether to deploy manually.
 
