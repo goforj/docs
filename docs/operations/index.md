@@ -81,6 +81,8 @@ forj deploy --target production --env-file "$HOME/shop-settings/next.env"
 
 Choose a new directory outside Git and GoForj Projects for each export. It contains plaintext secrets, the Compose override and any files the override references. Store an encrypted backup off the host. Save App data and databases separately.
 
+If the **first deploy** failed after saving settings on the host, `deploy:settings` labels the export as pending. Check the services and any migration logs before retrying. Follow the same steps to correct the file and preserve the generated keys and passwords. If an active release and a pending update both exist, finish recovery before exporting settings.
+
 `APP_NAME` sets the display name. For an App named `admin`, set `ADMIN_APP_NAME` to give it a different name. You still run `forj admin about`.
 
 Set `APP_SHUTDOWN_TIMEOUT` in the production settings before deploying. The default gives the App 30 seconds to drain work and 30 seconds to clean up resources. GoForj adds five seconds for the process to exit, so Docker waits up to 65 seconds. For example, `ADMIN_APP_SHUTDOWN_TIMEOUT=45s` gives `admin` up to 95 seconds. If a Compose override changes the timeout, set its `stop_grace_period` too. Rollback uses the saved policy.
@@ -88,6 +90,12 @@ Set `APP_SHUTDOWN_TIMEOUT` in the production settings before deploying. The defa
 To develop with SQLite and deploy with PostgreSQL, include `postgres` in `DB_SUPPORTED_DRIVERS` in your Project's `.env.example` and `.env`, then run `forj generate --db`. Commit `.env.example` so CI builds with the same driver list. Set `DB_DRIVER=postgres` in the production file. The App and its migration use the same connection. Switching drivers does not move existing data.
 
 ### Connect an Existing Database
+
+You can supply `DB_DRIVER=postgres` and a complete `DB_DSN` in the private settings file. Leave `DB_HOST` unset when you use a DSN. The App and its migration use the same external connection. GoForj skips the managed database for that App.
+
+To make a named connection the default, set `DB_DEFAULT=reports`, `DB_REPORTS_DRIVER=postgres` and `DB_REPORTS_DSN`. Prefix those keys with `ADMIN_` to select the connection only for the `admin` App. Check `forj deploy --dry-run --env-file PATH` before deploying. The preview shows the driver and who manages the database. It omits the connection string.
+
+For SQLite, GoForj stores the database in the App's persistent volume. Keep explicit `DB_DSN` or `DB_SQLITE_DATABASE` paths under `/data/` so migrations and the running App share one file.
 
 A Project with `database_postgres` and no `docker` component expects an external database. For a **first deploy**, create a private settings file outside Git. Use an address the App container can reach. Replace the host, database and username below.
 
@@ -119,7 +127,7 @@ GoForj skips the managed database for this connection. Later deploys reuse the h
 
 Put optional Compose changes in `deploy/<target>/compose.override.yaml`. GoForj saves the override and its referenced files on the host. A clone without an override reuses that snapshot. Supply a complete replacement to change it or deploy a zero-byte `compose.override.yaml` to remove it.
 
-Keep credentials outside build contexts. GoForj saves `.dockerignore` and public assets under `.well-known/`. It skips other dotfiles, hidden directories and entries named `private`.
+Give each build a dedicated context directory, including builds with `dockerfile_inline`. GoForj restores executable scripts and readable assets for non-root images. Keep credentials outside build contexts. GoForj saves `.dockerignore` and public assets under `.well-known/`. It skips other dotfiles, hidden directories and entries named `private`.
 
 GoForj saves relative `env_file` and build inputs under the target directory. Keep build contexts in their own subdirectories. Runtime files must survive removal of the temporary build directory. Use named volumes for persistent data. For a settings file, create it on the Docker host first, then mount its absolute path read-only.
 
@@ -148,7 +156,7 @@ Review the Apps, migrations, public ports, target, and generated command. A Proj
 
 Run `forj use` to list targets without connecting to a host. An asterisk (`*`) marks your selection. If you see `!`, review the changed destination before selecting it again. The list shows configured domains. Run `forj deploy:status` to check the live deployment.
 
-Select production once for this checkout. GoForj saves the selection in your user configuration directory. It persists across terminals. Other checkouts start in local development.
+Select production once for this checkout. GoForj saves the selection in your user configuration directory. It persists across terminals. Other clones and worktrees start local, even if you reuse the old path.
 
 ```bash
 forj use
@@ -176,6 +184,8 @@ If an App shares a CLI command name, put `--` before the App name. For example, 
 
 An App prefix gives the App its own commands. For example, `forj admin deploy` runs the `admin` App's command named `deploy`. Run `forj deploy` to ship the Project.
 
+On a selected target, `forj admin down` stops with a hint. Use `forj stop admin` for one service or `forj down` for the whole stack. If the App defines its own `down` command, run `forj use production -- admin down`.
+
 GoForj checks the saved Docker daemon identity even when you name the selected target again. If you move production to a new host, review `deploy.yaml` and run `forj use production` again to verify the new destination.
 
 If the Project also has a staging target, name it before a runtime command to run it once and keep production selected.
@@ -185,7 +195,7 @@ forj use staging about
 forj use staging logs -f
 ```
 
-Run `forj use production --help` to see the available service controls and App command syntax. Run `forj use local` to return this checkout to local development.
+Run `forj use production --help` to see the available service controls and App command syntax. `forj use local` switches runtime commands back to your machine. If `deploy.yaml` contains one target, `forj deploy` still defaults to that destination. Run `forj use` to see both choices.
 
 Before changing an existing deployment, type the Compose project name when prompted. This also applies when you specify `--host` from a checkout without `deploy.yaml`. GoForj asks before running App commands it cannot identify as read-only.
 
@@ -251,7 +261,7 @@ To use Cloudflare DNS validation or a certificate you manage, [configure HTTPS o
 
 GoForj sets `APP_URL` on the default HTTP App to the managed HTTPS URL. Password reset links and OAuth callbacks follow the domain on the next deployment. For a separate frontend, set `APP_URL` in the target settings or Compose override. An explicit value takes precedence. Withdrawing a route leaves the running App's environment unchanged.
 
-For an eligible HTTP-only default App, GoForj starts the replacement, checks readiness, and switches HTTPS to it before retiring the old container. A single generated HTTP App with migrations can also use this handoff. Keep the schema compatible with both versions. Plan separately for changes to combined worker roles, custom Compose overrides, and raw port listeners.Keep schema changes compatible with both versions.
+For an eligible HTTP-only default App, GoForj starts the replacement, checks readiness, and switches HTTPS to it before retiring the old container. A single generated HTTP App with migrations can also use this handoff. Keep the schema compatible with both versions. Plan separately for changes to combined worker roles, custom Compose overrides, and raw port listeners.
 
 Check `forj deploy --dry-run` for handoff eligibility. The preview works offline, so the actual deploy checks the active route and any saved override on the host. **Any Compose override disables the handoff**, even one that only supplies `env_file`. Compose can stop the old container before the new one is ready. The CLI warns before replacement. Plan for an interruption with combined worker or scheduler roles, external proxies and raw ports.
 
@@ -316,6 +326,8 @@ If you rename a generated workflow, keep its deploy step `id` and `working-direc
 
 Without `--target`, GoForj uses the active target, the only shared target, or `production` for a new Project.
 
+For Projects with Git submodules, run `git submodule update --init --recursive` in the trusted checkout first. GoForj stages the pinned files and skips ignored files. Previews never fetch dependencies. The generated GitHub Actions workflow checks out submodules recursively, so the runner needs read access to each repository.
+
 Use a trusted self-hosted runner labeled `forj-deploy` with the GoForj CLI, Project build tools, Docker Compose, and SSH access to the host. A fresh CI checkout reads the committed target and uses production settings and release history stored on the Docker host. It does not need a copy of `deploy/production/.env`.
 
 The GitHub environment for that target accepts `FORJ_DOMAIN`, `FORJ_INGRESS`, and `FORJ_PUBLISH` as optional routing settings. Set `FORJ_HOST` to change the SSH login for the same address. To move the target, edit `deploy.yaml`.
@@ -330,7 +342,9 @@ forj deploy:listen owner/shop --target production
 
 The listener fixes its destination at startup and checks it again after checkout updates. Without `--target`, it uses your selection or the only shared target. It defaults to successful `CI` runs on pushes to `main`. Use `--workflow Tests` for another build workflow or `--on push` for direct push events. Forward HTTPS `POST /deploy` to `http://127.0.0.1:9417/deploy` and preserve GitHub's signature headers and request body. A `202` response means the revision was queued. Check listener output and `forj deploy:status` for the result.
 
-At startup the listener reports pending, handled and unconfirmed deliveries. It retries queue errors after 1, 2 and 4 seconds. Redeliver the event to wake a pending revision. Completed revisions stay skipped. If the listener reports an unconfirmed deployment, check `forj deploy:status` and any migrations before retrying manually. Redelivery skips unconfirmed deployments.
+The listener updates submodules to the commits pinned by the verified branch tip. If a dependency update fails, stop the listener and check the repository URLs and access in its dedicated clone. Run `git submodule sync --recursive`, then `git submodule update --init --recursive --checkout -- .`. Check `git status` before restarting.
+
+The listener reports delivery counts at startup and retries queue errors after 1, 2 and 4 seconds. Redelivery wakes a pending revision and skips completed ones. If a timeout, lost connection or missing migration result leaves a delivery **unconfirmed**, the listener keeps its record across restarts and skips redelivery. Check `forj deploy:status --target production` and verify the migration result before deciding whether to deploy manually.
 
 On Windows, a power loss can interrupt queue updates even after the listener has acknowledged an event. Check release history before redelivery.
 
@@ -438,13 +452,13 @@ forj use production ps -a
 forj use production logs --tail 30 migrate_app
 ```
 
-Correct the failure and retry with `forj deploy --target production`. If the failed update added a managed database, GoForj reuses its saved password. Pass `--env-file` again for other settings you changed during that update.
+If the first deploy needs a configuration fix, [export and edit the pending settings](#supply-production-settings). For a failed update, GoForj reuses the password for a newly added managed database. Pass `--env-file` again for other settings you changed during that update. Once you know the migration outcome and have fixed the cause, retry with `forj deploy --target production`.
 
 If you lose the connection during a command such as `forj migrate`, check its result before retrying. The command can finish inside the container. If GoForj cannot confirm its exit within 30 seconds, the error names the container and the deployment lock it kept.
 
 ### Check a Retained Deployment Lock
 
-Docker can finish a change after Compose disconnects. Run `forj use production ps -a` and check the operation, creation time and any GitHub Actions run ID in the lock error. Verify the Docker host and the Compose project before inspecting the lock. For example, on the target host for `shop-production`, run these commands.
+Docker can finish a service or ingress change after the client disconnects. GoForj keeps the deployment lock when it loses confirmation of a write. Run `forj use production ps -a` and check the operation, creation time and any GitHub Actions run ID in the lock error. Verify the Docker host and the Compose project before inspecting the lock. For example, on the target host for `shop-production`, run these commands.
 
 ```bash
 docker volume inspect --format '{{json .Labels}}' forj-deploy-lock-shop-production
@@ -512,9 +526,13 @@ forj deploy:status
 
 Check a known database row and App file. Once ready, restore the intended [HTTPS route](#use-https) with `--domain` and pass the [complete port list](#publish-tcp-and-udp-ports) with `--publish`. Keep `--publish none` when no additional listeners are needed. Verify public access before retiring the old host.
 
-## Build the Release
+## Deploy a Binary Manually
 
-`forj deploy` detects the Linux host architecture and builds each App for it. For a manual release, `forj build` uses the operating system and architecture of the machine running the command. Run it on a matching machine or set the target explicitly. For a Linux x86-64 server, run the following command from the Project root.
+Skip this section if you use `forj deploy`. It handles builds, migrations and service startup on the Compose host. Follow these steps only if you manage the binary and its supervisor yourself.
+
+### Build the Release
+
+By default, `forj build` targets the machine running the command. To build for a Linux x86-64 server, run this from the Project root.
 
 ```bash
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 forj build
@@ -534,7 +552,7 @@ Build each additional App separately. For example, `forj admin build` creates `b
 
 <span id="keep-configuration-outside-the-artifact"></span>
 
-## Configure Production
+### Configure Production
 
 Set `APP_ENV=production`, `APP_DEBUG=0`, and `APP_URL` to the public URL. Supply `APP_DIAG_TOKEN` and driver credentials through your secret store. For a reverse proxy on the same host, set `API_HTTP_HOST=127.0.0.1`. For a proxy on a separate container, use a listener the proxy can reach on the private network. See [HTTP settings](/reference/env-vars#http-and-openapi), [driver options](/reference/env-vars#driver-options), [App timezone](/reference/env-vars#app-timezone), and [production hardening](/security/production-hardening).
 
@@ -543,7 +561,7 @@ Keep configuration, SQLite databases, uploads, and backup sets outside the relea
 <span id="prepare-data-before-traffic-moves"></span>
 <span id="prepare-the-data"></span>
 
-## Back Up and Migrate
+### Back Up and Migrate
 
 [Verify a backup](/operations/backups#verify-a-backup), then run migrations once for each App that owns a migration stream. Use the staged binary with its production environment loaded.
 
@@ -559,7 +577,7 @@ Wait for exit status zero before replacing any instances. During a rolling relea
 <span id="start-supervised-processes"></span>
 <span id="production-checklist"></span>
 
-## Verify the Release {#verify-before-sending-traffic}
+### Verify the Release {#verify-before-sending-traffic}
 
 1. Point your supervisor at the new binary or image. The default command, `./bin/app`, starts the enabled runtime roles. Use an unprivileged service account, capture standard output and standard error, and configure restarts. See [Run the App](/operations/runtime-processes) for split services and graceful shutdown.
 2. For each HTTP instance, take it out of traffic, replace it, and check readiness at its listener. If worker contracts changed, drain running jobs first and keep queued payloads readable. Preserve a single scheduler owner unless you use [shared locking](/operations/runtime-processes#scheduler).
@@ -576,7 +594,7 @@ Expect `ready` and the post records saved before deployment. If the response is 
 
 <span id="failure-modes"></span>
 
-## Roll Back Safely
+### Roll Back Safely
 
 Take the failing release out of traffic, restart the previous binary, and repeat the readiness and application checks. Save the failing instance's logs for investigation.
 
