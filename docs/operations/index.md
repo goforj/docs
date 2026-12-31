@@ -87,6 +87,8 @@ For an existing PostgreSQL or MariaDB server, supply `DB_HOST`, `DB_PORT`, `DB_D
 
 Put optional Compose changes in `deploy/<target>/compose.override.yaml`. GoForj saves the override and its referenced files on the host. A clone without an override reuses that snapshot. Supply a complete replacement to change it or deploy a zero-byte `compose.override.yaml` to remove it.
 
+Keep credentials outside build contexts. GoForj saves `.dockerignore` and public assets under `.well-known/`. It skips other dotfiles, hidden directories and entries named `private`.
+
 GoForj saves relative `env_file` and build inputs under the target directory. Keep build contexts in their own subdirectories. Runtime files must survive removal of the temporary build directory. Use named volumes for persistent data. For a settings file, create it on the Docker host first, then mount its absolute path read-only.
 
 ```yaml
@@ -95,6 +97,8 @@ services:
     volumes:
       - /srv/shop/settings.json:/etc/shop/settings.json:ro
 ```
+
+If you replace the App image, include `/bin/sh`, `/bin/mv -fT`, `/usr/bin/head -c` and a writable `/dev/shm` or `/tmp`. GoForj uses these to confirm when an App command that can change data finishes. It checks the image before starting the command.
 
 Managed deployments reject relative binds and service-level `configs` or `secrets` backed by files. If an earlier preview saved one, export the settings with `forj deploy:settings --target production --out "$HOME/shop-settings"` to a new directory outside Git. Replace the mount in the target override and redeploy. Keep the exported credentials private.
 
@@ -119,6 +123,8 @@ forj use
 forj use production
 ```
 
+With `local` selected, the first `forj up` initializes a missing `.env` from `.env.example`. An existing `.env` with an empty `COMPOSE_PROFILES` keeps local services disabled.
+
 Runtime commands such as `ps`, `logs`, `about`, and `down` print the selected destination to standard error and run against that deployment. Development commands such as `build`, `dev`, and `make:controller` continue to use the local checkout. Framework backup commands use the checkout's database and storage configuration. Check it with `forj backup:plan`.
 
 ```bash
@@ -127,6 +133,8 @@ forj about
 forj admin about
 forj build
 ```
+
+`forj logs -f` starts with the last 100 lines per service, both locally and on a target. Use `forj logs --tail all app` for the full log. To run the default App's own `logs` command, use `forj app logs`.
 
 Use `forj stop app` and `forj start app` to stop and start an existing container. `forj restart app` restarts it. These commands skip generated migrations.
 
@@ -209,6 +217,8 @@ On a new host, GoForj starts GoForj Ingress and routes the default HTTP App thro
 
 To use Cloudflare DNS validation or a certificate you manage, [configure HTTPS on the Docker host](https://github.com/goforj/ingress/blob/v0.3.0/docs/https.md) before registering the domain. Keep DNS tokens and private keys on the host. Back up the `forj-ingress-data` volume because it contains routes and certificate data for every Project on that host.
 
+GoForj sets `APP_URL` on the default HTTP App to the managed HTTPS URL. Password reset links and OAuth callbacks follow the domain on the next deployment. For a separate frontend, set `APP_URL` in the target settings or Compose override. An explicit value takes precedence. Withdrawing a route leaves the running App's environment unchanged.
+
 For an eligible HTTP-only default App, GoForj starts the replacement, checks readiness, and switches HTTPS to it before retiring the old container. A single generated HTTP App with migrations can also use this handoff. Keep the schema compatible with both versions. Plan separately for changes to combined worker roles, custom Compose overrides, and raw port listeners.
 
 Verify the public endpoint from outside the host.
@@ -266,6 +276,8 @@ Staging now has its own `.github/workflows/forj-deploy-staging.yml` and producti
 
 To switch triggers, run `forj deploy:ci` with the same target and the new trigger. Follow the CLI's backup instructions for that target, rerun the command, then reapply your customizations and review the diff before committing. Regeneration updates the event, job condition and checked-out revision together.
 
+If you rename a generated workflow, keep its deploy step `id` and `working-directory`. GoForj uses them to detect a second workflow for the same Project and target.
+
 Without `--target`, GoForj uses the active target, the only shared target, or `production` for a new Project.
 
 Use a trusted self-hosted runner labeled `forj-deploy` with the GoForj CLI, Project build tools, Docker Compose, and SSH access to the host. A fresh CI checkout reads the committed target and uses production settings and release history stored on the Docker host. It does not need a copy of `deploy/production/.env`.
@@ -281,6 +293,8 @@ forj deploy:listen owner/shop --target production
 ```
 
 The listener fixes its destination at startup and checks it again after checkout updates. Without `--target`, it uses your selection or the only shared target. It defaults to successful `CI` runs on pushes to `main`. Use `--workflow Tests` for another build workflow or `--on push` for direct push events. Forward HTTPS `POST /deploy` to `http://127.0.0.1:9417/deploy` and preserve GitHub's signature headers and request body. A `202` response means the revision was queued. Check listener output and `forj deploy:status` for the result.
+
+After a queue error, the listener retries after 1, 2 and 4 seconds. Redeliver the event to wake a pending revision. Completed revisions stay skipped. If the listener reports an unconfirmed deployment, check `forj deploy:status` and any migrations before retrying manually. Redelivery cannot replay an unconfirmed deployment.
 
 The listener runs in the foreground. GitHub Actions works without it. For a persistent listener, run one supervised process per checkout. Keep the checkout and its `_data/forj/hooks` queue across restarts.
 
@@ -330,7 +344,7 @@ forj deploy:render --arch amd64
 
 Transfer the listed files from `deploy/production/` privately. Include `.env`, `compose.yaml`, the target binding, image directories, and files referenced by a Compose override. Treat `.env` as secret material. Keep the portable bundle separate from the source checkout.
 
-You can use Docker Compose directly with these files. A standalone bundle has its own Compose lifecycle. Run `forj deploy` from the Project root when you need host-managed release history, rollback, or shared HTTPS.
+A standalone bundle has its own Compose lifecycle. Run `forj deploy` from the Project root when you need host-managed release history, rollback, or shared HTTPS.
 
 For TCP or UDP, pass the complete list to `forj deploy:render`. A render does not inherit the target's saved public ports.
 
@@ -340,7 +354,9 @@ forj deploy:render --arch amd64 --publish 9000:7000/udp
 
 Run `forj deploy` from the bundle directory to apply the rendered release. Here `forj ps` and `forj about` always use the bundle's binding. Switch targets from the source checkout. Keep the same Project name and host-side settings when replacing a bundle. Do not remove the named volumes.
 
-In a generated bundle, a write such as `forj migrate` takes the same host lock as a deployment. You can still run `forj about` while another operation holds the lock. If the host already manages that Project through source deployments, run writes from the Project checkout with `forj use production migrate`.
+Confirm changes by typing the Compose project name shown at the prompt. In scripts, put the name before the command, as in `forj --confirm shop-production deploy`. Inspection commands such as `forj ps` and `forj about` need no confirmation.
+
+The bundle checks for host-managed release history under the Project lock. If it finds any, use the source checkout for changes, for example `forj use production migrate`. Direct `docker compose` commands bypass these checks.
 
 ### Use an Existing Compose Stack
 
@@ -366,6 +382,8 @@ forj deploy:status --json
 ```
 
 In JSON, `current` is the last completed release and `live_state` describes what Docker is running. If `pending` appears, check `pending.operation`, `pending.release` and `pending.recovery`. A healthy App can still be serving the old release. An unfinished first deploy returns JSON with `live_state: "unfinished"` and a nonzero exit code. Inspect services and logs before retrying.
+
+If status shows a different live release or a mix of builds, run `forj use production ps -a`. Wait for any active deployment to finish. Compare the live and recorded release IDs and check who owns the containers and the `forj-deploy-state-<compose-project>` volume. GoForj refuses to replace a release it cannot identify. If only services are missing and the remaining builds match, follow the `up` command in status.
 
 A healthy container can run the wrong executable if someone moves its Docker image tag. If status reports `unverified` and suggests `up`, run the suggested command. Check status again. The live release ID should match the saved release.
 
