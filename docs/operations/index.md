@@ -87,6 +87,8 @@ If the **first deploy** failed after saving settings on the host, `deploy:settin
 
 Set `APP_SHUTDOWN_TIMEOUT` in the production settings before deploying. The default gives the App 30 seconds to drain work and 30 seconds to clean up resources. GoForj adds five seconds for the process to exit, so Docker waits up to 65 seconds. For example, `ADMIN_APP_SHUTDOWN_TIMEOUT=45s` gives `admin` up to 95 seconds. If a Compose override changes the timeout, set its `stop_grace_period` too. Rollback uses the saved policy.
 
+When you omit `DB_SUPPORTED_DRIVERS`, GoForj infers each App's driver from its settings and components. Setting `DB_DRIVER` for the default App still lets a `reports` App use its own PostgreSQL component. Before deployment, GoForj checks that the generated App and its migration support the production driver.
+
 To develop with SQLite and deploy with PostgreSQL, include `postgres` in `DB_SUPPORTED_DRIVERS` in your Project's `.env.example` and `.env`, then run `forj generate --db`. Commit `.env.example` so CI builds with the same driver list. Set `DB_DRIVER=postgres` in the production file. The App and its migration use the same connection. Switching drivers does not move existing data.
 
 ### Connect an Existing Database
@@ -438,6 +440,8 @@ forj deploy:status --json
 ```
 
 In JSON, `current` is the last completed release and `live_state` describes what Docker is running. If `pending` appears, check `pending.operation`, `pending.release` and `pending.recovery`. A healthy App can still be serving the old release. An unfinished first deploy returns JSON with `live_state: "unfinished"` and a nonzero exit code. Inspect services and logs before retrying.
+
+If the connection dropped after a release started serving, `forj deploy` checks the services and any HTTPS route before building. When it can verify the pending release, it saves that release to history and exits with a nonzero status. Check `forj deploy:status`. Run `forj deploy` again only if you still want to ship the current checkout.
 
 If status shows a different live release or a mix of builds, run `forj use production ps -a`. Wait for any active deployment to finish. Compare the live and recorded release IDs and check who owns the containers and the `forj-deploy-state-<compose-project>` volume. GoForj refuses to replace a release it cannot identify. If only services are missing and the remaining builds match, follow the `up` command in status.
 
