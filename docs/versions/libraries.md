@@ -7,6 +7,48 @@ description: Compare Go requirements, release dates and upgrade notes for GoForj
 
 [Framework releases](/versions/changelog) · [Drivers and helpers](#driver-and-test-hygiene) · [Library catalog](/libraries/)
 
+## Since GoForj v0.64.0 {#since-latest}
+
+These libraries ship independently. Check your Project's `go.mod` before applying the upgrade notes below.
+
+### Work with typed data
+
+[**Collection v4.4.0**](#collection) lets you combine conditions and sort on the same field. **Collection v4.3.0** introduced reusable field selectors. **Collection v4.2.0** added `FlatMap`, `FilterMap` and `TryMap` for functions that return slices, optional values or errors. **Collection v4.1.1** fixed averages when large terms cancel.
+
+```go
+words := collection.Slice[string]{"go", "map", "a", "slice"}
+length := collection.OrderedBy(func(s string) int { return len(s) })
+keep := length.Gte(2).And(length.Lt(5))
+
+fmt.Println(words.Filter(keep).SortBy(length.Desc()))
+// [map go]
+```
+
+**Cache v0.11.0** lets you [load and invalidate a record](#cache) by ID with one key function. **Validation v0.6.0** lets you [apply a partial update](#validation) without losing explicit values such as `false`.
+
+**httpclient v0.7.0** [fetches cursor pages](#httpclient) as you iterate. **Process v0.7.0** [streams JSON records](#process) from a command. Breaking either loop stops further work. **Storage v0.22.0** lets you [read a disk](#storage) with Go's filesystem tools, including `template.ParseFS`.
+
+### Upgrade database queries
+
+**ORM v0.14.1** passes NULL to a joined field's `sql.Scanner` when the row exists. [ormgen v0.7.0](https://github.com/goforj/orm/releases/tag/cmd/ormgen/v0.7.0) changes model SELECT methods when you regenerate them. Existing bindings still compile. Move `ctx` to `.All(ctx)` for `:many` or `.First(ctx)` for `:one`. Writes, queries that start with `WITH` and standalone reports keep `ctx` first. [Preview the changes before regenerating](https://github.com/goforj/orm/blob/v0.14.1/GUIDE.md#regenerate-model-sql).
+
+**ORM v0.14.0** removed the Boolean column method `Is(flag)` introduced in **ORM v0.13.0**. Replace it with `Eq(flag)`. **ORM v0.12.0** added `EqBoolLiteral` for SQL constants. The optional [pgx v0.1.0 plugin](https://github.com/goforj/orm/releases/tag/plugins/pgx/v0.1.0) can speed up repeated PostgreSQL counts with Boolean filters.
+
+[**ORM v0.11.3**](#orm) reduces copying during writes. **ORM v0.11.2** binds repeated keys once per batch when loading inverse relationships. **ORM v0.11.1** delays scan allocation until a read finds a row. **SQLite v1.0.1** [reads generated row IDs](#sqlite) directly from the virtual machine for eligible inserts.
+
+### Update a Docker host
+
+**Ingress v0.2.0** replaced NGINX with a Go proxy. [Back up the data volume and plan a maintenance window](https://github.com/goforj/ingress/blob/v0.2.0/docs/migrate-nginx.md) for new certificate orders. **Ingress v0.3.0** combines the two Go images. Remove `--target native` or `--target pooled` and the `-pooled` suffix. Keep the v0.2.0 volume and issuer to reuse the certificate cache.
+
+### Review fixes in existing applications
+
+- **Queue v0.8.2** returns handler panics from immediate Sync dispatch as errors. Check the return value instead of relying on `recover`. **Scheduler v2.6.1** resets the clock and command runner between jobs unless you call `RetainState()`.
+- **Events v0.5.3** prevents duplicate delivery during resubscription. **Mail v0.4.2** avoids retrying accepted messages after an SMTP disconnect. **Notification v0.2.2** remembers successful fallbacks on retry.
+- **Cache v0.10.3** protects counter values on overflow. **Storage v0.21.2** fixes large page limits in memory listings. **Search v0.3.1** reports rejected items in successful batches.
+- **httpclient v0.6.1** reports read errors during one-shot uploads. **Process v0.6.1** prevents a stalled pipeline after a child startup failure.
+- **Env v3.0.1** picks up changes to a defaulted `APP_ENV` on reload. **GoDump v1.11.1** handles recursive types. **Metrics v0.3.1** keeps adjacent nanosecond histogram bounds distinct.
+- **Str v3.1.3** preserves Unicode NEXT LINE during wrapping. **Str v3.1.2** fixes singular forms such as `userCache`.
+
 ## Library Release Lines
 
 Select a library for its history or a version for its source or release notes. The Go minimum comes from the root module at the latest non-retracted numbered tag. [Drivers and helpers](#driver-and-test-hygiene) can differ. See the [Library Catalog](/libraries/) for installation and examples.
@@ -15,35 +57,35 @@ Select a library for its history or a version for its source or release notes. T
 | --- | --- | --- | --- |
 | [Atlas](#atlas) | [v0.4.15](https://github.com/goforj/atlas/releases/tag/v0.4.15) | 1.26.0 | Project guidance, skills, MCP tools, and agent evaluations. |
 | [Authz](#authz) | [v0.3.1](https://github.com/goforj/authz/releases/tag/v0.3.1) | 1.24.0 | Permission checks, scoped roles and audited role changes. |
-| [Cache](#cache) | [v0.10.2](https://github.com/goforj/cache/releases/tag/v0.10.2) | 1.27.0 | Cache helpers, locks, inspectors, and local, distributed, and SQL drivers. |
-| [Collection](#collection) | [v4.1.0](https://github.com/goforj/collection/releases/tag/v4.1.0) | 1.27.0 | Slice-backed collections, fluent transformations, and explicit mutation. |
+| [Cache](#cache) | [v0.11.0](https://github.com/goforj/cache/releases/tag/v0.11.0) | 1.27.0 | Cache helpers, locks, inspectors, and local, distributed, and SQL drivers. |
+| [Collection](#collection) | [v4.4.0](https://github.com/goforj/collection/releases/tag/v4.4.0) | 1.27.0 | Slice-backed collections, fluent transformations, and explicit mutation. |
 | [Command](#command) | [v0.4.0](https://github.com/goforj/command/releases/tag/v0.4.0) | 1.27.0 | Typed commands, flags, arguments and shell completion. |
 | [Console](#console) | [v0.8.0](https://github.com/goforj/console/releases/tag/v0.8.0) | 1.26.0 | Semantic CLI output, layouts, prompts, loaders, and progress. |
 | [Crypt](#crypt) | [v2.0.0](https://github.com/goforj/crypt/releases/tag/v2.0.0) | 1.27.0 | Typed decryption for text, bytes, and JSON values with key rotation. |
-| [Env](#env) | [v3.0.0](https://github.com/goforj/env/releases/tag/v3.0.0) | 1.24.4 | Typed environment values, layered loading, scoped keys, and reloads. |
-| [Events](#events) | [v0.5.2](https://github.com/goforj/events/releases/tag/v0.5.2) | 1.24.0 | Typed event delivery with local and distributed transports. |
+| [Env](#env) | [v3.0.1](https://github.com/goforj/env/releases/tag/v3.0.1) | 1.24.4 | Typed environment values, layered loading, scoped keys, and reloads. |
+| [Events](#events) | [v0.5.3](https://github.com/goforj/events/releases/tag/v0.5.3) | 1.24.0 | Typed event delivery with local and distributed transports. |
 | [Execx](#execx) | [v1.2.2](https://github.com/goforj/execx/releases/tag/v1.2.2) | 1.27.0 | Legacy subprocess helpers. See [Process](#process). |
 | [Feature](#feature) | [v0.3.0](https://github.com/goforj/feature/releases/tag/v0.3.0) | 1.24.0 | Typed flags, targeting and live refresh. |
-| [GoDump](#godump) | [v1.11.0](https://github.com/goforj/godump/releases/tag/v1.11.0) | 1.18 | Debug dumps, diffs, type controls, and field redaction. |
-| [httpclient](#httpclient) | [v0.6.0](https://github.com/goforj/httpclient/releases/tag/v0.6.0) | 1.27.0 | Typed outbound HTTP requests, retries, and a recording test transport. |
+| [GoDump](#godump) | [v1.11.1](https://github.com/goforj/godump/releases/tag/v1.11.1) | 1.18 | Debug dumps, diffs, type controls, and field redaction. |
+| [httpclient](#httpclient) | [v0.7.0](https://github.com/goforj/httpclient/releases/tag/v0.7.0) | 1.27.0 | Typed outbound HTTP requests, retries, and a recording test transport. |
 | [HTTPX](#httpx) | [v2.1.4](https://github.com/goforj/httpx/releases/tag/v2.1.4) | 1.27.0 | Legacy HTTP client. See [httpclient](#httpclient). |
-| [Ingress](#ingress) | [v0.1.0](https://github.com/goforj/ingress/releases/tag/v0.1.0) | 1.25 | Shared NGINX proxy and automatic TLS for Docker Projects. |
-| [Mail](#mail) | [v0.4.1](https://github.com/goforj/mail/releases/tag/v0.4.1) | 1.24.0 | Message building, attachments, and mail delivery transports. |
-| [Metrics](#metrics) | [v0.3.0](https://github.com/goforj/metrics/releases/tag/v0.3.0) | 1.24.0 | Registries, counters, gauges, histograms, and Prometheus exposition. |
-| [Notification](#notification) | [v0.2.1](https://github.com/goforj/notification/releases/tag/v0.2.1) | 1.24.0 | Email, SMS, chat, push and on-call delivery. |
+| [Ingress](#ingress) | [v0.3.0](https://github.com/goforj/ingress/releases/tag/v0.3.0) | 1.26.0 | Shared Go proxy with automatic HTTPS, WebSockets, TCP and UDP for Docker apps. |
+| [Mail](#mail) | [v0.4.2](https://github.com/goforj/mail/releases/tag/v0.4.2) | 1.24.0 | Message building, attachments, and mail delivery transports. |
+| [Metrics](#metrics) | [v0.3.1](https://github.com/goforj/metrics/releases/tag/v0.3.1) | 1.24.0 | Registries, counters, gauges, histograms, and Prometheus exposition. |
+| [Notification](#notification) | [v0.2.2](https://github.com/goforj/notification/releases/tag/v0.2.2) | 1.24.0 | Email, SMS, chat, push and on-call delivery. |
 | [Null](#null) | [v6.0.2](https://github.com/goforj/null/commits/v6.0.2) | 1.22.12 | Compatibility fork for nullable SQL and JSON values. |
-| [ORM](#orm) | [v0.8.0](https://github.com/goforj/orm/releases/tag/v0.8.0) | 1.27.0 | Model queries, transactions, SQL reports and field storage. |
-| [Process](#process) | [v0.6.0](https://github.com/goforj/process/releases/tag/v0.6.0) | 1.27.0 | Subprocesses, pipelines, streaming and test fakes. |
-| [Queue](#queue) | [v0.8.1](https://github.com/goforj/queue/releases/tag/v0.8.1) | 1.27.0 | Typed jobs, workers, retries and backend drivers. |
-| [Scheduler](#scheduler) | [v2.6.0](https://github.com/goforj/scheduler/releases/tag/v2.6.0) | 1.27.0 | Recurring work, locks, execution controls, and task contexts. |
-| [Search](#search) | [v0.3.0](https://github.com/goforj/search/releases/tag/v0.3.0) | 1.24.0 | Typed document search, filters, facets and highlights. |
+| [ORM](#orm) | [v0.14.1](https://github.com/goforj/orm/releases/tag/v0.14.1) | 1.27.0 | Model queries, transactions, SQL reports and field storage. |
+| [Process](#process) | [v0.7.0](https://github.com/goforj/process/releases/tag/v0.7.0) | 1.27.0 | Subprocesses, pipelines, streaming and test fakes. |
+| [Queue](#queue) | [v0.8.2](https://github.com/goforj/queue/releases/tag/v0.8.2) | 1.27.0 | Typed jobs, workers, retries and backend drivers. |
+| [Scheduler](#scheduler) | [v2.6.1](https://github.com/goforj/scheduler/releases/tag/v2.6.1) | 1.27.0 | Recurring work, locks, execution controls, and task contexts. |
+| [Search](#search) | [v0.3.1](https://github.com/goforj/search/releases/tag/v0.3.1) | 1.24.0 | Typed document search, filters, facets and highlights. |
 | [Secret](#secret) | [v0.2.0](https://github.com/goforj/secret/releases/tag/v0.2.0) | 1.24.4 | Secret lookup across files and cloud providers. |
-| [SQLite](#sqlite) | [v1.0.0](https://github.com/goforj/sqlite/releases/tag/v1.0.0) | 1.26.0 | Pure Go SQLite driver. |
-| [Storage](#storage) | [v0.21.0](https://github.com/goforj/storage/releases/tag/v0.21.0) | 1.24.4 | File and object storage, driver capabilities, and streaming S3 operations. |
-| [Str](#str) | [v3.1.0](https://github.com/goforj/str/releases/tag/v3.1.0) | 1.24.0 | Fluent string operations with standard-library contracts and application helpers. |
-| [Validation](#validation) | [v0.5.0](https://github.com/goforj/validation/releases/tag/v0.5.0) | 1.24.0 | Typed rules, JSON binding and field errors. |
+| [SQLite](#sqlite) | [v1.0.1](https://github.com/goforj/sqlite/releases/tag/v1.0.1) | 1.26.0 | Pure Go SQLite driver. |
+| [Storage](#storage) | [v0.22.0](https://github.com/goforj/storage/releases/tag/v0.22.0) | 1.24.4 | File and object storage, driver capabilities, and streaming S3 operations. |
+| [Str](#str) | [v3.1.3](https://github.com/goforj/str/releases/tag/v3.1.3) | 1.24.0 | Fluent string operations with standard-library contracts and application helpers. |
+| [Validation](#validation) | [v0.6.0](https://github.com/goforj/validation/releases/tag/v0.6.0) | 1.24.0 | Typed rules, JSON binding and field errors. |
 | [Web](#web) | [v0.14.0](https://github.com/goforj/web/releases/tag/v0.14.0) | 1.26.0 | HTTP contracts, the Echo adapter, middleware, testing, and API indexing. |
-| [Wire](#wire) | [v1.4.0](https://github.com/goforj/wire/releases/tag/v1.4.0) | 1.25.0 | Compile-time dependency generation, caching, and watch mode. |
+| [Wire](#wire) | [v1.5.0](https://github.com/goforj/wire/releases/tag/v1.5.0) | 1.25.0 | Compile-time dependency generation, caching, and watch mode. |
 | [Workflow](#workflow) | [v0.2.0](https://github.com/goforj/workflow/releases/tag/v0.2.0) | 1.26.0 | Durable steps, retries and approvals. |
 
 ## Reading the History
@@ -99,6 +141,8 @@ The root module requires Go 1.27 from v0.4.1 onward. In v0.4.3, `cachecore`, `ca
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.11.0](https://github.com/goforj/cache/releases/tag/v0.11.0) | 2026-12-31 (release) | Bind a key function, lifetime and typed loader with `Memoize`. Use the same ID for `Load` and `Forget`. | Features |
+| [v0.10.3](https://github.com/goforj/cache/releases/tag/v0.10.3) | 2026-12-29 (release) | Memory and file counters return an error on int64 overflow and preserve the value and expiration. | Fixes |
 | [v0.10.2](https://github.com/goforj/cache/releases/tag/v0.10.2) | 2026-12-19 (release) | The fake supports virtual time for expiration tests. Releasing an expired lock leaves its successor intact. | Features, Fixes |
 | [v0.10.1](https://github.com/goforj/cache/releases/tag/v0.10.1) | 2026-12-13 (release) | Pipelined Redis inspection and made counter changes and TTL refreshes atomic. | Performance, Fixes |
 | [v0.10.0](https://github.com/goforj/cache/releases/tag/v0.10.0) | 2026-12-13 (release) | Reduced read overhead, added optional coalescing for concurrent loads and fixed driver pagination and deletes. | Features, Performance |
@@ -130,6 +174,10 @@ The slice-backed v4 line requires Go 1.27. Use `goforj.dev/collection/v4` starti
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v4.4.0](https://github.com/goforj/collection/releases/tag/v4.4.0) | 2026-12-31 (release) | Combine predicates, sort by several fields with `SortBy` and retrieve indexed values in request order with `Only`. Use `Clone` before sorting to preserve the original order. | Features |
+| [v4.3.0](https://github.com/goforj/collection/releases/tag/v4.3.0) | 2026-12-31 (release) | Reuse a typed selector from `By` to read a field, filter rows and count groups. | Features |
+| [v4.2.0](https://github.com/goforj/collection/releases/tag/v4.2.0) | 2026-12-31 (release) | Use `TryMap` for functions that return errors, `FilterMap` for optional results and `FlatMap` for slices. | Features |
+| [v4.1.1](https://github.com/goforj/collection/releases/tag/v4.1.1) | 2026-12-31 (release) | `Avg` preserves small terms when large values cancel and avoids intermediate overflow for finite averages. | Fixes |
 | [v4.1.0](https://github.com/goforj/collection/releases/tag/v4.1.0) | 2026-12-10 (release) | Update imports to `goforj.dev/collection/v4` and run `go mod tidy`. | Maintenance |
 | [v4.0.0](https://github.com/goforj/collection/releases/tag/v4.0.0) | 2026-08-23 (release) | Published the corrected slice-backed module at `/v4`, excluding repository-only tests from consumer downloads. Requires Go 1.27. | Fixes |
 | [v3.0.0](https://github.com/goforj/collection/releases/tag/v3.0.0) | 2026-08-23 (release) | Introduced slice-backed collections and generic methods. Superseded by v4 because a repository-only test was included in the module archive. | Features |
@@ -183,6 +231,7 @@ v2.0.3 moves loader debugging to `ENV_DEBUG`. v2.5.0 makes loading transactional
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v3.0.1](https://github.com/goforj/env/releases/tag/v3.0.1) | 2026-12-30 (release) | `Reload` picks up changes to `APP_ENV` in `.env` when the loader supplied the default `local`. Explicit process values still take precedence. | Fixes |
 | [v3.0.0](https://github.com/goforj/env/releases/tag/v3.0.0) | 2026-12-12 (release) | Consolidated scalar reads into `Get` and `MustGet[T]`. See the [migration guide](https://github.com/goforj/env/blob/v3.0.0/UPGRADING.md). | Features, Maintenance |
 | [v2.8.0](https://github.com/goforj/env/releases/tag/v2.8.0) | 2026-12-12 (release) | Added `Value` to infer the result type from a Go default. | Features |
 | [v2.7.0](https://github.com/goforj/env/releases/tag/v2.7.0) | 2026-12-10 (release) | Moved the module to `goforj.dev/env/v2`. | Maintenance |
@@ -209,6 +258,7 @@ v0.2.1 publishes ten runtime and helper modules. The root, core, test and fake h
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.5.3](https://github.com/goforj/events/releases/tag/v0.5.3) | 2026-12-29 (release) | A new listener no longer receives duplicate events when it subscribes while the previous subscription closes. | Fixes |
 | [v0.5.2](https://github.com/goforj/events/releases/tag/v0.5.2) | 2026-12-20 (release) | Updated driver dependencies and retained each module's Go minimum. | Maintenance |
 | [v0.5.1](https://github.com/goforj/events/releases/tag/v0.5.1) | 2026-12-19 (release) | Fakes copy mutable event fields so later edits leave earlier assertions intact. Redis reuses the driver lifetime for background publishes. | Fixes |
 | [v0.5.0](https://github.com/goforj/events/releases/tag/v0.5.0) | 2026-12-13 (release) | Switched Redis Pub/Sub to Redigo. Update injected Redis clients when upgrading. | Maintenance |
@@ -255,6 +305,7 @@ v0.2.1 publishes ten runtime and helper modules. The root, core, test and fake h
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v1.11.1](https://github.com/goforj/godump/releases/tag/v1.11.1) | 2026-12-30 (release) | GoDump prints the declared type name when a recursive type repeats, avoiding a stack overflow. | Fixes |
 | [v1.11.0](https://github.com/goforj/godump/releases/tag/v1.11.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/godump`. | Maintenance |
 | [v1.10.0](https://github.com/goforj/godump/releases/tag/v1.10.0) | 2026-10-17 (release) | Added opt-in `WithoutTypes` and serialization-tag-based redaction while preserving default output and Go 1.18 support. | Features |
 | [v1.9.1](https://github.com/goforj/godump/releases/tag/v1.9.1) | 2026-02-27 (release) | Removed the Testify dependency and separated examples from the runtime module. | Maintenance |
@@ -284,6 +335,8 @@ v0.2.1 publishes ten runtime and helper modules. The root, core, test and fake h
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.7.0](https://github.com/goforj/httpclient/releases/tag/v0.7.0) | 2026-12-31 (release) | Iterate over cursor pages with `Paginate`. Breaking the loop prevents the next request. A repeated cursor returns `ErrRepeatedCursor`. | Features |
+| [v0.6.1](https://github.com/goforj/httpclient/releases/tag/v0.6.1) | 2026-12-29 (release) | A successful upload response no longer hides a source read error. A server rejection still returns the HTTP error. | Fixes |
 | [v0.6.0](https://github.com/goforj/httpclient/releases/tag/v0.6.0) | 2026-12-19 (release) | Added assertions for recorded requests and unused test replies. | Features |
 | [v0.5.0](https://github.com/goforj/httpclient/releases/tag/v0.5.0) | 2026-12-12 (release) | Replaced req with Go's `net/http`. Move options to derived clients and enable diagnostics explicitly. See the [migration guide](https://github.com/goforj/httpclient/blob/v0.5.0/docs/migration/from-v0.4.md). | Performance, Maintenance |
 | [v0.4.0](https://github.com/goforj/httpclient/releases/tag/v0.4.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/httpclient`. | Maintenance |
@@ -311,6 +364,8 @@ v2.1.0 raises the minimum from Go 1.24.4 to Go 1.27 for generic client methods; 
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.3.0](https://github.com/goforj/ingress/releases/tag/v0.3.0) | 2026-12-30 (release) | One image handles connection reuse and streaming uploads. Remove the Docker build target and the `-pooled` image suffix. | Features, Performance |
+| [v0.2.0](https://github.com/goforj/ingress/releases/tag/v0.2.0) | 2026-12-29 (release) | The Go proxy switches backends without a restart and renews certificates with CertMagic. Source builds require Go 1.26. [Plan the NGINX migration](https://github.com/goforj/ingress/blob/v0.2.0/docs/migrate-nginx.md). | Features |
 | [v0.1.0](https://github.com/goforj/ingress/releases/tag/v0.1.0) | 2026-12-24 (release) | One NGINX container serves multiple Docker Projects with automatic TLS, HTTP and WebSocket proxying. | Features |
 
 ### Ingress v0.1.0 {#ingress-v0-1-0}
@@ -331,6 +386,7 @@ v0.3.0 makes validation stricter: a sender must remain after defaults, unsafe he
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.4.2](https://github.com/goforj/mail/releases/tag/v0.4.2) | 2026-12-29 (release) | SMTP treats accepted mail as sent if the server disconnects before answering `QUIT`, preventing duplicate retries. | Fixes |
 | [v0.4.1](https://github.com/goforj/mail/releases/tag/v0.4.1) | 2026-12-19 (release) | Added assertions for accepted messages directly on the mail fake. | Features |
 | [v0.4.0](https://github.com/goforj/mail/releases/tag/v0.4.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/mail`. | Maintenance |
 | [v0.3.2](https://github.com/goforj/mail/releases/tag/v0.3.2) | 2026-12-02 (release) | Added reproducible driver benchmarks and refreshed transport dependencies. | Maintenance |
@@ -345,6 +401,7 @@ v0.2.0 tightens registration and exposition validation and changes `Histogram.Su
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.3.1](https://github.com/goforj/metrics/releases/tag/v0.3.1) | 2026-12-30 (release) | Prometheus duration histogram labels preserve nanosecond precision so adjacent bucket bounds stay distinct. | Fixes |
 | [v0.3.0](https://github.com/goforj/metrics/releases/tag/v0.3.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/metrics`. | Maintenance |
 | [v0.2.1](https://github.com/goforj/metrics/releases/tag/v0.2.1) | 2026-12-06 (release) | Reduced lookup cost for counters, gauges and histograms with previously seen labels. | Performance |
 | [v0.2.0](https://github.com/goforj/metrics/releases/tag/v0.2.0) | 2026-12-02 (release) | Hardened descriptor, label, and exposition validation; made histogram snapshots coherent and changed histogram sums to `float64`. | Fixes |
@@ -354,6 +411,7 @@ v0.2.0 tightens registration and exposition validation and changes `Histogram.Su
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.2.2](https://github.com/goforj/notification/releases/tag/v0.2.2) | 2026-12-29 (release) | Retries remember accepted fallbacks per recipient under `FirstSuccess` and `Any`. Failed deliveries still retry under `AllRequired`. | Fixes |
 | [v0.2.1](https://github.com/goforj/notification/releases/tag/v0.2.1) | 2026-12-19 (release) | Added scripted delivery results and assertions for recorded attempts. | Features |
 | [v0.2.0](https://github.com/goforj/notification/releases/tag/v0.2.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/notification`. | Maintenance |
 | [v0.1.0](https://github.com/goforj/notification/releases/tag/v0.1.0) | 2026-11-10 (release) | Introduced a shared sender for chat, email, SMS, push and on-call notifications. | Features |
@@ -371,6 +429,26 @@ This fork retains nullable SQL and JSON behavior from the upstream v6 lineage un
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.14.1](https://github.com/goforj/orm/releases/tag/v0.14.1) | 2026-12-31 (release) | Joined rows pass NULL to `sql.Scanner` when the model exists. Missing joined models still leave a nil pointer. | Fixes |
+| [v0.14.0](https://github.com/goforj/orm/releases/tag/v0.14.0) | 2026-12-29 (release) | Removed `Is(flag)`. Use `Eq(flag)` for Boolean equality. The optional pgx plugin can optimize repeated PostgreSQL counts. | Features |
+| [v0.13.0](https://github.com/goforj/orm/releases/tag/v0.13.0) | 2026-12-29 (release) | Added `Is(flag)` on Boolean columns. Switch to `Eq(flag)` before upgrading to v0.14.0. | Features |
+| [v0.12.0](https://github.com/goforj/orm/releases/tag/v0.12.0) | 2026-12-29 (release) | `EqBoolLiteral` selects a Boolean SQL constant at runtime and excludes NULL. | Features |
+| [v0.11.3](https://github.com/goforj/orm/releases/tag/v0.11.3) | 2026-12-29 (release) | Generated queries copy less state during writes. Typed reports reuse scan destinations for scalar fields. | Performance |
+| [v0.11.2](https://github.com/goforj/orm/releases/tag/v0.11.2) | 2026-12-28 (release) | Inverse relationship loads bind repeated built-in keys once per batch. SQL traces can show fewer placeholders and different argument positions. | Performance |
+| [v0.11.1](https://github.com/goforj/orm/releases/tag/v0.11.1) | 2026-12-28 (release) | Key lookups and writes reuse argument storage. Single-row reads wait until a row exists to allocate the scan buffer. | Performance |
+| [v0.11.0](https://github.com/goforj/orm/releases/tag/v0.11.0) | 2026-12-28 (release) | Use `IsTrue` and `IsFalse` for fixed Boolean predicates that exclude NULL. Generated queries copy less data when applying filters. | Features, Performance |
+| [v0.10.8](https://github.com/goforj/orm/releases/tag/v0.10.8) | 2026-12-28 (release) | Queries with a single equality condition and updates to one field use less memory. | Performance |
+| [v0.10.7](https://github.com/goforj/orm/releases/tag/v0.10.7) | 2026-12-28 (release) | Batch inserts build PostgreSQL placeholders directly in the SQL buffer and reuse placeholder groups on MySQL, MariaDB and SQLite. | Performance |
+| [v0.10.6](https://github.com/goforj/orm/releases/tag/v0.10.6) | 2026-12-27 (release) | Boolean filters, counts and writes with several filters allocate less memory. | Performance |
+| [v0.10.5](https://github.com/goforj/orm/releases/tag/v0.10.5) | 2026-12-27 (release) | Small inserts store arguments with the record. A second scalar filter needs one fewer allocation. | Performance |
+| [v0.10.4](https://github.com/goforj/orm/releases/tag/v0.10.4) | 2026-12-27 (release) | MySQL and MariaDB reuse statements for single-row inserts with generated keys. Typed updates reuse argument storage. | Performance |
+| [v0.10.3](https://github.com/goforj/orm/releases/tag/v0.10.3) | 2026-12-27 (release) | Repeated parameterized updates and deletes on MySQL and MariaDB share the prepared statement limits with reads. | Performance |
+| [v0.10.2](https://github.com/goforj/orm/releases/tag/v0.10.2) | 2026-12-26 (release) | Scalar filters skip reflection. A relationship limit of one reserves one child slot per parent. | Performance |
+| [v0.10.1](https://github.com/goforj/orm/releases/tag/v0.10.1) | 2026-12-26 (release) | Generated queries reuse SQL text for lookups, counts, inserts, single-column updates and deletes while checking policies on each call. | Performance |
+| [v0.10.0](https://github.com/goforj/orm/releases/tag/v0.10.0) | 2026-12-26 (release) | MySQL and MariaDB automatically reuse prepared statements for repeated parameterized reads. Use `WithoutAutomaticStatementReuse` to opt out. | Performance |
+| [v0.9.2](https://github.com/goforj/orm/releases/tag/v0.9.2) | 2026-12-26 (release) | Key lookups, filters, updates and deletes allocate less memory. Sessions without observers skip deferred error tracking. | Performance |
+| [v0.9.1](https://github.com/goforj/orm/releases/tag/v0.9.1) | 2026-12-25 (release) | SQLite batch upserts reuse a prepared statement and preserve row order and rollback. Many-to-many loads allocate less memory. | Performance |
+| [v0.9.0](https://github.com/goforj/orm/releases/tag/v0.9.0) | 2026-12-25 (release) | Use `WithStatementCache` to reuse prepared statements across requests. Close the cache after workers stop. | Features, Performance |
 | [v0.8.0](https://github.com/goforj/orm/releases/tag/v0.8.0) | 2026-12-24 (release) | Added named SQL methods on model queries and standalone report groups. Review named statements that share a model filename before regeneration. | Features |
 | [v0.7.0](https://github.com/goforj/orm/releases/tag/v0.7.0) | 2026-12-24 (release) | Added JSON and custom field codecs, compression and encryption. Check existing rows and column sizes before changing storage. | Features |
 | [v0.6.0](https://github.com/goforj/orm/releases/tag/v0.6.0) | 2026-12-24 (release) | `Raw` and `RawAs` reuse the active transaction. Return query and scan errors to the caller. To recover and continue, isolate the operation in a nested transaction. | Performance |
@@ -410,6 +488,8 @@ Review the column sizes and migrate existing rows and defaults before using the 
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.7.0](https://github.com/goforj/process/releases/tag/v0.7.0) | 2026-12-31 (release) | Read typed JSON values with `StreamJSON[T]` as a command writes them. Check for a final exit error after valid records. | Features |
+| [v0.6.1](https://github.com/goforj/process/releases/tag/v0.6.1) | 2026-12-29 (release) | Process closes pipeline connections before waiting for a child that could not join its process tree, preventing a stall. | Fixes |
 | [v1.0.1](https://github.com/goforj/process/commits/v1.0.1) | 2026-12-03 (source) | Retracted the unintended v1.0.0 and v1.0.1 versions on the old GitHub path. Use the v0 line. | Maintenance |
 | [v0.6.0](https://github.com/goforj/process/releases/tag/v0.6.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/process`. | Maintenance |
 | [v0.5.0](https://github.com/goforj/process/releases/tag/v0.5.0) | 2026-12-08 (release) | Simplified fake responses and assertions in `processtest`. | Features |
@@ -422,6 +502,7 @@ Review the column sizes and migrate existing rows and defaults before using the 
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.8.2](https://github.com/goforj/queue/releases/tag/v0.8.2) | 2026-12-29 (release) | Immediate Sync dispatch returns handler panics as wrapped errors. Check the returned error instead of relying on `recover`. | Fixes |
 | [v0.8.1](https://github.com/goforj/queue/releases/tag/v0.8.1) | 2026-12-19 (release) | Added typed payload assertions and on-demand execution of recorded handlers in tests. | Features |
 | [v0.8.0](https://github.com/goforj/queue/releases/tag/v0.8.0) | 2026-12-13 (release) | Replaced Asynq with a native Redis queue using Redigo. Drain Asynq jobs with the old workers before switching. | Features, Maintenance |
 | [v0.7.0](https://github.com/goforj/queue/releases/tag/v0.7.0) | 2026-12-13 (release) | Added typed job definitions and senders bound to a queue. | Features |
@@ -461,6 +542,7 @@ Early v2 releases made handlers and hooks error-aware and used the `github.com/g
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v2.6.1](https://github.com/goforj/scheduler/releases/tag/v2.6.1) | 2026-12-30 (release) | Reusing a job builder restores the default clock and command runner. Call `RetainState()` to keep job-specific settings. | Fixes |
 | [v2.6.0](https://github.com/goforj/scheduler/releases/tag/v2.6.0) | 2026-12-13 (release) | Use a Redigo pool for Redis locks. | Maintenance |
 | [v2.5.0](https://github.com/goforj/scheduler/releases/tag/v2.5.0) | 2026-12-13 (release) | Removed go-redis from default builds. | Performance |
 | [v2.4.1](https://github.com/goforj/scheduler/releases/tag/v2.4.1) | 2026-12-11 (release) | Updated terminal dependencies and module references. | Maintenance |
@@ -484,6 +566,7 @@ Early v2 releases made handlers and hooks error-aware and used the `github.com/g
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.3.1](https://github.com/goforj/search/releases/tag/v0.3.1) | 2026-12-29 (release) | `Index.Wait` returns `ErrUnavailable` for a rejected item in an otherwise successful batch and leaves the receipt uncached. | Fixes |
 | [v0.3.0](https://github.com/goforj/search/releases/tag/v0.3.0) | 2026-12-13 (release) | Added typed collections, reusable queries and `UpsertAndWait`. The optional Bleve driver also ships at v0.3.0 and requires Go 1.25. | Features |
 | [v0.2.0](https://github.com/goforj/search/releases/tag/v0.2.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/search`. | Maintenance |
 | [v0.1.1](https://github.com/goforj/search/releases/tag/v0.1.1) | 2026-11-09 (release) | Improved SQL query performance and Redis startup. | Performance |
@@ -500,6 +583,7 @@ Early v2 releases made handlers and hooks error-aware and used the `github.com/g
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v1.0.1](https://github.com/goforj/sqlite/releases/tag/v1.0.1) | 2026-12-30 (release) | Single-row inserts that return a rowid or its INTEGER PRIMARY KEY alias read the key directly from a virtual machine register. | Performance |
 | [v1.0.0](https://github.com/goforj/sqlite/releases/tag/v1.0.0) | 2026-12-13 (release) | Split the pure Go SQLite implementation across packages so Go can compile them in parallel. | Performance |
 
 ## Storage {#storage}
@@ -508,6 +592,8 @@ v0.6.1 publishes twelve runtime and helper modules. The root, core, FTP, memory,
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.22.0](https://github.com/goforj/storage/releases/tag/v0.22.0) | 2026-12-31 (release) | Pass a disk to `storage.FS` for read-only access through `fs.Glob`, `fs.ReadFile` and `template.ParseFS`. | Features |
+| [v0.21.2](https://github.com/goforj/storage/releases/tag/v0.21.2) | 2026-12-29 (release) | Memory listings return the remaining entries when a large limit plus the offset would overflow. | Fixes |
 | [v0.21.0](https://github.com/goforj/storage/releases/tag/v0.21.0) | 2026-12-13 (release) | Switched Redis storage to Redigo. Existing disk configuration, object hashes and directory indexes remain compatible. | Maintenance |
 | [v0.20.0](https://github.com/goforj/storage/releases/tag/v0.20.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/storage`. | Maintenance |
 | [v0.19.1](https://github.com/goforj/storage/releases/tag/v0.19.1) | 2026-12-05 (release) | Rejected incomplete S3 directory listings. | Fixes |
@@ -552,6 +638,9 @@ v3 retains Go 1.24 as its minimum, but requires `/v3` imports and behavior revie
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v3.1.3](https://github.com/goforj/str/releases/tag/v3.1.3) | 2026-12-29 (release) | `WrapWords` preserves Unicode NEXT LINE (`U+0085`) and resets the width for the next line. | Fixes |
+| [v3.1.2](https://github.com/goforj/str/releases/tag/v3.1.2) | 2026-12-29 (release) | Singularizing `userCaches` returns `userCache` and `API_CACHES` becomes `API_CACHE`. | Fixes |
+| [v3.1.1](https://github.com/goforj/str/releases/tag/v3.1.1) | 2026-12-26 (release) | `Slug` keeps combining marks attached to letters and digits. Review existing URLs before regenerating slugs. `Limit` preserves empty input. | Fixes |
 | [v3.1.0](https://github.com/goforj/str/releases/tag/v3.1.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/str/v3`. | Maintenance |
 | [v3.0.1](https://github.com/goforj/str/releases/tag/v3.0.1) | 2026-11-24 (release) | Prevented overflow when `Excerpt` receives a large radius. | Fixes |
 | [v3.0.0](https://github.com/goforj/str/releases/tag/v3.0.0) | 2026-09-12 (release) | Aligned fluent operations with the standard `strings` contracts, including byte-based search indexes, cutset trimming, and iterator-based `Lines`. Requires import migration to `/v3`. | Features, Maintenance |
@@ -568,6 +657,7 @@ v3 retains Go 1.24 as its minimum, but requires `/v3` imports and behavior revie
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v0.6.0](https://github.com/goforj/validation/releases/tag/v0.6.0) | 2026-12-31 (release) | `Patch(current)` validates a copy of the stored record. Omitted fields keep their values and explicit `false` or `0` overwrite them. | Features |
 | [v0.5.0](https://github.com/goforj/validation/releases/tag/v0.5.0) | 2026-12-10 (release) | Shared rules between models and JSON and added format and time-window checks. | Features |
 | [v0.4.0](https://github.com/goforj/validation/releases/tag/v0.4.0) | 2026-12-10 (release) | Moved imports to `goforj.dev/validation`. | Maintenance |
 | [v0.3.0](https://github.com/goforj/validation/releases/tag/v0.3.0) | 2026-12-10 (release) | Restricted JSON binding to selected model fields and simplified PATCH validation. | Features |
@@ -616,6 +706,7 @@ v1.3.0 raises the minimum from Go 1.19 to Go 1.25 because of tooling dependencie
 
 | Version | Date | Changes | Topics |
 | --- | --- | --- | --- |
+| [v1.5.0](https://github.com/goforj/wire/releases/tag/v1.5.0) | 2026-12-26 (release) | `wire check` shows the dependency path to a missing provider. Use `-json` with `check` or `gen` for editor and CI diagnostics. | Features |
 | [v1.4.0](https://github.com/goforj/wire/releases/tag/v1.4.0) | 2026-12-12 (release) | Accepted methods on package variables as providers. | Features |
 | [v1.3.2](https://github.com/goforj/wire/releases/tag/v1.3.2) | 2026-12-12 (release) | Reused generated output after dependency function bodies changed. Provider signature changes still trigger generation. | Performance |
 | [v1.3.1](https://github.com/goforj/wire/releases/tag/v1.3.1) | 2026-10-21 (release) | Preserved cgo constructors during fresh and cached discovery and refreshed older discovery caches automatically. | Fixes |
@@ -639,35 +730,36 @@ Each nested module has its own tags. For example, Queue v0.8.1 added test helper
 | Library | Version | Minimum Go | Modules |
 | --- | --- | --- | --- |
 | [Authz](#authz) | v0.1.0 | 1.27.0 | [`rbac/ormrbac`](https://github.com/goforj/authz/tree/rbac/ormrbac/v0.1.0) |
-| [Cache](#cache) | v0.10.2 | 1.24.4 | [`cachecore`](https://github.com/goforj/cache/tree/cachecore/v0.10.2), [`cachetest`](https://github.com/goforj/cache/tree/cachetest/v0.10.2), [`driver/dynamocache`](https://github.com/goforj/cache/tree/driver/dynamocache/v0.10.2), [`driver/memcachedcache`](https://github.com/goforj/cache/tree/driver/memcachedcache/v0.10.2), [`driver/mysqlcache`](https://github.com/goforj/cache/tree/driver/mysqlcache/v0.10.2), [`driver/rediscache`](https://github.com/goforj/cache/tree/driver/rediscache/v0.10.2), [`driver/sqlcore`](https://github.com/goforj/cache/tree/driver/sqlcore/v0.10.2) |
-| [Cache](#cache) | v0.10.2 | 1.25.0 | [`driver/postgrescache`](https://github.com/goforj/cache/tree/driver/postgrescache/v0.10.2), [`driver/sqlitecache`](https://github.com/goforj/cache/tree/driver/sqlitecache/v0.10.2) |
-| [Cache](#cache) | v0.10.2 | 1.26.0 | [`driver/natscache`](https://github.com/goforj/cache/tree/driver/natscache/v0.10.2) |
-| [Events](#events) | v0.5.2 | 1.24.0 | [`driver/redisevents`](https://github.com/goforj/events/tree/driver/redisevents/v0.5.2), [`driver/snsevents`](https://github.com/goforj/events/tree/driver/snsevents/v0.5.2), [`eventscore`](https://github.com/goforj/events/tree/eventscore/v0.5.2), [`eventsfake`](https://github.com/goforj/events/tree/eventsfake/v0.5.2), [`eventstest`](https://github.com/goforj/events/tree/eventstest/v0.5.2) |
-| [Events](#events) | v0.5.2 | 1.25.0 | [`driver/kafkaevents`](https://github.com/goforj/events/tree/driver/kafkaevents/v0.5.2) |
-| [Events](#events) | v0.5.2 | 1.26.0 | [`driver/gcppubsubevents`](https://github.com/goforj/events/tree/driver/gcppubsubevents/v0.5.2), [`driver/natsevents`](https://github.com/goforj/events/tree/driver/natsevents/v0.5.2), [`driver/natsjetstreamevents`](https://github.com/goforj/events/tree/driver/natsjetstreamevents/v0.5.2) |
+| [Cache](#cache) | v0.11.0 | 1.24.4 | [`cachecore`](https://github.com/goforj/cache/tree/cachecore/v0.11.0), [`cachetest`](https://github.com/goforj/cache/tree/cachetest/v0.11.0), [`driver/dynamocache`](https://github.com/goforj/cache/tree/driver/dynamocache/v0.11.0), [`driver/memcachedcache`](https://github.com/goforj/cache/tree/driver/memcachedcache/v0.11.0), [`driver/mysqlcache`](https://github.com/goforj/cache/tree/driver/mysqlcache/v0.11.0), [`driver/rediscache`](https://github.com/goforj/cache/tree/driver/rediscache/v0.11.0), [`driver/sqlcore`](https://github.com/goforj/cache/tree/driver/sqlcore/v0.11.0) |
+| [Cache](#cache) | v0.11.0 | 1.25.0 | [`driver/postgrescache`](https://github.com/goforj/cache/tree/driver/postgrescache/v0.11.0), [`driver/sqlitecache`](https://github.com/goforj/cache/tree/driver/sqlitecache/v0.11.0) |
+| [Cache](#cache) | v0.11.0 | 1.26.0 | [`driver/natscache`](https://github.com/goforj/cache/tree/driver/natscache/v0.11.0) |
+| [Events](#events) | v0.5.3 | 1.24.0 | [`driver/redisevents`](https://github.com/goforj/events/tree/driver/redisevents/v0.5.3), [`driver/snsevents`](https://github.com/goforj/events/tree/driver/snsevents/v0.5.3), [`eventscore`](https://github.com/goforj/events/tree/eventscore/v0.5.3), [`eventsfake`](https://github.com/goforj/events/tree/eventsfake/v0.5.3), [`eventstest`](https://github.com/goforj/events/tree/eventstest/v0.5.3) |
+| [Events](#events) | v0.5.3 | 1.25.0 | [`driver/kafkaevents`](https://github.com/goforj/events/tree/driver/kafkaevents/v0.5.3) |
+| [Events](#events) | v0.5.3 | 1.26.0 | [`driver/gcppubsubevents`](https://github.com/goforj/events/tree/driver/gcppubsubevents/v0.5.3), [`driver/natsevents`](https://github.com/goforj/events/tree/driver/natsevents/v0.5.3), [`driver/natsjetstreamevents`](https://github.com/goforj/events/tree/driver/natsjetstreamevents/v0.5.3) |
 | [Feature](#feature) | v0.3.0 | 1.25.0 | [`driver/launchdarklyfeature`](https://github.com/goforj/feature/tree/driver/launchdarklyfeature/v0.3.0) |
 | [Feature](#feature) | v0.3.0 | 1.26.0 | [`driver/openfeaturefeature`](https://github.com/goforj/feature/tree/driver/openfeaturefeature/v0.3.0) |
 | [Mail](#mail) | v0.4.0 | 1.24.0 | [`mailses`](https://github.com/goforj/mail/tree/mailses/v0.4.0) |
 | [Notification](#notification) | v0.2.0 | 1.24.0 | [`driver/apns`](https://github.com/goforj/notification/tree/driver/apns/v0.2.0), [`driver/mail`](https://github.com/goforj/notification/tree/driver/mail/v0.2.0), [`driver/sns`](https://github.com/goforj/notification/tree/driver/sns/v0.2.0), [`driver/webpush`](https://github.com/goforj/notification/tree/driver/webpush/v0.2.0) |
-| [ORM](#orm) | v0.6.0 | 1.26.0 | [`cmd/ormgen`](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.0) |
+| [ORM](#orm) | v0.1.0 | 1.27.0 | [`plugins/pgx`](https://github.com/goforj/orm/tree/plugins/pgx/v0.1.0) |
+| [ORM](#orm) | v0.7.0 | 1.26.0 | [`cmd/ormgen`](https://github.com/goforj/orm/tree/cmd/ormgen/v0.7.0) |
 | [ORM](#orm) | v0.4.0 | 1.26.0 | [`gorm`](https://github.com/goforj/orm/tree/gorm/v0.4.0) |
 | [ORM](#orm) | v0.4.0 | 1.27.0 | [`plugins/dberrors`](https://github.com/goforj/orm/tree/plugins/dberrors/v0.4.0), [`plugins/gormbridge`](https://github.com/goforj/orm/tree/plugins/gormbridge/v0.4.0), [`plugins/otel`](https://github.com/goforj/orm/tree/plugins/otel/v0.4.0), [`plugins/prometheus`](https://github.com/goforj/orm/tree/plugins/prometheus/v0.4.0) |
 | [Queue](#queue) | v0.8.0 | 1.27.0 | [`driver/mysqlqueue`](https://github.com/goforj/queue/tree/driver/mysqlqueue/v0.8.0), [`driver/natsqueue`](https://github.com/goforj/queue/tree/driver/natsqueue/v0.8.0), [`driver/postgresqueue`](https://github.com/goforj/queue/tree/driver/postgresqueue/v0.8.0), [`driver/rabbitmqqueue`](https://github.com/goforj/queue/tree/driver/rabbitmqqueue/v0.8.0), [`driver/redisqueue`](https://github.com/goforj/queue/tree/driver/redisqueue/v0.8.0), [`driver/sqlitequeue`](https://github.com/goforj/queue/tree/driver/sqlitequeue/v0.8.0), [`driver/sqlqueuecore`](https://github.com/goforj/queue/tree/driver/sqlqueuecore/v0.8.0), [`driver/sqsqueue`](https://github.com/goforj/queue/tree/driver/sqsqueue/v0.8.0), [`driver/temporalqueue`](https://github.com/goforj/queue/tree/driver/temporalqueue/v0.8.0) |
-| [Search](#search) | v0.3.0 | 1.25.0 | [`driver/blevesearch`](https://github.com/goforj/search/tree/driver/blevesearch/v0.3.0) |
+| [Search](#search) | v0.3.1 | 1.25.0 | [`driver/blevesearch`](https://github.com/goforj/search/tree/driver/blevesearch/v0.3.1) |
 | [Secret](#secret) | v0.2.0 | 1.24.4 | [`driver/awssecret`](https://github.com/goforj/secret/tree/driver/awssecret/v0.2.0), [`secrettest`](https://github.com/goforj/secret/tree/secrettest/v0.2.0) |
 | [Secret](#secret) | v0.2.0 | 1.25.12 | [`driver/filesecret`](https://github.com/goforj/secret/tree/driver/filesecret/v0.2.0) |
 | [Secret](#secret) | v0.2.0 | 1.26.0 | [`driver/gcpsecret`](https://github.com/goforj/secret/tree/driver/gcpsecret/v0.2.0), [`driver/vaultsecret`](https://github.com/goforj/secret/tree/driver/vaultsecret/v0.2.0) |
 | [Secret](#secret) | v0.2.1 | 1.26.0 | [`driver/azuresecret`](https://github.com/goforj/secret/tree/driver/azuresecret/v0.2.1) |
-| [Storage](#storage) | v0.21.0 | 1.24.4 | [`driver/ftpstorage`](https://github.com/goforj/storage/tree/driver/ftpstorage/v0.21.0), [`driver/googledrivestorage`](https://github.com/goforj/storage/tree/driver/googledrivestorage/v0.21.0), [`driver/memorystorage`](https://github.com/goforj/storage/tree/driver/memorystorage/v0.21.0), [`driver/onedrivestorage`](https://github.com/goforj/storage/tree/driver/onedrivestorage/v0.21.0), [`driver/s3storage`](https://github.com/goforj/storage/tree/driver/s3storage/v0.21.0), [`driver/webdavstorage`](https://github.com/goforj/storage/tree/driver/webdavstorage/v0.21.0), [`storagecore`](https://github.com/goforj/storage/tree/storagecore/v0.21.0) |
-| [Storage](#storage) | v0.21.0 | 1.25.0 | [`driver/localstorage`](https://github.com/goforj/storage/tree/driver/localstorage/v0.21.0), [`driver/smbstorage`](https://github.com/goforj/storage/tree/driver/smbstorage/v0.21.0) |
-| [Storage](#storage) | v0.21.0 | 1.26.0 | [`driver/azureblobstorage`](https://github.com/goforj/storage/tree/driver/azureblobstorage/v0.21.0), [`driver/dropboxstorage`](https://github.com/goforj/storage/tree/driver/dropboxstorage/v0.21.0), [`driver/gcsstorage`](https://github.com/goforj/storage/tree/driver/gcsstorage/v0.21.0), [`driver/rclonestorage`](https://github.com/goforj/storage/tree/driver/rclonestorage/v0.21.0), [`driver/redisstorage`](https://github.com/goforj/storage/tree/driver/redisstorage/v0.21.0), [`driver/sftpstorage`](https://github.com/goforj/storage/tree/driver/sftpstorage/v0.21.0) |
-| [Storage](#storage) | v0.21.1 | 1.26.0 | [`storagetest`](https://github.com/goforj/storage/tree/storagetest/v0.21.1) |
+| [Storage](#storage) | v0.22.0 | 1.24.4 | [`driver/ftpstorage`](https://github.com/goforj/storage/tree/driver/ftpstorage/v0.22.0), [`driver/googledrivestorage`](https://github.com/goforj/storage/tree/driver/googledrivestorage/v0.22.0), [`driver/memorystorage`](https://github.com/goforj/storage/tree/driver/memorystorage/v0.22.0), [`driver/onedrivestorage`](https://github.com/goforj/storage/tree/driver/onedrivestorage/v0.22.0), [`driver/s3storage`](https://github.com/goforj/storage/tree/driver/s3storage/v0.22.0), [`driver/webdavstorage`](https://github.com/goforj/storage/tree/driver/webdavstorage/v0.22.0), [`storagecore`](https://github.com/goforj/storage/tree/storagecore/v0.22.0) |
+| [Storage](#storage) | v0.22.0 | 1.25.0 | [`driver/localstorage`](https://github.com/goforj/storage/tree/driver/localstorage/v0.22.0), [`driver/smbstorage`](https://github.com/goforj/storage/tree/driver/smbstorage/v0.22.0) |
+| [Storage](#storage) | v0.22.0 | 1.26.0 | [`driver/azureblobstorage`](https://github.com/goforj/storage/tree/driver/azureblobstorage/v0.22.0), [`driver/dropboxstorage`](https://github.com/goforj/storage/tree/driver/dropboxstorage/v0.22.0), [`driver/gcsstorage`](https://github.com/goforj/storage/tree/driver/gcsstorage/v0.22.0), [`driver/rclonestorage`](https://github.com/goforj/storage/tree/driver/rclonestorage/v0.22.0), [`driver/redisstorage`](https://github.com/goforj/storage/tree/driver/redisstorage/v0.22.0), [`driver/sftpstorage`](https://github.com/goforj/storage/tree/driver/sftpstorage/v0.22.0) |
+| [Storage](#storage) | v0.22.0 | 1.26.0 | [`storagetest`](https://github.com/goforj/storage/tree/storagetest/v0.22.0) |
 | [Workflow](#workflow) | v0.2.0 | 1.26.0 | [`driver/mysql`](https://github.com/goforj/workflow/tree/driver/mysql/v0.2.0), [`driver/postgres`](https://github.com/goforj/workflow/tree/driver/postgres/v0.2.0), [`driver/sqlite`](https://github.com/goforj/workflow/tree/driver/sqlite/v0.2.0), [`driver/temporal`](https://github.com/goforj/workflow/tree/driver/temporal/v0.2.0) |
 | [Workflow](#workflow) | v0.2.0 | 1.27.0 | [`adapter/queue`](https://github.com/goforj/workflow/tree/adapter/queue/v0.2.0) |
 
 ### Releases outside the root version sequence
 
-- [GoForj v0.62.0](/versions/releases/v0.62.0) · [ormgen v0.6.1](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.1/cmd/ormgen) recognizes sized SQL columns in named queries. GoForj selects this generator with ORM v0.8.0.
+- [GoForj v0.62.0](/versions/releases/v0.62.0) · [ormgen v0.6.1](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.1) recognizes sized SQL columns in named queries. GoForj selects this generator with ORM v0.8.0.
 
 - [GoForj v0.61.1](/versions/releases/v0.61.1) · [ormgen v0.6.0](https://github.com/goforj/orm/tree/cmd/ormgen/v0.6.0/cmd/ormgen) adds named SQL methods and standalone query groups for ORM v0.8.0. The framework still selects ormgen v0.5.0.
 
