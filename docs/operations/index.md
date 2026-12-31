@@ -17,6 +17,8 @@ These commands require the [GoForj CLI preview](https://github.com/goforj/goforj
 
 Start with a working GoForj Project, the Project's build tools, the Docker CLI with its Compose plugin, and SSH access to a supported Linux host. Back up production data before a schema change. Use a different Project name for each stack on a shared host.
 
+GoForj generates production Compose services from the Apps and components in `.goforj.yml`. Services you add only to the development `docker-compose.yml` stay in development. Put extra production services in `deploy/production/compose.override.yaml`.
+
 ## Deploy the Project
 
 From the Project root, run the guided deployment. The first interactive run asks for a host and, when the default App serves HTTP, a public domain. You can keep HTTP private by leaving the domain blank.
@@ -27,16 +29,21 @@ forj deploy
 
 On a new SSH host, GoForj offers to install missing Docker packages and shows the changes before asking for approval. GoForj builds the release for the host architecture, runs configured migrations, starts the services, and checks readiness. On later deploys, confirm the full Compose project name when prompted.
 
-To provision a fresh Debian 13 or Ubuntu 24.04 host explicitly, review the plan first and then request installation with `--provision`. You need root or passwordless sudo.
+On Debian 13 and Ubuntu 24.04, you can review the host changes separately.
 
 ```bash
 forj host:provision deploy@shop.example.com --dry-run
-forj deploy --host deploy@shop.example.com --provision
 ```
 
-Add `--grant-docker-access` only when the SSH user should have root-equivalent control of the host. If Docker already runs on the host and only Compose is missing, GoForj installs the matching Compose plugin without replacing the running engine.
+For a fresh Docker Engine install, sign in as root or use an account with passwordless sudo and explicitly grant it Docker group membership. Membership gives root-equivalent access. If you approve that access for `deploy`, run the following command.
 
-After deployment, check the URL printed for a public App. A private HTTP deployment prints a local forwarding command. Start that command in another terminal, then open its readiness URL. For a worker or scheduler, check the running role and its logs.
+```bash
+forj deploy --host deploy@shop.example.com --provision --grant-docker-access
+```
+
+For a root login, use `forj deploy --host root@shop.example.com --provision`. If the SSH user can already run Docker and only Compose is missing, use `--provision` alone. GoForj installs the matching plugin and leaves Docker group membership unchanged.
+
+After deployment, check the URL printed for a public App. For a private HTTP App, an SSH host or SSH-backed Docker context can provide a tunnel command. If a tunnel is shown, run it in another terminal before opening the readiness URL. Otherwise, open the loopback URL on the Docker host. For a worker or scheduler, check the running role and its logs.
 
 ```bash
 forj use production
@@ -74,9 +81,22 @@ Choose a new directory outside Git and GoForj Projects for each export. It conta
 
 To develop with SQLite and deploy with PostgreSQL, include `postgres` in `DB_SUPPORTED_DRIVERS` in your Project's `.env.example` and `.env`, then run `forj generate --db`. Commit `.env.example` so CI builds with the same driver list. Set `DB_DRIVER=postgres` in the production file. The App and its migration use the same connection. Switching drivers does not move existing data.
 
+If the Project declares a database as external, supply its connection settings before the first deploy. A Project created with `database_postgres` and no `docker` component uses an external database by default.
+
 For an existing PostgreSQL or MariaDB server, supply `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in that file. For a named App, prefix every connection setting, including the driver. For example, the `admin` App uses `ADMIN_DB_DRIVER`, `ADMIN_DB_HOST`, and the other `ADMIN_DB_*` keys. This keeps its migrations separate from the default App's database.
 
 Put optional Compose changes in `deploy/<target>/compose.override.yaml`. GoForj saves the override and its referenced files on the host. A clone without an override reuses that snapshot. Supply a complete replacement to change it or deploy a zero-byte `compose.override.yaml` to remove it.
+
+GoForj saves relative `env_file` and build inputs under the target directory. Keep build contexts in their own subdirectories. Runtime files must survive removal of the temporary build directory. Use named volumes for persistent data. For a settings file, create it on the Docker host first, then mount its absolute path read-only.
+
+```yaml
+services:
+  app:
+    volumes:
+      - /srv/shop/settings.json:/etc/shop/settings.json:ro
+```
+
+Managed deployments reject relative binds and service-level `configs` or `secrets` backed by files. If an earlier preview saved one, export the settings with `forj deploy:settings --target production --out "$HOME/shop-settings"` to a new directory outside Git. Replace the mount in the target override and redeploy. Keep the exported credentials private.
 
 ### Preview a Deployment
 
@@ -114,6 +134,8 @@ Use `forj up` to recreate missing services and wait for readiness. GoForj reuses
 
 If an App shares a CLI command name, put `--` before the App name. For example, `forj -- logs --help` shows help for the deployed App named `logs`. The command `forj logs --help` shows how to read service logs.
 
+An App prefix gives the App its own commands. For example, `forj admin deploy` runs the `admin` App's command named `deploy`. Run `forj deploy` to ship the Project.
+
 GoForj checks the saved Docker daemon identity even when you name the selected target again. If you move production to a new host, review `deploy.yaml` and run `forj use production` again to verify the new destination.
 
 If the Project also has a staging target, name it before a runtime command to run it once and keep production selected.
@@ -135,6 +157,27 @@ CI ignores personal selections and cannot set or clear them. Name the target on 
 | Restart services | `forj use production --no-interaction restart` |
 | Deploy | `forj deploy --target production --no-interaction` |
 | Roll back | `forj deploy:rollback --target production --no-interaction` |
+
+### Inspect a Database or Cache
+
+The generated App image leaves out database and cache clients. With production selected, `local` in a client command refers to the App container. Add `--print` to see the client invocation without opening a shell. GoForj may ask you to confirm the target before running the App command.
+
+```bash
+forj db --method local --print
+forj cache --method local --print
+```
+
+Use the command for your configured driver. An in-memory cache has no external client. For Redis or an external database, use a trusted client that can reach the private endpoint and supply credentials separately. For SQLite, inspect a consistent backup with `sqlite3`.
+
+For the generated PostgreSQL service, run the following on the Docker host. Replace `shop-production` with the Compose project shown by `forj deploy:status`. Check that the lookup returns one container.
+
+```bash
+db=$(docker ps -q --filter label=com.docker.compose.project=shop-production \
+  --filter label=com.docker.compose.service=database_app)
+docker exec -it "$db" psql -U app -d app
+```
+
+For the generated MariaDB service, use `docker exec -it "$db" mariadb -u app -p app` and enter the password at the prompt.
 
 ### Deploy to Multiple Targets
 
@@ -213,17 +256,23 @@ If you already have a workflow named `CI` that runs on pushes to `main`, generat
 forj deploy:ci --target production
 ```
 
-GoForj checks the existing workflow's branch filters. Review and commit `.github/workflows/forj-deploy.yml` and `deploy.yaml`. If you omit `--target`, the command uses the active target, the only shared target, or `production` for a new Project.
-
-Use a trusted self-hosted runner labeled `forj-deploy` with the GoForj CLI, Project build tools, Docker Compose, and SSH access to the host. A fresh CI checkout reads the committed target and uses production settings and release history stored on the Docker host. It does not need a copy of `deploy/production/.env`.
-
-Use `--workflow` when your build has another exact workflow name. Use `--on push` to deploy without waiting for a build, or `--on release` to deploy published releases. The GitHub environment for that target accepts `FORJ_DOMAIN`, `FORJ_INGRESS`, and `FORJ_PUBLISH` as optional routing settings. Set `FORJ_HOST` to change the SSH login for the same address. To move the target, edit `deploy.yaml`.
+GoForj checks the build workflow's push branch filters. Review and commit `deploy.yaml` and the generated workflow. Production uses `.github/workflows/forj-deploy.yml`. Each other target gets a separate file. For example, to deploy staging after `Tests` succeeds on a push to `staging`, run the following command.
 
 ```bash
 forj deploy:ci --target staging --workflow Tests --branch staging
-forj deploy:ci --target production --on push
-forj deploy:ci --target production --on release
 ```
+
+Staging now has its own `.github/workflows/forj-deploy-staging.yml` and production stays enabled. For a new workflow, `--on push` deploys without waiting for a build and `--on release` deploys published releases.
+
+To switch triggers, run `forj deploy:ci` with the same target and the new trigger. Follow the CLI's backup instructions for that target, rerun the command, then reapply your customizations and review the diff before committing. Regeneration updates the event, job condition and checked-out revision together.
+
+Without `--target`, GoForj uses the active target, the only shared target, or `production` for a new Project.
+
+Use a trusted self-hosted runner labeled `forj-deploy` with the GoForj CLI, Project build tools, Docker Compose, and SSH access to the host. A fresh CI checkout reads the committed target and uses production settings and release history stored on the Docker host. It does not need a copy of `deploy/production/.env`.
+
+The GitHub environment for that target accepts `FORJ_DOMAIN`, `FORJ_INGRESS`, and `FORJ_PUBLISH` as optional routing settings. Set `FORJ_HOST` to change the SSH login for the same address. To move the target, edit `deploy.yaml`.
+
+### Run a Signed Webhook Listener
 
 For direct event delivery, run the signed webhook listener in a dedicated clean clone on the production branch. Deploy the first release before starting the listener. Set `FORJ_WEBHOOK_SECRET` to a random secret of at least 32 bytes in the listener process environment. Configure the same secret in GitHub.
 
@@ -232,6 +281,44 @@ forj deploy:listen owner/shop --target production
 ```
 
 The listener fixes its destination at startup and checks it again after checkout updates. Without `--target`, it uses your selection or the only shared target. It defaults to successful `CI` runs on pushes to `main`. Use `--workflow Tests` for another build workflow or `--on push` for direct push events. Forward HTTPS `POST /deploy` to `http://127.0.0.1:9417/deploy` and preserve GitHub's signature headers and request body. A `202` response means the revision was queued. Check listener output and `forj deploy:status` for the result.
+
+The listener runs in the foreground. GitHub Actions works without it. For a persistent listener, run one supervised process per checkout. Keep the checkout and its `_data/forj/hooks` queue across restarts.
+
+::: details Supervise the listener with systemd
+
+On a systemd host, save this example as `/etc/systemd/system/shop-deploy.service`. Adjust the repository, paths and user. The service account needs a writable clone, Git and Docker access, the Project build tools and access to the target. Put `FORJ_WEBHOOK_SECRET` in the root-owned file `/etc/forj/shop-webhook.env` with mode `0600`.
+
+```ini
+[Unit]
+Description=Shop deployment listener
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=deploy
+WorkingDirectory=/srv/shop
+EnvironmentFile=/etc/forj/shop-webhook.env
+Environment=PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/forj deploy:listen owner/shop --target production
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable the service, restart it while idle and check that the listener rejects an unsigned request with HTTP `401`. If startup fails, read `sudo journalctl -u shop-deploy -n 30`.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now shop-deploy
+sudo systemctl restart shop-deploy
+systemctl is-active shop-deploy
+curl --retry 10 --retry-connrefused -sS -o /dev/null -w '%{http_code}\n' \
+  -X POST http://127.0.0.1:9417/deploy
+```
+
+:::
 
 ## Run a Portable Compose Bundle
 
@@ -252,6 +339,22 @@ forj deploy:render --arch amd64 --publish 9000:7000/udp
 ```
 
 Run `forj deploy` from the bundle directory to apply the rendered release. Here `forj ps` and `forj about` always use the bundle's binding. Switch targets from the source checkout. Keep the same Project name and host-side settings when replacing a bundle. Do not remove the named volumes.
+
+In a generated bundle, a write such as `forj migrate` takes the same host lock as a deployment. You can still run `forj about` while another operation holds the lock. If the host already manages that Project through source deployments, run writes from the Project checkout with `forj use production migrate`.
+
+### Use an Existing Compose Stack
+
+To manage your own Compose files, create `deploy/qa.yml` in the directory where you run `forj`. Set the service name and binary path to match your running App.
+
+```yaml
+project: shop-qa
+host: deploy@qa.example.com
+files: [docker-compose.yml, compose.qa.yml]
+apps:
+  app: {service: api, binary: /app}
+```
+
+Run `forj use qa`, then `forj ps` and `forj about`. Your Compose files control the stack. You manage migrations and release history yourself. Use `forj use local` to clear the selection.
 
 ## Recover a Failed Deployment
 
