@@ -15,7 +15,7 @@ These commands require the [GoForj CLI preview](https://github.com/goforj/goforj
 
 ## Before You Start
 
-Start with a working GoForj Project, the Project's build tools, the Docker CLI with its Compose plugin, and SSH access to a supported Linux host. Back up production data before a schema change. Use a different Project name for each stack on a shared host.
+Start with a working GoForj Project, the Project's build tools, the Docker CLI with its Compose plugin, and SSH access to a supported Linux host. The host needs the pinned Alpine image for the App runtime and for reading deployment state. It must be cached locally or available from Docker Hub, including after image cleanup. Back up production data before a schema change. Use a different Project name for each stack on a shared host.
 
 GoForj generates production Compose services from the Apps and components in `.goforj.yml`. Services you add only to the development `docker-compose.yml` stay in development. Put extra production services in `deploy/production/compose.override.yaml`.
 
@@ -219,7 +219,9 @@ To use Cloudflare DNS validation or a certificate you manage, [configure HTTPS o
 
 GoForj sets `APP_URL` on the default HTTP App to the managed HTTPS URL. Password reset links and OAuth callbacks follow the domain on the next deployment. For a separate frontend, set `APP_URL` in the target settings or Compose override. An explicit value takes precedence. Withdrawing a route leaves the running App's environment unchanged.
 
-For an eligible HTTP-only default App, GoForj starts the replacement, checks readiness, and switches HTTPS to it before retiring the old container. A single generated HTTP App with migrations can also use this handoff. Keep the schema compatible with both versions. Plan separately for changes to combined worker roles, custom Compose overrides, and raw port listeners.
+For an eligible HTTP-only default App, GoForj starts the replacement, checks readiness, and switches HTTPS to it before retiring the old container. A single generated HTTP App with migrations can also use this handoff. Keep the schema compatible with both versions. Plan separately for changes to combined worker roles, custom Compose overrides, and raw port listeners.Keep schema changes compatible with both versions.
+
+Check `forj deploy --dry-run` for handoff eligibility. The preview works offline, so the actual deploy checks the active route and any saved override on the host. **Any Compose override disables the handoff**, even one that only supplies `env_file`. Compose can stop the old container before the new one is ready. The CLI warns before replacement. Plan for an interruption with combined worker or scheduler roles, external proxies and raw ports.
 
 Verify the public endpoint from outside the host.
 
@@ -294,7 +296,9 @@ forj deploy:listen owner/shop --target production
 
 The listener fixes its destination at startup and checks it again after checkout updates. Without `--target`, it uses your selection or the only shared target. It defaults to successful `CI` runs on pushes to `main`. Use `--workflow Tests` for another build workflow or `--on push` for direct push events. Forward HTTPS `POST /deploy` to `http://127.0.0.1:9417/deploy` and preserve GitHub's signature headers and request body. A `202` response means the revision was queued. Check listener output and `forj deploy:status` for the result.
 
-After a queue error, the listener retries after 1, 2 and 4 seconds. Redeliver the event to wake a pending revision. Completed revisions stay skipped. If the listener reports an unconfirmed deployment, check `forj deploy:status` and any migrations before retrying manually. Redelivery cannot replay an unconfirmed deployment.
+At startup the listener reports pending, handled and unconfirmed deliveries. It retries queue errors after 1, 2 and 4 seconds. Redeliver the event to wake a pending revision. Completed revisions stay skipped. If the listener reports an unconfirmed deployment, check `forj deploy:status` and any migrations before retrying manually. Redelivery skips unconfirmed deployments.
+
+On Windows, a power loss can interrupt queue updates even after the listener has acknowledged an event. Check release history before redelivery.
 
 The listener runs in the foreground. GitHub Actions works without it. For a persistent listener, run one supervised process per checkout. Keep the checkout and its `_data/forj/hooks` queue across restarts.
 
@@ -400,7 +404,7 @@ Correct the failure and retry with `forj deploy --target production`. If the fai
 
 If you lose the connection during a command such as `forj migrate`, check its result before retrying. The command can finish inside the container. If GoForj cannot confirm its exit within 30 seconds, the error names the container and the deployment lock it kept.
 
-Lock errors show the operation and creation time when available. Age alone cannot tell you whether an operation finished. On the target Docker host, use `docker top <container-id> -eo pid,comm` and check with other operators and CI. Only after the operation has stopped, remove the specific `forj-deploy-lock-<compose-project>` volume named in the error. Keep the state and App data volumes.
+Lock errors show the operation, creation time and GitHub Actions run ID when available. Check the run before removing a CI lock. Age alone cannot tell you whether an operation finished. On the target Docker host, use `docker top <container-id> -eo pid,comm` and check with other operators and CI. Only after the operation has stopped, remove the specific `forj-deploy-lock-<compose-project>` volume named in the error. Keep the state and App data volumes.
 
 ### Recover a Database App
 
@@ -422,6 +426,8 @@ When `rollback_available` is true, restore the previous release interactively. C
 ```bash
 forj deploy:rollback
 ```
+
+GoForj checks the previous release's images on the host. For a generated stack without overrides, it reuses verified images and restores missing or mismatched ones from saved build inputs. A Compose override can require a full rebuild.
 
 For unattended recovery, name the target and confirm the operation explicitly.
 
@@ -459,11 +465,13 @@ Check a known database row and App file. Once ready, restore the intended [HTTPS
 
 ## Build the Release
 
-From the Project root, build for the operating system and architecture of your production host.
+`forj deploy` detects the Linux host architecture and builds each App for it. For a manual release, `forj build` uses the operating system and architecture of the machine running the command. Run it on a matching machine or set the target explicitly. For a Linux x86-64 server, run the following command from the Project root.
 
 ```bash
-forj build
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 forj build
 ```
+
+Use `GOARCH=arm64` for a 64-bit ARM server. If the App needs cgo, build on the target platform with the required C toolchain and libraries.
 
 Expect an executable at `bin/app`. The build refreshes generated Project files, runs Wire, and prepares the API index before compiling.
 
