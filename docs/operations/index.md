@@ -73,7 +73,13 @@ forj deploy:settings --target production --out "$HOME/shop-settings"
 cp "$HOME/shop-settings/.env" "$HOME/shop-settings/next.env"
 ```
 
-Edit `next.env`. Keep the generated App keys and database passwords. Check that nobody else has changed the settings since your export, then deploy the edited file.
+Edit `next.env`. Keep the generated App keys and database passwords. The export shows a preview command for the original `.env`. To check your edited copy offline, use its path instead.
+
+```bash
+forj deploy --target production --env-file "$HOME/shop-settings/next.env" --dry-run
+```
+
+Check that nobody else has changed the host settings since your export. When you are ready to replace them, run the command from the preview.
 
 ```bash
 forj deploy --target production --env-file "$HOME/shop-settings/next.env"
