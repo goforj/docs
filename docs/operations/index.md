@@ -196,14 +196,18 @@ On a selected target, `forj admin down` stops with a hint. Use `forj stop admin`
 
 GoForj checks the saved Docker daemon identity even when you name the selected target again. If you move production to a new host, review `deploy.yaml` and run `forj use production` again to verify the new destination.
 
-If the Project also has a staging target, name it before a runtime command to run it once and keep production selected.
+To check staging while production stays selected, put `use staging` before the command. These examples assume both targets are in `deploy.yaml`.
 
 ```bash
 forj use staging about
+forj use staging deploy:status
+forj use staging deploy --dry-run
 forj use staging logs -f
 ```
 
-Run `forj use production --help` to see the available service controls and App command syntax. `forj use local` switches runtime commands back to your machine. If `deploy.yaml` contains one target, `forj deploy` still defaults to that destination. Run `forj use` to see both choices.
+Press Ctrl+C to stop following logs. Run `forj use` to confirm that production is still selected. The preview uses the same settings as `forj deploy --target staging --dry-run`. Choose one way to name the target per command.
+
+Run `forj use production --help` to see service controls, App commands and release examples. `forj use local` switches runtime commands back to your machine. If `deploy.yaml` contains one target, `forj deploy` still defaults to that destination. Run `forj use` to see both choices.
 
 Before changing an existing deployment, type the Compose project name when prompted. This also applies when you specify `--host` from a checkout without `deploy.yaml`. GoForj asks before running App commands it cannot identify as read-only.
 
