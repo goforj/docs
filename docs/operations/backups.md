@@ -7,6 +7,8 @@ description: Plan, create, verify, retain, and safely restore GoForj App data.
 
 Create and verify a backup before a deployment or data change. Run the commands from the Project root with the target App's database and storage configuration loaded.
 
+`forj backup:*` uses the checkout's App settings and environment. Selecting production with `forj use production` leaves those settings unchanged. The configured database or storage can be remote. Check `forj backup:plan` before creating or restoring a backup.
+
 ## Plan and Create a Backup {#safe-workflow}
 
 Review the resources and strategies before creating a backup.
