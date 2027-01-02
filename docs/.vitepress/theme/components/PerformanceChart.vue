@@ -204,7 +204,7 @@ const color = row => performanceColors[row.driver] || '#B3AEC0'
       </details>
       <details name="database-evidence">
         <summary>Go &amp; SQL</summary>
-        <p v-if="revision">Benchmark runner revision <a :href="`https://github.com/goforj/orm/tree/${revision}`"><code>{{ revision.slice(0, 12) }}</code></a>.</p>
+        <p v-if="revision">Benchmark runner revision <a :href="reproduce"><code>{{ revision.slice(0, 12) }}</code></a>.</p>
         <p v-if="reproduceCommand">At this revision, run <code>{{ reproduceCommand }}</code>.</p>
         <p>The Go examples come from the benchmarked revision. A separate, untimed run captured the SQL for each client on the same database engine.</p>
         <p v-if="workload === 'mixed'">The SQL capture shows four reads and one update in a complete cycle.</p>

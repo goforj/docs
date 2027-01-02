@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import extended from '../../../../benchmarks/models/extended.json'
 import alternatives from '../../../../benchmarks/models/alternatives.json'
 import history from '../../../../benchmarks/models/history.json'
-import { releaseRows, scenarios } from '../../../../benchmarks/models/reports.mjs'
+import { releaseRows, runnerURL, scenarios } from '../../../../benchmarks/models/reports.mjs'
 import { formatBenchmarkTime } from './performance-measurements.mjs'
 import { formatBenchmarkBytes } from './performance-comparisons.mjs'
 
@@ -59,7 +59,7 @@ const count = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
       </div>
       <p>{{ report.generated_at.slice(0, 10) }} UTC · {{ env.go }} · {{ env.goos }}/{{ env.goarch }} · SQLite {{ env.sqlite_version }} · go-sqlite3 · {{ env.samples }} runs · {{ count(scenario.rows[0].operations) }} operations per client</p>
       <p>GoForj ORM {{ env.orm }} · {{ versions.join(' · ') }}</p>
-      <p><a :href="`https://github.com/goforj/orm/tree/${report.revision}/benchmarks/models/${selected}`">Reproduce ↗</a> · <a :href="`https://github.com/goforj/docs/blob/main/benchmarks/models/${selected}.json`">Measurements and methodology ↗</a></p>
+      <p><a :href="`${runnerURL(report)}/benchmarks/models/${selected}`">Reproduce ↗</a> · <a :href="`https://github.com/goforj/docs/blob/main/benchmarks/models/${selected}.json`">Measurements and methodology ↗</a></p>
     </div>
   </details>
   <details name="database-evidence">
@@ -75,7 +75,7 @@ const count = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
         <table>
           <thead><tr><th>Release</th><th>Time/op</th><th>Allocs/op</th><th>Bytes/op</th></tr></thead>
           <tbody><tr v-for="row in releaseRows(history, releaseCase)" :key="row.revision">
-            <th scope="row"><a :href="`https://github.com/goforj/orm/tree/${row.revision}`">{{ row.version }}</a></th>
+            <th scope="row"><a :href="runnerURL(history, row.revision)">{{ row.version }}</a></th>
             <td data-label="Time/op">{{ formatBenchmarkTime(row.medians[0]) }}</td><td data-label="Allocs/op">{{ count(row.medians[2]) }}</td><td data-label="Bytes/op">{{ formatBenchmarkBytes(row.medians[1]) }}</td>
           </tr></tbody>
         </table>

@@ -1,3 +1,11 @@
+// Snapshots captured before the repository move have no repository field.
+export function runnerURL({ repository = 'goforj/orm', revision }, commit = revision) {
+  if (!['goforj/orm', 'goforj/database'].includes(repository) || !/^[a-f0-9]{40}$/.test(commit)) {
+    throw new Error('Invalid database benchmark source')
+  }
+  return `https://github.com/${repository}/tree/${commit}`
+}
+
 const labels = {
   insert_keys: 'Insert with generated IDs',
   insert_no_keys: 'Insert without reading IDs',

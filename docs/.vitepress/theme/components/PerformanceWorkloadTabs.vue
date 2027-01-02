@@ -97,8 +97,8 @@ function onTabKeydown(event, index) {
         :logo="group.logo"
         :source="chart.source ?? source"
         :reproduce="chart.reproduce ?? reproduce"
-        :reproduce-command="chart.reproduceCommand"
-        :revision="chart.revision"
+        :reproduce-command="chart.reproduceCommand ?? group.reproduceCommand"
+        :revision="chart.revision ?? group.revision"
         :http="group.id === 'http'"
         embedded
       >
