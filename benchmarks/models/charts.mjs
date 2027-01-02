@@ -1,3 +1,4 @@
+import { runnerURL } from './reports.mjs'
 import observations from './observations.json' with { type: 'json' }
 
 const labels = { raw: 'Raw SQL (Go)', orm: 'GoForj ORM', gorm: 'GORM', laravel: 'Laravel Go', bun: 'Bun', ent: 'Ent' }
@@ -146,7 +147,9 @@ export function modelGroup(snapshot, logo, sqliteSnapshot) {
     rowLabel: 'Client',
     logo,
     source: 'https://github.com/goforj/docs/blob/main/benchmarks/models/results.json',
-    reproduce: `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`,
+    revision: snapshot.revision,
+    reproduce: `${runnerURL(snapshot)}/benchmarks/models`,
+    reproduceCommand: 'go -C benchmarks run ./cmd/bench models',
     description: 'Each chart compares Go clients in one binary. All clients use the same driver and one connection each.',
     databases: Object.fromEntries(available.map(database => [database, databases[database]])),
     ...(sqliteSnapshot ? { sqliteDrivers: { sqlite: 'GoForj SQLite', sqlite3: 'go-sqlite3' } } : {}),
@@ -156,7 +159,7 @@ export function modelGroup(snapshot, logo, sqliteSnapshot) {
         ...chart,
         revision: sqliteSnapshot.revision,
         source: 'https://github.com/goforj/docs/blob/main/benchmarks/models/sqlite.json',
-        reproduce: `https://github.com/goforj/orm/tree/${sqliteSnapshot.revision}/benchmarks/models`,
+        reproduce: `${runnerURL(sqliteSnapshot)}/benchmarks/models`,
         reproduceCommand: 'go -C benchmarks run ./cmd/bench models --sqlite',
         operation: chart.key === 'insert'
           ? 'Publish one post and return its generated ID. Raw SQL uses LastInsertId. All five ORMs use RETURNING.'

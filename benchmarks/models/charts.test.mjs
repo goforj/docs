@@ -6,7 +6,7 @@ import observations from './observations.json' with { type: 'json' }
 import alternatives from './alternatives.json' with { type: 'json' }
 import extended from './extended.json' with { type: 'json' }
 import history from './history.json' with { type: 'json' }
-import { releaseRows, scenarios } from './reports.mjs'
+import { releaseRows, runnerURL, scenarios } from './reports.mjs'
 import snapshot from './results.json' with { type: 'json' }
 import { databaseAnchor, databaseSelection, databaseWorkloads, modelGroup } from './charts.mjs'
 import sqliteSnapshot from './sqlite.json' with { type: 'json' }
@@ -147,13 +147,39 @@ test('the published Count diagnostics match the six-client fixture on all four e
   }
 })
 
+test('each report links to the repository that ran it, including mixed archives', () => {
+  const old = '1'.repeat(40)
+  const current = '2'.repeat(40)
+  const legacy = { ...snapshot, revision: old }
+  delete legacy.repository
+  const network = { ...snapshot, repository: 'goforj/database', revision: current }
+  const drivers = { ...sqliteSnapshot, repository: 'goforj/database', revision: current }
+  const before = modelGroup(legacy, undefined, drivers)
+  assert.equal(before.reproduce, `https://github.com/goforj/orm/tree/${old}/benchmarks/models`)
+  assert.equal(before.revision, old)
+  for (const chart of before.charts.filter(c => c.database === 'sqlite')) {
+    assert.equal(chart.reproduce, `https://github.com/goforj/database/tree/${current}/benchmarks/models`)
+  }
+  const after = modelGroup(network)
+  assert.equal(after.reproduce, `https://github.com/goforj/database/tree/${current}/benchmarks/models`)
+  assert.equal(after.revision, current)
+  assert.equal(after.reproduceCommand, 'go -C benchmarks run ./cmd/bench models')
+  assert.deepEqual(after.charts, modelGroup({ ...network, repository: 'goforj/orm' }).charts)
+  assert.equal(runnerURL({}, old), `https://github.com/goforj/orm/tree/${old}`)
+  assert.equal(runnerURL({ repository: 'goforj/database' }, current), `https://github.com/goforj/database/tree/${current}`)
+  for (const repo of [null, '', 'elsewhere', 'goforj/database/..']) {
+    assert.throws(() => modelGroup({ ...legacy, repository: repo }), /Invalid database benchmark source/)
+  }
+  assert.throws(() => runnerURL({ revision: 'main' }), /Invalid database benchmark source/)
+})
+
 test('the page links to the measured ORM revision and exposes the same operations on all four databases', () => {
   assert.match(snapshot.revision, /^[0-9a-f]{40}$/)
   const group = modelGroup(snapshot, 'orm-logo.webp')
   assert.equal(group.id, 'database')
   assert.equal(group.label, 'Database')
   assert.equal(group.logo, 'orm-logo.webp')
-  assert.equal(group.reproduce, `https://github.com/goforj/orm/tree/${snapshot.revision}/benchmarks/models`)
+  assert.equal(group.reproduce, `https://github.com/${snapshot.repository ?? 'goforj/orm'}/tree/${snapshot.revision}/benchmarks/models`)
   assert.equal(new Set(group.charts.map(c => c.id)).size, 36)
   assert.deepEqual(group.databases, databases)
   assert.match(snapshot.mysql.engine, /^8[.]4[.]\d+$/)
@@ -589,7 +615,7 @@ test('paired SQLite charts keep both driver reports separate and preserve the ne
       assert.equal(databaseAnchor(`#bench-${chart.id}`), `#bench-${chart.id}`)
       assert.equal(chart.revision, paired.revision)
       assert.match(chart.source, /benchmarks\/models\/sqlite.json$/)
-      assert.equal(chart.reproduce, `https://github.com/goforj/orm/tree/${paired.revision}/benchmarks/models`)
+      assert.equal(chart.reproduce, `https://github.com/${paired.repository ?? 'goforj/orm'}/tree/${paired.revision}/benchmarks/models`)
       assert.equal(chart.reproduceCommand, 'go -C benchmarks run ./cmd/bench models --sqlite')
       assert.ok(chart.environment.includes(data.cpu))
       assert.ok(chart.environment.includes(data.date))
